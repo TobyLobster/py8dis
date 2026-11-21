@@ -4411,6 +4411,10 @@ OSBYTE  = &fff4
 .unused65
     equb &ea, &ea, &ea, &ea, &ea, &ea, &ea, &ea                       ; 3bf9: ea ea ea... ... :2af9[1]
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .get_rectilinear_distance_from_centre_of_screen_accounting_for_starship_velocity
     lda enemy_ships_x_pixels,x                                        ; 3c01: bd 82 04    ... :2b01[1]
     bmi skip_inversion7                                               ; 3c04: 30 02       0.  :2b04[1]
@@ -4539,6 +4543,10 @@ OSBYTE  = &fff4
     sbc y_pixels                                                      ; 3cc8: e5 7b       .{  :2bc8[1]
     and #&1f                                                          ; 3cca: 29 1f       ).  :2bca[1]
     sta enemy_ship_desired_angle_divided_by_eight                     ; 3ccc: 8d 55 26    .U& :2bcc[1]
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .turn_enemy_ship_towards_desired_angle
     lda enemy_ships_angle,x                                           ; 3ccf: bd 87 04    ... :2bcf[1]
     lsr a                                                             ; 3cd2: 4a          J   :2bd2[1]

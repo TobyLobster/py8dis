@@ -350,6 +350,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta jiffy_clock                                                   ; e4eb: 85 a0       ..
     sta jiffy_clock+1                                                 ; e4ed: 85 a1       ..
     sta jiffy_clock+2                                                 ; e4ef: 85 a2       ..
+; ***************************************************************************************
+; On Exit:
+;     Y is preserved
+; ***************************************************************************************
 ; &e4f1 referenced 4 times by &e4e1, &e4e7, &e68c, &e7c9
 .ce4f1
     lda #&80                                                          ; e4f1: a9 80       ..
@@ -750,7 +754,7 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
 ; ***************************************************************************************
 ; On Exit:
-;     C is preserved
+;     Y and C are preserved
 ; ***************************************************************************************
 ; &e717 referenced 6 times by &e71a, &ef2f, &ef4d, &ef8b, &f175, &fa40
 .ce717
@@ -2008,17 +2012,29 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     and #&df                                                          ; ee8c: 29 df       ).
     bne ceeca                                                         ; ee8e: d0 3a       P:  ; ALWAYS branch
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 ; &ee90 referenced 3 times by &f0f8, &f0fe, &f122
 .sub_cee90
     lda cia2_port_a                                                   ; ee90: ad 00 dd    ...
     ora #&10                                                          ; ee93: 09 10       ..
     bne loop_cee8c                                                    ; ee95: d0 f5       P.  ; ALWAYS branch
 
+; ***************************************************************************************
+; On Exit:
+;     C is preserved
+; ***************************************************************************************
 ; &ee97 referenced 1 time by &f0d9
 .sub_cee97
     lda cia2_port_a                                                   ; ee97: ad 00 dd    ...
     and #&f7                                                          ; ee9a: 29 f7       ).
     sta cia2_port_a                                                   ; ee9c: 8d 00 dd    ...
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 ; &ee9f referenced 5 times by &ef32, &f11c, &fa3d, &fa8a, &fad0
 .sub_cee9f
     lda cia2_port_a                                                   ; ee9f: ad 00 dd    ...
@@ -3439,7 +3455,7 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
 ; ***************************************************************************************
 ; On Exit:
-;     C is preserved
+;     X and C are preserved
 ; ***************************************************************************************
 ; &f7d1 referenced 6 times by &ef35, &f0dd, &f0e5, &f2e8, &f7d4, &fae9
 .cf7d1
@@ -4949,6 +4965,10 @@ lfc8a = cfc89+1
     sta load_address_temp+1                                           ; feb6: 85 c4       .D
     rts                                                               ; feb8: 60          .
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 ; &feb9 referenced 4 times by &e9e6, &ee72, &eef9, &f0a6
 .sub_cfeb9
     inc load_address_temp                                             ; feb9: e6 c3       .C
@@ -4958,6 +4978,10 @@ lfc8a = cfc89+1
 .return_22
     rts                                                               ; febf: 60          .
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 ; &fec0 referenced 3 times by &e9e9, &f02d, &f0a9
 .sub_cfec0
     lda load_address_temp+1                                           ; fec0: a5 c4       .D

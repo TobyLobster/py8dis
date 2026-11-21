@@ -9,6 +9,9 @@ hidden under the I/O area at &fc00 as a string."""
 
 from commands import *
 import acorn
+import config
+
+config.set_subroutine_exit_uses(True)
 
 # Load the program to be disassembled into py8dis's memory.
 # The md5sum is optional but helps avoid confusion if there are

@@ -79,7 +79,14 @@ start
     plp
     bcc +
     nop
-+   rts
++
+    ; 9. sets_a doesn't change Y, and the code after the call doesn't read
+    ;    Y, but the subroutine it calls next, stores_y, does (it doesn't
+    ;    change it either): so the 'On Exit' notes say Y is preserved
+    ldy #2
+    jsr sets_a
+    jsr stores_y
+    rts
 
 clear_carry
     lda $73
@@ -145,5 +152,13 @@ clc_only
     rts
 
 keeps_flags
-    sta $7b
+    nop
+    rts
+
+sets_a
+    lda #1
+    rts
+
+stores_y
+    sty $7c
     rts

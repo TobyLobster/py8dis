@@ -2529,6 +2529,10 @@ wrch_return
 ; $fd42 referenced 6 times by $fd3b, $fd5a, $fd5f, $fd67, $fd85, $fd8a
 cfd42
     sty cursor_column                                                 ; fd42: 84 e0       ..
+; ***************************************************************************************
+; On Exit:
+;     A is preserved
+; ***************************************************************************************
 ; $fd44 referenced 3 times by $fcfe, $fd2b, $fd97
 wrch_invert_cursor
     pha                                                               ; fd44: 48          H

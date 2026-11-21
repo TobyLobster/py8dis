@@ -1204,6 +1204,9 @@ class Cpu6502(cpu.Cpu):
         # join_states_at_labels())
         self.jsr_callees = {}
         self.subroutine_exits = {}
+        # (What each subroutine reads, for comment_subroutine_exits(): see
+        # _call_effects())
+        self._callee_reads_cache = {}
 
         # The addresses the traced code writes to (see modified_addresses()),
         # worked out with the CPU states, or None before then
@@ -3290,36 +3293,54 @@ class Cpu6502(cpu.Cpu):
     _PULLS = {"pla": "a", "plx": "x", "ply": "y", "plp": "p"}
     _FLAGS = frozenset("nvdizc")
 
+    # (How deep _reads_from() looks into the subroutines that the code it
+    # follows calls)
+    _CALL_DEPTH = 3
+
     def _read_after(self, binary_addr):
         """The registers and flags ('axynvdizc') that the code after the
-        instruction at binary_addr reads before changing them: going on
-        through the code that follows (past labels, and past branches,
-        which read their flag, where they don't branch), until a jump, call
-        or return, or an instruction whose effects aren't known. As a dict:
-        for each, the binary address of the first instruction that reads it
-        (see comment_subroutine_exits()).
+        instruction at binary_addr (a JSR) reads before changing them (see
+        _reads_from()), as a dict: for each, where it's read, as a tuple of
+        binary addresses: the instruction that reads it, or a JSR and then
+        where the subroutine it calls reads it (e.g. (jsr, lda)). For
+        comment_subroutine_exits()."""
+        c = classification.get_classification(binary_addr)
+        move_id = session.current().moves.move_id_for_binary_addr[binary_addr]
+        return self._reads_from(binary_addr + c.length(), move_id, 0, frozenset())
+
+    def _reads_from(self, binary_addr, move_id, depth, visiting):
+        """The registers and flags ('axynvdizc') that the code from binary_addr
+        (in move_id) reads before changing them, as for _read_after():
+        going on through the code that follows (past labels, and past
+        branches, which read their flag, where they don't branch), until a
+        jump or return, a call that isn't understood, or an instruction
+        whose effects aren't known.
 
         A branch that's always taken (see
         OpcodeConditionalBranch.update_cpu_state()) reads its flag, and the
         code goes on at its target, not into what follows it (which may
         only be code because tracing runs on past such a branch).
 
+        A JSR is stepped over, if what the subroutine changes is known (see
+        _call_effects()): what it reads before changing it (looked for in
+        the same way from its entry, 'depth' calls deep, up to _CALL_DEPTH,
+        and not in a subroutine in 'visiting', the ones being looked in
+        already) is read at the JSR, and what it may change is changed.
+
         PHP doesn't read the flags: a flag it saves is read when the code
-        after the matching PLP reads it, if it was as it was after the call
+        after the matching PLP reads it, if it was as it was at the start
         when it was saved (so 'php : sei : ... : plp : bcc' reads C, but
-        not the other flags). (PHA, PHX and PHY read their register, as
-        before, but are matched with pulls too, so that each PLP finds its
-        PHP. A pull into something else, e.g. PHP ... PLA, reads the flags
-        pushed there; a TSX reads everything pushed, since the code can then
-        read it from the stack; after a TXS, a pull isn't matched to a
-        push. A PLP whose PHP isn't seen, e.g. after a JSR, where this
-        stops, isn't, so the flags saved aren't read.)"""
+        not the other flags). (PHA, PHX and PHY read their register, but are
+        matched with pulls too, so that each PLP finds its PHP: a subroutine
+        stepped over leaves the stack as it found it. A pull into something
+        else, e.g. PHP ... PLA, reads the flags pushed there; a TSX reads
+        everything pushed, since the code can then read it from the stack;
+        after a TXS, a pull isn't matched to a push. A PLP whose PHP isn't
+        seen, e.g. beyond a jump, where this stops, isn't, so the flags
+        saved aren't read.)"""
         result = {}
         written = set()
-        pushed = []         # (what each push in the code saved, and those of them as they were after the call)
-        c = classification.get_classification(binary_addr)
-        move_id = session.current().moves.move_id_for_binary_addr[binary_addr]
-        binary_addr += c.length()
+        pushed = []         # (what each push in the code saved, and those of them as they were at the start)
         for _ in range(64):
             c = classification.get_classification(binary_addr)
             if not isinstance(c, self.Opcode):
@@ -3328,7 +3349,7 @@ class Cpu6502(cpu.Cpu):
             if mnemonic in self._BRANCH_FLAGS:
                 flag = self._BRANCH_FLAGS[mnemonic]
                 if flag not in written:
-                    result.setdefault(flag, binary_addr)
+                    result.setdefault(flag, (binary_addr,))
                 state = self.cpu_states[binary_addr]
                 if state is not None and state.always_branch:
                     # (On at the target)
@@ -3339,6 +3360,17 @@ class Cpu6502(cpu.Cpu):
                 else:
                     binary_addr += c.length()
                 continue
+            if isinstance(c, self.OpcodeJsr):
+                effects = self._call_effects(binary_addr, depth, visiting)
+                if effects is None:
+                    break
+                reads, writes = effects
+                for name, where in reads.items():
+                    if name not in written:
+                        result.setdefault(name, (binary_addr,) + where)
+                written |= writes
+                binary_addr += c.length()
+                continue
             if mnemonic in self._PUSHES:
                 what = self._PUSHES[mnemonic]
                 if what == "p":
@@ -3346,7 +3378,7 @@ class Cpu6502(cpu.Cpu):
                 else:
                     # (A register's push reads it)
                     if what not in written:
-                        result.setdefault(what, binary_addr)
+                        result.setdefault(what, (binary_addr,))
                     pushed.append((frozenset(what), frozenset()))
                 binary_addr += c.length()
                 continue
@@ -3356,14 +3388,14 @@ class Cpu6502(cpu.Cpu):
                 saved, kept = pushed.pop()
                 if saved == into:
                     # (Got back where it was saved from: what was as it was
-                    # after the call is again)
+                    # at the start is again)
                     written -= kept
                     written |= into - kept
                 else:
                     # (Got back into something else: what was pushed is
                     # read here)
                     for name in kept:
-                        result.setdefault(name, binary_addr)
+                        result.setdefault(name, (binary_addr,))
                     written |= into
                 if what != "p":
                     written |= {"n", "z"}
@@ -3372,17 +3404,55 @@ class Cpu6502(cpu.Cpu):
             if mnemonic == "tsx":
                 for _, kept in pushed:
                     for name in kept:
-                        result.setdefault(name, binary_addr)
+                        result.setdefault(name, (binary_addr,))
             elif mnemonic == "txs":
                 pushed = []
             reads, writes, _ = self._instruction_effects(c, binary_addr)
             if c.is_block_end() or reads == self._ALL_RESOURCES:
                 break
             for name in reads - written:
-                result.setdefault(name, binary_addr)
+                result.setdefault(name, (binary_addr,))
             written |= writes
             binary_addr += c.length()
         return result
+
+    def _call_effects(self, jsr, depth, visiting):
+        """What the subroutine the JSR at binary address 'jsr' calls does,
+        for _reads_from() to step over it: (what it reads before changing
+        it, as a dict as _reads_from() gives it, and what it may change, as
+        a set of 'axynvdizc'), or None if that isn't known.
+
+        For a subroutine in the code whose summary is known (see
+        subroutine_summaries()), what it changes is its summary's, and what
+        it reads is looked for from its entry (unless that's too deep, or
+        it's being looked in already, when it's taken to read nothing). For
+        one that isn't understood, or that's outside the code, what its
+        subroutine() declares (see declared_exits()): it changes all but
+        what it preserves, and reads the registers its on_entry
+        describes."""
+        callee = self.jsr_callees.get(jsr)
+        if callee is not None and callee in self.subroutine_exits:
+            summary, _ = self.subroutine_exits[callee]
+            if depth >= self._CALL_DEPTH or callee in visiting:
+                reads = {}
+            else:
+                cache = self._callee_reads_cache
+                reads = cache.get(callee)
+                if reads is None:
+                    move_id = session.current().moves.move_id_for_binary_addr[callee]
+                    reads = cache[callee] = self._reads_from(callee, move_id, depth + 1, visiting | {callee})
+            return reads, set(summary.written)
+        target = classification.get_classification(jsr).target(jsr)
+        declared = self.declared_exits().get(target)
+        if declared is None:
+            return None
+        preserved, _, _ = declared
+        on_entry = {}
+        for subroutine in session.current().trace.subroutines_list:
+            if subroutine.runtime_addr == target:
+                on_entry.update(subroutine.on_entry)
+        reads = {str(name).lower(): () for name in on_entry if str(name).lower() in "axy"}
+        return reads, set(self._ALL_RESOURCES) - preserved
 
     def comment_subroutine_exits(self):
         """Note what each subroutine leaves behind (see
@@ -3397,7 +3467,9 @@ class Cpu6502(cpu.Cpu):
         With config.set_subroutine_exit_uses(True), the note also lists,
         for each thing it notes, where a caller uses it: each call to the
         subroutine and the first instruction after it that reads it (e.g.
-        'X: &2005 -> &2009 txa'), so that the note can be checked."""
+        'X: &2005 -> &2009 txa'), or the call after it whose subroutine
+        reads it, and where (e.g. 'X: &2005 -> &2009 jsr -> &3001 stx'), so
+        that the note can be checked."""
         declared = {}
         for subroutine in session.current().trace.subroutines_list:
             declared[subroutine.runtime_addr] = subroutine
@@ -3405,6 +3477,8 @@ class Cpu6502(cpu.Cpu):
         for jsr, callee in self.jsr_callees.items():
             if callee is not None:
                 callers[callee].append(jsr)
+        # (What each subroutine reads, as worked out, see _call_effects())
+        self._callee_reads_cache = {}
         for entry, (summary, at_exit) in sorted(self.subroutine_exits.items()):
             runtime_addr = movemanager.b2r(BinaryAddr(entry))
             subroutine = declared.get(runtime_addr)
@@ -3447,14 +3521,18 @@ class Cpu6502(cpu.Cpu):
                 # Where each is used: e.g. 'X: &2005 -> &2009 txa' (the
                 # call, then the instruction after it that reads X)
                 hex = config.get_assembler().hex
+                def step(binary_addr):
+                    """An instruction where it's used, e.g. '&2009 txa'."""
+                    mnemonic = classification.get_classification(binary_addr).mnemonic
+                    return "{0} {1}".format(hex(movemanager.b2r(BinaryAddr(binary_addr))), mnemonic.lower() if config.get_lower_case() else mnemonic.upper())
                 use_lines = []
                 for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
                     for jsr, read in uses:
                         if name in read:
-                            use = read[name]
-                            mnemonic = classification.get_classification(use).mnemonic
-                            use_lines.append("{0}: {1} -> {2} {3}".format(name.upper(), hex(movemanager.b2r(BinaryAddr(jsr))), hex(movemanager.b2r(BinaryAddr(use))),
-                                                                          mnemonic.lower() if config.get_lower_case() else mnemonic.upper()))
+                            # (e.g. 'X: &2005 -> &2009 txa', or for a
+                            # subroutine called after the call that reads
+                            # it, 'X: &2005 -> &2009 jsr -> &3001 stx')
+                            use_lines.append("{0}: {1} -> {2}".format(name.upper(), hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name])))
                 text += "\n\nUsed after the calls (call -> use):\n" + "\n".join(indent + line for line in use_lines)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, auto_generated=True)
             if config.get_subroutine_footer() is not None:
