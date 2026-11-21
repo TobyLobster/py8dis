@@ -1,6 +1,10 @@
-; Assemble with Merlin 32, which writes the program to a file named after
-; this one without its extension, in the same folder:
-;     merlin32 this_file.asm
+; Assemble with Merlin 32, which writes the program to the file DSK names
+; (declared_exits_merlin32), in the same folder ('.' is the macro folder, which
+; Merlin 32 needs, though there are no macros):
+;     merlin32 . declared_exits_merlin32.asm
+
+    typ $06
+    dsk declared_exits_merlin32
 
 ; Constants
 osword_read_line    equ 0
@@ -36,7 +40,7 @@ start
 ; $2002 referenced 1 time by $200b
 loop_c2002
     lda l205c,y                                                       ; 2002: b9 5c 20    .\  A:-- X:-- Y:0- ------
-    jsr OSWRCH                                                        ; 2005: 20 ee ff     .. A:-- X:-- Y:0- --d--- ; Write character
+    jsr OSWRCH                                                        ; 2005: 20 ee ff     .. A:-- X:-- Y:0- --d--- ; Write character A
     iny                                                               ; 2008: c8          .   A:-- X:-- Y:0- n-d-z-
     cpy #5                                                            ; 2009: c0 05       ..  A:-- X:-- Y:0- --d-??
     bne loop_c2002                                                    ; 200b: d0 f5       ..  A:-- X:-- Y:05 n-d-ZC

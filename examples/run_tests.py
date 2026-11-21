@@ -535,11 +535,13 @@ def assemble_command(assembler, p, make_extras):
         # without its extension, and '_FileInformation.txt' there too:
         # run_test() moves the one and deletes the other. -v writes its
         # listing beside the asm file too, which run_test() moves to the
-        # report.)
+        # report. The asm file's folder is given as the macro folder, which
+        # Merlin 32 v1.2 needs before the source file, though py8dis's
+        # output uses no macros; v1.1 accepts it too.)
         cmd = ["merlin32"]
         if make_extras:
             cmd += ["-v"]
-        return cmd + [str(p.asm)]
+        return cmd + [str(p.asm.parent), str(p.asm)]
     if assembler in ("z88dk-8080", "z88dk"):
         # (The tests of 8080 code use the name "z88dk-8080", and of Z80
         # code "z88dk": it's the same assembler, told which CPU it is. -b

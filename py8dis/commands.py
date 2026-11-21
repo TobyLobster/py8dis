@@ -1834,6 +1834,6 @@ def add_reset_hook(hook):
 def set_output_filename(filename):
     """Set the filename for the assembler to save the assembled binary to
     (for assemblers that support this: beebasm's 'save', Baron's section
-    'filename' and acme's '!to'). It's kept in the session's
+    'filename', acme's '!to' and Merlin 32's 'DSK'). It's kept in the session's
     'output_filename', which those assemblers' output reads."""
     session.current().output_filename = filename

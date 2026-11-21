@@ -1,6 +1,10 @@
-; Assemble with Merlin 32, which writes the program to a file named after
-; this one without its extension, in the same folder:
-;     merlin32 this_file.asm
+; Assemble with Merlin 32, which writes the program to the file DSK names
+; (petscii_test_merlin32), in the same folder ('.' is the macro folder, which
+; Merlin 32 needs, though there are no macros):
+;     merlin32 . petscii_test_merlin32.asm
+
+    typ $06
+    dsk petscii_test_merlin32
 
 ; Memory locations
 l0400   equ $0400

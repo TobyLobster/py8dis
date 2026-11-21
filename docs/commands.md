@@ -545,7 +545,7 @@ rom2_asm = go(print_output=False)
 
 `set_output_filename(filename)`
 
-For assemblers that save the assembled program themselves (beebasm's `save`, Baron's section `filename` and acme's `!to`), the file name to save it as.
+For assemblers that save the assembled program themselves (beebasm's `save`, Baron's section `filename`, acme's `!to` and Merlin 32's `DSK`), the file name to save it as.
 
 ### is_assembler
 

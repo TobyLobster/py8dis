@@ -1,6 +1,10 @@
-; Assemble with Merlin 32, which writes the program to a file named after
-; this one without its extension, in the same folder:
-;     merlin32 this_file.asm
+; Assemble with Merlin 32, which writes the program to the file DSK names
+; (local_labels_merlin32), in the same folder ('.' is the macro folder, which
+; Merlin 32 needs, though there are no macros):
+;     merlin32 . local_labels_merlin32.asm
+
+    typ $06
+    dsk local_labels_merlin32
 
 ; Constants
 crtc_vert_total_adjust  equ 5
@@ -39,7 +43,7 @@ print_loop
     lda #'A'                                                          ; 2006: a9 41       .A
     clc                                                               ; 2008: 18          .
     adc char_to_print                                                 ; 2009: 65 70       ep
-    jsr OSWRCH                                                        ; 200b: 20 ee ff     .. ; Write character
+    jsr OSWRCH                                                        ; 200b: 20 ee ff     .. ; Write character A
     inc char_to_print                                                 ; 200e: e6 70       .p
     inc char_to_print                                                 ; 2010: e6 70       .p
     dex                                                               ; 2012: ca          .

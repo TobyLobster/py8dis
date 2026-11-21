@@ -1,6 +1,10 @@
-; Assemble with Merlin 32, which writes the program to a file named after
-; this one without its extension, in the same folder:
-;     merlin32 this_file.asm
+; Assemble with Merlin 32, which writes the program to the file DSK names
+; (split_merlin32), in the same folder ('.' is the macro folder, which
+; Merlin 32 needs, though there are no macros):
+;     merlin32 . split_merlin32.asm
+
+    typ $06
+    dsk split_merlin32
 
 ; Memory locations
 
@@ -26,7 +30,7 @@ print_and_inc_zp
 
 ; $0908 referenced 1 time by $0902
 sub_c0908
-    jsr OSASCI                                                        ; 0908: 20 e3 ff     .. ; Write character
+    jsr OSASCI                                                        ; 0908: 20 e3 ff     .. ; Write character A
     clc                                                               ; 090b: 18          .
     adc #1                                                            ; 090c: 69 01       i.
     rts                                                               ; 090e: 60          `

@@ -1,6 +1,10 @@
-; Assemble with Merlin 32, which writes the program to a file named after
-; this one without its extension, in the same folder:
-;     merlin32 this_file.asm
+; Assemble with Merlin 32, which writes the program to the file DSK names
+; (align_test_merlin32), in the same folder ('.' is the macro folder, which
+; Merlin 32 needs, though there are no macros):
+;     merlin32 . align_test_merlin32.asm
+
+    typ $06
+    dsk align_test_merlin32
 
 ; Constants
 newline equ $0d
@@ -21,7 +25,7 @@ print_loop
     ; *** BEFORE LINE ***
     lda hello_world_string,x                                          ; 2002: bd 0e 20    ..  ; *** INLINE ***
     ; *** AFTER LINE ***
-    jsr OSASCI                                                        ; 2005: 20 e3 ff     .. ; Write character
+    jsr OSASCI                                                        ; 2005: 20 e3 ff     .. ; Write character A
     inx                                                               ; 2008: e8          .
     cpx #$0e                                                          ; 2009: e0 0e       ..
     bne print_loop                                                    ; 200b: d0 f5       ..

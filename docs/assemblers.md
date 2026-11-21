@@ -10,7 +10,7 @@ py8dis writes its output for one of these assemblers, chosen on the command line
 | [xa](https://www.floodgap.com/retrotech/xa/)             | 6502, 65C02    | `--xa` or `-x`        | |
 | [64tass](https://sourceforge.net/projects/tass64/)       | 6502, 65C02    | `--64tass` or `-t`    | 1.59.3120 |
 | [ca65](https://cc65.github.io/doc/ca65.html)             | 6502, 65C02    | `--ca65` or `-c`      | V2.18 (Ubuntu's cc65 2.19) |
-| [Merlin 32](https://brutaldeluxe.fr/products/crossdevtools/merlin/) | 6502, 65C02 | `--merlin32` or `-m` | v1.1.10 |
+| [Merlin 32](https://brutaldeluxe.fr/products/crossdevtools/merlin/) | 6502, 65C02 | `--merlin32` or `-m` | v1.1.10, v1.2 beta 2 |
 | [z88dk-z80asm](https://z88dk.org)                        | 8080, Z80      | `--z88dk` or `-z`     | v2.4 |
 | [sjasmplus](https://github.com/z00m128/sjasmplus)        | Z80            | `--sjasmplus` or `-s` | v1.24.0 |
 
@@ -101,10 +101,10 @@ Its character map for PETSCII and screen codes is in [text-encodings.md](text-en
 Merlin 32 is Brutal Deluxe's cross-assembler in the syntax of Merlin 8 and Merlin 16, the Apple II's best-known assemblers. Assemble the output with:
 
 ```
-merlin32 program.asm
+merlin32 . program.asm
 ```
 
-which writes the program to a file named after the asm file without its extension (`program`), in the same folder, with `_FileInformation.txt` (its ProDOS file type) beside it. The output starts with a comment saying so.
+(`.` is the macro folder, which Merlin 32 needs before the source file, though py8dis's output uses no macros), which writes the program to the file named with `DSK`, in the same folder, with `_FileInformation.txt` (its ProDOS file type, BIN, set with `TYP $06`) beside it. The output starts with a comment saying the command and the file, then `TYP` and `DSK`, which Merlin 32 v1.2 stops with an error without. The file's name is the one given with `set_output_filename()`, or else the name of the asm file written with `-o`, without its extension (e.g. `program` for `-o program.asm`, the name Merlin 32 v1.1 gave it without `DSK`), or else `pydis`.
 
 The output is in Merlin's syntax: a label in the first column, then `EQU`, `ORG`, `DFB`, `DA`, `ASC`, `DS`, `PUTBIN` and `ERR`. It differs from the other assemblers' in a few ways:
 

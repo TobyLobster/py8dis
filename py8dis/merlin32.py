@@ -6,9 +6,10 @@ syntax of the Apple II's Merlin 8 and 16: https://brutaldeluxe.fr/products/
 crossdevtools/merlin), for the 6502 and the 65C02, which it assembles
 without being told, and the 6510 (the 6502 with its undocumented opcodes,
 which Merlin 32 doesn't know, so they're written as data). Merlin 32 writes
-the program to a file named after the source file, without its extension,
-in the same folder (with '_FileInformation.txt', ProDOS's information about
-it, beside it).
+the program to the file 'DSK' names (set_output_filename()'s name, or the
+source file's without its extension), in the same folder (with
+'_FileInformation.txt', ProDOS's information about it, beside it, giving the
+file type that 'TYP' sets: $06, BIN).
 
 Its syntax: a label starts in the first column, and anything else is
 indented; ';' starts a comment; 'EQU' defines a constant; '$' starts a hex
@@ -85,8 +86,8 @@ _NOT_CHAR_LITERALS = ",{}"
 
 class Merlin32(assembler.Assembler):
     """This class encapsulates Merlin 32's syntax and features. (Tested with
-    Merlin 32 v1.1.10. See assembler.Assembler for what each method is
-    for.)"""
+    Merlin 32 v1.1.10 and v1.2 beta 2. See assembler.Assembler for what each
+    method is for.)"""
 
     # (See assembler.Assembler)
     zero_page_labels_first = True
@@ -229,14 +230,36 @@ class Merlin32(assembler.Assembler):
         """';'."""
         return ";"
 
+    def _filename(self):
+        """The name of the file Merlin 32 saves the program to ('DSK'): the
+        name given with set_output_filename(), or the asm file's name without
+        its extension (the name Merlin 32 v1.1 used without 'DSK'), or
+        'pydis'."""
+        output_filename = session.current().output_filename
+        if output_filename:
+            return output_filename
+        asm_filename = session.current().asm_filename
+        if asm_filename:
+            return os.path.splitext(os.path.basename(asm_filename))[0]
+        return "pydis"
+
     def disassembly_start(self):
         """Preamble to be output at the start of the disassembly: how to
-        assemble it."""
+        assemble it, then the program's file type and file name ('TYP' and
+        'DSK'), which Merlin 32 v1.2 stops with an error without, for a
+        source file assembled without a link file."""
         c = self.comment_prefix()
+        asm_filename = session.current().asm_filename
         return [
-            c + " Assemble with Merlin 32, which writes the program to a file named after",
-            c + " this one without its extension, in the same folder:",
-            c + "     merlin32 this_file.asm",
+            c + " Assemble with Merlin 32, which writes the program to the file DSK names",
+            c + " (" + self._filename() + "), in the same folder ('.' is the macro folder, which",
+            c + " Merlin 32 needs, though there are no macros):",
+            c + "     merlin32 . " + (os.path.basename(asm_filename) if asm_filename else "this_file"),
+            "",
+            # (TYP: the ProDOS file type, BIN, which Merlin 32 writes to
+            # '_FileInformation.txt')
+            "%s%s $06" % (utils.make_indent(1), utils.force_case("TYP")),
+            "%s%s %s" % (utils.make_indent(1), utils.force_case("DSK"), self._filename()),
             "",
         ]
 
