@@ -3289,8 +3289,10 @@ class Cpu6502(cpu.Cpu):
         instruction at binary_addr reads before changing them: going on
         through the code that follows (past labels, and past branches,
         which read their flag, where they don't branch), until a jump, call
-        or return, or an instruction whose effects aren't known."""
-        result = set()
+        or return, or an instruction whose effects aren't known. As a dict:
+        for each, the binary address of the first instruction that reads it
+        (see comment_subroutine_exits())."""
+        result = {}
         written = set()
         c = classification.get_classification(binary_addr)
         binary_addr += c.length()
@@ -3302,13 +3304,14 @@ class Cpu6502(cpu.Cpu):
             if mnemonic in self._BRANCH_FLAGS:
                 flag = self._BRANCH_FLAGS[mnemonic]
                 if flag not in written:
-                    result.add(flag)
+                    result.setdefault(flag, binary_addr)
                 binary_addr += c.length()
                 continue
             reads, writes, _ = self._instruction_effects(c, binary_addr)
             if c.is_block_end() or reads == self._ALL_RESOURCES:
                 break
-            result |= reads - written
+            for name in reads - written:
+                result.setdefault(name, binary_addr)
             written |= writes
             binary_addr += c.length()
         return result
@@ -3319,8 +3322,14 @@ class Cpu6502(cpu.Cpu):
         as 'On Exit' notes before it, e.g. 'C: clear' if it always returns
         with the carry clear and a caller branches on the carry, and, on one
         line after the others, 'X is preserved' if it doesn't change X and a
-        caller uses X after the call (or e.g. 'X, Y and C are preserved'). Something it leaves that no caller uses isn't noted. Not for a
-        subroutine whose 'On Exit' notes are given with subroutine()."""
+        caller uses X after the call (or e.g. 'X, Y and C are preserved').
+        Something it leaves that no caller uses isn't noted. Not for a
+        subroutine whose 'On Exit' notes are given with subroutine().
+
+        With config.set_subroutine_exit_uses(True), the note also lists,
+        for each thing it notes, where a caller uses it: each call to the
+        subroutine and the first instruction after it that reads it (e.g.
+        'X: &2005 -> &2009 txa'), so that the note can be checked."""
         declared = {}
         for subroutine in session.current().trace.subroutines_list:
             declared[subroutine.runtime_addr] = subroutine
@@ -3333,9 +3342,11 @@ class Cpu6502(cpu.Cpu):
             subroutine = declared.get(runtime_addr)
             if subroutine is not None and subroutine.on_exit:
                 continue
+            # What each call's code after it reads, and where
+            uses = [(jsr, self._read_after(jsr)) for jsr in sorted(callers[entry])]
             relied_on = set()
-            for jsr in callers[entry]:
-                relied_on |= self._read_after(jsr)
+            for _, read in uses:
+                relied_on |= set(read)
             lines = []
             preserved = []
             for name in "axyczvn":
@@ -3362,7 +3373,21 @@ class Cpu6502(cpu.Cpu):
                 # (On one line after the others, e.g. 'X and C are preserved')
                 names = preserved[0] if len(preserved) == 1 else ", ".join(preserved[:-1]) + " and " + preserved[-1]
                 text_lines.append(names + (" is" if len(preserved) == 1 else " are") + " preserved")
-            text = "On Exit:\n" + "\n".join(config.get_indent_string() + line for line in text_lines)
+            indent = config.get_indent_string()
+            text = "On Exit:\n" + "\n".join(indent + line for line in text_lines)
+            if config.get_subroutine_exit_uses():
+                # Where each is used: e.g. 'X: &2005 -> &2009 txa' (the
+                # call, then the instruction after it that reads X)
+                hex = config.get_assembler().hex
+                use_lines = []
+                for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
+                    for jsr, read in uses:
+                        if name in read:
+                            use = read[name]
+                            mnemonic = classification.get_classification(use).mnemonic
+                            use_lines.append("{0}: {1} -> {2} {3}".format(name.upper(), hex(movemanager.b2r(BinaryAddr(jsr))), hex(movemanager.b2r(BinaryAddr(use))),
+                                                                          mnemonic.lower() if config.get_lower_case() else mnemonic.upper()))
+                text += "\n\nUsed after the calls (call -> use):\n" + "\n".join(indent + line for line in use_lines)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, auto_generated=True)
             if config.get_subroutine_footer() is not None:
                 disassembly.comment_binary(binary_loc, config.get_subroutine_footer(), word_wrap=False, auto_generated=True)

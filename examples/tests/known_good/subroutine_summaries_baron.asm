@@ -63,6 +63,10 @@ section pydis, org = &2000, filename = "subroutine_summaries_baron"
 ; On Exit:
 ;     C: clear
 ;     X is preserved
+; 
+; Used after the calls (call -> use):
+;     C: &2004 -> &2009 bcc
+;     X: &2004 -> &2007 stx
 ; ***************************************************************************************
 ; &2038 referenced 2 times by &2004, &204c
 .c2038
@@ -91,6 +95,9 @@ section pydis, org = &2000, filename = "subroutine_summaries_baron"
 ; ***************************************************************************************
 ; On Exit:
 ;     C: clear
+; 
+; Used after the calls (call -> use):
+;     C: &2012 -> &2015 bcc
 ; ***************************************************************************************
 ; &204a referenced 1 time by &2012
 .sub_c204a
@@ -112,6 +119,12 @@ section pydis, org = &2000, filename = "subroutine_summaries_baron"
 ; ***************************************************************************************
 ; On Exit:
 ;     A, X, Y and C are preserved
+; 
+; Used after the calls (call -> use):
+;     A: &2025 -> &2028 sta
+;     X: &2025 -> &202a stx
+;     Y: &2025 -> &202c sty
+;     C: &2025 -> &202e bcc
 ; ***************************************************************************************
 ; &2058 referenced 1 time by &2025
 .sub_c2058
