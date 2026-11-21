@@ -1,7 +1,8 @@
 ; What subroutines leave behind (November 2026), for subroutine_summaries
 ; (see its control file): what's known after a JSR, from what the subroutine
 ; doesn't change and what's known at all its returns, and its 'On Exit'
-; notes for what callers rely on. Assemble with:
+; notes for what callers rely on (and where: see the control file). Assemble
+; with:
 ;
 ;   acme -o ../orig/subroutine_summaries.orig subroutine_summaries.asm
 ;
@@ -56,7 +57,29 @@ start
     lda #1
     jsr change_saved_a
     sta $78                 ; (A isn't known)
-    rts
+
+    ; 7. clc_only returns with the carry clear, and doesn't change X or Y.
+    ;    The BCC after the call is always taken, so the STY after it never
+    ;    runs after the call: the 'On Exit' notes say what the code at the
+    ;    branch's target uses (C and X), but not Y
+    ldx #5
+    ldy #7
+    jsr clc_only
+    bcc +                   ; ALWAYS branch
+    sty $79
++   stx $7a
+
+    ; 8. keeps_flags doesn't change the flags. After the call they're saved
+    ;    with PHP and got back with PLP, and then only the carry is used:
+    ;    so the 'On Exit' notes say C is preserved, but not the other flags
+    ;    that PHP saves
+    jsr keeps_flags
+    php
+    sei
+    plp
+    bcc +
+    nop
++   rts
 
 clear_carry
     lda $73
@@ -115,4 +138,12 @@ change_saved_a
     tsx
     sta $0101,x
     pla
+    rts
+
+clc_only
+    clc
+    rts
+
+keeps_flags
+    sta $7b
     rts

@@ -1216,7 +1216,7 @@ section pydis, org = &e000, filename = "atom_dos_rom_baron"
 
 ; ***************************************************************************************
 ; On Exit:
-;     X and V are preserved
+;     X is preserved
 ; ***************************************************************************************
 ; &e5bd referenced 2 times by &e582, &e590
 .sub_ce5bd

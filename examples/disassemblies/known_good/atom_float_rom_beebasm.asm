@@ -1560,10 +1560,6 @@ error2 = cd2e3+1
     dec float8A_exponent                                              ; d7ff: c6 59       .Y
     jmp normalise_by_bits_loop                                        ; d801: 4c f2 d7    L..
 
-; ***************************************************************************************
-; On Exit:
-;     V is preserved
-; ***************************************************************************************
 .unpack_from_floatptr_into_float8B
     ldy #4                                                            ; d804: a0 04       ..
     lda #0                                                            ; d806: a9 00       ..

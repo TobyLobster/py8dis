@@ -3284,6 +3284,12 @@ class Cpu6502(cpu.Cpu):
     # The flag each branch reads
     _BRANCH_FLAGS = {"bpl": "n", "bmi": "n", "bvc": "v", "bvs": "v", "bcc": "c", "bcs": "c", "bne": "z", "beq": "z"}
 
+    # (What each push saves, and what each pull gets back: a register, or
+    # the flags)
+    _PUSHES = {"pha": "a", "phx": "x", "phy": "y", "php": "p"}
+    _PULLS = {"pla": "a", "plx": "x", "ply": "y", "plp": "p"}
+    _FLAGS = frozenset("nvdizc")
+
     def _read_after(self, binary_addr):
         """The registers and flags ('axynvdizc') that the code after the
         instruction at binary_addr reads before changing them: going on
@@ -3291,10 +3297,28 @@ class Cpu6502(cpu.Cpu):
         which read their flag, where they don't branch), until a jump, call
         or return, or an instruction whose effects aren't known. As a dict:
         for each, the binary address of the first instruction that reads it
-        (see comment_subroutine_exits())."""
+        (see comment_subroutine_exits()).
+
+        A branch that's always taken (see
+        OpcodeConditionalBranch.update_cpu_state()) reads its flag, and the
+        code goes on at its target, not into what follows it (which may
+        only be code because tracing runs on past such a branch).
+
+        PHP doesn't read the flags: a flag it saves is read when the code
+        after the matching PLP reads it, if it was as it was after the call
+        when it was saved (so 'php : sei : ... : plp : bcc' reads C, but
+        not the other flags). (PHA, PHX and PHY read their register, as
+        before, but are matched with pulls too, so that each PLP finds its
+        PHP. A pull into something else, e.g. PHP ... PLA, reads the flags
+        pushed there; a TSX reads everything pushed, since the code can then
+        read it from the stack; after a TXS, a pull isn't matched to a
+        push. A PLP whose PHP isn't seen, e.g. after a JSR, where this
+        stops, isn't, so the flags saved aren't read.)"""
         result = {}
         written = set()
+        pushed = []         # (what each push in the code saved, and those of them as they were after the call)
         c = classification.get_classification(binary_addr)
+        move_id = session.current().moves.move_id_for_binary_addr[binary_addr]
         binary_addr += c.length()
         for _ in range(64):
             c = classification.get_classification(binary_addr)
@@ -3305,8 +3329,52 @@ class Cpu6502(cpu.Cpu):
                 flag = self._BRANCH_FLAGS[mnemonic]
                 if flag not in written:
                     result.setdefault(flag, binary_addr)
+                state = self.cpu_states[binary_addr]
+                if state is not None and state.always_branch:
+                    # (On at the target)
+                    target, _ = movemanager.r2b(memorymanager.RuntimeAddr(c.target(binary_addr)), move_id)
+                    if target is None:
+                        break
+                    binary_addr = target
+                else:
+                    binary_addr += c.length()
+                continue
+            if mnemonic in self._PUSHES:
+                what = self._PUSHES[mnemonic]
+                if what == "p":
+                    pushed.append((self._FLAGS, self._FLAGS - written))
+                else:
+                    # (A register's push reads it)
+                    if what not in written:
+                        result.setdefault(what, binary_addr)
+                    pushed.append((frozenset(what), frozenset()))
                 binary_addr += c.length()
                 continue
+            if mnemonic in self._PULLS and pushed:
+                what = self._PULLS[mnemonic]
+                into = self._FLAGS if what == "p" else frozenset(what)
+                saved, kept = pushed.pop()
+                if saved == into:
+                    # (Got back where it was saved from: what was as it was
+                    # after the call is again)
+                    written -= kept
+                    written |= into - kept
+                else:
+                    # (Got back into something else: what was pushed is
+                    # read here)
+                    for name in kept:
+                        result.setdefault(name, binary_addr)
+                    written |= into
+                if what != "p":
+                    written |= {"n", "z"}
+                binary_addr += c.length()
+                continue
+            if mnemonic == "tsx":
+                for _, kept in pushed:
+                    for name in kept:
+                        result.setdefault(name, binary_addr)
+            elif mnemonic == "txs":
+                pushed = []
             reads, writes, _ = self._instruction_effects(c, binary_addr)
             if c.is_block_end() or reads == self._ALL_RESOURCES:
                 break
