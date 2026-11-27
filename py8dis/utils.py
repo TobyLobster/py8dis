@@ -432,8 +432,12 @@ def control_file_source():
     """Where the control file called the command that's running: a tuple of
     (filename, line) for each frame that isn't py8dis's own (see
     find_external_callstack()), innermost first, up to the control file's
-    top level. None if the session isn't recording sources (see
-    Session.json_sources), or there's no such frame.
+    top level. None once go() has started (see Session.recording_sources),
+    or if there's no such frame.
+
+    Each filename is relative to the control file's folder (so the control
+    file itself is just its name, e.g. 'game.py'): the JSON they go in is
+    then the same wherever the disassembly is kept.
 
     So for a label() at the top level of the control file it's just that
     line; for one in a helper function, it's the line in the helper, then
@@ -444,6 +448,14 @@ def control_file_source():
         return None
     main_file = getattr(sys.modules.get("__main__"), "__file__", None)
     main_file = os.path.abspath(main_file) if main_file is not None else None
+    def name_for(path):
+        if main_file is None:
+            return path
+        try:
+            return os.path.relpath(path, os.path.dirname(main_file))
+        except ValueError:
+            # (On another drive, on Windows)
+            return path
     frames = []
     frame = sys._getframe(1)
     while frame is not None and len(frames) < MAX_SOURCE_FRAMES:
@@ -452,7 +464,7 @@ def control_file_source():
         if not filename.startswith("<"):
             path = os.path.abspath(filename)
             if os.path.dirname(path) != library_path or path == main_file:
-                frames.append((path, frame.f_lineno))
+                frames.append((name_for(path), frame.f_lineno))
             # (Whatever ran the control file, e.g. another program using
             # py8dis as a library, isn't part of it)
             if path == main_file and code.co_name == "<module>":
@@ -463,8 +475,8 @@ def control_file_source():
 def record_source(*key):
     """Remember which control file line gave something, for the JSON (see
     control_file_source()): 'key' says what, e.g. ("label", runtime_addr,
-    name). The first line to give it is kept. Nothing happens unless the
-    session is recording sources."""
+    name). The first line to give it is kept. Nothing happens once go() has
+    started."""
     import session
     source = control_file_source()
     if source is not None:

@@ -28,10 +28,9 @@ so that py8dis doesn't read this script's command line), and check:
      importing it has no side effects: in particular no session is made, so
      the command line isn't read.
 
-  4. A session made with json_sources=True says in the JSON which line of
-     the control file gave each label, comment etc. (see "Sources" in
-     docs/json-format.md), and that's all it changes: the asm is the same,
-     and so is the rest of the JSON.
+  4. The JSON says which line of the control file gave each label, comment
+     etc. (see "Sources" in docs/json-format.md), with file names relative
+     to the control file's folder.
 
 Usage: ./session_tests.py      (there are no options; it prints a line for
                                 each check, and exits with 1 if anything
@@ -238,42 +237,18 @@ def asm_filename_for(name, assembler):
     file at the same time)."""
     return str(Path(asm_dirs[group_dir(name)]) / f"{name}_{assembler}.asm") if assembler in ("baron", "merlin32") else None
 
-def run_for_json(name, assembler, json_sources):
-    """Run a control file completely in a new session, which records
-    sources if json_sources, returning (the asm it printed, the JSON
-    document)."""
+def run_for_json(name, assembler):
+    """Run a control file completely in a new session, returning (the asm
+    it printed, the JSON document)."""
     import jsonoutput
     import session
     os.chdir(group_dir(name))
-    s = session.new_session(assembler=assembler, json_sources=json_sources)
+    s = session.new_session(assembler=assembler)
     session_dirs[id(s)] = group_dir(name)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         runpy.run_path(str(group_dir(name) / "python" / (name + ".py")), run_name="__main__")
     return out.getvalue(), jsonoutput.document()
-
-def without_sources(value):
-    """A JSON document (or part of one) without what json_sources adds:
-    each 'source' and 'sources', each comment's 'offset' and 'indent', and the blank
-    lines from blank() (comments with empty text, which are only there to
-    carry a source)."""
-    if isinstance(value, dict):
-        result = {}
-        for k, v in value.items():
-            if k in ("source", "sources"):
-                continue
-            v = without_sources(v)
-            if k == "comments":
-                # (And which byte each comment is at, and its indent)
-                v = [{ ck: cv for ck, cv in c.items() if ck not in ("offset", "indent") } for c in v]
-                if not v:
-                    continue
-            result[k] = v
-        return result
-    if isinstance(value, list):
-        return [without_sources(v) for v in value
-                if not (isinstance(v, dict) and v.get("kind") == "raw" and v.get("text", "").strip() == "" and "source" in v)]
-    return value
 
 def all_sources(value):
     """Every 'source' in a JSON document (including those in an item's
@@ -296,21 +271,10 @@ def check_sources(results, name, assembler):
     """Check 4 (see the top of this file) for one control file."""
     control = group_dir(name) / "python" / (name + ".py")
     control_lines = control.read_text().splitlines()
-    asm, doc = run_for_json(name, assembler, True)
-    check(results, f"{name}_{assembler} (recording sources)", asm, name, assembler)
-    _, plain = run_for_json(name, assembler, False)
+    asm, doc = run_for_json(name, assembler)
+    check(results, f"{name}_{assembler} (for its sources)", asm, name, assembler)
 
     problems = []
-    if any(True for _ in all_sources(plain)):
-        problems.append("there are sources without json_sources")
-    stripped = without_sources(doc)
-    # (A range boundary whose only comment was a blank line isn't listed
-    # without json_sources)
-    stripped["range_boundaries"] = [b for b in stripped["range_boundaries"] if "labels" in b or "comments" in b]
-    for key in plain:
-        if stripped.get(key) != plain[key]:
-            problems.append(f"'{key}' differs apart from the sources")
-
     sources = list(all_sources(doc))
     names = [n for label in doc["labels"] for n in label.get("names", [])]
     if not any("source" in n for n in names):
@@ -326,15 +290,20 @@ def check_sources(results, name, assembler):
         problems.append("no constant has a source")
 
     # Each source is a line of a file that exists, innermost first, ending
-    # in the control file; and a name given as a literal is on one of its
-    # source's lines
+    # in the control file, with the file given from the control file's
+    # folder (so the control file is just its name); and a name given as a
+    # literal is on one of its source's lines
     quoted = 0
     for source, label_name in sources:
         frames = [source] + source.get("callers", [])
         for frame in frames:
-            if not (os.path.isfile(frame["file"]) and frame["line"] >= 1):
+            if os.path.isabs(frame["file"]):
+                problems.append(f"a source's file is a full path: {frame}")
+            if not ((control.parent / frame["file"]).is_file() and frame["line"] >= 1):
                 problems.append(f"bad source {frame}")
-        own = [f for f in frames if Path(f["file"]) == control]
+        own = [f for f in frames if f["file"] == control.name]
+        if not own:
+            problems.append(f"a source doesn't lead back to the control file: {source}")
         if own and any(not (1 <= f["line"] <= len(control_lines)) for f in own):
             problems.append(f"a source is past the end of the control file: {source}")
         if label_name is not None and any(f'"{label_name}"' in control_lines[f["line"] - 1] for f in own if f["line"] <= len(control_lines)):
@@ -343,7 +312,7 @@ def check_sources(results, name, assembler):
     if quoted * 2 < named:
         problems.append(f"only {quoted} of {named} names are on a line their source gives")
 
-    results.append((f"{name}_{assembler}: sources ({len(sources)}) are recorded, and change nothing else" +
+    results.append((f"{name}_{assembler}: sources ({len(sources)}) are recorded, by file names relative to the control file" +
                     "".join(f"\n      {p}" for p in sorted(set(problems))[:8]), not problems))
 
 def check(results, label, output, name, assembler):

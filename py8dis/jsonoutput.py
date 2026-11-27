@@ -122,8 +122,7 @@ def _loads():
 def _moves():
     """The moves (see move()), by move ID, apart from the base move (ID 0,
     for code that isn't moved): each one's ID, binary address, runtime
-    address and length (and the line of the control file that made it, when
-    the session records sources: see Session.json_sources)."""
+    address and length, and the line of the control file that made it."""
     move_definitions = session.current().moves.move_definitions
     sources = session.current().sources
     result = []
@@ -168,9 +167,9 @@ def _inline_names():
 
 def _source(source):
     """Where the control file gave something (from
-    utils.control_file_source()) for the JSON, when the session records
-    that (see Session.json_sources): the innermost line's file and line,
-    and the lines that led to it ('callers', innermost first), if any."""
+    utils.control_file_source()) for the JSON: the innermost line's file
+    and line, and the lines that led to it ('callers', innermost first), if
+    any."""
     result = { "file": source[0][0], "line": source[0][1] }
     if len(source) > 1:
         result["callers"] = [{ "file": filename, "line": line } for filename, line in source[1:]]
@@ -261,9 +260,8 @@ def _comment(annotation):
         result = { "text": "overlapping: " + annotation.text.text(plain=True), "align": _align(annotation.align), "kind": "overlapping" }
     elif isinstance(annotation, comment.Comment):
         result = { "text": str(annotation.text), "align": _align(annotation.align) }
-        # (Its indent level, for a program that edits the control file: see
-        # Session.json_sources)
-        if annotation.indent and _align(annotation.align) != "inline" and session.current().json_sources:
+        # (Its indent level; one at the end of a line has none)
+        if annotation.indent and _align(annotation.align) != "inline":
             result["indent"] = annotation.indent
     else:
         text = str(annotation.text)
@@ -280,12 +278,10 @@ def _comment(annotation):
 
 def _comments(binary_loc, length):
     """The comments for the item at binary_loc, in the order they're output
-    (for each of its bytes in turn). When the session records sources (see
-    Session.json_sources), one that isn't at the item's first byte says
-    which byte it's at ('offset'), since that's the address a command
-    about it needs, e.g. no_automatic_comment()."""
+    (for each of its bytes in turn). One that isn't at the item's first
+    byte says which byte it's at ('offset'), since that's the address a
+    command about it needs, e.g. no_automatic_comment()."""
     annotations = session.current().disassembly.annotations
-    with_offsets = session.current().json_sources
     result = []
     for i in range(length):
         loc = movemanager.BinaryLocation(binary_loc.binary_addr + i, binary_loc.move_id)
@@ -293,7 +289,7 @@ def _comments(binary_loc, length):
             for annotation in utils.sorted_annotations(loc, annotations[loc]):
                 c = _comment(annotation)
                 if c is not None:
-                    if i > 0 and with_offsets:
+                    if i > 0:
                         c["offset"] = i
                     result.append(c)
     return result

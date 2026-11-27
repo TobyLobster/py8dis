@@ -123,20 +123,16 @@ Each has `binary_addr`, `runtime_addr` and `move_id` (when not 0), and `labels` 
 
 ## Sources
 
-With `--json-sources` (or `session.new_session(json_sources=True)`), the JSON also says which line of the control file gave each thing, for a program that edits the control file, or opens it at the right line:
-
-```
-python3 mycontrolfile.py --json out.json --json-sources
-```
+The JSON also says which line of the control file gave each thing, for a program that edits the control file, or opens it at the right line:
 
 ```jsonc
-"source": { "file": "/home/me/game/game.py", "line": 49,
-            "callers": [ { "file": "/home/me/game/game.py", "line": 215 } ] }
+"source": { "file": "game.py", "line": 49,
+            "callers": [ { "file": "game.py", "line": 215 } ] }
 ```
 
-- `file` and `line` are where the command was called (e.g. the `label()`), and `callers` the lines that led to it, innermost first, up to the control file's top level: here `label()` is called at line 49, in a helper function that line 215 calls. `callers` is left out for a command at the top level. py8dis's own modules are left out, so for a label that `acorn.bbc()` makes, it's the line that calls `acorn.bbc()`. File names are full paths.
+- `file` and `line` are where the command was called (e.g. the `label()`), and `callers` the lines that led to it, innermost first, up to the control file's top level: here `label()` is called at line 49, in a helper function that line 215 calls. `callers` is left out for a command at the top level. py8dis's own modules are left out, so for a label that `acorn.bbc()` makes, it's the line that calls `acorn.bbc()`. File names are relative to the control file's folder, so the control file itself is just its name, and a module it imports from the folder above is `../module.py`: the JSON is then the same wherever the disassembly is kept.
 - A **label's name**, a **comment**, a **constant**, a **subroutine** and a **move** each have a `source`, if a command before `go()` gave them. (Nothing py8dis works out for itself in `go()` has one, nor anything a hook adds while it runs.)
-- A blank line from `blank()` is included as a comment with `"kind": "raw"` and empty `text`, so that its `source` can be given (without `--json-sources`, blank lines are left out, as layout).
+- A blank line from `blank()` is included as a comment with `"kind": "raw"` and empty `text`, so that its `source` can be given (other blank lines, which py8dis adds for layout, are left out).
 - A comment that is indented has its `indent`, the number of levels (the `indent` given to `comment()`; py8dis's own comments about what a subroutine call does are at level 1). It's left out for level 0, and for a comment at the end of a line.
 - A comment that isn't at its item's first byte has an `offset`, the byte of the item it's at (e.g. `1` for one at a 6502 instruction's operand), so that its address is known: `comment()` and `no_automatic_comment()` take the address of that byte.
 - An **item** has `sources`, if the control file said anything about its bytes: `classification` (the `byte()`, `word()`, string command etc. that says what they are), `entry` (the `entry()` that started tracing there), and `exprs` and `formats` (the `expr()`, and the format command such as `decimal()`, for each byte that has one, by the byte's offset in the item as a string, e.g. `"1"` for a 6502 instruction's operand). Where a later command replaces an earlier one's expression or format, it's the later one.
