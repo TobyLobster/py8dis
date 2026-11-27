@@ -425,6 +425,51 @@ def find_external_callstack():
     return [f for f in frames if not is_py8dis_file(f.filename)]
 
 
+# The most frames control_file_source() records for one command
+MAX_SOURCE_FRAMES = 8
+
+def control_file_source():
+    """Where the control file called the command that's running: a tuple of
+    (filename, line) for each frame that isn't py8dis's own (see
+    find_external_callstack()), innermost first, up to the control file's
+    top level. None if the session isn't recording sources (see
+    Session.json_sources), or there's no such frame.
+
+    So for a label() at the top level of the control file it's just that
+    line; for one in a helper function, it's the line in the helper, then
+    the line that called the helper; and for a label that e.g. acorn.bbc()
+    makes, it's the line that calls acorn.bbc()."""
+    import session
+    if not session.current().recording_sources:
+        return None
+    main_file = getattr(sys.modules.get("__main__"), "__file__", None)
+    main_file = os.path.abspath(main_file) if main_file is not None else None
+    frames = []
+    frame = sys._getframe(1)
+    while frame is not None and len(frames) < MAX_SOURCE_FRAMES:
+        code = frame.f_code
+        filename = code.co_filename
+        if not filename.startswith("<"):
+            path = os.path.abspath(filename)
+            if os.path.dirname(path) != library_path or path == main_file:
+                frames.append((path, frame.f_lineno))
+            # (Whatever ran the control file, e.g. another program using
+            # py8dis as a library, isn't part of it)
+            if path == main_file and code.co_name == "<module>":
+                break
+        frame = frame.f_back
+    return tuple(frames) or None
+
+def record_source(*key):
+    """Remember which control file line gave something, for the JSON (see
+    control_file_source()): 'key' says what, e.g. ("label", runtime_addr,
+    name). The first line to give it is kept. Nothing happens unless the
+    session is recording sources."""
+    import session
+    source = control_file_source()
+    if source is not None:
+        session.current().sources.setdefault(key, source)
+
 @contextlib.contextmanager
 def cyclic_gc_paused():
     """A context in which Python's cyclic garbage collector doesn't run (it's

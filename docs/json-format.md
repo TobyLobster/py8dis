@@ -121,6 +121,29 @@ At the start or end of a range of the output (the loaded data, or a move's data)
 
 Each has `binary_addr`, `runtime_addr` and `move_id` (when not 0), and `labels` and `comments` as for an item. Only those with labels or comments are listed, by binary address then move.
 
+## Sources
+
+With `--json-sources` (or `session.new_session(json_sources=True)`), the JSON also says which line of the control file gave each thing, for a program that edits the control file, or opens it at the right line:
+
+```
+python3 mycontrolfile.py --json out.json --json-sources
+```
+
+```jsonc
+"source": { "file": "/home/me/game/game.py", "line": 49,
+            "callers": [ { "file": "/home/me/game/game.py", "line": 215 } ] }
+```
+
+- `file` and `line` are where the command was called (e.g. the `label()`), and `callers` the lines that led to it, innermost first, up to the control file's top level: here `label()` is called at line 49, in a helper function that line 215 calls. `callers` is left out for a command at the top level. py8dis's own modules are left out, so for a label that `acorn.bbc()` makes, it's the line that calls `acorn.bbc()`. File names are full paths.
+- A **label's name**, a **comment**, a **constant** and a **subroutine** each have a `source`, if a command before `go()` gave them. (Nothing py8dis works out for itself in `go()` has one, nor anything a hook adds while it runs.)
+- A blank line from `blank()` is included as a comment with `"kind": "raw"` and empty `text`, so that its `source` can be given (without `--json-sources`, blank lines are left out, as layout).
+- An **item** has `sources`, if the control file said anything about its bytes: `classification` (the `byte()`, `word()`, string command etc. that says what they are), `entry` (the `entry()` that started tracing there), and `exprs` and `formats` (the `expr()`, and the format command such as `decimal()`, for each byte that has one, by the byte's offset in the item as a string, e.g. `"1"` for a 6502 instruction's operand). Where a later command replaces an earlier one's expression or format, it's the later one.
+
+```jsonc
+"sources": { "classification": { "file": "/home/me/game/game.py", "line": 120 },
+             "formats": { "0": { "file": "/home/me/game/game.py", "line": 121 } } }
+```
+
 ## Expressions
 
 An expression is `{"text": ..., "tree": ...}`: the text as in the asm (but without what the assembler needs only for the operand's place in the instruction, e.g. the unary plus z88dk-z80asm and sjasmplus get before an 8080 or Z80 operand that starts with a bracket, as in `ld b,+(count+1)*2`, whose text is `(count+1)*2`, and the `0+` or `+` xa, ca65 and Baron get before such a 6502 operand, as in `lda +(table+1) - 1,y`), and the expression as a tree. The tree's nodes are:

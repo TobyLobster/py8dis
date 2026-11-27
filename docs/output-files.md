@@ -11,6 +11,8 @@ The JSON output is the finished disassembly as data, for other tools to read: fo
 
 When using py8dis as a library, `session.new_session(json_filename="out.json")` does the same.
 
+Adding `--json-sources` (or `json_sources=True`) makes the JSON say which line of the control file gave each label, comment, constant and so on (see "Sources" in [json-format.md](json-format.md)), for a program that edits the control file.
+
 The JSON holds what py8dis knows once it has finished, with exactly the names used in the asm but without its layout:
 
 - the CPU, the assembler, the files loaded and the moves;

@@ -310,6 +310,10 @@ def add_expression(binary_addr, s, *, force=True, auto_generated=True):
     suppressed = auto_generated and (binary_addr in session.current().trace.no_auto_comment_set)
     if (force or not has_existing_expr) and not suppressed:
         expressions[binary_addr] = s
+        if not auto_generated:
+            # (The latest expr() for the address is the one in use)
+            session.current().sources.pop(("expr", int(binary_addr)), None)
+            utils.record_source("expr", int(binary_addr))
 
     return expressions.get(binary_addr)
 
@@ -493,6 +497,7 @@ def add_classification(binary_addr, c):
     if splits and not (hasattr(c, "set_length") and (not isinstance(c, Word) or all(i % 2 == 0 for i in splits))):
         c = Byte(c.length())
 
+    utils.record_source("classification", int(binary_addr))
     prev_addr = binary_addr
     classifications[binary_addr] = copy.copy(c)
     for i in range(1, c.length()):

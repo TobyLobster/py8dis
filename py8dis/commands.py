@@ -874,6 +874,7 @@ def subroutine(runtime_addr, name=None, title=None, description=None, on_entry=N
             if config.get_subroutine_footer() is not None:
                 auto_comment(runtime_addr, config.get_subroutine_footer(), word_wrap=False)
     trace.add_subroutine(runtime_addr, name, title, description, on_entry, on_exit, hook, move_id, zero_page_written)
+    utils.record_source("subroutine", int(runtime_addr))
 
 def _convert_inline_to_align_internal(inline, align, command="comment"):
     """Where a comment goes, from a comment command's 'inline' and 'align'
@@ -1145,6 +1146,7 @@ def entry(runtime_addr, label=None, warn=True):
     _is_loaded_else_warn("entry", runtime_addr, binary_loc.binary_addr, 1, "there is no code here to trace", warn)
 
     cpu.add_entry(binary_loc.binary_addr, runtime_addr, binary_loc.move_id, label, explicit=True)
+    utils.record_source("entry", int(binary_loc.binary_addr))
 
     result = disassembly.get_label(runtime_addr, binary_loc.binary_addr, move_id=binary_loc.move_id, binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_DEFINITION)
 
@@ -1444,6 +1446,9 @@ def _set_formatter(command, runtime_addr, n, formatter):
     for i in range(n):
         binary_loc = movemanager.r2b_checked(runtime_addr + i)
         session.current().disassembly.format_hint[binary_loc.binary_addr] = formatter
+        # (The latest formatter for the address is the one in use)
+        session.current().sources.pop(("format", int(binary_loc.binary_addr)), None)
+        utils.record_source("format", int(binary_loc.binary_addr))
 
 def uhex(runtime_addr, n=1):
     """Specifies unsigned hex formatting for data in the given block: always
@@ -1725,6 +1730,10 @@ def _go(print_output, post_trace_steps, autostring_min_length):
         utils.die("go(): nothing has been loaded to disassemble (use load() first)")
     if not utils.is_integer_type(autostring_min_length) or autostring_min_length < 2:
         utils.die("go(): autostring_min_length must be at least 2, not {0!r}".format(autostring_min_length))
+
+    # What's made from here on doesn't come from a line of the control file
+    # (see utils.record_source())
+    session.current().recording_sources = False
 
     # Find entire binary range
     pydis_start, pydis_end = memorymanager.get_entire_load_range()

@@ -219,6 +219,7 @@ A control file takes these options when you run it:
 | `-u`, `--upper` | Upper case output. |
 | `-l`, `--lower` | Lower case output (the default). |
 | `--json FILE` | Writes the disassembly as JSON too, for other programs to use. |
+| `--json-sources` | Says in the JSON which line of the control file gave each label, comment etc. |
 | `--symbols FILE` | Writes a symbol file too: each label and its address, e.g. for an emulator's debugger. `--symbols-format` chooses the format: `plain`, `vice`, `beebasm` or `mame`. |
 | `--xref FILE` | Writes a cross-reference listing too: each label, and everything that uses it. |
 

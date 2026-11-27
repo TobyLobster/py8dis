@@ -557,7 +557,7 @@ True if the output is for the named assembler (e.g. `is_assembler("acme")`), for
 
 All the commands act on the current session: the program being disassembled and everything known about it. Normally there's one, made from the command line when the first command is used. A program that uses py8dis as a library can make its own:
 
-- `session.new_session(assembler="beebasm", lower_case=True, asm_filename=None, json_filename=None, symbols_filename=None, symbols_format="plain", xref_filename=None)` starts a new session (this is what `reset()` does) and returns it. The options are those of the command line (see the [README](../README.md#command-line-options)). With no options, they come from the command line.
+- `session.new_session(assembler="beebasm", lower_case=True, asm_filename=None, json_filename=None, symbols_filename=None, symbols_format="plain", xref_filename=None, json_sources=False)` starts a new session (this is what `reset()` does) and returns it. The options are those of the command line (see the [README](../README.md#command-line-options)). With no options, they come from the command line.
 - `session.set_current(s)` makes an earlier session the current one, e.g. to work on two disassemblies side by side.
 - `session.use_command_line(False)` stops py8dis reading the command line, for a program with its own. It must be called before any other command.
 

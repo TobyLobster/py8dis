@@ -58,7 +58,7 @@ class Session:
     and where go() writes its output (asm_filename etc., see __init__())."""
 
     def __init__(self, *, assembler="beebasm", lower_case=True, asm_filename=None, json_filename=None,
-                 symbols_filename=None, symbols_format="plain", xref_filename=None):
+                 symbols_filename=None, symbols_format="plain", xref_filename=None, json_sources=False):
         """Make a new session, with nothing loaded and the default settings.
         The arguments are the options the command line gives (see
         options_from_command_line()).
@@ -79,6 +79,11 @@ class Session:
         to as well (a symbol file, see symbols.py), in 'symbols_format':
         'plain', 'vice', 'beebasm' or 'mame'. 'xref_filename' is a file to
         write a cross-reference listing to as well. None for neither.
+
+        'json_sources' is True to record which line of the control file
+        gave each label, comment, constant, expression etc., and say so in
+        the JSON (as 'source', see docs/json-format.md), e.g. for an editor
+        that changes the control file.
 
         Stops with an error (utils.die()) for an unknown assembler name or
         symbol file format."""
@@ -114,6 +119,15 @@ class Session:
         self.symbols_filename = symbols_filename
         self.symbols_format = symbols_format
         self.xref_filename = xref_filename
+
+        # Whether the JSON says which control file line gave each label,
+        # comment etc. (see utils.record_source()). 'sources' is what's
+        # been recorded: a key (e.g. ("label", runtime_addr, name)) to
+        # (filename, line). Recording stops when go() starts, since nothing
+        # after that comes from a line of the control file.
+        self.json_sources = json_sources
+        self.recording_sources = json_sources
+        self.sources = {}
 
         # The filename the assembler saves the assembled binary to, for
         # assemblers that support it (see commands.set_output_filename())
@@ -200,6 +214,7 @@ parser.add_argument("-l", "--lower", action="store_true", help="generate lower-c
 parser.add_argument("-u", "--upper", action="store_true", help="generate upper-case output")
 parser.add_argument("-o", "--output", help="output asm file")
 parser.add_argument("--json", metavar="FILE", help="also output the disassembly as JSON to FILE (see docs/json-format.md)")
+parser.add_argument("--json-sources", action="store_true", help="say in the JSON which line of the control file gave each label, comment etc.")
 parser.add_argument("--symbols", metavar="FILE", help="also output a symbol file (each label and its address) to FILE")
 parser.add_argument("--symbols-format", default="plain", choices=["plain", "vice", "beebasm", "mame"], help="the symbol file's format (default: plain)")
 parser.add_argument("--xref", metavar="FILE", help="also output a cross-reference listing (each label and what refers to it) to FILE")
@@ -241,7 +256,8 @@ def options_from_command_line():
         assembler = "beebasm"
 
     return { "assembler": assembler, "lower_case": not args.upper, "asm_filename": args.output, "json_filename": args.json,
-             "symbols_filename": args.symbols, "symbols_format": args.symbols_format, "xref_filename": args.xref }
+             "symbols_filename": args.symbols, "symbols_format": args.symbols_format, "xref_filename": args.xref,
+             "json_sources": args.json_sources }
 
 
 # The current session
