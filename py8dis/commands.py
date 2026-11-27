@@ -564,7 +564,10 @@ def move(dest_runtime_addr, src_binary_addr, length):
 
     dest_runtime_addr = memorymanager.RuntimeAddr(dest_runtime_addr)
     src_binary_addr = _binary_addr(src_binary_addr)
-    return movemanager.add_move(dest_runtime_addr, src_binary_addr, length)
+    move_id = movemanager.add_move(dest_runtime_addr, src_binary_addr, length)
+    # (Where the control file made it, for the JSON)
+    utils.record_source("move", int(move_id))
+    return move_id
 
 def constant(value, name, comment=None, *, align=Align.INLINE, format=Format.DEFAULT):
     """Give a name to a constant value for use in the assembly.

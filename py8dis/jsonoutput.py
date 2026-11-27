@@ -122,10 +122,19 @@ def _loads():
 def _moves():
     """The moves (see move()), by move ID, apart from the base move (ID 0,
     for code that isn't moved): each one's ID, binary address, runtime
-    address and length."""
+    address and length (and the line of the control file that made it, when
+    the session records sources: see Session.json_sources)."""
     move_definitions = session.current().moves.move_definitions
-    return [{ "id": move_id, "binary_addr": int(md.src_binary_addr), "runtime_addr": int(md.dest_runtime_addr), "length": md.length }
-            for move_id, md in enumerate(move_definitions) if move_id != movemanager.BASE_MOVE_ID]
+    sources = session.current().sources
+    result = []
+    for move_id, md in enumerate(move_definitions):
+        if move_id == movemanager.BASE_MOVE_ID:
+            continue
+        entry = { "id": move_id, "binary_addr": int(md.src_binary_addr), "runtime_addr": int(md.dest_runtime_addr), "length": md.length }
+        if ("move", move_id) in sources:
+            entry["source"] = _source(sources[("move", move_id)])
+        result.append(entry)
+    return result
 
 def _item_type(c, binary_addr):
     """The JSON's 'type' for the item at binary_addr, whose classification

@@ -135,7 +135,7 @@ python3 mycontrolfile.py --json out.json --json-sources
 ```
 
 - `file` and `line` are where the command was called (e.g. the `label()`), and `callers` the lines that led to it, innermost first, up to the control file's top level: here `label()` is called at line 49, in a helper function that line 215 calls. `callers` is left out for a command at the top level. py8dis's own modules are left out, so for a label that `acorn.bbc()` makes, it's the line that calls `acorn.bbc()`. File names are full paths.
-- A **label's name**, a **comment**, a **constant** and a **subroutine** each have a `source`, if a command before `go()` gave them. (Nothing py8dis works out for itself in `go()` has one, nor anything a hook adds while it runs.)
+- A **label's name**, a **comment**, a **constant**, a **subroutine** and a **move** each have a `source`, if a command before `go()` gave them. (Nothing py8dis works out for itself in `go()` has one, nor anything a hook adds while it runs.)
 - A blank line from `blank()` is included as a comment with `"kind": "raw"` and empty `text`, so that its `source` can be given (without `--json-sources`, blank lines are left out, as layout).
 - A comment that is indented has its `indent`, the number of levels (the `indent` given to `comment()`; py8dis's own comments about what a subroutine call does are at level 1). It's left out for level 0, and for a comment at the end of a line.
 - A comment that isn't at its item's first byte has an `offset`, the byte of the item it's at (e.g. `1` for one at a 6502 instruction's operand), so that its address is known: `comment()` and `no_automatic_comment()` take the address of that byte.

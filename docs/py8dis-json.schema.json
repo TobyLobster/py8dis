@@ -47,7 +47,8 @@
           "id":           { "type": "integer", "minimum": 1 },
           "binary_addr":  { "$ref": "#/$defs/addr" },
           "runtime_addr": { "$ref": "#/$defs/addr" },
-          "length":       { "type": "integer", "minimum": 1 }
+          "length":       { "type": "integer", "minimum": 1 },
+          "source":       { "$ref": "#/$defs/source" }
         }
       }
     },
