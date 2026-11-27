@@ -252,6 +252,10 @@ def _comment(annotation):
         result = { "text": "overlapping: " + annotation.text.text(plain=True), "align": _align(annotation.align), "kind": "overlapping" }
     elif isinstance(annotation, comment.Comment):
         result = { "text": str(annotation.text), "align": _align(annotation.align) }
+        # (Its indent level, for a program that edits the control file: see
+        # Session.json_sources)
+        if annotation.indent and _align(annotation.align) != "inline" and session.current().json_sources:
+            result["indent"] = annotation.indent
     else:
         text = str(annotation.text)
         # (A blank line is layout, so it's left out, unless the control
@@ -267,8 +271,12 @@ def _comment(annotation):
 
 def _comments(binary_loc, length):
     """The comments for the item at binary_loc, in the order they're output
-    (for each of its bytes in turn)."""
+    (for each of its bytes in turn). When the session records sources (see
+    Session.json_sources), one that isn't at the item's first byte says
+    which byte it's at ('offset'), since that's the address a command
+    about it needs, e.g. no_automatic_comment()."""
     annotations = session.current().disassembly.annotations
+    with_offsets = session.current().json_sources
     result = []
     for i in range(length):
         loc = movemanager.BinaryLocation(binary_loc.binary_addr + i, binary_loc.move_id)
@@ -276,6 +284,8 @@ def _comments(binary_loc, length):
             for annotation in utils.sorted_annotations(loc, annotations[loc]):
                 c = _comment(annotation)
                 if c is not None:
+                    if i > 0 and with_offsets:
+                        c["offset"] = i
                     result.append(c)
     return result
 

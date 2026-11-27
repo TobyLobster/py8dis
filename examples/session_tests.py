@@ -254,16 +254,20 @@ def run_for_json(name, assembler, json_sources):
 
 def without_sources(value):
     """A JSON document (or part of one) without what json_sources adds:
-    each 'source' and 'sources', and the blank lines from blank() (comments
-    with empty text, which are only there to carry a source)."""
+    each 'source' and 'sources', each comment's 'offset' and 'indent', and the blank
+    lines from blank() (comments with empty text, which are only there to
+    carry a source)."""
     if isinstance(value, dict):
         result = {}
         for k, v in value.items():
             if k in ("source", "sources"):
                 continue
             v = without_sources(v)
-            if k == "comments" and not v:
-                continue
+            if k == "comments":
+                # (And which byte each comment is at, and its indent)
+                v = [{ ck: cv for ck, cv in c.items() if ck not in ("offset", "indent") } for c in v]
+                if not v:
+                    continue
             result[k] = v
         return result
     if isinstance(value, list):
