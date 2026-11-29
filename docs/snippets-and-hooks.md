@@ -9,7 +9,7 @@ These are for going further than the ordinary commands: teaching py8dis to recog
 
 ## Snippets
 
-A snippet recognises a common piece of 6502 code and comments it, or traces the code it leads to. py8dis has some built in, for loops, using what's known about the registers coming into the loop (these comments go before the loop's label, indented if the code before runs on into the loop):
+A snippet recognises a common piece of 6502 code and comments it, or traces the code it leads to. (The Z80's loops are commented without snippets: see [cpus.md](cpus.md#the-z80).) py8dis has some built in, for loops, using what's known about the registers coming into the loop (these comments go before the loop's label, indented if the code before runs on into the loop):
 
 - loops that copy memory;
 - loops that set memory, e.g. `; Clear 16 bytes of memory from buffer onwards` before `sta buffer,y : iny : cpy #16 : bne loop`, and the 65C02's `stz buffer,x` loops;

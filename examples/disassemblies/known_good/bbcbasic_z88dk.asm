@@ -14,6 +14,8 @@ L_WRITE     equ 5
 ; Memory locations
 BDOS        equ $05
 default_fcb equ $5c
+second_fcb  equ $6c
+default_dma equ $80
 
     org $0100
 
@@ -183,11 +185,12 @@ atend:
     inc hl                                                            ; 0245: 23          #
     ld (hl),d                                                         ; 0246: 72          r
     inc hl                                                            ; 0247: 23          #
-    ld de,$3e00                                                       ; 0248: 11 00 3e    ..>
+    ld de,buffer                                                      ; 0248: 11 00 3e    ..>
     ex de,hl                                                          ; 024b: eb          .
     dec c                                                             ; 024c: 0d          .
     dec c                                                             ; 024d: 0d          .
     dec c                                                             ; 024e: 0d          .
+    ; Copy BC bytes of memory from buffer to DE
     ldir                                                              ; 024f: ed b0       ..
     call clean                                                        ; 0251: cd c7 08    ...
     jp cloop                                                          ; 0254: c3 99 01    ...
@@ -551,6 +554,7 @@ list:
     ld a,$0d                                                          ; 0683: 3e 0d       >.
     push bc                                                           ; 0685: c5          .
     ld bc,$0100                                                       ; 0686: 01 00 01    ...
+    ; Search 256 bytes from HL for $0d
     cpir                                                              ; 0689: ed b1       ..
     ld a,c                                                            ; 068b: 79          y
     cpl                                                               ; 068c: 2f          /
@@ -793,6 +797,7 @@ old:
     inc hl                                                            ; 07c6: 23          #
     ld bc,$fc                                                         ; 07c7: 01 fc 00    ...
     ld a,$0d                                                          ; 07ca: 3e 0d       >.
+    ; Search 252 bytes from HL for $0d
     cpir                                                              ; 07cc: ed b1       ..
     jr nz,bad_main                                                    ; 07ce: 20 dd        .
     ld a,l                                                            ; 07d0: 7d          }
@@ -1024,9 +1029,10 @@ clear:
     ld hl,(top)                                                       ; 08f7: 2a de 3f    *.?
     ld (lomem),hl                                                     ; 08fa: 22 e0 3f    ".?
     ld (free),hl                                                      ; 08fd: 22 e2 3f    ".?
-    ld hl,$3f6c                                                       ; 0900: 21 6c 3f    !l?
+    ld hl,dynvar                                                      ; 0900: 21 6c 3f    !l?
     push bc                                                           ; 0903: c5          .
     ld b,$70                                                          ; 0904: 06 70       .p
+    ; Clear 112 bytes of memory from dynvar onwards
 ; $0906 referenced 1 time by $0909
 clear1:
     ld (hl),0                                                         ; 0906: 36 00       6.
@@ -1182,8 +1188,9 @@ out:
     jp pe,outchr                                                      ; 09b9: ea 9e 09    ...
     push bc                                                           ; 09bc: c5          .
     push hl                                                           ; 09bd: e5          .
-    ld hl,$0257                                                       ; 09be: 21 57 02    !W.
+    ld hl,keywds                                                      ; 09be: 21 57 02    !W.
     ld bc,$02df                                                       ; 09c1: 01 df 02    ...
+    ; Search 735 bytes from keywds for A
     cpir                                                              ; 09c4: ed b1       ..
 ; $09c6 referenced 1 time by $09cf
 token1:
@@ -1869,18 +1876,20 @@ lexanc:
     set 3,c                                                           ; 0cf9: cb d9       ..
 ; $0cfb referenced 1 time by $0cf7
 lexand:
-    ld hl,$0d1a                                                       ; 0cfb: 21 1a 0d    !..
+    ld hl,list1                                                       ; 0cfb: 21 1a 0d    !..
     push bc                                                           ; 0cfe: c5          .
     ld bc,6                                                           ; 0cff: 01 06 00    ...
+    ; Search 6 bytes from list1 for A
     cpir                                                              ; 0d02: ed b1       ..
     pop bc                                                            ; 0d04: c1          .
     jr nz,lexane                                                      ; 0d05: 20 02        .
     set 4,c                                                           ; 0d07: cb e1       ..
 ; $0d09 referenced 1 time by $0d05
 lexane:
-    ld hl,$0d1e                                                       ; 0d09: 21 1e 0d    !..
+    ld hl,list2                                                       ; 0d09: 21 1e 0d    !..
     push bc                                                           ; 0d0c: c5          .
     ld bc,5                                                           ; 0d0d: 01 05 00    ...
+    ; Search 5 bytes from list2 for A
     cpir                                                              ; 0d10: ed b1       ..
     pop bc                                                            ; 0d12: c1          .
     jr nz,lexanf                                                      ; 0d13: 20 02        .
@@ -3742,9 +3751,10 @@ savlo2:
     push bc                                                           ; 17bb: c5          .
     jr z,savlo4                                                       ; 17bc: 28 09       (.
     push de                                                           ; 17be: d5          .
-    ld de,$3d00                                                       ; 17bf: 11 00 3d    ..=
+    ld de,accs                                                        ; 17bf: 11 00 3d    ..=
     ex de,hl                                                          ; 17c2: eb          .
     ld b,l                                                            ; 17c3: 45          E
+    ; Copy BC bytes of memory from accs to DE
     ldir                                                              ; 17c4: ed b0       ..
     pop de                                                            ; 17c6: d1          .
 ; $17c7 referenced 2 times by $179f, $17bc
@@ -5452,6 +5462,7 @@ loads:
     ld a,$80                                                          ; 210f: 3e 80       >.
     ret z                                                             ; 2111: c8          .
     ld b,0                                                            ; 2112: 06 00       ..
+    ; Copy BC bytes of memory from HL to accs
     ldir                                                              ; 2114: ed b0       ..
     ret                                                               ; 2116: c9          .
 
@@ -6334,8 +6345,9 @@ pushs:
     push de                                                           ; 2519: d5          .
     jr z,pushs1                                                       ; 251a: 28 0a       (.
     ld c,e                                                            ; 251c: 4b          K
-    ld de,$3d00                                                       ; 251d: 11 00 3d    ..=
+    ld de,accs                                                        ; 251d: 11 00 3d    ..=
     ex de,hl                                                          ; 2520: eb          .
+    ; Copy BC bytes of memory from accs to DE
     ldir                                                              ; 2521: ed b0       ..
     call check                                                        ; 2523: cd e9 16    ...
 ; $2526 referenced 1 time by $251a
@@ -6348,10 +6360,11 @@ pops:
     ld hl,0                                                           ; 252a: 21 00 00    !..
     ld b,h                                                            ; 252d: 44          D
     add hl,sp                                                         ; 252e: 39          9
-    ld de,$3d00                                                       ; 252f: 11 00 3d    ..=
+    ld de,accs                                                        ; 252f: 11 00 3d    ..=
     inc c                                                             ; 2532: 0c          .
     dec c                                                             ; 2533: 0d          .
     jr z,pops1                                                        ; 2534: 28 02       (.
+    ; Copy BC bytes of memory from HL to accs
     ldir                                                              ; 2536: ed b0       ..
 ; $2538 referenced 1 time by $2534
 pops1:
@@ -9564,9 +9577,10 @@ open2:
 open3:
     ; On Entry:
     ;     A and DE are inputs
-    ld hl,$5c                                                         ; 3501: 21 5c 00    !\.
+    ld hl,default_fcb                                                 ; 3501: 21 5c 00    !\.
     push de                                                           ; 3504: d5          .
     ld bc,$24                                                         ; 3505: 01 24 00    .$.
+    ; Copy 36 bytes of memory from default_fcb to DE
     ldir                                                              ; 3508: ed b0       ..
     ex de,hl                                                          ; 350a: eb          .
     inc hl                                                            ; 350b: 23          #
@@ -9642,9 +9656,10 @@ osstat:
 getext:
     call find_cpm                                                     ; 3555: cd 74 36    .t6
     ex de,hl                                                          ; 3558: eb          .
-    ld de,$5c                                                         ; 3559: 11 5c 00    .\.
+    ld de,default_fcb                                                 ; 3559: 11 5c 00    .\.
     ld bc,$24                                                         ; 355c: 01 24 00    .$.
     push de                                                           ; 355f: d5          .
+    ; Copy 36 bytes of memory from HL to default_fcb
     ldir                                                              ; 3560: ed b0       ..
     ex de,hl                                                          ; 3562: eb          .
     ex (sp),hl                                                        ; 3563: e3          .
@@ -9754,6 +9769,7 @@ rdf:
     push bc                                                           ; 35ca: c5          .
     xor a                                                             ; 35cb: af          .
     ld b,$80                                                          ; 35cc: 06 80       ..
+    ; Clear 128 bytes of memory from HL onwards
 ; $35ce referenced 1 time by $35d0
 fill_cpm:
     ld (hl),a                                                         ; 35ce: 77          w
@@ -9956,12 +9972,14 @@ setup:
     ;     A and HL are inputs
     push de                                                           ; 369c: d5          .
     push hl                                                           ; 369d: e5          .
-    ld de,$65                                                         ; 369e: 11 65 00    .e.
-    ld hl,$3745                                                       ; 36a1: 21 45 37    !E7
+    ld de,default_fcb+9                                               ; 369e: 11 65 00    .e.
+    ld hl,bbc                                                         ; 36a1: 21 45 37    !E7
     ld bc,3                                                           ; 36a4: 01 03 00    ...
+    ; Copy 3 bytes of memory from bbc to default_fcb+9
     ldir                                                              ; 36a7: ed b0       ..
-    ld hl,$7c                                                         ; 36a9: 21 7c 00    !|.
+    ld hl,default_fcb+32                                              ; 36a9: 21 7c 00    !|.
     ld b,4                                                            ; 36ac: 06 04       ..
+    ; Clear 4 bytes of memory from default_fcb+32 onwards
 ; $36ae referenced 1 time by $36b0
 setup1:
     ld (hl),c                                                         ; 36ae: 71          q
@@ -10209,9 +10227,10 @@ ren:
     inc hl                                                            ; 37db: 23          #
     push hl                                                           ; 37dc: e5          .
     call exists                                                       ; 37dd: cd 12 38    ..8
-    ld hl,$5c                                                         ; 37e0: 21 5c 00    !\.
-    ld de,$6c                                                         ; 37e3: 11 6c 00    .l.
+    ld hl,default_fcb                                                 ; 37e0: 21 5c 00    !\.
+    ld de,second_fcb                                                  ; 37e3: 11 6c 00    .l.
     ld bc,$0c                                                         ; 37e6: 01 0c 00    ...
+    ; Copy 12 bytes of memory from default_fcb to second_fcb
     ldir                                                              ; 37e9: ed b0       ..
     pop hl                                                            ; 37eb: e1          .
     call setup0                                                       ; 37ec: cd 9a 36    ..6
@@ -10498,18 +10517,20 @@ osinit:
     ld e,$fe                                                          ; 399e: 1e fe       ..
     call BDOS                                                         ; 39a0: cd 05 00    ... ; Set the BDOS error mode to return and display errors
     ld b,$15                                                          ; 39a3: 06 15       ..
-    ld hl,$3c03                                                       ; 39a5: 21 03 3c    !.<
+    ld hl,table                                                       ; 39a5: 21 03 3c    !.<
+    ; Set 21 bytes of memory from table onwards to A
 ; $39a8 referenced 1 time by $39aa
 clrtab:
     ld (hl),a                                                         ; 39a8: 77          w
     inc hl                                                            ; 39a9: 23          #
     djnz clrtab                                                       ; 39aa: 10 fc       ..
-    ld de,$3d00                                                       ; 39ac: 11 00 3d    ..=
+    ld de,accs                                                        ; 39ac: 11 00 3d    ..=
     ld hl,$80                                                         ; 39af: 21 80 00    !..
     ld c,(hl)                                                         ; 39b2: 4e          N
     inc hl                                                            ; 39b3: 23          #
     cp c                                                              ; 39b4: b9          .
     jr z,noboot                                                       ; 39b5: 28 02       (.
+    ; Copy BC bytes of memory from default_dma+1 to accs
     ldir                                                              ; 39b7: ed b0       ..
 ; $39b9 referenced 1 time by $39b5
 noboot:
@@ -10869,8 +10890,9 @@ abbr:
     ld b,a                                                            ; 3b89: 47          G
     ld c,l                                                            ; 3b8a: 4d          M
     ld l,a                                                            ; 3b8b: 6f          o
-    ld de,$3bee                                                       ; 3b8c: 11 ee 3b    ..;
+    ld de,listst                                                      ; 3b8c: 11 ee 3b    ..;
     ex de,hl                                                          ; 3b8f: eb          .
+    ; Copy BC bytes of memory from listst to DE
     ldir                                                              ; 3b90: ed b0       ..
     ld hl,$3c13                                                       ; 3b92: 21 13 3c    !.<
     set 3,(hl)                                                        ; 3b95: cb de       ..
@@ -11037,12 +11059,14 @@ oc:
 pc:
     db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f40: 00 00 00... ...
     db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f55: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f6a: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f7f: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f94: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3fa9: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3fbe: 00 00 00... ...
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0                                      ; 3fd3: 00 00 00... ...
+    db 0, 0                                                           ; 3f6a: 00 00       ..
+dynvar:
+    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f6c: 00 00 00... ...
+    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f81: 00 00 00... ...
+    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3f96: 00 00 00... ...
+    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3fab: 00 00 00... ...
+    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 3fc0: 00 00 00... ...
+    db 0, 0, 0, 0, 0, 0, 0                                            ; 3fd5: 00 00 00... ...
 ; $3fdc referenced 17 times by $014b, $06ef, $0735, $07c0, $07f0, $08ad, $08d2, $08ee, $09d6, $09f4, $0e00, $0e0b, $1260, $14f5, $14fa, $1536, $217b
 page:
     db 0, 0                                                           ; 3fdc: 00 00       ..
@@ -11110,6 +11134,7 @@ pydis_end:
 ; ASSERT (($80 + 'T') == $d4)
 ; ASSERT ((abs_eval) == $221a)
 ; ASSERT ((abs_fpp) == $292d)
+; ASSERT ((accs) == $3d00)
 ; ASSERT ((acs_eval) == $2256)
 ; ASSERT ((acs_fpp) == $2c89)
 ; ASSERT ((adval) == $32aa)
@@ -11119,8 +11144,10 @@ pydis_end:
 ; ASSERT ((atn_eval) == $2252)
 ; ASSERT ((atn_fpp) == $2c0a)
 ; ASSERT ((auto) == $07a1)
+; ASSERT ((bbc) == $3745)
 ; ASSERT ((bget) == $213a)
 ; ASSERT ((bput) == $15e4)
+; ASSERT ((buffer) == $3e00)
 ; ASSERT ((bye) == $39c5)
 ; ASSERT ((call) == $15f7)
 ; ASSERT ((chain) == $0dd4)
@@ -11135,12 +11162,15 @@ pydis_end:
 ; ASSERT ((countv) == $2199)
 ; ASSERT ((decode) == $2450)
 ; ASSERT ((default_fcb) == $5c)
+; ASSERT ((default_fcb+32) == $7c)
+; ASSERT ((default_fcb+9) == $65)
 ; ASSERT ((deg_eval) == $2222)
 ; ASSERT ((deg_fpp) == $2957)
 ; ASSERT ((delete_main) == $063b)
 ; ASSERT ((dim) == $0f38)
 ; ASSERT ((dir) == $3852)
 ; ASSERT ((drv) == $37c5)
+; ASSERT ((dynvar) == $3f6c)
 ; ASSERT ((end) == $0e3a)
 ; ASSERT ((endpro) == $1327)
 ; ASSERT ((eof) == $212e)
@@ -11207,10 +11237,14 @@ pydis_end:
 ; ASSERT ((ior) == $2698)
 ; ASSERT ((ipow) == $283f)
 ; ASSERT ((isub) == $26e4)
+; ASSERT ((keywds) == $0257)
 ; ASSERT ((lefts) == $23df)
 ; ASSERT ((len) == $216b)
 ; ASSERT ((let) == $0eab)
 ; ASSERT ((list) == $066a)
+; ASSERT ((list1) == $0d1a)
+; ASSERT ((list2) == $0d1e)
+; ASSERT ((listst) == $3bee)
 ; ASSERT ((ln_eval) == $2246)
 ; ASSERT ((ln_fpp) == $2b53)
 ; ASSERT ((load_main) == $07d9)
@@ -11256,6 +11290,7 @@ pydis_end:
 ; ASSERT ((rnd) == $22a7)
 ; ASSERT ((run) == $0dcf)
 ; ASSERT ((save_main) == $07e7)
+; ASSERT ((second_fcb) == $6c)
 ; ASSERT ((seq) == $2207)
 ; ASSERT ((sfix_fpp) == $2eb8)
 ; ASSERT ((sfloat_fpp) == $2f74)

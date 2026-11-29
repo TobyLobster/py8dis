@@ -1,6 +1,9 @@
 ; Assemble with sjasmplus, to a plain binary:
 ;     sjasmplus --nologo --raw=program.bin this_file.asm
 
+; Memory locations
+l4000   equ $4000
+
     org $8000
 
 pydis_start:
@@ -37,6 +40,7 @@ c8012:
     call sub_c8072                                                    ; 8045: cd 72 80    .r. A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- ------
     ld (result),bc                                                    ; 8048: ed 43 74... .Ct A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- ------
     ld b,4                                                            ; 804c: 06 04       ..  A:-- BC:04-- DE:---- HL:---- IX:---- IY:---- SP:---- ------
+    ; Wait for 47 cycles
 ; $804e referenced 1 time by $804e
 loop_c804e:
     djnz loop_c804e                                                   ; 804e: 10 fe       ..  A:-- BC:00-- DE:---- HL:---- IX:---- IY:---- SP:---- ------
@@ -78,6 +82,7 @@ sub_c805d:
     ; Used on entry:
     ;     HL: $805f ld
     ld b,$10                                                          ; 805d: 06 10       ..  A:-- BC:10-- DE:---- HL:4000 IX:---- IY:---- SP:---- ------
+    ; Clear 16 bytes of memory from l4000 onwards
 ; $805f referenced 1 time by $8062
 loop_c805f:
     ld (hl),0                                                         ; 805f: 36 00       6.  A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- ------
@@ -150,6 +155,7 @@ pydis_end:
 ; Automatically generated labels:
 ;     c8012
 ;     c805b
+;     l4000
 ;     loop_c804e
 ;     loop_c805f
 ;     sub_c8055

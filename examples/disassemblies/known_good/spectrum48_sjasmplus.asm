@@ -6,6 +6,12 @@ ula_port    equ $fe
 
 ; Memory locations
 
+; Attributes ($5800-$5aff)
+attributes  equ $5800
+
+; Printer buffer ($5b00-$5bff)
+printer_buffer  equ $5b00
+
 ; System variables ($5c00-$5cb5)
 kstate  equ $5c00
 last_k  equ $5c08
@@ -73,6 +79,9 @@ membot  equ $5c92
 nmiadd  equ $5cb0
 ramtop  equ $5cb2
 p_ramt  equ $5cb4
+
+; Other
+l5cb6   equ $5cb6
 
     org $00
 
@@ -818,12 +827,14 @@ sa_leader:
     dec h                                                             ; 04e4: 25          %   4 cycles
     jp p,sa_leader                                                    ; 04e5: f2 d8 04    ... 10 cycles
     ld b,$2f                                                          ; 04e8: 06 2f       ./  7 cycles
+    ; Wait for 606 cycles
 ; $04ea referenced 1 time by $04ea
 sa_sync_1:
     djnz sa_sync_1                                                    ; 04ea: 10 fe       ..  8/13 cycles
     out (ula_port),a                                                  ; 04ec: d3 fe       ..  11 cycles
     ld a,$0d                                                          ; 04ee: 3e 0d       >.  7 cycles
     ld b,$37                                                          ; 04f0: 06 37       .7  7 cycles
+    ; Wait for 710 cycles
 ; $04f2 referenced 1 time by $04f2
 sa_sync_2:
     djnz sa_sync_2                                                    ; 04f2: 10 fe       ..  8/13 cycles
@@ -864,6 +875,7 @@ sa_bit_1:
     djnz sa_bit_1                                                     ; 0514: 10 fe       ..  8/13 cycles
     jr nc,sa_out                                                      ; 0516: 30 04       0.  7/12 cycles
     ld b,$42                                                          ; 0518: 06 42       .B  7 cycles
+    ; Wait for 853 cycles
 ; $051a referenced 1 time by $051a
 sa_set:
     djnz sa_set                                                       ; 051a: 10 fe       ..  8/13 cycles
@@ -890,6 +902,7 @@ sa_8_bits:
     inc a                                                             ; 0536: 3c          <   4 cycles
     jp nz,sa_loop                                                     ; 0537: c2 fe 04    ... 10 cycles
     ld b,$3b                                                          ; 053a: 06 3b       .;  7 cycles
+    ; Wait for 762 cycles
 ; $053c referenced 1 time by $053c
 sa_delay:
     djnz sa_delay                                                     ; 053c: 10 fe       ..  8/13 cycles
@@ -1104,6 +1117,7 @@ sa_space:
     pop ix                                                            ; 0623: dd e1       ..  14 cycles
     ld b,$0b                                                          ; 0625: 06 0b       ..  7 cycles
     ld a,$20                                                          ; 0627: 3e 20       >   7 cycles
+    ; Set 11 bytes of memory from DE onwards to 32
 ; $0629 referenced 1 time by $062b
 sa_blank:
     ld (de),a                                                         ; 0629: 12          .   7 cycles
@@ -1688,6 +1702,7 @@ sa_contrl:
     call sa_bytes                                                     ; 098a: cd c2 04    ... 17 cycles    ; Save bytes to tape
     pop ix                                                            ; 098d: dd e1       ..  14 cycles
     ld b,$32                                                          ; 098f: 06 32       .2  7 cycles
+    ; Wait for 50 interrupts
 ; $0991 referenced 1 time by $0992
 sa_1_sec:
     halt                                                              ; 0991: 76          v   4 cycles
@@ -2280,11 +2295,12 @@ po_scr_3:
     and 3                                                             ; 0ce3: e6 03       ..  7 cycles
     or $58                                                            ; 0ce5: f6 58       .X  7 cycles
     ld h,a                                                            ; 0ce7: 67          g   4 cycles
-    ld de,$5ae0                                                       ; 0ce8: 11 e0 5a    ..Z 10 cycles
+    ld de,attributes+736                                              ; 0ce8: 11 e0 5a    ..Z 10 cycles
     ld a,(de)                                                         ; 0ceb: 1a          .   7 cycles
     ld c,(hl)                                                         ; 0cec: 4e          N   7 cycles
     ld b,$20                                                          ; 0ced: 06 20       .   7 cycles
     ex de,hl                                                          ; 0cef: eb          .   4 cycles
+    ; Set 32 bytes of memory from DE onwards to A, and 32 bytes from attributes+736 onwards to C
 ; $0cf0 referenced 1 time by $0cf4
 po_scr_3a:
     ld (de),a                                                         ; 0cf0: 12          .   7 cycles
@@ -2504,6 +2520,7 @@ cl_scr_2:
     ex de,hl                                                          ; 0e12: eb          .   4 cycles
     ld bc,$20                                                         ; 0e13: 01 20 00    . . 10 cycles
     dec a                                                             ; 0e16: 3d          =   4 cycles
+    ; Copy 32 bytes of memory from HL to DE
     ldir                                                              ; 0e17: ed b0       ..  16/21 cycles
 ; $0e19 referenced 1 time by $0e0b
 cl_scr_3:
@@ -2685,10 +2702,11 @@ copy_end:
     ei                                                                ; 0ede: fb          .   4 cycles
 ; $0edf referenced 2 times by $0f07, $128b
 clear_prb:
-    ld hl,$5b00                                                       ; 0edf: 21 00 5b    !.[ 10 cycles
+    ld hl,printer_buffer                                              ; 0edf: 21 00 5b    !.[ 10 cycles
     ld (iy+pr_cc - err_nr),l                                          ; 0ee2: fd 75 46    .uF 19 cycles
     xor a                                                             ; 0ee5: af          .   4 cycles
     ld b,a                                                            ; 0ee6: 47          G   4 cycles
+    ; Clear 256 bytes of memory from printer_buffer onwards
 ; $0ee7 referenced 1 time by $0ee9
 prb_bytes:
     ld (hl),a                                                         ; 0ee7: 77          w   7 cycles
@@ -3238,9 +3256,10 @@ ram_done:
     inc b                                                             ; 11fd: 04          .   4 cycles
     jr z,ram_set                                                      ; 11fe: 28 19       (.  7/12 cycles
     ld (p_ramt),hl                                                    ; 1200: 22 b4 5c    ".\ 16 cycles
-    ld de,$3eaf                                                       ; 1203: 11 af 3e    ..> 10 cycles
+    ld de,l3e08+167                                                   ; 1203: 11 af 3e    ..> 10 cycles
     ld bc,$a8                                                         ; 1206: 01 a8 00    ... 10 cycles
     ex de,hl                                                          ; 1209: eb          .   4 cycles
+    ; Copy 168 bytes of memory from l3e08 to those ending at DE, last byte first
     lddr                                                              ; 120a: ed b8       ..  16/21 cycles
     ex de,hl                                                          ; 120c: eb          .   4 cycles
     inc hl                                                            ; 120d: 23          #   6 cycles
@@ -3263,11 +3282,12 @@ ram_set:
     im 1                                                              ; 122e: ed 56       .V  8 cycles
     ld iy,$5c3a                                                       ; 1230: fd 21 3a... .!: 14 cycles
     ei                                                                ; 1234: fb          .   4 cycles
-    ld hl,$5cb6                                                       ; 1235: 21 b6 5c    !.\ 10 cycles
+    ld hl,l5cb6                                                       ; 1235: 21 b6 5c    !.\ 10 cycles
     ld (chans),hl                                                     ; 1238: 22 4f 5c    "O\ 16 cycles
-    ld de,$15af                                                       ; 123b: 11 af 15    ... 10 cycles
+    ld de,init_chan                                                   ; 123b: 11 af 15    ... 10 cycles
     ld bc,$15                                                         ; 123e: 01 15 00    ... 10 cycles
     ex de,hl                                                          ; 1241: eb          .   4 cycles
+    ; Copy 21 bytes of memory from init_chan to l5cb6
     ldir                                                              ; 1242: ed b0       ..  16/21 cycles
     ex de,hl                                                          ; 1244: eb          .   4 cycles
     dec hl                                                            ; 1245: 2b          +   6 cycles
@@ -3293,9 +3313,10 @@ ram_set:
     ld (repdel),hl                                                    ; 1273: 22 09 5c    ".\ 16 cycles
     dec (iy+kstate - err_nr)                                          ; 1276: fd 35 c6    .5. 23 cycles
     dec (iy+(kstate+4) - err_nr)                                      ; 1279: fd 35 ca    .5. 23 cycles
-    ld hl,$15c6                                                       ; 127c: 21 c6 15    !.. 10 cycles
-    ld de,$5c10                                                       ; 127f: 11 10 5c    ..\ 10 cycles
+    ld hl,init_strm                                                   ; 127c: 21 c6 15    !.. 10 cycles
+    ld de,strms                                                       ; 127f: 11 10 5c    ..\ 10 cycles
     ld bc,$0e                                                         ; 1282: 01 0e 00    ... 10 cycles
+    ; Copy 14 bytes of memory from init_strm to strms
     ldir                                                              ; 1285: ed b0       ..  16/21 cycles
     set 1,(iy+flags - err_nr)                                         ; 1287: fd cb 01... ... 23 cycles
     call clear_prb                                                    ; 128b: cd df 0e    ... 17 cycles
@@ -3413,6 +3434,7 @@ main_7:
     bit 7,(hl)                                                        ; 137f: cb 7e       .~  12 cycles
     jr z,main_8                                                       ; 1381: 28 01       (.  7/12 cycles
     add hl,bc                                                         ; 1383: 09          .   11 cycles
+    ; Copy 3 bytes of memory ending at HL to those from oldppc, last byte first
 ; $1384 referenced 1 time by $1381
 main_8:
     lddr                                                              ; 1384: ed b8       ..  16/21 cycles
@@ -7472,6 +7494,7 @@ sf_arg_vl:
     ld bc,5                                                           ; 2865: 01 05 00    ... 10 cycles
     sbc hl,bc                                                         ; 2868: ed 42       .B  15 cycles
     ld (stkend),hl                                                    ; 286a: 22 65 5c    "e\ 16 cycles
+    ; Copy 5 bytes of memory from HL to DE
     ldir                                                              ; 286d: ed b0       ..  16/21 cycles
     ex de,hl                                                          ; 286f: eb          .   4 cycles
     dec hl                                                            ; 2870: 2b          +   6 cycles
@@ -9839,6 +9862,7 @@ nil_bytes:
     srl b                                                             ; 3278: cb 38       .8  8 cycles
     srl b                                                             ; 327a: cb 38       .8  8 cycles
     jr z,bits_zero                                                    ; 327c: 28 05       (.  7/12 cycles
+    ; Clear B bytes of memory from HL downwards
 ; $327e referenced 1 time by $3281
 byte_zero:
     ld (hl),0                                                         ; 327e: 36 00       6.  10 cycles
@@ -11514,6 +11538,7 @@ char_set:
     db %01000000                                                      ; 3e05: 40          @
     db %00111100                                                      ; 3e06: 3c          <
     db %00000000                                                      ; 3e07: 00          .
+l3e08:
     db %00000000                                                      ; 3e08: 00          .   ; 'A'
     db %00111100                                                      ; 3e09: 3c          <
     db %01000010                                                      ; 3e0a: 42          B
@@ -12069,6 +12094,7 @@ pydis_end:
     assert (addition) == $3014
     assert (asn) == $3833
     assert (atn) == $37e2
+    assert (attributes+736) == $5ae0
     assert (beep) == $03f8
     assert (bordcr - err_nr) == $0e
     assert (border) == $2294
@@ -12113,6 +12139,8 @@ pydis_end:
     assert (greater_0) == $34f9
     assert (if) == $1cf0
     assert (in) == $34a5
+    assert (init_chan) == $15af
+    assert (init_strm) == $15c6
     assert (input) == $2089
     assert (int) == $36af
     assert (jump) == $3686
@@ -12121,6 +12149,8 @@ pydis_end:
     assert (key_input) == $10a8
     assert (key_next) == $110d
     assert (kstate - err_nr) == -$3a
+    assert (l3e08+167) == $3eaf
+    assert (l5cb6) == $5cb6
     assert (len) == $3674
     assert (less_0) == $3506
     assert (list) == $17f9
@@ -12152,6 +12182,7 @@ pydis_end:
     assert (pr_cc - err_nr) == $46
     assert (print) == $1fcd
     assert (print_out) == $09f4
+    assert (printer_buffer) == $5b00
     assert (randomize) == $1e4f
     assert (rasp - err_nr) == -$02
     assert (re_stack) == $3297
@@ -12179,6 +12210,7 @@ pydis_end:
     assert (str_and_no) == $352d
     assert (str_str) == $361f
     assert (strlen - err_nr) == $38
+    assert (strms) == $5c10
     assert (strs_add) == $359c
     assert (sub_c0eac) == $0eac
     assert (subppc - err_nr) == $0d
@@ -13110,6 +13142,8 @@ pydis_end:
 
 ; Automatically generated labels:
 ;     c0425
+;     l3e08
+;     l5cb6
 ;     sub_c0eac
 ;     sub_c1c10
 

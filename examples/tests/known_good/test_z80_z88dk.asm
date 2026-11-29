@@ -155,8 +155,10 @@ start:
     ldi                                                               ; 811c: ed a0       ..  16 cycles
     ldir                                                              ; 811e: ed b0       ..  16/21 cycles
     ldd                                                               ; 8120: ed a8       ..  16 cycles
+    ; Copy 65535 bytes of memory ending at HL to those ending at DE, last byte first
     lddr                                                              ; 8122: ed b8       ..  16/21 cycles
     cpi                                                               ; 8124: ed a1       ..  16 cycles
+    ; Search 65535 bytes from HL for A
     cpir                                                              ; 8126: ed b1       ..  16/21 cycles
     cpd                                                               ; 8128: ed a9       ..  16 cycles
     cpdr                                                              ; 812a: ed b9       ..  16/21 cycles

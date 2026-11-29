@@ -45,7 +45,8 @@ labels from all the ways in, at the starts of subroutines from all the calls,
 and after calls from what each subroutine leaves behind, with the 'On Entry'
 and 'On Exit' notes after the subroutines' labels. tablesz80.Z80Tables (which
 CpuZ80 also inherits) finds jump tables, and tables of data that the code
-indexes.
+indexes, and loopsz80.Z80Loops comments the loops that copy, set, search or
+wait.
 
 The undocumented opcodes are traced as what they do. Whether each is written
 as an instruction or as data bytes is up to the assembler (see
@@ -61,6 +62,7 @@ import config
 import cpu
 import cpuz80state
 import inlinez80
+import loopsz80
 import tablesz80
 import disassembly
 import expression
@@ -435,7 +437,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -498,6 +500,8 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, cpu.Cpu):
         # Instructions whose results are never used (see
         # find_redundant_instructions())
         self.code_analysis_fns.append(self.find_redundant_instructions)
+        # Comments for loops that copy, set, search or wait (see loopsz80.py)
+        self.code_analysis_fns.append(self.comment_memory_loops)
         # Notes on subroutines that use the data after the calls to them
         # (see cpu.Cpu.inline_data_hook())
         self.code_analysis_fns.append(self.comment_inline_data)

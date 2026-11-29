@@ -1214,9 +1214,11 @@ stt:
     push hl                                                           ; 1b09: e5          .
     ld de,iut                                                         ; 1b0a: 11 42 1d    .B.
     ld bc,4                                                           ; 1b0d: 01 04 00    ...
+    ; Copy 4 bytes of memory from HL to iut
     ldir                                                              ; 1b10: ed b0       ..
     ld de,msbt                                                        ; 1b12: 11 03 01    ...
     ld bc,$10                                                         ; 1b15: 01 10 00    ...
+    ; Copy 16 bytes of memory from HL to msbt
     ldir                                                              ; 1b18: ed b0       ..
     ld de,$2c                                                         ; 1b1a: 11 2c 00    .,.
     add hl,de                                                         ; 1b1d: 19          .
@@ -1444,6 +1446,7 @@ clrmem:
     ld e,l                                                            ; 1c3f: 5d          ]
     inc de                                                            ; 1c40: 13          .
     dec bc                                                            ; 1c41: 0b          .
+    ; Copy 39 bytes of memory from HL to DE
     ldir                                                              ; 1c42: ed b0       ..
     pop hl                                                            ; 1c44: e1          .
     pop de                                                            ; 1c45: d1          .

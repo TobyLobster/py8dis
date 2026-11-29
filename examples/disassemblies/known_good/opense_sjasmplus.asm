@@ -6,6 +6,9 @@ ula_port    equ $fe
 
 ; Memory locations
 
+; Attributes ($5800-$5aff)
+attributes  equ $5800
+
 ; Printer buffer ($5b00-$5bff)
 printer_buffer  equ $5b00
 
@@ -75,6 +78,9 @@ p_flag  equ $5c91
 membot  equ $5c92
 ramtop  equ $5cb2
 p_ramt  equ $5cb4
+
+; Other
+l5cb6   equ $5cb6
 
     org $00
 
@@ -830,12 +836,14 @@ l04d8:
     dec h                                                             ; 04e4: 25          %
     jp p,l04d8                                                        ; 04e5: f2 d8 04    ...
     ld b,$2f                                                          ; 04e8: 06 2f       ./
+    ; Wait for 606 cycles
 ; $04ea referenced 1 time by $04ea
 l04ea:
     djnz l04ea                                                        ; 04ea: 10 fe       ..
     out (ula_port),a                                                  ; 04ec: d3 fe       ..
     ld b,$37                                                          ; 04ee: 06 37       .7
     ld a,$0d                                                          ; 04f0: 3e 0d       >.
+    ; Wait for 710 cycles
 ; $04f2 referenced 1 time by $04f2
 l04f2:
     djnz l04f2                                                        ; 04f2: 10 fe       ..
@@ -876,6 +884,7 @@ l0514:
     djnz l0514                                                        ; 0514: 10 fe       ..
     jr nc,l051c                                                       ; 0516: 30 04       0.
     ld b,$42                                                          ; 0518: 06 42       .B
+    ; Wait for 853 cycles
 ; $051a referenced 1 time by $051a
 l051a:
     djnz l051a                                                        ; 051a: 10 fe       ..
@@ -902,6 +911,7 @@ l0525:
     inc a                                                             ; 0536: 3c          <
     jp nz,l04fe                                                       ; 0537: c2 fe 04    ...
     ld b,$3b                                                          ; 053a: 06 3b       .;
+    ; Wait for 762 cycles
 ; $053c referenced 1 time by $053c
 l053c:
     djnz l053c                                                        ; 053c: 10 fe       ..
@@ -1105,6 +1115,7 @@ l0621:
     pop ix                                                            ; 0623: dd e1       ..
     ld a,$20                                                          ; 0625: 3e 20       >
     ld b,$0b                                                          ; 0627: 06 0b       ..
+    ; Set 11 bytes of memory from DE onwards to 32
 ; $0629 referenced 1 time by $062b
 l0629:
     ld (de),a                                                         ; 0629: 12          .
@@ -1688,6 +1699,7 @@ l0970:
     call l04c2                                                        ; 098a: cd c2 04    ...
     pop ix                                                            ; 098d: dd e1       ..
     ld b,$32                                                          ; 098f: 06 32       .2
+    ; Wait for 50 interrupts
 ; $0991 referenced 1 time by $0992
 l0991:
     halt                                                              ; 0991: 76          v
@@ -1754,6 +1766,7 @@ l09e5:
 ; $09ee referenced 1 time by $3ced
 setudg1:
     ex de,hl                                                          ; 09ee: eb          .
+    ; Copy 168 bytes of memory from l3e08 to those ending at DE, last byte first
     lddr                                                              ; 09ef: ed b8       ..
     jp setudg2                                                        ; 09f1: c3 d4 16    ...
 
@@ -2349,11 +2362,12 @@ l0cce:
     and 3                                                             ; 0cdf: e6 03       ..
     or $58                                                            ; 0ce1: f6 58       .X
     ld h,a                                                            ; 0ce3: 67          g
-    ld de,$5ae0                                                       ; 0ce4: 11 e0 5a    ..Z
+    ld de,attributes+736                                              ; 0ce4: 11 e0 5a    ..Z
     ld a,(de)                                                         ; 0ce7: 1a          .
     ld c,(hl)                                                         ; 0ce8: 4e          N
     ld b,$20                                                          ; 0ce9: 06 20       .
     ex de,hl                                                          ; 0ceb: eb          .
+    ; Set 32 bytes of memory from DE onwards to A, and 32 bytes from attributes+736 onwards to C
 ; $0cec referenced 1 time by $0cf0
 l0cec:
     ld (de),a                                                         ; 0cec: 12          .
@@ -2367,6 +2381,7 @@ l0cec:
 ; $0cf4 referenced 1 time by $0f29
 l0cf4:
     call out_digit                                                    ; 0cf4: cd 2a 19    .*.
+c0cf7:
     ld c,$f6                                                          ; 0cf7: 0e f6       ..
     call out_digit                                                    ; 0cf9: cd 2a 19    .*.
     ld a,l                                                            ; 0cfc: 7d          }
@@ -2585,6 +2600,7 @@ l0e0d:
     ex de,hl                                                          ; 0e12: eb          .
     ld bc,$20                                                         ; 0e13: 01 20 00    . .
     dec a                                                             ; 0e16: 3d          =
+    ; Copy 32 bytes of memory from HL to DE
     ldir                                                              ; 0e17: ed b0       ..
 ; $0e19 referenced 1 time by $0e0b
 l0e19:
@@ -3317,7 +3333,7 @@ l11cf:
     ld iyh,d                                                          ; 11d7: fd 62       .b
     ld iyl,e                                                          ; 11d9: fd 6b       .k
     ex de,hl                                                          ; 11db: eb          .
-    ld de,$5c00                                                       ; 11dc: 11 00 5c    ..\
+    ld de,kstate                                                      ; 11dc: 11 00 5c    ..\
     sbc hl,de                                                         ; 11df: ed 52       .R
     ld b,h                                                            ; 11e1: 44          D
     ld c,l                                                            ; 11e2: 4d          M
@@ -3325,6 +3341,7 @@ l11cf:
     ld l,e                                                            ; 11e4: 6b          k
     ld (hl),l                                                         ; 11e5: 75          u
     inc e                                                             ; 11e6: 1c          .
+    ; Clear BC+1 bytes of memory from kstate onwards
     ldir                                                              ; 11e7: ed b0       ..
     exx                                                               ; 11e9: d9          .
     ld (udg),bc                                                       ; 11ea: ed 43 7b... .C{
@@ -3337,9 +3354,10 @@ l11cf:
     ld iyh,iyh                                                        ; 11fb: fd 64       .d
     ld iyl,iyl                                                        ; 11fd: fd 6d       .m
     ld (p_ramt),hl                                                    ; 11ff: 22 b4 5c    ".\
-    ld hl,$0cf7                                                       ; 1202: 21 f7 0c    !..
-    ld de,$5b00                                                       ; 1205: 11 00 5b    ..[
+    ld hl,c0cf7                                                       ; 1202: 21 f7 0c    !..
+    ld de,printer_buffer                                              ; 1205: 11 00 5b    ..[
     ld bc,$40                                                         ; 1208: 01 40 00    .@.
+    ; Copy 64 bytes of memory from c0cf7 to printer_buffer
     ldir                                                              ; 120b: ed b0       ..
     ld hl,(p_ramt)                                                    ; 120d: 2a b4 5c    *.\
     jp setudg                                                         ; 1210: c3 e7 3c    ..<
@@ -3368,10 +3386,11 @@ initial:
     ld a,$15                                                          ; 123d: 3e 15       >.
     jp nz,l130f                                                       ; 123f: c2 0f 13    ...
     ld bc,$15                                                         ; 1242: 01 15 00    ...
-    ld de,$15af                                                       ; 1245: 11 af 15    ...
-    ld hl,$5cb6                                                       ; 1248: 21 b6 5c    !.\
+    ld de,chantab                                                     ; 1245: 11 af 15    ...
+    ld hl,l5cb6                                                       ; 1248: 21 b6 5c    !.\
     ld (chans),hl                                                     ; 124b: 22 4f 5c    "O\
     ex de,hl                                                          ; 124e: eb          .
+    ; Copy 21 bytes of memory from chantab to l5cb6
     ldir                                                              ; 124f: ed b0       ..
     ex de,hl                                                          ; 1251: eb          .
     dec hl                                                            ; 1252: 2b          +
@@ -3392,8 +3411,9 @@ initial:
     dec (iy+(kstate+4) - err_nr)                                      ; 1277: fd 35 ca    .5.
     dec (iy+kstate - err_nr)                                          ; 127a: fd 35 c6    .5.
     ld c,$0e                                                          ; 127d: 0e 0e       ..
-    ld de,$5c10                                                       ; 127f: 11 10 5c    ..\
-    ld hl,$15c6                                                       ; 1282: 21 c6 15    !..
+    ld de,strms                                                       ; 127f: 11 10 5c    ..\
+    ld hl,strmtab                                                     ; 1282: 21 c6 15    !..
+    ; Copy 14 bytes of memory from strmtab to strms
     ldir                                                              ; 1285: ed b0       ..
     ld (iy+df_sz - err_nr),2                                          ; 1287: fd 36 31... .61
     ld a,7                                                            ; 128b: 3e 07       >.
@@ -3517,6 +3537,7 @@ l1376:
     bit 7,(hl)                                                        ; 137f: cb 7e       .~
     jr z,l1384                                                        ; 1381: 28 01       (.
     add hl,bc                                                         ; 1383: 09          .
+    ; Copy 3 bytes of memory ending at HL to those from oldppc, last byte first
 ; $1384 referenced 1 time by $1381
 l1384:
     lddr                                                              ; 1384: ed b8       ..
@@ -7602,6 +7623,7 @@ l2852:
     ld bc,5                                                           ; 2865: 01 05 00    ...
     sbc hl,bc                                                         ; 2868: ed 42       .B
     ld (stkend),hl                                                    ; 286a: 22 65 5c    "e\
+    ; Copy 5 bytes of memory from HL to DE
     ldir                                                              ; 286d: ed b0       ..
     ex de,hl                                                          ; 286f: eb          .
     dec hl                                                            ; 2870: 2b          +
@@ -9945,6 +9967,7 @@ nil_bytes:
     srl b                                                             ; 3278: cb 38       .8
     srl b                                                             ; 327a: cb 38       .8
     jr z,bits_zero                                                    ; 327c: 28 05       (.
+    ; Clear B bytes of memory from HL downwards
 ; $327e referenced 1 time by $3281
 byte_zero:
     ld (hl),0                                                         ; 327e: 36 00       6.
@@ -10276,6 +10299,7 @@ x80_fst:
     call loc_mem                                                      ; 3416: cd f7 33    ..3
     ex de,hl                                                          ; 3419: eb          .
     ld c,5                                                            ; 341a: 0e 05       ..
+    ; Copy 5 bytes of memory from HL to DE
     ldir                                                              ; 341c: ed b0       ..
     ex de,hl                                                          ; 341e: eb          .
     pop hl                                                            ; 341f: e1          .
@@ -10286,6 +10310,7 @@ x80_fxch:
     ; On Entry:
     ;     DE and HL are inputs
     ld b,5                                                            ; 3421: 06 05       ..
+    ; Swap 5 bytes of memory at HL with those at DE
 ; $3423 referenced 1 time by $342a
 swap_byte:
     ld a,(de)                                                         ; 3423: 1a          .
@@ -11859,7 +11884,8 @@ l3b63:
     ld (membot+21),hl                                                 ; 3b64: 22 a7 5c    ".\
     ex de,hl                                                          ; 3b67: eb          .
     ld bc,7                                                           ; 3b68: 01 07 00    ...
-    ld hl,$241e                                                       ; 3b6b: 21 1e 24    !.$
+    ld hl,l241e                                                       ; 3b6b: 21 1e 24    !.$
+    ; Search 7 bytes from l241e for A
     cpir                                                              ; 3b6e: ed b1       ..
     ex de,hl                                                          ; 3b70: eb          .
     ret nz                                                            ; 3b71: c0          .
@@ -11978,6 +12004,7 @@ l3c0b:
     call stack_bc1                                                    ; 3c19: cd 2f 2d    ./-
     pop de                                                            ; 3c1c: d1          .
     ld bc,5                                                           ; 3c1d: 01 05 00    ...
+    ; Copy 5 bytes of memory from HL to DE
     ldir                                                              ; 3c20: ed b0       ..
     ex de,hl                                                          ; 3c22: eb          .
     push hl                                                           ; 3c23: e5          .
@@ -12431,6 +12458,7 @@ font:
     db %01000000                                                      ; 3e05: 40          @
     db %00111100                                                      ; 3e06: 3c          <
     db %00000000                                                      ; 3e07: 00          .
+l3e08:
     db %00000000                                                      ; 3e08: 00          .   ; 'A'
     db %00111100                                                      ; 3e09: 3c          <
     db %01000010                                                      ; 3e0a: 42          B
@@ -12980,8 +13008,11 @@ pydis_end:
     assert ((x_ptr+1) - err_nr) == $26
     assert (_if) == $1cf0
     assert (_out) == $1e7a
+    assert (attributes+736) == $5ae0
     assert (bordcr - err_nr) == $0e
     assert (breg - err_nr) == $2d
+    assert (c0cf7) == $0cf7
+    assert (chantab) == $15af
     assert (circle) == $2320
     assert (clear) == $1eac
     assert (cls) == $0d6b
@@ -13000,6 +13031,7 @@ pydis_end:
     assert (iderr) == $15c4
     assert (input) == $2089
     assert (k_data - err_nr) == -$2d
+    assert (kstate) == $5c00
     assert (kstate - err_nr) == -$3a
     assert (kyip) == $10a6
     assert (l03f8) == $03f8
@@ -13022,10 +13054,12 @@ pydis_end:
     assert (l1f60) == $1f60
     assert (l2294) == $2294
     assert (l2382) == $2382
+    assert (l241e) == $241e
     assert (l38e6) == $38e4
     assert (l3934) == $3933
     assert (l3963) == $3963
     assert (l3aa9) == $3aaa
+    assert (l5cb6) == $5cb6
     assert (list) == $17f9
     assert (llist) == $17f5
     assert (lprint) == $1fc9
@@ -13041,6 +13075,7 @@ pydis_end:
     assert (poke) == $1e80
     assert (pr_cc - err_nr) == $46
     assert (print) == $1fcd
+    assert (printer_buffer) == $5b00
     assert (prmain) == $09f4
     assert (rand) == $1e4f
     assert (rasp - err_nr) == -$02
@@ -13053,6 +13088,8 @@ pydis_end:
     assert (scr_ct - err_nr) == $52
     assert (stop) == $1cee
     assert (strlen - err_nr) == $38
+    assert (strms) == $5c10
+    assert (strmtab) == $15c6
     assert (subppc - err_nr) == $0d
     assert (tv_flag - err_nr) == $02
     assert (x80_fabs) == $344e
@@ -14158,6 +14195,11 @@ pydis_end:
 ;     x_large:       1
 ;     zero_de:       1
 ;     zeros_4_5:     1
+
+; Automatically generated labels:
+;     c0cf7
+;     l3e08
+;     l5cb6
 
 ; Stats:
 ;

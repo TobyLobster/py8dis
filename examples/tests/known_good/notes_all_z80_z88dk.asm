@@ -1,3 +1,6 @@
+; Memory locations
+l4000   equ $4000
+
     org $8000
 
 pydis_start:
@@ -33,6 +36,7 @@ c8012:
     call sub_c8072                                                    ; 8045: cd 72 80    .r.
     ld (result),bc                                                    ; 8048: ed 43 74... .Ct
     ld b,4                                                            ; 804c: 06 04       ..
+    ; Wait for 47 cycles
 loop_c804e:
     djnz loop_c804e                                                   ; 804e: 10 fe       ..
     ld (result),bc                                                    ; 8050: ed 43 74... .Ct
@@ -70,6 +74,7 @@ sub_c805d:
     ;     A, C, DE, IX, IY, carry, zero, sign, parity/overflow, half carry and subtract are preserved
     ;     Stack: 0 bytes
     ld b,$10                                                          ; 805d: 06 10       ..
+    ; Clear 16 bytes of memory from l4000 onwards
 loop_c805f:
     ld (hl),0                                                         ; 805f: 36 00       6.
     inc hl                                                            ; 8061: 23          #
@@ -123,6 +128,7 @@ pydis_end:
 ; Automatically generated labels:
 ;     c8012
 ;     c805b
+;     l4000
 ;     loop_c804e
 ;     loop_c805f
 ;     sub_c8055

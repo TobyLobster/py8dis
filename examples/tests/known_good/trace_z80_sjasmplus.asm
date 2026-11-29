@@ -47,6 +47,7 @@ main:
     ld a,$2a                                                          ; 0020: 3e 2a       >*  7 cycles
     rst $10                                                           ; 0022: d7          .   11 cycles
     ld b,+(count+1)*2                                                 ; 0023: 06 08       ..  7 cycles
+    ; Wait for 99 cycles
 ; $25 referenced 1 time by $25
 loop_c0025:
     djnz loop_c0025                                                   ; 0025: 10 fe       ..  8/13 cycles
@@ -57,6 +58,7 @@ loop_c0025:
     ld hl,routine_source                                              ; 0033: 21 50 00    !P. 10 cycles
     ld de,copy_to                                                     ; 0036: 11 00 80    ... 10 cycles
     ld bc,routine_end - routine_source                                ; 0039: 01 07 00    ... 10 cycles
+    ; Copy 7 bytes of memory from routine_source to routine
     ldir                                                              ; 003c: ed b0       ..  16/21 cycles
     call routine                                                      ; 003e: cd 00 80    ... 17 cycles
     ld hl,done                                                        ; 0041: 21 4b 00    !K. 10 cycles

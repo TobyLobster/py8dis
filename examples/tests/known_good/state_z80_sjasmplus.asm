@@ -50,6 +50,7 @@ start:
     ld b,3                                                            ; 8049: 06 03       ..  A:01 BC:03-- DE:---- HL:---- IX:4100 IY:--20 SP:ff00 szh-nc
     exx                                                               ; 804b: d9          .   A:01 BC:---- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
     ld b,5                                                            ; 804c: 06 05       ..  A:01 BC:05-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
+    ; Wait for 60 cycles
 ; $804e referenced 1 time by $804e
 loop_c804e:
     djnz loop_c804e                                                   ; 804e: 10 fe       ..  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
