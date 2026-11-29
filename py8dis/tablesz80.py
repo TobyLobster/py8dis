@@ -609,6 +609,78 @@ class Z80Tables:
     # ********************************************************************************************
     # Data tables
 
+    # The block instructions, which read through HL, and those that write
+    # through DE
+    _BLOCK_READS = ("ldi", "ldd", "ldir", "lddr", "cpi", "cpd", "cpir", "cpdr", "outi", "outd", "otir", "otdr")
+    _BLOCK_WRITES = ("ldi", "ldd", "ldir", "lddr")
+
+    def _find_pointer_tables_z80(self):
+        """Mark the tables of pointers that the code reads an entry of and
+        then uses as a pointer, e.g. 'ld hl,messages : add hl,de : ld a,(hl)
+        : inc hl : ld h,(hl) : ld l,a : ld a,(hl)', with an index whose
+        values are known (at most MAX_JUMP_TABLE_ENTRIES of them), in one
+        straight run (see _follow_run()): each entry as the address of the
+        data it points to (see commands.data_ptr()), written as its label,
+        with a comment before the table, e.g. 'A table of 4 pointers (for
+        the LD at $8115)', and the 'ld rr,nn' that loads the table's address
+        written as its label. As for jump tables, the low and high bytes can
+        be in tables of their own, or together as words. A table isn't
+        marked if any of its bytes is already classified (e.g. the control
+        file marked it) or has an expression, or if its entries overlap."""
+        import commands
+        import cpuz80
+        hex = config.get_assembler().hex
+        found = {}
+
+        def on_instruction(binary_addr, c, text, s):
+            if c.kind != cpuz80.FLOW_NEXT or c.mnemonic in ("jp", "push", "pop", "ex"):
+                return
+            pairs = []
+            if "(IDX)" in text:
+                pairs.append(c.part(cpuz80.Index).register)
+            for pair in ("hl", "bc", "de"):
+                if "(" + pair + ")" in text:
+                    pairs.append(pair)
+            if c.mnemonic in self._BLOCK_READS:
+                pairs.append("hl")
+            if c.mnemonic in self._BLOCK_WRITES:
+                pairs.append("de")
+            for pair in pairs:
+                symbol = s.get16(pair)
+                if symbol is None or symbol[0] not in ("W", "S"):
+                    continue
+                if symbol[0] == "W":
+                    lo, hi, values, origins = symbol[1], (symbol[1] + 1) & 0xffff, symbol[2], {symbol[4]}
+                else:
+                    lo, hi, values, origins = symbol[1], symbol[2], symbol[3], set(symbol[5])
+                if values is None or len(values) > self.MAX_JUMP_TABLE_ENTRIES:
+                    continue
+                table = found.setdefault((lo, hi), (set(), set(), []))
+                table[0].update(values)
+                table[1].update(origins - {None})
+                table[2].append(binary_addr)
+
+        for run in self.straight_runs():
+            self._follow_run(run, on_instruction)
+        for (lo, hi), (values, origins, users) in sorted(found.items()):
+            entries = self._table_entries(lo, hi, sorted(values))
+            if isinstance(entries, str):
+                continue
+            table_bytes = set(binary_addr for entry in entries for _, binary_addr in entry)
+            memory_binary = session.current().memory.binary
+            if any(movemanager.r2b(RuntimeAddr(memory_binary[hi_binary] << 8 | memory_binary[lo_binary]))[0] in table_bytes
+                   for (_, lo_binary), (_, hi_binary) in entries):
+                # (An entry that points into the table: not a table of
+                # pointers after all)
+                continue
+            for (lo_runtime, _), (hi_runtime, _) in entries:
+                commands.data_ptr(lo_runtime, hi_runtime)
+            n = len(entries)
+            first = min(users)
+            user = "{0} at {1}".format(classification.get_classification(first).mnemonic.upper(), hex(movemanager.b2r(BinaryAddr(first))))
+            self._comment_address_table(entries, "a table of {0} {1} (for the {2})".format(n, "pointer" if n == 1 else "pointers", user), "table of pointers")
+            self._name_table_operands(origins, {lo, hi})
+
     # How a data table is used, by mnemonic: those that change it (read it
     # and write it back)
     _MEMORY_CHANGES_Z80 = {"inc", "dec", "rlc", "rrc", "rl", "rr", "sla", "sra", "sll", "srl", "res", "set"}
@@ -661,12 +733,14 @@ class Z80Tables:
         return uses, {}
 
     def find_data_tables(self):
-        """Mark the tables of bytes that the code indexes, where what the
-        index can be is known (see _table_uses() and
-        cpu.Cpu._size_data_tables()), after tracing. Turned off with
+        """Mark the tables of data that the code indexes, where what the
+        index can be is known, after tracing: first tables of pointers (see
+        _find_pointer_tables_z80()), then tables of bytes (see _table_uses()
+        and cpu.Cpu._size_data_tables()). Turned off with
         config.set_find_data_tables(False)."""
         if not config.get_find_data_tables():
             return
+        self._find_pointer_tables_z80()
         marked = self._size_data_tables()
         # (The 'ld rr,nn' operands that load the address of a table that was
         # marked are written as its label)

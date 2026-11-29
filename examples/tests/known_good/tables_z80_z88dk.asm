@@ -181,6 +181,40 @@ sub_c80f4:
     ld a,7                                                            ; 80f4: 3e 07       >.
     ret                                                               ; 80f6: c9          .
 
+case6:
+    ld a,(l9000)                                                      ; 80f7: 3a 00 90    :..
+    and 3                                                             ; 80fa: e6 03       ..
+    add a,a                                                           ; 80fc: 87          .
+    ld e,a                                                            ; 80fd: 5f          _
+    ld d,0                                                            ; 80fe: 16 00       ..
+    ld hl,l810d                                                       ; 8100: 21 0d 81    !..
+    add hl,de                                                         ; 8103: 19          .
+    ld a,(hl)                                                         ; 8104: 7e          ~
+    inc hl                                                            ; 8105: 23          #
+    ld h,(hl)                                                         ; 8106: 66          f
+    ld l,a                                                            ; 8107: 6f          o
+    ld a,(hl)                                                         ; 8108: 7e          ~
+    ld (l9000),a                                                      ; 8109: 32 00 90    2..
+    ret                                                               ; 810c: c9          .
+
+; A table of 4 pointers (for the LD at $8108)
+l810d:
+    dw l8115                                                          ; 810d: 15 81       ..
+    dw l811a                                                          ; 810f: 1a 81       ..
+    dw l811e                                                          ; 8111: 1e 81       ..
+    dw l8122                                                          ; 8113: 22 81       ".
+l8115:
+    db "Zero"                                                         ; 8115: 5a 65 72... Zer
+    db 0                                                              ; 8119: 00          .
+l811a:
+    db "One"                                                          ; 811a: 4f 6e 65    One
+    db 0                                                              ; 811d: 00          .
+l811e:
+    db "Two"                                                          ; 811e: 54 77 6f    Two
+    db 0                                                              ; 8121: 00          .
+l8122:
+    db "Three"                                                        ; 8122: 54 68 72... Thr
+    db 0                                                              ; 8127: 00          .
 pydis_end:
 
 ; ASSERT ((l8026) == $8026)
@@ -191,6 +225,11 @@ pydis_end:
 ; ASSERT ((l80c6) == $80c6)
 ; ASSERT ((l80ce) == $80ce)
 ; ASSERT ((l80d6) == $80d6)
+; ASSERT ((l810d) == $810d)
+; ASSERT ((l8115) == $8115)
+; ASSERT ((l811a) == $811a)
+; ASSERT ((l811e) == $811e)
+; ASSERT ((l8122) == $8122)
 ; ASSERT ((sub_c80e2) == $80e2)
 ; ASSERT ((sub_c80e5) == $80e5)
 ; ASSERT ((sub_c80e8) == $80e8)
@@ -215,6 +254,11 @@ pydis_end:
 ;     l80c6
 ;     l80ce
 ;     l80d6
+;     l810d
+;     l8115
+;     l811a
+;     l811e
+;     l8122
 ;     l9000
 ;     sub_c8013
 ;     sub_c802c
@@ -232,13 +276,13 @@ pydis_end:
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 247 bytes
-;     Code                     = 191 bytes (77%)
-;     Data                     = 56 bytes (23%)
+;     Total size (Code + Data) = 296 bytes
+;     Code                     = 213 bytes (72%)
+;     Data                     = 83 bytes (28%)
 ;
-;     Number of instructions   = 106
-;     Number of data bytes     = 25 bytes
-;     Number of data words     = 24 bytes
-;     Number of string bytes   = 7 bytes
-;     Number of strings        = 1
+;     Number of instructions   = 120
+;     Number of data bytes     = 29 bytes
+;     Number of data words     = 32 bytes
+;     Number of string bytes   = 22 bytes
+;     Number of strings        = 5
 

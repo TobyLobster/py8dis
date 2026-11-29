@@ -173,3 +173,33 @@ routine6:
 routine7:
     ld a,7
     ret
+
+; 6. (At the end, so the addresses above don't move: the control file gives
+;    it as an entry point.) A table of pointers to messages, an entry of
+;    which is read and then used as a pointer: A is 0 to 3 (from 'and 3')
+case6:
+    ld a,(index)
+    and 3
+    add a,a
+    ld e,a
+    ld d,0
+    ld hl,messages
+    add hl,de
+    ld a,(hl)
+    inc hl
+    ld h,(hl)
+    ld l,a
+    ld a,(hl)
+    ld (index),a
+    ret
+
+messages:
+    defw message0, message1, message2, message3
+message0:
+    defm "Zero", 0
+message1:
+    defm "One", 0
+message2:
+    defm "Two", 0
+message3:
+    defm "Three", 0

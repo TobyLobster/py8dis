@@ -4,7 +4,7 @@ that would mark it."""
 
 from commands import *
 
-load(0x8000, "orig/tables_z80.orig", "z80", "92ed074d644ad8485947dd560a51a820")
+load(0x8000, "orig/tables_z80.orig", "z80", "fbddab4ac6b9f2c3852b98f97824fe12")
 entry(0x8000, "start")
 
 go()

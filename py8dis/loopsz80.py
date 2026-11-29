@@ -18,7 +18,8 @@ far as what's known allows. A run of bytes is given by its first byte (the
 lowest, for a loop that goes down, when the count is known), as a label: an
 address that isn't known is given as the register that holds it (e.g. 'from
 DE onwards', or 'from DE downwards' going down), and a count that isn't known
-as the register (e.g. 'BC bytes'). The 'ld hl,nn' (or DE) that loads an
+as the register (e.g. 'BC bytes'), or for B one of a range of values, as
+the range (e.g. '1 to 8 bytes'). The 'ld hl,nn' (or DE) that loads an
 address that's known, in the code that runs on into the loop, is written with
 the label (e.g. 'ld hl,source+7').
 """
@@ -30,6 +31,7 @@ import disassembly
 import movemanager
 import session
 import utils
+import valuesets
 from align import Align
 from binaryaddrtype import BinaryAddrType
 from memorymanager import BinaryAddr, RuntimeAddr
@@ -274,10 +276,25 @@ class Z80Loops:
         prior_run, prior_i = where[before]
         path = prior_run[:prior_i + 1]
         count = None if entry["b"] is None else (entry["b"] or 0x100)
+        # (If B isn't known, but is one of a range of values not including
+        # 0, the count is given as that range, e.g. '1 to 8 bytes')
+        b_text = "B"
+        b_range = None
+        possible = entry.possible.get("b")
+        if count is None and possible is not None and not possible & 1:
+            values = valuesets.values(possible)
+            if possible == valuesets.from_range(values[0], values[-1]):
+                b_range = (values[0], values[-1])
+                b_text = "{0} to {1}".format(*b_range)
         if not body:
             # ('djnz $': a delay, 13 cycles each time round but the last,
             # which takes 8)
-            cycles = "13*B-5" if count is None else str(13 * count - 5)
+            if count is not None:
+                cycles = str(13 * count - 5)
+            elif b_range is not None:
+                cycles = "{0} to {1}".format(13 * b_range[0] - 5, 13 * b_range[1] - 5)
+            else:
+                cycles = "13*B-5"
             self._comment_loop(start, utils.LazyString("Wait for %s cycles", cycles))
             return
 
@@ -361,7 +378,7 @@ class Z80Loops:
         if halts:
             if stores or searches or any(steps.values()):
                 return
-            text = utils.LazyString("Wait for %s", self._count(count, "B", ("interrupt", "interrupts")))
+            text = utils.LazyString("Wait for %s", self._count(count, b_text, ("interrupt", "interrupts")))
         elif searches:
             if stores or len(searches) != 1:
                 return
@@ -372,10 +389,10 @@ class Z80Loops:
             target = what[1].upper() if value is None else self._number(value)
             if not equal:
                 target = "a byte other than " + target
-            text = utils.LazyString("Search %s %s for %s%s", self._count(count, "B", ("byte", "bytes")), self._range(bytes_at(pair, offset), False),
+            text = utils.LazyString("Search %s %s for %s%s", self._count(count, b_text, ("byte", "bytes")), self._range(bytes_at(pair, offset), False),
                                     target, ", last byte first" if steps[pair] < 0 else "")
         elif stores:
-            text = self._stores_text(stores, steps, changed, entry, count, bytes_at)
+            text = self._stores_text(stores, steps, changed, entry, count, bytes_at, b_text)
             if text is None:
                 return
         else:
@@ -383,7 +400,7 @@ class Z80Loops:
         self._comment_loop(start, text)
         self._name_operands(path, names)
 
-    def _stores_text(self, stores, steps, changed, entry, count, bytes_at):
+    def _stores_text(self, stores, steps, changed, entry, count, bytes_at, b_text="B"):
         """The comment for a DJNZ loop's stores (see _comment_djnz_loop()):
         a copy, a swap, or setting (or clearing) one or more runs of bytes;
         or None if they're none of those."""
@@ -405,19 +422,19 @@ class Z80Loops:
             # (Each byte copied to the other place, and the other way)
             from_pair, from_offset, pair, offset = copies[0]
             first, second = bytes_at(from_pair, from_offset), bytes_at(pair, offset)
-            n = self._count(count, "B")
+            n = self._count(count, b_text)
             if first[1] and second[1]:
                 return utils.LazyString("Swap %s at %s with those at %s", n, first[0], second[0])
             return utils.LazyString("Swap %s %s with those %s", n, self._range(first, False), self._range(second, False))
         if len(copies) == 1:
             from_pair, from_offset, pair, offset = copies[0]
-            return self._copy_text(self._count(count, "B"), bytes_at(from_pair, from_offset), bytes_at(pair, offset), steps[pair])
+            return self._copy_text(self._count(count, b_text), bytes_at(from_pair, from_offset), bytes_at(pair, offset), steps[pair])
         if copies:
             return None
         clear = all(v == 0 for _, _, v, _ in sets)
         parts = []
         for k, (pair, offset, v, value) in enumerate(sets):
-            n = self._count(count, "B", ("byte of memory", "bytes of memory") if k == 0 else ("byte", "bytes"))
+            n = self._count(count, b_text, ("byte of memory", "bytes of memory") if k == 0 else ("byte", "bytes"))
             where = bytes_at(pair, offset)
             place = self._range(where) if where[1] else utils.LazyString("from %s downwards", where[0])
             to = "" if clear else " to {0}".format(v) if v is not None else " to " + value[1].upper()

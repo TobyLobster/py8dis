@@ -9867,7 +9867,7 @@ nil_bytes:
     srl b                                                             ; 3278: cb 38       .8  8 cycles
     srl b                                                             ; 327a: cb 38       .8  8 cycles
     jr z,bits_zero                                                    ; 327c: 28 05       (.  7/12 cycles
-    ; Clear B bytes of memory from HL downwards
+    ; Clear 1 to 16 bytes of memory from HL downwards
 ; $327e referenced 1 time by $3281
 byte_zero:
     ld (hl),0                                                         ; 327e: 36 00       6.  10 cycles
