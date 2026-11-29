@@ -1190,6 +1190,8 @@ stabd:
 
 ; $1ae2 referenced 1 time by $0129
 stt:
+    ; On Entry:
+    ;     HL is an input
     push hl                                                           ; 1ae2: e5          .
     ld a,(hl)                                                         ; 1ae3: 7e          ~
     inc hl                                                            ; 1ae4: 23          #
@@ -1290,6 +1292,8 @@ tlp3:
 
 ; $1ba4 referenced 3 times by $1b96, $1b9e, $1ba9
 setup:
+    ; On Entry:
+    ;     B, DE and HL are inputs
     call subyte                                                       ; 1ba4: cd ad 1b    ...
     inc hl                                                            ; 1ba7: 23          #
     dec b                                                             ; 1ba8: 05          .
@@ -1298,6 +1302,10 @@ setup:
 
 ; $1bad referenced 1 time by $1ba4
 subyte:
+    ; On Entry:
+    ;     DE and HL are inputs
+    ; On Exit:
+    ;     BC and HL are preserved
     push bc                                                           ; 1bad: c5          .
     push de                                                           ; 1bae: d5          .
     push hl                                                           ; 1baf: e5          .
@@ -1360,6 +1368,8 @@ cntbyt:
 
 ; $1bf3 referenced 1 time by $1bc1
 nxtcbit:
+    ; On Exit:
+    ;     C is preserved
     push bc                                                           ; 1bf3: c5          .
     push hl                                                           ; 1bf4: e5          .
     ld hl,(cntbyt)                                                    ; 1bf5: 2a f1 1b    *..
@@ -1393,6 +1403,8 @@ shfbyt:
 
 ; $1c17 referenced 1 time by $1bde
 nxtsbit:
+    ; On Exit:
+    ;     C is preserved
     push bc                                                           ; 1c17: c5          .
     push hl                                                           ; 1c18: e5          .
     ld hl,(shfbyt)                                                    ; 1c19: 2a 15 1c    *..
@@ -1419,6 +1431,11 @@ nsb1:
 
 ; $1c38 referenced 1 time by $1c4e
 clrmem:
+    ; On Entry:
+    ;     BC: $28
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     DE is preserved
     push af                                                           ; 1c38: f5          .
     push bc                                                           ; 1c39: c5          .
     push de                                                           ; 1c3a: d5          .
@@ -1437,6 +1454,8 @@ clrmem:
 
 ; $1c49 referenced 2 times by $1af4, $1b00
 initmask:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     push de                                                           ; 1c49: d5          .
     ex de,hl                                                          ; 1c4a: eb          .
     ld bc,$28                                                         ; 1c4b: 01 28 00    .(.
@@ -1490,6 +1509,8 @@ imlp3:
 
 ; $1c89 referenced 1 time by $1b3e
 count:
+    ; On Entry:
+    ;     BC and HL are inputs
     push bc                                                           ; 1c89: c5          .
     push de                                                           ; 1c8a: d5          .
     push hl                                                           ; 1c8b: e5          .
@@ -1574,6 +1595,8 @@ shifter:
 
 ; $1d2a referenced 1 time by $1b3b
 test:
+    ; On Entry:
+    ;     A, BC, DE and HL are inputs
     push af                                                           ; 1d2a: f5          .
     push bc                                                           ; 1d2b: c5          .
     push de                                                           ; 1d2c: d5          .
@@ -1654,6 +1677,8 @@ hexstr:
 
 ; $1d99 referenced 2 times by $1b5d, $1b6b
 phex8:
+    ; On Entry:
+    ;     HL is an input
     push af                                                           ; 1d99: f5          .
     push bc                                                           ; 1d9a: c5          .
     push hl                                                           ; 1d9b: e5          .
@@ -1672,6 +1697,10 @@ ph8lp:
 
 ; $1dab referenced 2 times by $1d90, $1d9f
 phex2:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     B and HL are preserved
     push af                                                           ; 1dab: f5          .
     rrca                                                              ; 1dac: 0f          .
     rrca                                                              ; 1dad: 0f          .
@@ -1681,6 +1710,8 @@ phex2:
     pop af                                                            ; 1db3: f1          .
 ; $1db4 referenced 1 time by $1db0
 phex1:
+    ; On Entry:
+    ;     A is an input
     push af                                                           ; 1db4: f5          .
     push bc                                                           ; 1db5: c5          .
     push de                                                           ; 1db6: d5          .
@@ -1703,6 +1734,8 @@ ph11:
 
 ; $1dce referenced 7 times by $011c, $0134, $1b21, $1b5a, $1b65, $1b73, $1dc6
 bdos:
+    ; On Exit:
+    ;     BC and HL are preserved
     push af                                                           ; 1dce: f5          .
     push bc                                                           ; 1dcf: c5          .
     push de                                                           ; 1dd0: d5          .
@@ -1729,6 +1762,10 @@ crlf:
 
 ; $1e32 referenced 1 time by $1b4c
 cmpcrc:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     HL is preserved
     push bc                                                           ; 1e32: c5          .
     push de                                                           ; 1e33: d5          .
     push hl                                                           ; 1e34: e5          .
@@ -1752,6 +1789,11 @@ cce:
 
 ; $1e49 referenced 1 time by $1d71
 updcrc:
+    ; On Entry:
+    ;     HL: $1e85
+    ;     A is an input
+    ; On Exit:
+    ;     B, DE and HL are preserved
     push af                                                           ; 1e49: f5          .
     push bc                                                           ; 1e4a: c5          .
     push de                                                           ; 1e4b: d5          .
@@ -1788,6 +1830,8 @@ crclp:
 
 ; $1e71 referenced 1 time by $1b24
 initcrc:
+    ; On Exit:
+    ;     BC and HL are preserved
     push af                                                           ; 1e71: f5          .
     push bc                                                           ; 1e72: c5          .
     push hl                                                           ; 1e73: e5          .

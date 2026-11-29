@@ -52,12 +52,13 @@ start:
     ld b,5                                                            ; 804c: 06 05       ..  A:01 BC:05-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
 ; $804e referenced 1 time by $804e
 loop_c804e:
-    djnz loop_c804e                                                   ; 804e: 10 fe       ..  A:-- BC:00-- DE:---- HL:---- IX:---- IY:---- SP:---- ------
-    jr nz,return_1                                                    ; 8050: 20 0c        .  A:-- BC:00-- DE:---- HL:---- IX:---- IY:---- SP:---- -Z----
-    jp c,return_1                                                     ; 8052: da 5e 80    .^. A:-- BC:00-- DE:---- HL:---- IX:---- IY:---- SP:---- -Z---c
-    ret m                                                             ; 8055: f8          .   A:-- BC:00-- DE:---- HL:---- IX:---- IY:---- SP:---- sZ---c
-    ldir                                                              ; 8056: ed b0       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- sZhpnc
-    ld b,4                                                            ; 8058: 06 04       ..  A:-- BC:0400 DE:---- HL:---- IX:---- IY:---- SP:---- sZhpnc
+    djnz loop_c804e                                                   ; 804e: 10 fe       ..  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
+    jr nz,return_1                                                    ; 8050: 20 0c        .  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 sZh-nc ; ALWAYS branch
+
+    jp c,return_1                                                     ; 8052: da 5e 80    .^. A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- -----c
+    ret m                                                             ; 8055: f8          .   A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- s----c
+    ldir                                                              ; 8056: ed b0       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- s-hpnc
+    ld b,4                                                            ; 8058: 06 04       ..  A:-- BC:0400 DE:---- HL:---- IX:---- IY:---- SP:---- s-hpnc
     otir                                                              ; 805a: ed b3       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- sZ----
     in a,($fe)                                                        ; 805c: db fe       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- sZ----
 ; $805e referenced 2 times by $8050, $8052

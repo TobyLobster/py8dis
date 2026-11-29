@@ -392,6 +392,9 @@ def _previous_state(cpu, binary_addr, previous_binary_addr):
     None if that doesn't run on into this one (e.g. it's a jump, or data).
     If there's no instruction before, or this one has a label (so code can
     come to it from elsewhere), nothing is known: an empty CpuState."""
+    if getattr(cpu, "states_before", None) is not None:
+        # (What all the ways in agree on: see analysisz80.py)
+        return cpu.state_before(binary_addr)
     runtime_addr = movemanager.b2r(BinaryAddr(binary_addr))
     if previous_binary_addr is None or runtime_addr in session.current().labels.labels:
         return cpu.CpuState()
@@ -651,6 +654,11 @@ def spectrum48(rom_labels=True):
         for routine in rom_routines:
             subroutine(routine.addr, rom_names[routine.addr], routine.title, None, routine.on_entry, routine.on_exit,
                        hook=print_hook if routine.addr == 0x0010 else None, is_entry_point=False)
+
+    # IY, which the ROM keeps at ERR_NR's address, isn't noted as read or
+    # preserved by every subroutine that uses a system variable through it
+    # (see analysisz80.Z80Analysis.comment_subroutine_notes())
+    cpu.notes_leave_out.update(("iyh", "iyl"))
 
     # What's found once the code is traced
     cpu.code_analysis_fns.append(_analysis)

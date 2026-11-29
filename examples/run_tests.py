@@ -51,9 +51,10 @@ should run successfully and give the expected warning. Neither kind is run
 with -a.
 
 With -c, when all the tests are run, session_tests.py (several disassemblies in
-one process), render_tests.py (rendering output lines for each assembler) and
-cpu_state_tests.py (what's known about the 6502's registers and flags) are
-run as well: see those files. They're started first and reported first.
+one process), render_tests.py (rendering output lines for each assembler),
+cpu_state_tests.py (what's known about the 6502's registers and flags) and
+z80_state_tests.py (what's known across Z80 code) are run as well: see those
+files. They're started first and reported first.
 
 The options (./run_tests.py --help lists them too):
 
@@ -127,6 +128,7 @@ TESTS = [
     ("undocumented_z80",         ["z88dk", "sjasmplus"],       "the Z80's undocumented opcodes: those z88dk-z80asm accepts as instructions, the others as data"),
     ("redundant_z80",            ["z88dk", "sjasmplus"],       "redundant Z80 instructions (whose results aren't used)"),
     ("state_z80",                ["z88dk", "sjasmplus"],       "what's known about the Z80's registers and flags after each instruction"),
+    ("summaries_z80",            ["z88dk", "sjasmplus"],       "what's known across Z80 code: at a label from all the ways in, at a subroutine's start from all the calls, and after a call from what the subroutine leaves (saved with PUSH and POP, a value it returns, the alternate set, a tail call, CALL cc, a subroutine that pops its return address, DJNZ), with the 'On Entry' and 'On Exit' notes"),
     ("banks_z80",                ["z88dk", "sjasmplus"],       "two banks of Z80 code that both run at $8000, loaded separately (z88dk-z80asm's DEFS for a gap)"),
     ("crash_fixes_z80",          ["z88dk", "sjasmplus"],       "Z80 code that used to crash py8dis: expr() on the address in an instruction with a prefix, and an instruction cut off by the end of the data"),
     ("spectrum48",               ["z88dk", "sjasmplus"],       "the ZX Spectrum 48K ROM, with spectrum.spectrum48() and spectrum.rom()"),
@@ -395,7 +397,7 @@ ASSEMBLER_PROGRAMS = {
 
 # Test scripts run as well by -c, when all the tests are run. Each passes if
 # it exits with 0.
-OTHER_TEST_SCRIPTS = ["session_tests.py", "render_tests.py", "cpu_state_tests.py"]
+OTHER_TEST_SCRIPTS = ["session_tests.py", "render_tests.py", "cpu_state_tests.py", "z80_state_tests.py"]
 
 # The examples folder, its two folders of tests (the small programs
 # written to test py8dis, and real programs), the py8dis being tested and

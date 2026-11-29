@@ -97,6 +97,8 @@ error_1:
 ; ***************************************************************************************
 ; $10 referenced 21 times by $07ad, $07b6, $0c3d, $1341, $1359, $1838, $187c, $196c, $1ffa, $201e, $2020, $2022, $2042, $205e, $220d, $220f, $2df0, $2df6, $2f64, $2f75, $2f85
 print_a:
+    ; On Exit:
+    ;     HL' is preserved
     jp print_a_2                                                      ; 0010: c3 f2 15    ... 10 cycles
 
     db $ff, $ff, $ff, $ff, $ff                                        ; 0013: ff ff ff... ...
@@ -202,18 +204,28 @@ no_reset:
 
 ; $74 referenced 4 times by $20, $250f, $251c, $2d4a
 ch_add_plus_1:
+    ; On Exit:
+    ;     BC and DE are preserved
     ld hl,(ch_add)                                                    ; 0074: 2a 5d 5c    *]\ 16 cycles
 ; $77 referenced 2 times by $1e0a, $26b0
 temp_ptr1:
+    ; On Entry:
+    ;     HL is an input
     inc hl                                                            ; 0077: 23          #   6 cycles
 ; $78 referenced 1 time by $1e1b
 temp_ptr2:
+    ; On Entry:
+    ;     HL is an input
     ld (ch_add),hl                                                    ; 0078: 22 5d 5c    "]\ 16 cycles
     ld a,(hl)                                                         ; 007b: 7e          ~   7 cycles
     ret                                                               ; 007c: c9          .   10 cycles
 
 ; $7d referenced 1 time by $1c
 skip_over:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     A, BC and DE are preserved
     cp $21                                                            ; 007d: fe 21       .!  7 cycles
     ret nc                                                            ; 007f: d0          .   5/11 cycles
     cp $0d                                                            ; 0080: fe 0d       ..  7 cycles
@@ -462,6 +474,10 @@ k_repeat:
 
 ; $031e referenced 2 times by $02d8, $264d
 k_test:
+    ; On Entry:
+    ;     DE is an input
+    ; On Exit:
+    ;     D: 0
     ld b,d                                                            ; 031e: 42          B   4 cycles
     ld d,0                                                            ; 031f: 16 00       ..  7 cycles
     ld a,e                                                            ; 0321: 7b          {   4 cycles
@@ -481,6 +497,8 @@ k_main:
 
 ; $0333 referenced 2 times by $0303, $2654
 k_decode:
+    ; On Entry:
+    ;     BC and DE are inputs
     ld a,e                                                            ; 0333: 7b          {   4 cycles
     cp $3a                                                            ; 0334: fe 3a       .:  7 cycles
     jr c,k_digit                                                      ; 0336: 38 2f       8/  7/12 cycles
@@ -808,7 +826,7 @@ sa_sync_1:
 ; $04f2 referenced 1 time by $04f2
 sa_sync_2:
     djnz sa_sync_2                                                    ; 04f2: 10 fe       ..  8/13 cycles
-    out (ula_port),a                                                  ; 04f4: d3 fe       ..  11 cycles
+    out (ula_port),a                                                  ; 04f4: d3 fe       ..  11 cycles    ; Border cyan, MIC on
     ld bc,$3b0e                                                       ; 04f6: 01 0e 3b    ..; 10 cycles
     ex af,af'                                                         ; 04f9: 08          .   4 cycles
     ld l,a                                                            ; 04fa: 6f          o   4 cycles
@@ -1026,10 +1044,18 @@ ld_8_bits:
 
 ; $05e3 referenced 3 times by $057b, $0582, $05ca
 ld_edge_2:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     DE, HL, IX, A', carry' and zero' are preserved
     call ld_edge_1                                                    ; 05e3: cd e7 05    ... 17 cycles
     ret nc                                                            ; 05e6: d0          .   5/11 cycles
 ; $05e7 referenced 4 times by $056c, $0591, $059b, $05e3
 ld_edge_1:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     DE, HL, IX, A', carry' and zero' are preserved
     ld a,$16                                                          ; 05e7: 3e 16       >.  7 cycles
 ; $05e9 referenced 1 time by $05ea
 ld_delay:
@@ -1597,6 +1623,8 @@ me_var_l2:
 
 ; $092c referenced 2 times by $08eb, $0927
 me_enter:
+    ; On Entry:
+    ;     DE, HL, carry and zero are inputs
     jr nz,me_ent_1                                                    ; 092c: 20 10        .  7/12 cycles
     ex af,af'                                                         ; 092e: 08          .   4 cycles
     ld (x_ptr),hl                                                     ; 092f: 22 5f 5c    "_\ 16 cycles
@@ -1679,6 +1707,8 @@ tape_msgs:
 
 ; $09f4 referenced 2 times by $1161, $18d4
 print_out:
+    ; On Entry:
+    ;     A is an input
     call po_fetch                                                     ; 09f4: cd 03 0b    ... 17 cycles
     cp $20                                                            ; 09f7: fe 20       .   7 cycles
     jp nc,po_able                                                     ; 09f9: d2 d9 0a    ... 10 cycles
@@ -1782,6 +1812,10 @@ po_tv_1:
     ld (tvdata),a                                                     ; 0a7d: 32 0e 5c    2.\ 13 cycles
 ; $0a80 referenced 2 times by $0a73, $0a8a
 po_change:
+    ; On Entry:
+    ;     DE is an input
+    ; On Exit:
+    ;     A is preserved
     ld hl,(curchl)                                                    ; 0a80: 2a 51 5c    *Q\ 16 cycles
     ld (hl),e                                                         ; 0a83: 73          s   7 cycles
     inc hl                                                            ; 0a84: 23          #   6 cycles
@@ -1870,6 +1904,8 @@ po_st_pr:
 
 ; $0b03 referenced 6 times by $09f4, $0a0e, $0a5f, $0ac3, $0b30, $0b62
 po_fetch:
+    ; On Exit:
+    ;     A is preserved
     bit 1,(iy+flags - err_nr)                                         ; 0b03: fd cb 01... ... 20 cycles
     jr nz,po_f_pr                                                     ; 0b07: 20 14        .  7/12 cycles
     ld bc,(s_posn)                                                    ; 0b09: ed 4b 88... .K. 20 cycles
@@ -1888,6 +1924,8 @@ po_f_pr:
 
 ; $0b24 referenced 1 time by $0ad9
 po_any:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     cp $80                                                            ; 0b24: fe 80       ..  7 cycles
     jr c,po_char                                                      ; 0b26: 38 3d       8=  7/12 cycles
     cp $90                                                            ; 0b28: fe 90       ..  7 cycles
@@ -1900,10 +1938,17 @@ po_any:
 
 ; $0b38 referenced 1 time by $0b2d
 po_gr_1:
+    ; On Entry:
+    ;     carry: set
+    ;     A and B are inputs
     ld hl,$5c92                                                       ; 0b38: 21 92 5c    !.\ 10 cycles
     call po_gr_2                                                      ; 0b3b: cd 3e 0b    .>. 17 cycles
 ; $0b3e referenced 1 time by $0b3b
 po_gr_2:
+    ; On Entry:
+    ;     A, B, HL and carry are inputs
+    ; On Exit:
+    ;     carry: clear
     rr b                                                              ; 0b3e: cb 18       ..  8 cycles
     sbc a,a                                                           ; 0b40: 9f          .   4 cycles
     and $0f                                                           ; 0b41: e6 0f       ..  7 cycles
@@ -1937,6 +1982,8 @@ po_t:
 
 ; $0b65 referenced 2 times by $0a47, $0b26
 po_char:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     push bc                                                           ; 0b65: c5          .   11 cycles
     ld bc,(chars)                                                     ; 0b66: ed 4b 36... .K6 20 cycles
 ; $0b6a referenced 1 time by $0b5d
@@ -2036,6 +2083,8 @@ pr_all_6:
 
 ; $0bdb referenced 2 times by $0bcb, $2304
 po_attr:
+    ; On Entry:
+    ;     HL is an input
     ld a,h                                                            ; 0bdb: 7c          |   4 cycles
     rrca                                                              ; 0bdc: 0f          .   4 cycles
     rrca                                                              ; 0bdd: 0f          .   4 cycles
@@ -2083,6 +2132,10 @@ po_msg:
 
 ; $0c10 referenced 1 time by $0b5f
 po_tokens:
+    ; On Entry:
+    ;     carry: clear
+    ;     subtract: set
+    ;     A, zero, sign, parity/overflow and half carry are inputs
     ld de,$95                                                         ; 0c10: 11 95 00    ... 10 cycles
     push af                                                           ; 0c13: f5          .   11 cycles
 ; $0c14 referenced 1 time by $0c0e
@@ -2114,6 +2167,8 @@ po_tr_sp:
     ld a,$20                                                          ; 0c39: 3e 20       >   7 cycles
 ; $0c3b referenced 3 times by $0ad2, $0c1f, $0c25
 po_save:
+    ; On Exit:
+    ;     DE is preserved
     push de                                                           ; 0c3b: d5          .   11 cycles
     exx                                                               ; 0c3c: d9          .   4 cycles
     rst $10                                                           ; 0c3d: d7          .   11 cycles    ; Print a character
@@ -2123,6 +2178,8 @@ po_save:
 
 ; $0c41 referenced 1 time by $0c14
 po_search:
+    ; On Entry:
+    ;     A and DE are inputs
     push af                                                           ; 0c41: f5          .   11 cycles
     ex de,hl                                                          ; 0c42: eb          .   4 cycles
     inc a                                                             ; 0c43: 3c          <   4 cycles
@@ -2143,6 +2200,8 @@ po_step:
 
 ; $0c55 referenced 3 times by $0a58, $0ab6, $0b95
 po_scr:
+    ; On Entry:
+    ;     B is an input
     bit 1,(iy+flags - err_nr)                                         ; 0c55: fd cb 01... ... 20 cycles
     ret nz                                                            ; 0c59: c0          .   5/11 cycles
     ld de,$0dd9                                                       ; 0c5a: 11 d9 0d    ... 10 cycles
@@ -2292,6 +2351,8 @@ po_scr_4b:
 
 ; $0d4d referenced 11 times by $0d18, $0d75, $0dc1, $111d, $114d, $164a, $1c9e, $1cc7, $1fd5, $22e2, $247a
 temps:
+    ; On Exit:
+    ;     B and DE are preserved
     xor a                                                             ; 0d4d: af          .   4 cycles
     ld hl,(attr_p)                                                    ; 0d4e: 2a 8d 5c    *.\ 16 cycles
     bit 0,(iy+tv_flag - err_nr)                                       ; 0d51: fd cb 02... ... 20 cycles
@@ -2422,6 +2483,8 @@ cl_sc_all:
     ld b,$17                                                          ; 0dfe: 06 17       ..  7 cycles
 ; $0e00 referenced 1 time by $0d2d
 cl_scroll:
+    ; On Entry:
+    ;     B is an input
     call cl_addr                                                      ; 0e00: cd 9b 0e    ... 17 cycles
     ld c,8                                                            ; 0e03: 0e 08       ..  7 cycles
 ; $0e05 referenced 1 time by $0e36
@@ -2479,6 +2542,8 @@ cl_scr_3:
 ; ***************************************************************************************
 ; $0e44 referenced 3 times by $0d7b, $0dc6, $17a7
 cl_line:
+    ; On Exit:
+    ;     B is preserved
     push bc                                                           ; 0e44: c5          .   11 cycles
     call cl_addr                                                      ; 0e45: cd 9b 0e    ... 17 cycles
     ld c,8                                                            ; 0e48: 0e 08       ..  7 cycles
@@ -2532,6 +2597,8 @@ cl_line_3:
 
 ; $0e88 referenced 2 times by $0e38, $0e6e
 cl_attr:
+    ; On Entry:
+    ;     BC and HL are inputs
     ld a,h                                                            ; 0e88: 7c          |   4 cycles
     rrca                                                              ; 0e89: 0f          .   4 cycles
     rrca                                                              ; 0e8a: 0f          .   4 cycles
@@ -2553,6 +2620,10 @@ cl_attr:
 
 ; $0e9b referenced 4 times by $0cdc, $0df0, $0e00, $0e45
 cl_addr:
+    ; On Entry:
+    ;     B is an input
+    ; On Exit:
+    ;     B is preserved
     ld a,$18                                                          ; 0e9b: 3e 18       >.  7 cycles
     sub b                                                             ; 0e9d: 90          .   4 cycles
     ld d,a                                                            ; 0e9e: 57          W   4 cycles
@@ -2628,6 +2699,8 @@ prb_bytes:
 
 ; $0ef4 referenced 2 times by $0eb4, $0ed4
 copy_line:
+    ; On Entry:
+    ;     B and HL are inputs
     ld a,b                                                            ; 0ef4: 78          x   4 cycles
     cp 3                                                              ; 0ef5: fe 03       ..  7 cycles
     sbc a,a                                                           ; 0ef7: 9f          .   4 cycles
@@ -2848,6 +2921,8 @@ ed_end:
 
 ; $1031 referenced 2 times by $1007, $1015
 ed_edge:
+    ; On Entry:
+    ;     HL is an input
     scf                                                               ; 1031: 37          7   4 cycles
     call set_de                                                       ; 1032: cd 95 11    ... 17 cycles
     sbc hl,de                                                         ; 1035: ed 52       .R  15 cycles
@@ -2915,6 +2990,8 @@ ed_error:
 
 ; $1097 referenced 4 times by $0fb0, $0fbb, $0fcc, $1362
 clear_sp:
+    ; On Entry:
+    ;     A is an input
     push hl                                                           ; 1097: e5          .   11 cycles
     call set_hl                                                       ; 1098: cd 90 11    ... 17 cycles
     dec hl                                                            ; 109b: 2b          +   6 cycles
@@ -3074,11 +3151,17 @@ ed_c_end:
 
 ; $1190 referenced 1 time by $1098
 set_hl:
+    ; On Entry:
+    ;     A is an input
     ld hl,(worksp)                                                    ; 1190: 2a 61 5c    *a\ 16 cycles
     dec hl                                                            ; 1193: 2b          +   6 cycles
     and a                                                             ; 1194: a7          .   4 cycles
 ; $1195 referenced 2 times by $1032, $113d
 set_de:
+    ; On Entry:
+    ;     carry is an input
+    ; On Exit:
+    ;     carry is preserved
     ld de,(e_line)                                                    ; 1195: ed 5b 59... .[Y 20 cycles
     bit 5,(iy+flagx - err_nr)                                         ; 1199: fd cb 37... ..7 20 cycles
     ret z                                                             ; 119d: c8          .   5/11 cycles
@@ -3089,6 +3172,8 @@ set_de:
 
 ; $11a7 referenced 3 times by $11b4, $12c6, $214b
 remove_fp:
+    ; On Entry:
+    ;     HL is an input
     ld a,(hl)                                                         ; 11a7: 7e          ~   7 cycles
     cp $0e                                                            ; 11a8: fe 0e       ..  7 cycles
     ld bc,6                                                           ; 11aa: 01 06 00    ... 10 cycles
@@ -3477,6 +3562,8 @@ report_8:
 
 ; $15e6 referenced 2 times by $15de, $3654
 input_ad:
+    ; On Exit:
+    ;     HL' is preserved
     exx                                                               ; 15e6: d9          .   4 cycles
     push hl                                                           ; 15e7: e5          .   11 cycles
     ld hl,(curchl)                                                    ; 15e8: 2a 51 5c    *Q\ 16 cycles
@@ -3486,6 +3573,8 @@ input_ad:
 
 ; $15ef referenced 5 times by $133c, $1934, $1a42, $2f47, $2f59
 out_code:
+    ; On Entry:
+    ;     A is an input
     ld e,$30                                                          ; 15ef: 1e 30       .0  7 cycles
     add a,e                                                           ; 15f1: 83          .   4 cycles
 ; $15f2 referenced 1 time by $10
@@ -3534,6 +3623,8 @@ chan_op_1:
     add hl,de                                                         ; 1614: 19          .   11 cycles
 ; $1615 referenced 3 times by $0fef, $3634, $3663
 chan_flag:
+    ; On Entry:
+    ;     HL is an input
     ld (curchl),hl                                                    ; 1615: 22 51 5c    "Q\ 16 cycles
     res 4,(iy+flags2 - err_nr)                                        ; 1618: fd cb 30... ..0 23 cycles
     inc hl                                                            ; 161c: 23          #   6 cycles
@@ -3549,6 +3640,8 @@ chan_flag:
     add hl,de                                                         ; 162b: 19          .   11 cycles
 ; $162c referenced 1 time by $15fb
 call_jump:
+    ; On Entry:
+    ;     HL is an input
     jp (hl)                                                           ; 162c: e9          .   4 cycles
 
 chn_cd_lu:
@@ -3579,9 +3672,13 @@ chan_p:
 
 ; $1652 referenced 1 time by $0f88
 one_space:
+    ; On Entry:
+    ;     HL is an input
     ld bc,1                                                           ; 1652: 01 01 00    ... 10 cycles
 ; $1655 referenced 13 times by $085e, $0889, $094f, $0955, $0f77, $158e, $16a2, $1d30, $1f98, $2699, $2b2e, $2bd8, $2c60
 make_room:
+    ; On Entry:
+    ;     HL is an input
     push hl                                                           ; 1655: e5          .   11 cycles
     call test_room                                                    ; 1656: cd 05 1f    ... 17 cycles
     pop hl                                                            ; 1659: e1          .   10 cycles
@@ -3593,6 +3690,8 @@ make_room:
 
 ; $1664 referenced 2 times by $165a, $19f0
 pointers:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     push af                                                           ; 1664: f5          .   11 cycles
     push hl                                                           ; 1665: e5          .   11 cycles
     ld hl,$5c4b                                                       ; 1666: 21 4b 5c    !K\ 10 cycles
@@ -3643,6 +3742,8 @@ line_no_a:
     ld de,$168f                                                       ; 1692: 11 8f 16    ... 10 cycles
 ; $1695 referenced 3 times by $0fb6, $1065, $1918
 line_no:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld a,(hl)                                                         ; 1695: 7e          ~   7 cycles
     and $c0                                                           ; 1696: e6 c0       ..  7 cycles
     jr nz,line_no_a                                                   ; 1698: 20 f7        .  7/12 cycles
@@ -3697,6 +3798,10 @@ indexer_1:
     inc hl                                                            ; 16db: 23          #   6 cycles
 ; $16dc referenced 5 times by $1624, $170e, $176f, $2503, $2729
 indexer:
+    ; On Entry:
+    ;     C and HL are inputs
+    ; On Exit:
+    ;     BC and IX are preserved
     ld a,(hl)                                                         ; 16dc: 7e          ~   7 cycles
     and a                                                             ; 16dd: a7          .   4 cycles
     ret z                                                             ; 16de: c8          .   5/11 cycles
@@ -3729,6 +3834,8 @@ close_1:
 
 ; $1701 referenced 1 time by $16e8
 close_2:
+    ; On Entry:
+    ;     BC and HL are inputs
     push hl                                                           ; 1701: e5          .   11 cycles
     ld hl,(chans)                                                     ; 1702: 2a 4f 5c    *O\ 16 cycles
     add hl,bc                                                         ; 1705: 09          .   11 cycles
@@ -3813,6 +3920,8 @@ open_1:
 
 ; $175d referenced 1 time by $1756
 open_2:
+    ; On Entry:
+    ;     HL is an input
     push hl                                                           ; 175d: e5          .   11 cycles
     call stk_fetch                                                    ; 175e: cd f1 2b    ..+ 17 cycles    ; Get a string from the calculator stack
     ld a,b                                                            ; 1761: 78          x   4 cycles
@@ -3991,6 +4100,8 @@ list_all_2:
 
 ; $1855 referenced 2 times by $0fde, $1835
 out_line:
+    ; On Entry:
+    ;     E and HL are inputs
     ld bc,(e_ppc)                                                     ; 1855: ed 4b 49... .KI 20 cycles
     call cp_lines                                                     ; 1859: cd 80 19    ... 17 cycles
     ld d,$3e                                                          ; 185c: 16 3e       .>  7 cycles
@@ -4016,6 +4127,8 @@ out_line1:
     rst $10                                                           ; 187c: d7          .   11 cycles    ; Print a character
 ; $187d referenced 1 time by $1141
 out_line2:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     set 0,(iy+flags - err_nr)                                         ; 187d: fd cb 01... ... 23 cycles
 ; $1881 referenced 1 time by $187a
 out_line3:
@@ -4055,6 +4168,10 @@ out_line6:
 
 ; $18b6 referenced 2 times by $18a6, $199a
 number:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     C and DE are preserved
     cp $0e                                                            ; 18b6: fe 0e       ..  7 cycles
     ret nz                                                            ; 18b8: c0          .   5/11 cycles
     inc hl                                                            ; 18b9: 23          #   6 cycles
@@ -4068,6 +4185,8 @@ number:
 
 ; $18c1 referenced 2 times by $189e, $190a
 out_flash:
+    ; On Entry:
+    ;     BC, DE, HL, BC' and E' are inputs
     exx                                                               ; 18c1: d9          .   4 cycles
     ld hl,(attr_t)                                                    ; 18c2: 2a 8f 5c    *.\ 16 cycles
     push hl                                                           ; 18c5: e5          .   11 cycles
@@ -4088,6 +4207,8 @@ out_flash:
 
 ; $18e1 referenced 2 times by $1145, $18a1
 out_curs:
+    ; On Entry:
+    ;     A and DE are inputs
     ld hl,(k_cur)                                                     ; 18e1: 2a 5b 5c    *[\ 16 cycles
     and a                                                             ; 18e4: a7          .   4 cycles
     sbc hl,de                                                         ; 18e5: ed 52       .R  15 cycles
@@ -4119,6 +4240,8 @@ out_c_2:
 
 ; $190f referenced 2 times by $0ffc, $184e
 ln_fetch:
+    ; On Entry:
+    ;     HL is an input
     ld e,(hl)                                                         ; 190f: 5e          ^   7 cycles
     inc hl                                                            ; 1910: 23          #   6 cycles
     ld d,(hl)                                                         ; 1911: 56          V   7 cycles
@@ -4130,6 +4253,8 @@ ln_fetch:
     pop hl                                                            ; 191b: e1          .   10 cycles
 ; $191c referenced 1 time by $106b
 ln_store:
+    ; On Entry:
+    ;     DE and HL are inputs
     bit 5,(iy+flagx - err_nr)                                         ; 191c: fd cb 37... ..7 20 cycles
     ret nz                                                            ; 1920: c0          .   5/11 cycles
     ld (hl),d                                                         ; 1921: 72          r   7 cycles
@@ -4146,6 +4271,8 @@ out_sp_2:
 
 ; $192a referenced 3 times by $1a33, $1a39, $1a3e
 out_sp_no:
+    ; On Entry:
+    ;     BC, E and HL are inputs
     xor a                                                             ; 192a: af          .   4 cycles
 ; $192b referenced 1 time by $192d
 out_sp_1:
@@ -4159,6 +4286,8 @@ out_sp_1:
 
 ; $1937 referenced 2 times by $18af, $1928
 out_char:
+    ; On Entry:
+    ;     A is an input
     call numeric                                                      ; 1937: cd 1b 2d    ..- 17 cycles
     jr nc,out_ch_3                                                    ; 193a: 30 30       00  7/12 cycles
     cp $21                                                            ; 193c: fe 21       .!  7 cycles
@@ -4193,6 +4322,10 @@ out_ch_3:
 
 ; $196e referenced 10 times by $0fb3, $1061, $1572, $17c0, $17ca, $17e7, $1830, $1915, $1b9e, $1e47
 line_addr:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     carry: clear
     push hl                                                           ; 196e: e5          .   11 cycles
     ld hl,(prog)                                                      ; 196f: 2a 53 5c    *S\ 16 cycles
     ld d,h                                                            ; 1972: 54          T   4 cycles
@@ -4209,6 +4342,10 @@ line_ad_1:
 
 ; $1980 referenced 2 times by $1859, $1975
 cp_lines:
+    ; On Entry:
+    ;     BC and HL are inputs
+    ; On Exit:
+    ;     BC and DE are preserved
     ld a,(hl)                                                         ; 1980: 7e          ~   7 cycles
     cp b                                                              ; 1981: b8          .   4 cycles
     ret nz                                                            ; 1982: c0          .   5/11 cycles
@@ -4224,6 +4361,8 @@ not_used:
     inc hl                                                            ; 198a: 23          #   6 cycles
 ; $198b referenced 4 times by $1be7, $1da4, $1e3f, $282b
 each_stmt:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld (ch_add),hl                                                    ; 198b: 22 5d 5c    "]\ 16 cycles
     ld c,0                                                            ; 198e: 0e 00       ..  7 cycles
 ; $1990 referenced 1 time by $19af
@@ -4267,6 +4406,10 @@ each_s_6:
 
 ; $19b8 referenced 9 times by $08e5, $0902, $0933, $0940, $1577, $17cf, $197a, $292b, $2c18
 next_one:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     HL, A' and carry' are preserved
     push hl                                                           ; 19b8: e5          .   11 cycles
     ld a,(hl)                                                         ; 19b9: 7e          ~   7 cycles
     cp $40                                                            ; 19ba: fe 40       .@  7 cycles
@@ -4305,6 +4448,8 @@ next_o_5:
     pop de                                                            ; 19dc: d1          .   10 cycles
 ; $19dd referenced 1 time by $19e5
 differ:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     and a                                                             ; 19dd: a7          .   4 cycles
     sbc hl,de                                                         ; 19de: ed 52       .R  15 cycles
     ld b,h                                                            ; 19e0: 44          D   4 cycles
@@ -4315,9 +4460,15 @@ differ:
 
 ; $19e5 referenced 4 times by $0883, $109c, $16d8, $1ec0
 reclaim_1:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     call differ                                                       ; 19e5: cd dd 19    ... 17 cycles
 ; $19e8 referenced 8 times by $0845, $0936, $096b, $101b, $11ad, $157a, $2bbd, $2c1b
 reclaim_2:
+    ; On Entry:
+    ;     BC and HL are inputs
+    ; On Exit:
+    ;     A' and carry' are preserved
     push bc                                                           ; 19e8: c5          .   11 cycles
     ld a,b                                                            ; 19e9: 78          x   4 cycles
     cpl                                                               ; 19ea: 2f          /   4 cycles
@@ -4373,6 +4524,10 @@ out_num_1:
 
 ; $1a28 referenced 1 time by $186e
 out_num_2:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     DE is preserved
     push de                                                           ; 1a28: d5          .   11 cycles
     ld d,(hl)                                                         ; 1a29: 56          V   7 cycles
     inc hl                                                            ; 1a2a: 23          #   6 cycles
@@ -4858,6 +5013,8 @@ val_fet_1:
     ld a,(flags)                                                      ; 1c56: 3a 3b 5c    :;\ 13 cycles
 ; $1c59 referenced 1 time by $21c7
 val_fet_2:
+    ; On Entry:
+    ;     A is an input
     push af                                                           ; 1c59: f5          .   11 cycles
     call scanning                                                     ; 1c5a: cd fb 24    ..$ 17 cycles
     pop af                                                            ; 1c5d: f1          .   10 cycles
@@ -4946,6 +5103,8 @@ class_0b:
 
 ; $1cde referenced 2 times by $181f, $1c0d
 fetch_num:
+    ; On Entry:
+    ;     A is an input
     cp $0d                                                            ; 1cde: fe 0d       ..  7 cycles
     jr z,use_zero                                                     ; 1ce0: 28 04       (.  7/12 cycles
     cp $3a                                                            ; 1ce2: fe 3a       .:  7 cycles
@@ -5077,6 +5236,8 @@ report_i:
 
 ; $1d86 referenced 3 times by $1d69, $1e03, $280c
 look_prog:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld a,(hl)                                                         ; 1d86: 7e          ~   7 cycles
     cp $3a                                                            ; 1d87: fe 3a       .:  7 cycles
     jr z,look_p_2                                                     ; 1d89: 28 18       (.  7/12 cycles
@@ -5145,6 +5306,8 @@ report_1:
 
 ; $1dda referenced 2 times by $1d4c, $1dc4
 next_loop:
+    ; On Exit:
+    ;     carry: clear
     rst $28                                                           ; 1dda: ef          .   11 cycles
     db $e1                                                            ; 1ddb: e1          .   ; get-mem-1
     db $e0                                                            ; 1ddc: e0          .   ; get-mem-0
@@ -5231,6 +5394,10 @@ restore:
     call find_int2                                                    ; 1e42: cd 99 1e    ... 17 cycles    ; Get a number from the calculator stack
 ; $1e45 referenced 1 time by $1ea7
 rest_run:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     BC is preserved
     ld h,b                                                            ; 1e45: 60          `   4 cycles
     ld l,c                                                            ; 1e46: 69          i   4 cycles
     call line_addr                                                    ; 1e47: cd 6e 19    .n. 17 cycles
@@ -5387,6 +5554,8 @@ go_sub:
     ld bc,$14                                                         ; 1f02: 01 14 00    ... 10 cycles
 ; $1f05 referenced 5 times by $082b, $0fc9, $1656, $1f1d, $33ae
 test_room:
+    ; On Entry:
+    ;     BC is an input
     ld hl,(stkend)                                                    ; 1f05: 2a 65 5c    *e\ 16 cycles
     add hl,bc                                                         ; 1f08: 09          .   11 cycles
     jr c,report_4                                                     ; 1f09: 38 0a       8.  7/12 cycles
@@ -5460,6 +5629,8 @@ pause_end:
 ; ***************************************************************************************
 ; $1f54 referenced 2 times by $0efd, $1b76
 break_key:
+    ; On Entry:
+    ;     carry is an input
     ld a,$7f                                                          ; 1f54: 3e 7f       >.  7 cycles
     in a,(ula_port)                                                   ; 1f56: db fe       ..  11 cycles    ; Read the keyboard (SPACE-B)
     rra                                                               ; 1f58: 1f          .   4 cycles
@@ -5640,10 +5811,16 @@ pr_string:
 
 ; $2045 referenced 2 times by $1fe0, $2068
 pr_end_z:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     cp $29                                                            ; 2045: fe 29       .)  7 cycles
     ret z                                                             ; 2047: c8          .   5/11 cycles
 ; $2048 referenced 1 time by $06d0
 pr_st_end:
+    ; On Entry:
+    ;     A is an input
     cp $0d                                                            ; 2048: fe 0d       ..  7 cycles
     ret z                                                             ; 204a: c8          .   5/11 cycles
     cp $3a                                                            ; 204b: fe 3a       .:  7 cycles
@@ -5680,6 +5857,8 @@ pr_posn_4:
 
 ; $2070 referenced 2 times by $1806, $2028
 str_alter:
+    ; On Entry:
+    ;     A is an input
     cp $23                                                            ; 2070: fe 23       .#  7 cycles
     scf                                                               ; 2072: 37          7   4 cycles
     ret nz                                                            ; 2073: c0          .   5/11 cycles
@@ -5910,6 +6089,8 @@ co_temp_2:
 
 ; $21f2 referenced 2 times by $2024, $21e2
 co_temp_3:
+    ; On Entry:
+    ;     A is an input
     cp $d9                                                            ; 21f2: fe d9       ..  7 cycles
     ret c                                                             ; 21f4: d8          .   5/11 cycles
     cp $df                                                            ; 21f5: fe df       ..  7 cycles
@@ -5920,6 +6101,8 @@ co_temp_3:
     pop af                                                            ; 21fb: f1          .   10 cycles
 ; $21fc referenced 1 time by $1ca7
 co_temp_4:
+    ; On Entry:
+    ;     A is an input
     sub $c9                                                           ; 21fc: d6 c9       ..  7 cycles
     push af                                                           ; 21fe: f5          .   11 cycles
     call expt_1num                                                    ; 21ff: cd 82 1c    ... 17 cycles
@@ -6012,6 +6195,10 @@ co_temp_b:
     sbc a,a                                                           ; 226b: 9f          .   4 cycles
 ; $226c referenced 5 times by $2232, $2259, $2260, $228b, $2292
 co_change:
+    ; On Entry:
+    ;     A, B and HL are inputs
+    ; On Exit:
+    ;     BC and D are preserved
     xor (hl)                                                          ; 226c: ae          .   7 cycles
     and b                                                             ; 226d: a0          .   4 cycles
     xor (hl)                                                          ; 226e: ae          .   7 cycles
@@ -6134,6 +6321,8 @@ plot:
 ; ***************************************************************************************
 ; $22e5 referenced 2 times by $22df, $24ee
 plot_sub:
+    ; On Exit:
+    ;     BC', DE' and HL' are preserved
     ld (coords),bc                                                    ; 22e5: ed 43 7d... .C} 20 cycles
     call pixel_add                                                    ; 22e9: cd aa 22    .." 17 cycles    ; Get the screen address of a pixel
     ld b,a                                                            ; 22ec: 47          G   4 cycles
@@ -6643,6 +6832,8 @@ report_bc:
 
 ; $24fb referenced 13 times by $04aa, $1c5a, $1c82, $1c8c, $1e2c, $1fb4, $202c, $25e9, $27d9, $2855, $289c, $35fd, $3616
 scanning:
+    ; On Entry:
+    ;     C is an input
     rst $18                                                           ; 24fb: df          .   11 cycles    ; Get the current BASIC character
     ld b,0                                                            ; 24fc: 06 00       ..  7 cycles
     push bc                                                           ; 24fe: c5          .   11 cycles
@@ -6660,6 +6851,8 @@ s_loop_1:
 
 ; $250f referenced 3 times by $251a, $25b9, $25be
 s_quote_s:
+    ; On Entry:
+    ;     BC is an input
     call ch_add_plus_1                                                ; 250f: cd 74 00    .t. 17 cycles
     inc bc                                                            ; 2512: 03          .   6 cycles
     cp $0d                                                            ; 2513: fe 0d       ..  7 cycles
@@ -6683,6 +6876,10 @@ s_rport_c:
     jp nz,report_c                                                    ; 252d: c2 8a 1c    ... 10 cycles
 ; $2530 referenced 31 times by $0611, $0675, $17ff, $1bb3, $1bee, $1c3a, $1cbe, $1ce6, $1cf1, $1df0, $1e27, $1f60, $1fc3, $1fcf, $2057, $2089, $20fa, $21d0, $25c3, $25f8, $2627, $268d, $274d, $27bd, $28e9, $28f0, $2a52, $2aad, $2ad4, $2af4, $2c08
 syntax_z:
+    ; On Exit:
+    ;     half carry: set
+    ;     subtract: clear
+    ;     A, BC, DE, HL, IX and carry are preserved
     bit 7,(iy+flags - err_nr)                                         ; 2530: fd cb 01... ... 20 cycles
     ret                                                               ; 2534: c9          .   10 cycles
 
@@ -7321,6 +7518,10 @@ sf_value:
 
 ; $28ab referenced 11 times by $2815, $281d, $2832, $283b, $284c, $2871, $2880, $28af, $2965, $2974, $297c
 fn_skpovr:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     BC and E are preserved
     inc hl                                                            ; 28ab: 23          #   6 cycles
     ld a,(hl)                                                         ; 28ac: 7e          ~   7 cycles
     cp $21                                                            ; 28ad: fe 21       .!  7 cycles
@@ -7511,6 +7712,8 @@ sfa_end:
 
 ; $2996 referenced 3 times by $1c30, $26cf, $2c0f
 stk_var:
+    ; On Entry:
+    ;     C, DE and HL are inputs
     xor a                                                             ; 2996: af          .   4 cycles
     ld b,a                                                            ; 2997: 47          G   4 cycles
     bit 7,c                                                           ; 2998: cb 79       .y  8 cycles
@@ -7668,6 +7871,8 @@ sv_slice_q:
 
 ; $2a52 referenced 2 times by $271d, $2a45
 slicing:
+    ; On Entry:
+    ;     BC and DE are inputs
     call syntax_z                                                     ; 2a52: cd 30 25    .0% 17 cycles
     call nz,stk_fetch                                                 ; 2a55: c4 f1 2b    ..+ 10/17 cycles ; Get a string from the calculator stack
     rst $20                                                           ; 2a58: e7          .   11 cycles    ; Get the next BASIC character
@@ -7741,12 +7946,18 @@ sl_store:
     ret z                                                             ; 2ab0: c8          .   5/11 cycles
 ; $2ab1 referenced 1 time by $2a39
 stk_st_0:
+    ; On Entry:
+    ;     BC is an input
     xor a                                                             ; 2ab1: af          .   4 cycles
 ; $2ab2 referenced 9 times by $21a7, $257d, $25e2, $2662, $29a7, $35ac, $35d7, $3640, $365f
 stk_sto_str:
+    ; On Entry:
+    ;     BC is an input
     res 6,(iy+flags - err_nr)                                         ; 2ab2: fd cb 01... ... 23 cycles
 ; $2ab6 referenced 2 times by $2d34, $2dc8
 stk_store:
+    ; On Entry:
+    ;     BC is an input
     push bc                                                           ; 2ab6: c5          .   11 cycles
     call test_5_sp                                                    ; 2ab7: cd a9 33    ..3 17 cycles
     pop bc                                                            ; 2aba: c1          .   10 cycles
@@ -7766,9 +7977,13 @@ stk_store:
 
 ; $2acc referenced 2 times by $2a02, $2c31
 int_exp1:
+    ; On Entry:
+    ;     DE and HL are inputs
     xor a                                                             ; 2acc: af          .   4 cycles
 ; $2acd referenced 2 times by $2a6b, $2a89
 int_exp2:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     push de                                                           ; 2acd: d5          .   11 cycles
     push hl                                                           ; 2ace: e5          .   11 cycles
     push af                                                           ; 2acf: f5          .   11 cycles
@@ -7799,6 +8014,8 @@ i_restore:
 
 ; $2aee referenced 2 times by $29fd, $2a2c
 de_de_plus_1:
+    ; On Entry:
+    ;     DE is an input
     ex de,hl                                                          ; 2aee: eb          .   4 cycles
     inc hl                                                            ; 2aef: 23          #   6 cycles
     ld e,(hl)                                                         ; 2af0: 5e          ^   7 cycles
@@ -7808,6 +8025,8 @@ de_de_plus_1:
 
 ; $2af4 referenced 4 times by $2a08, $2a27, $2a30, $2c3d
 get_hl_times_de:
+    ; On Entry:
+    ;     DE and HL are inputs
     call syntax_z                                                     ; 2af4: cd 30 25    .0% 17 cycles
     ret z                                                             ; 2af7: c8          .   5/11 cycles
     call hl_hl_times_de                                               ; 2af8: cd a9 30    ..0 17 cycles
@@ -7974,6 +8193,8 @@ l_new_str:
     and (hl)                                                          ; 2bc5: a6          .   7 cycles
 ; $2bc6 referenced 1 time by $2bb5
 l_string:
+    ; On Entry:
+    ;     A is an input
     push af                                                           ; 2bc6: f5          .   11 cycles
     call stk_fetch                                                    ; 2bc7: cd f1 2b    ..+ 17 cycles    ; Get a string from the calculator stack
     ex de,hl                                                          ; 2bca: eb          .   4 cycles
@@ -8001,6 +8222,8 @@ l_string:
     pop af                                                            ; 2be9: f1          .   10 cycles
 ; $2bea referenced 1 time by $2b56
 l_first:
+    ; On Entry:
+    ;     A and HL are inputs
     dec hl                                                            ; 2bea: 2b          +   6 cycles
     ld (hl),a                                                         ; 2beb: 77          w   7 cycles
     ld hl,(e_line)                                                    ; 2bec: 2a 59 5c    *Y\ 16 cycles
@@ -8134,11 +8357,19 @@ dim_sizes:
 
 ; $2c88 referenced 6 times by $2684, $28cf, $28d4, $2924, $2943, $2b1f
 alphanum:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, BC and HL are preserved
     call numeric                                                      ; 2c88: cd 1b 2d    ..- 17 cycles
     ccf                                                               ; 2c8b: 3f          ?   4 cycles
     ret c                                                             ; 2c8c: d8          .   5/11 cycles
 ; $2c8d referenced 6 times by $1f6e, $1f86, $20ed, $27c3, $28b7, $34c5
 alpha:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A and HL are preserved
     cp $41                                                            ; 2c8d: fe 41       .A  7 cycles
     ccf                                                               ; 2c8f: 3f          ?   4 cycles
     ret nc                                                            ; 2c90: d0          .   5/11 cycles
@@ -8152,6 +8383,8 @@ alpha:
 
 ; $2c9b referenced 1 time by $2692
 dec_to_fp:
+    ; On Entry:
+    ;     A is an input
     cp $c4                                                            ; 2c9b: fe c4       ..  7 cycles
     jr nz,not_bin                                                     ; 2c9d: 20 19        .  7/12 cycles
     ld de,0                                                           ; 2c9f: 11 00 00    ... 10 cycles
@@ -8260,6 +8493,10 @@ e_fp_jump:
 
 ; $2d1b referenced 6 times by $1937, $2c88, $2cc4, $2ccc, $2cff, $2d22
 numeric:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, BC and HL are preserved
     cp $30                                                            ; 2d1b: fe 30       .0  7 cycles
     ret c                                                             ; 2d1d: d8          .   5/11 cycles
     cp $3a                                                            ; 2d1e: fe 3a       .:  7 cycles
@@ -8268,6 +8505,8 @@ numeric:
 
 ; $2d22 referenced 2 times by $2cdb, $2d40
 stk_digit:
+    ; On Entry:
+    ;     A is an input
     call numeric                                                      ; 2d22: cd 1b 2d    ..- 17 cycles
     ret c                                                             ; 2d25: d8          .   5/11 cycles
     sub $30                                                           ; 2d26: d6 30       .0  7 cycles
@@ -8326,6 +8565,8 @@ nxt_dgt_2:
 
 ; $2d4f referenced 3 times by $2d18, $2e36, $2e6a
 e_to_fp:
+    ; On Entry:
+    ;     A is an input
     rlca                                                              ; 2d4f: 07          .   4 cycles
     rrca                                                              ; 2d50: 0f          .   4 cycles
     jr nc,e_save                                                      ; 2d51: 30 02       0.  7/12 cycles
@@ -8383,6 +8624,8 @@ e_end:
 
 ; $2d7f referenced 6 times by $2db4, $2e0f, $30d1, $30d7, $329b, $3485
 int_fetch:
+    ; On Entry:
+    ;     HL is an input
     inc hl                                                            ; 2d7f: 23          #   6 cycles
     ld c,(hl)                                                         ; 2d80: 4e          N   7 cycles
     inc hl                                                            ; 2d81: 23          #   6 cycles
@@ -8401,6 +8644,8 @@ p_int_sto:
     ld c,0                                                            ; 2d8c: 0e 00       ..  7 cycles
 ; $2d8e referenced 4 times by $30ea, $3267, $348d, $34a0
 int_store:
+    ; On Entry:
+    ;     C, DE and HL are inputs
     push hl                                                           ; 2d8e: e5          .   11 cycles
     ld (hl),0                                                         ; 2d8f: 36 00       6.  10 cycles
     inc hl                                                            ; 2d91: 23          #   6 cycles
@@ -8464,6 +8709,8 @@ fp_delete:
 
 ; $2dc1 referenced 2 times by $2e2a, $2e5c
 log_2_pow_a:
+    ; On Entry:
+    ;     A and carry are inputs
     ld d,a                                                            ; 2dc1: 57          W   4 cycles
     rla                                                               ; 2dc2: 17          .   4 cycles
     sbc a,a                                                           ; 2dc3: 9f          .   4 cycles
@@ -8795,6 +9042,8 @@ pf_not_e:
     call z,out_code                                                   ; 2f47: cc ef 15    ... 10/17 cycles
 ; $2f4a referenced 1 time by $2f70
 pf_e_sbrn:
+    ; On Entry:
+    ;     BC and HL are inputs
     xor a                                                             ; 2f4a: af          .   4 cycles
     sub b                                                             ; 2f4b: 90          .   4 cycles
     jp m,pf_out_lp                                                    ; 2f4c: fa 52 2f    .R/ 10 cycles
@@ -8856,6 +9105,10 @@ pf_e_sign:
 
 ; $2f8b referenced 2 times by $2ef0, $2ef5
 ca_10_times_a_plus_c:
+    ; On Entry:
+    ;     A and C are inputs
+    ; On Exit:
+    ;     DE and DE' are preserved
     push de                                                           ; 2f8b: d5          .   11 cycles
     ld l,a                                                            ; 2f8c: 6f          o   4 cycles
     ld h,0                                                            ; 2f8d: 26 00       &.  7 cycles
@@ -8874,6 +9127,10 @@ ca_10_times_a_plus_c:
 
 ; $2f9b referenced 2 times by $3046, $304b
 prep_add:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     B and DE are preserved
     ld a,(hl)                                                         ; 2f9b: 7e          ~   7 cycles
     ld (hl),0                                                         ; 2f9c: 36 00       6.  10 cycles
     and a                                                             ; 2f9e: a7          .   4 cycles
@@ -8903,6 +9160,10 @@ neg_byte:
 
 ; $2fba referenced 5 times by $2e70, $2ed0, $3057, $3104, $31c3
 fetch_two:
+    ; On Entry:
+    ;     A, DE and HL are inputs
+    ; On Exit:
+    ;     A and HL are preserved
     push hl                                                           ; 2fba: e5          .   11 cycles
     push af                                                           ; 2fbb: f5          .   11 cycles
     ld c,(hl)                                                         ; 2fbc: 4e          N   7 cycles
@@ -8941,6 +9202,10 @@ fetch_two:
 
 ; $2fdd referenced 3 times by $2edc, $305a, $3076
 shift_fp:
+    ; On Entry:
+    ;     A, DE, DE' and L' are inputs
+    ; On Exit:
+    ;     HL is preserved
     and a                                                             ; 2fdd: a7          .   4 cycles
     ret z                                                             ; 2fde: c8          .   5/11 cycles
     cp $21                                                            ; 2fdf: fe 21       .!  7 cycles
@@ -8967,6 +9232,11 @@ addend_0:
     xor a                                                             ; 2ffa: af          .   4 cycles
 ; $2ffb referenced 1 time by $3160
 zeros_4_5:
+    ; On Entry:
+    ;     A, BC, H, BC' and HL' are inputs
+    ; On Exit:
+    ;     DE: 0
+    ;     A is preserved
     ld l,0                                                            ; 2ffb: 2e 00       ..  7 cycles
     ld d,a                                                            ; 2ffd: 57          W   4 cycles
     ld e,l                                                            ; 2ffe: 5d          ]   4 cycles
@@ -8976,6 +9246,10 @@ zeros_4_5:
 
 ; $3004 referenced 2 times by $2ff5, $3189
 add_back:
+    ; On Entry:
+    ;     DE and DE' are inputs
+    ; On Exit:
+    ;     A, HL, carry and L' are preserved
     inc e                                                             ; 3004: 1c          .   4 cycles
     ret nz                                                            ; 3005: c0          .   5/11 cycles
     inc d                                                             ; 3006: 14          .   4 cycles
@@ -8991,6 +9265,8 @@ all_added:
 
 ; $300f referenced 1 time by $3554
 subtract:
+    ; On Entry:
+    ;     DE and HL are inputs
     ex de,hl                                                          ; 300f: eb          .   4 cycles
     call negate                                                       ; 3010: cd 6e 34    .n4 17 cycles
     ex de,hl                                                          ; 3013: eb          .   4 cycles
@@ -9131,6 +9407,10 @@ go_nc_mlt:
 
 ; $30a9 referenced 2 times by $2af8, $30de
 hl_hl_times_de:
+    ; On Entry:
+    ;     DE and HL are inputs
+    ; On Exit:
+    ;     DE is preserved
     push bc                                                           ; 30a9: c5          .   11 cycles
     ld b,$10                                                          ; 30aa: 06 10       ..  7 cycles
     ld a,h                                                            ; 30ac: 7c          |   4 cycles
@@ -9155,6 +9435,10 @@ hl_end:
 
 ; $30c0 referenced 4 times by $30f4, $30fd, $31b4, $31ba
 prep_m_d:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     DE, D' and HL' are preserved
     call test_zero                                                    ; 30c0: cd e9 34    ..4 17 cycles
     ret c                                                             ; 30c3: d8          .   5/11 cycles
     inc hl                                                            ; 30c4: 23          #   6 cycles
@@ -9577,12 +9861,20 @@ ix_end:
 
 ; $3293 referenced 3 times by $303e, $30f0, $31af
 re_st_two:
+    ; On Entry:
+    ;     DE and HL are inputs
+    ; On Exit:
+    ;     D' and HL' are preserved
     call restk_sub                                                    ; 3293: cd 96 32    ..2 17 cycles
 ; $3296 referenced 1 time by $3293
 restk_sub:
+    ; On Entry:
+    ;     DE and HL are inputs
     ex de,hl                                                          ; 3296: eb          .   4 cycles
 ; $3297 referenced 1 time by $37e2
 re_stack:
+    ; On Entry:
+    ;     HL is an input
     ld a,(hl)                                                         ; 3297: 7e          ~   7 cycles
     and a                                                             ; 3298: a7          .   4 cycles
     ret nz                                                            ; 3299: c0          .   5/11 cycles
@@ -9776,6 +10068,8 @@ fp_calc_2:
 
 ; $33a9 referenced 3 times by $2ab7, $33c0, $33c8
 test_5_sp:
+    ; On Entry:
+    ;     DE and HL are inputs
     push de                                                           ; 33a9: d5          .   11 cycles
     push hl                                                           ; 33aa: e5          .   11 cycles
     ld bc,5                                                           ; 33ab: 01 05 00    ... 10 cycles
@@ -9799,6 +10093,8 @@ move_fp:
 
 ; $33c6 referenced 1 time by $345a
 stk_data:
+    ; On Entry:
+    ;     DE is an input
     ld h,d                                                            ; 33c6: 62          b   4 cycles
     ld l,e                                                            ; 33c7: 6b          k   4 cycles
 ; $33c8 referenced 2 times by $33fe, $3426
@@ -9847,6 +10143,8 @@ stk_zeros:
 
 ; $33f7 referenced 1 time by $3423
 skip_cons:
+    ; On Entry:
+    ;     A and DE are inputs
     and a                                                             ; 33f7: a7          .   4 cycles
 ; $33f8 referenced 1 time by $3404
 skip_next:
@@ -9862,6 +10160,10 @@ skip_next:
 
 ; $3406 referenced 3 times by $0432, $3413, $3432
 loc_mem:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     DE is preserved
     ld c,a                                                            ; 3406: 4f          O   4 cycles
     rlca                                                              ; 3407: 07          .   4 cycles
     rlca                                                              ; 3408: 07          .   4 cycles
@@ -9906,6 +10208,8 @@ st_mem_xx:
 
 ; $343c referenced 1 time by $3548
 exchange:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld b,5                                                            ; 343c: 06 05       ..  7 cycles
 ; $343e referenced 1 time by $3445
 swap_byte:
@@ -9958,6 +10262,10 @@ fp_abs:
 
 ; $346e referenced 1 time by $3010
 negate:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     DE is preserved
     call test_zero                                                    ; 346e: cd e9 34    ..4 17 cycles
     ret c                                                             ; 3471: d8          .   5/11 cycles
     ld b,0                                                            ; 3472: 06 00       ..  7 cycles
@@ -10062,6 +10370,10 @@ report_a:
 
 ; $34e9 referenced 9 times by $1cfa, $30c0, $346e, $3492, $34f9, $3501, $351c, $3525, $352e
 test_zero:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     A, DE and HL are preserved
     push hl                                                           ; 34e9: e5          .   11 cycles
     push bc                                                           ; 34ea: c5          .   11 cycles
     ld b,a                                                            ; 34eb: 47          G   4 cycles
@@ -10081,6 +10393,8 @@ test_zero:
 
 ; $34f9 referenced 1 time by $3593
 greater_0:
+    ; On Entry:
+    ;     HL is an input
     call test_zero                                                    ; 34f9: cd e9 34    ..4 17 cycles
     ret c                                                             ; 34fc: d8          .   5/11 cycles
     ld a,$ff                                                          ; 34fd: 3e ff       >.  7 cycles
@@ -10088,6 +10402,8 @@ greater_0:
 
 ; $3501 referenced 2 times by $358e, $3598
 fp_not:
+    ; On Entry:
+    ;     HL is an input
     call test_zero                                                    ; 3501: cd e9 34    ..4 17 cycles
     jr fp_0_1                                                         ; 3504: 18 05       ..  12 cycles
 
@@ -10101,6 +10417,8 @@ sign_to_c:
     rlca                                                              ; 350a: 07          .   4 cycles
 ; $350b referenced 4 times by $2d59, $3504, $3522, $352b
 fp_0_1:
+    ; On Entry:
+    ;     HL and carry are inputs
     push hl                                                           ; 350b: e5          .   11 cycles
     ld a,0                                                            ; 350c: 3e 00       >.  7 cycles
     ld (hl),a                                                         ; 350e: 77          w   7 cycles
@@ -10272,6 +10590,8 @@ other_str:
     ldir                                                              ; 35bd: ed b0       ..  16/21 cycles
 ; $35bf referenced 4 times by $335b, $35bb, $361d, $3666
 stk_pntrs:
+    ; On Exit:
+    ;     BC, BC', DE' and HL' are preserved
     ld hl,(stkend)                                                    ; 35bf: 2a 65 5c    *e\ 16 cycles
     ld de,$fffb                                                       ; 35c2: 11 fb ff    ... 10 cycles
     push hl                                                           ; 35c5: e5          .   11 cycles

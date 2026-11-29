@@ -17,7 +17,7 @@ start:
     and ixl                                                           ; 8019: dd a5       ..  8 cycles
     xor iyh                                                           ; 801b: fd ac       ..  8 cycles
     or ixh                                                            ; 801d: dd b4       ..  8 cycles
-    cp iyl                                                            ; 801f: fd bd       ..  8 cycles
+    cp iyl                                                            ; 801f: fd bd       ..  8 cycles     ; Redundant instruction?
     sll b                                                             ; 8021: cb 30       .0  8 cycles
     sll a                                                             ; 8023: cb 37       .7  8 cycles
     sll (hl)                                                          ; 8025: cb 36       .6  15 cycles

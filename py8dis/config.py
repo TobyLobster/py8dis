@@ -381,22 +381,26 @@ def get_join_states_at_labels():
     return session.current().settings.join_states_at_labels
 
 def set_join_states_at_labels(b):
-    """At a 6502 label whose ways in are all branches in the code, work out
-    what's known for certain from what all of them agree on (e.g. A is less
-    than 7 at the target of 'cmp #7 : bcc target'), rather than knowing
-    nothing there (see Cpu6502.join_states_at_labels())."""
+    """At a 6502 or Z80 label whose ways in are all branches (or jumps) in
+    the code, work out what's known for certain from what all of them agree
+    on (e.g. A is less than 7 at the target of 'cmp #7 : bcc target'),
+    rather than knowing nothing there (see Cpu6502.join_states_at_labels()
+    and analysisz80.Z80Analysis.join_states_at_labels())."""
     session.current().settings.join_states_at_labels = b
 
 def get_subroutine_summaries():
-    """Whether what a 6502 subroutine leaves behind is known after a call
-    to it (see Cpu6502.subroutine_summaries())."""
+    """Whether what a 6502 or Z80 subroutine leaves behind is known after a
+    call to it (see Cpu6502.subroutine_summaries() and
+    analysisz80.Z80Analysis.subroutine_summaries())."""
     return session.current().settings.subroutine_summaries
 
 def set_subroutine_summaries(b):
-    """After a JSR to a 6502 subroutine in the code, know what it doesn't
-    change (as before the call) and what's known at all its returns (e.g.
-    that it always returns with the carry clear), rather than nothing (see
-    Cpu6502.subroutine_summaries()). Only with join_states_at_labels."""
+    """After a JSR to a 6502 subroutine in the code (or a CALL or RST to a
+    Z80 one), know what it doesn't change (as before the call) and what's
+    known at all its returns (e.g. that it always returns with the carry
+    clear), rather than nothing, and add the 'On Entry' and 'On Exit' notes
+    (see Cpu6502.subroutine_summaries() and analysisz80.py). Only with
+    join_states_at_labels."""
     session.current().settings.subroutine_summaries = b
 
 def get_find_inline_data():
@@ -425,9 +429,10 @@ def get_subroutine_entry_states():
 def set_subroutine_entry_states(b):
     """At the start of a 6502 subroutine, and at the target of a JMP or BRA,
     work out what's known for certain from what's known at all the JSRs,
-    JMPs and BRAs to it, if they're all in the code that py8dis traces and
-    nothing else refers to it (True, the default): e.g. that Y is 0 if
-    every call does 'ldy #0' first. Or know nothing there (False), since
+    JMPs and BRAs to it (for the Z80, at the start of a subroutine, from
+    all the CALLs and RSTs to it), if they're all in the code that py8dis
+    traces and nothing else refers to it (True, the default): e.g. that Y
+    is 0 if every call does 'ldy #0' first. Or know nothing there (False), since
     code that py8dis doesn't see could call it, e.g. other programs calling
     a ROM's routines (an entry() for a subroutine's address also says
     that, for that subroutine alone). Only with join_states_at_labels (see
@@ -440,8 +445,8 @@ def get_subroutine_exit_uses():
     return session.current().settings.subroutine_exit_uses
 
 def set_subroutine_exit_uses(b):
-    """With the 'On Entry' and 'On Exit' notes py8dis adds after a 6502
-    subroutine's label (e.g. 'A is an input', 'X is preserved', see
+    """With the 'On Entry' and 'On Exit' notes py8dis adds after a 6502 or
+    Z80 subroutine's label (e.g. 'A is an input', 'X is preserved', see
     Cpu6502.comment_subroutine_notes()), list where each thing noted is
     read: the instruction in the subroutine that reads it (e.g. 'A: &3001
     cmp'), or each call to the subroutine whose code after it reads it, and

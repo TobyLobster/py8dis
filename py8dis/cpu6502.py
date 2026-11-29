@@ -4975,42 +4975,6 @@ class Cpu6502(cpu.Cpu):
             return CpuStateDisposition()
         return self.cpu_states[run[j - 1]].pessimistic
 
-    def _addresses_in_expressions(self):
-        """The runtime addresses that expressions name (e.g. a data word
-        written as 'handler', or an operand '#<handler'), as a set: code
-        there may be reached from that address being used (see
-        join_states_at_labels())."""
-        names = set()
-        result = set()
-        def walk(e):
-            if isinstance(e, expression.Name):
-                names.add(e.name)
-            elif isinstance(e, expression.Raw):
-                names.update(re.findall(r"[A-Za-z_.@][A-Za-z0-9_.@]*", e.text))
-            elif isinstance(e, expression.LazyLeaf):
-                runtime_addr = getattr(e.lazy_string, "runtime_addr", None)
-                if runtime_addr is not None:
-                    result.add(runtime_addr)
-                else:
-                    names.add(str(e.lazy_string))
-            elif isinstance(e, expression.Unary):
-                walk(e.operand)
-            elif isinstance(e, expression.Binary):
-                walk(e.left)
-                walk(e.right)
-        for e in session.current().classifications.expressions.values():
-            walk(expression.to_expr(e))
-        optional_labels = session.current().disassembly.optional_labels
-        optional_by_name = {ol.name: addr for addr, ol in optional_labels.items()}
-        by_name = labelmanager.addresses_by_name() if names else {}
-        for name in names:
-            addr = by_name.get(name)
-            if addr is None:
-                addr = optional_by_name.get(name)
-            if addr is not None:
-                result.add(addr)
-        return result
-
     _PUSH_MNEMONICS = {"pha", "php", "phx", "phy"}
     _PULL_MNEMONICS = {"pla", "plp", "plx", "ply"}
     # (Instructions that write nothing to the registers or flags, whose

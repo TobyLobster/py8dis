@@ -37,6 +37,10 @@ and comments instructions whose results are never used
 The CPU state. What's known for certain about the registers and flags after
 each instruction is followed by cpuz80state.py (see Opcode.update_cpu_state()
 and cpuz80state.update_state(), which decodes each opcode's fields again).
+Then, from analysisz80.Z80Analysis (which CpuZ80 inherits), what's known at
+labels from all the ways in, at the starts of subroutines from all the calls,
+and after calls from what each subroutine leaves behind, with the 'On Entry'
+and 'On Exit' notes after the subroutines' labels.
 
 The undocumented opcodes are traced as what they do. Whether each is written
 as an instruction or as data bytes is up to the assembler (see
@@ -46,6 +50,7 @@ ixh,a' and 'sll b', but not the duplicates (e.g. ED 4C, a second NEG).
 
 import collections
 
+import analysisz80
 import classification
 import config
 import cpu
@@ -423,7 +428,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -440,6 +445,8 @@ class CpuZ80(cpu.Cpu):
         find_subroutine_calls(), find_redundant_instructions() and
         find_entry_points_from_effects())."""
         super().__init__()
+        # What's known across the code (see analysisz80.py)
+        self.init_analysis()
 
         # For labelling ret instructions numerically: the number of the
         # last one named, and each one's number by binary address
@@ -482,6 +489,11 @@ class CpuZ80(cpu.Cpu):
         # Instructions whose results are never used (see
         # find_redundant_instructions())
         self.code_analysis_fns.append(self.find_redundant_instructions)
+        # 'On Entry' and 'On Exit' notes for what subroutines read and leave
+        # (see analysisz80.py)
+        self.code_analysis_fns.append(self.comment_subroutine_notes)
+        # Conditional jumps whose condition is known to be met
+        self.code_analysis_fns.append(self.comment_always_jumps)
 
         # Functions that find code addresses from what the code does, each
         # returning a list of (the binary address of an instruction, of its
@@ -501,34 +513,31 @@ class CpuZ80(cpu.Cpu):
         subroutine. (See the 'hook' of commands.subroutine(), and
         default_subroutine_hook().)
 
-        It goes through the code in address order, taking the state before
-        each instruction from cpu_states (the state after the one before),
-        with nothing known after data, a block end, or at a label."""
+        The state before each instruction is from state_before(): what all
+        the ways into it agree on (see analysisz80.py), or else the state
+        after the instruction before it, with nothing known after data, a
+        block end, or at a label."""
         subroutines = collections.defaultdict(list)
         for subroutine in session.current().trace.subroutines_list:
             if subroutine.hook_function is not None:
                 subroutines[subroutine.runtime_addr].append(subroutine)
         if not subroutines:
             return
-        state = self.CpuState()
         for range_start, range_end in memorymanager.loaded_ranges():
             binary_addr = range_start
             while binary_addr < range_end:
                 c = classification.get_classification(binary_addr)
                 if c is None or not c.is_code(binary_addr):
-                    state = self.CpuState()
                     binary_addr += 1 if c is None else c.length()
                     continue
                 runtime_addr = movemanager.b2r(memorymanager.BinaryAddr(binary_addr))
-                if runtime_addr in session.current().labels.labels:
-                    # (Code can come here from elsewhere)
-                    state = self.CpuState()
                 found = list(subroutines.get(runtime_addr, []))
                 if c.kind in (FLOW_CALL, FLOW_RST, FLOW_JP, FLOW_JP_CC):
                     found += subroutines.get(c.target(binary_addr), [])
-                for subroutine in found:
-                    subroutine.hook_function(runtime_addr, state, subroutine)
-                state = self.CpuState() if c.is_block_end() else (self.cpu_states[binary_addr] or self.CpuState())
+                if found:
+                    state = self.state_before(binary_addr)
+                    for subroutine in found:
+                        subroutine.hook_function(runtime_addr, state, subroutine)
                 binary_addr += c.length()
 
     # ********************************************************************************************
@@ -624,6 +633,16 @@ class CpuZ80(cpu.Cpu):
         if state.cleared:
             return all_resources, set(), False
         reads, writes = set(state.reads), set(state.writes)
+        # (update_state() reads some flags only to keep them: RLCA, RRCA, RLA
+        # and RRA keep S, Z and P/V, so they're neither read nor written;
+        # and only RLA, RRA, RL and RR use the carry)
+        if len(c.key) == 1 and c.key[0] in (0x07, 0x0f, 0x17, 0x1f):
+            reads -= {"s", "z", "pv"}
+            writes -= {"s", "z", "pv"}
+            if c.key[0] in (0x07, 0x0f):
+                reads.discard("cy")
+        elif (c.key[0] == 0xcb or len(c.key) == 3) and (c.key[-1] >> 6) == 0 and ((c.key[-1] >> 3) & 7) not in (2, 3):
+            reads.discard("cy")
         # (What's not tracked isn't read by update_state(), e.g. the
         # register a store stores, or the address in HL, so those are read
         # too)
@@ -674,11 +693,12 @@ class CpuZ80(cpu.Cpu):
         each register named, except the one a load (LD, POP or IN) writes,
         and the registers it uses implicitly (e.g. SP for PUSH).
 
-        It writes the operand as text (an (IX+d) as '(ix+d)', and any other
-        part as 'n'), splits it at the commas, and looks up each name in
-        each piece in _OPERAND_REGISTERS."""
+        It writes the operand as text (an (IX+d) as '(ix+n)', and any other
+        part as 'n', which isn't a register's name), splits it at the
+        commas, and looks up each name in each piece in
+        _OPERAND_REGISTERS."""
         import re
-        text = "".join(x if isinstance(x, str) else ("(%s+d)" % x.register if isinstance(x, Index) else "n") for x in c.operands).lower()
+        text = "".join(x if isinstance(x, str) else ("(%s+n)" % x.register if isinstance(x, Index) else "n") for x in c.operands).lower()
         operands = text.split(",") if text else []
         result = set()
         for i, operand in enumerate(operands):
@@ -693,11 +713,12 @@ class CpuZ80(cpu.Cpu):
             result.add("sp")
         if c.mnemonic in self._BLOCK_MNEMONICS:
             result |= {"a", "b", "c", "d", "e", "h", "l"}
-        # (RLD and RRD use A and (HL). For IN this is more than it reads (H
-        # and L, and A for IN r,(C)), which only means that fewer
-        # instructions before it are found to be redundant.)
-        if c.mnemonic in ("rld", "rrd", "in"):
-            result |= {"a", "h", "l"}           # (IN A,(n) puts A on the address bus)
+        # (RLD and RRD use A and (HL). IN A,(n) puts A on the address bus,
+        # as the high byte of the port; IN r,(C) uses BC, as above.)
+        if c.mnemonic in ("rld", "rrd"):
+            result |= {"a", "h", "l"}
+        if c.mnemonic == "in" and "(c)" not in text:
+            result.add("a")
         return result
 
     def find_redundant_instructions(self):
@@ -1097,6 +1118,9 @@ class CpuZ80(cpu.Cpu):
                     result = cpu.get_target_binary_addr_preferring_given_move_id(return_runtime_addr, binary_loc.move_id) or [None]
             else:
                 result = [None]
+            # (Where the code goes on, for what's known after the call: see
+            # analysisz80.py)
+            cpu.call_continuations[binary_addr] = result[0]
 
             if self.kind == FLOW_RST:
                 # (Only traced if it's loaded, since its operand isn't a label)

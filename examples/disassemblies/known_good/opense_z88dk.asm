@@ -78,6 +78,8 @@ p_ramt  equ $5cb4
 ; $00 referenced 1 time by $07
 pydis_start:
 _start:
+    ; On Entry:
+    ;     BC', DE' and HL' are inputs
     di                                                                ; 0000: f3          .
     xor a                                                             ; 0001: af          .
     jp ram_check                                                      ; 0002: c3 a7 03    ...
@@ -94,6 +96,8 @@ _error_1:
 
 ; $10 referenced 23 times by $07ad, $07b6, $0c3d, $134c, $134f, $1359, $1838, $18a3, $1928, $1ffa, $201e, $2020, $2022, $2042, $205e, $220d, $220f, $2df0, $2df6, $2f64, $2f75, $2f85, $39ca
 _print_a:
+    ; On Exit:
+    ;     HL' is preserved
     jp print_sp                                                       ; 0010: c3 f2 15    ...
 
 ; $13 referenced 1 time by $0e
@@ -103,6 +107,8 @@ l0013:
 
 ; $18 referenced 54 times by $0652, $06e4, $09a1, $09a8, $09af, $09e5, $12db, $1805, $180b, $1937, $1b32, $1b6c, $1b6f, $1bf4, $1cd1, $1df5, $1e10, $1e1e, $1fdf, $1ffc, $204e, $20ce, $21bf, $21ca, $21e6, $2320, $2382, $24fb, $252a, $25b3, $2695, $26b5, $2712, $273a, $27dc, $2879, $2886, $28b6, $2935, $2942, $29aa, $29ba, $29c4, $29e0, $29f2, $2a1b, $2a3c, $2a64, $2a72, $2a8d, $2c41, $2cda, $35b1, $3abc
 _get_ch:
+    ; On Exit:
+    ;     BC and DE are preserved
     ld hl,(ch_add)                                                    ; 0018: 2a 5d 5c    *]\
     ld a,(hl)                                                         ; 001b: 7e          ~
 ; $1c referenced 1 time by $23
@@ -111,6 +117,8 @@ test_sp:
     ret nc                                                            ; 001f: d0          .
 ; $20 referenced 90 times by $065f, $0693, $0698, $06ac, $06cf, $06f5, $072a, $09bb, $09c2, $0ec5, $0eed, $1819, $1946, $1959, $1992, $1a02, $1b28, $1b42, $1b74, $1c79, $1c81, $1d07, $1d73, $1d79, $1d7c, $1dec, $1e34, $1f73, $1f7c, $1f81, $1f8d, $1f93, $1fa3, $1faa, $1faf, $2012, $2067, $2074, $20ca, $20d4, $20dc, $21e1, $21fa, $2326, $238d, $2522, $25af, $25e8, $25f1, $2630, $2637, $266e, $2678, $2681, $270e, $2720, $2791, $27c2, $27c9, $27cf, $27d4, $27e1, $27e9, $27f7, $27fb, $2801, $2802, $287e, $289a, $289b, $28a7, $28c1, $28db, $28de, $2948, $29d6, $29eb, $2a22, $2a48, $2a58, $2a82, $2c2e, $2c4a, $2ca2, $2cc3, $2ccb, $2ce8, $2cf4, $2cfe, $3927
 _next_ch:
+    ; On Exit:
+    ;     BC, DE and IX are preserved
     call ch_add_1                                                     ; 0020: cd 74 00    .t.
     jr test_sp                                                        ; 0023: 18 f7       ..
 
@@ -129,6 +137,8 @@ bc_spaces1:
     ld bc,1                                                           ; 002d: 01 01 00    ...
 ; $30 referenced 10 times by $0621, $08be, $211c, $25c8, $265b, $2b83, $3583, $35bd, $3632, $3870
 _bc_spaces:
+    ; On Entry:
+    ;     BC is an input
     push bc                                                           ; 0030: c5          .
     ld hl,(worksp)                                                    ; 0031: 2a 61 5c    *a\
     push hl                                                           ; 0034: e5          .
@@ -192,12 +202,18 @@ nmi_ret:
 
 ; $74 referenced 4 times by $20, $250f, $251c, $2d4a
 ch_add_1:
+    ; On Exit:
+    ;     BC and DE are preserved
     ld hl,(ch_add)                                                    ; 0074: 2a 5d 5c    *]\
 ; $77 referenced 2 times by $1e0a, $26b0
 cursor_so:
+    ; On Entry:
+    ;     HL is an input
     inc hl                                                            ; 0077: 23          #
 ; $78 referenced 1 time by $1e1b
 temp_ptr:
+    ; On Entry:
+    ;     HL is an input
     ld (ch_add),hl                                                    ; 0078: 22 5d 5c    "]\
 reentry:
     ld a,(hl)                                                         ; 007b: 7e          ~
@@ -205,6 +221,10 @@ reentry:
 
 ; $7d referenced 1 time by $1c
 l007d:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     A, BC and DE are preserved
     cp $20                                                            ; 007d: fe 20       .
     scf                                                               ; 007f: 37          7
     ret z                                                             ; 0080: c8          .
@@ -460,6 +480,10 @@ l0310:
 
 ; $031e referenced 2 times by $02d8, $264d
 l031e:
+    ; On Entry:
+    ;     DE is an input
+    ; On Exit:
+    ;     D: 0
     ld b,d                                                            ; 031e: 42          B
     ld a,e                                                            ; 031f: 7b          {
     ld d,0                                                            ; 0320: 16 00       ..
@@ -479,6 +503,8 @@ l032c:
 
 ; $0333 referenced 2 times by $0303, $2654
 l0333:
+    ; On Entry:
+    ;     BC and E are inputs
     ld a,e                                                            ; 0333: 7b          {
     cp $3a                                                            ; 0334: fe 3a       .:
     jr c,l035f                                                        ; 0336: 38 27       8'
@@ -580,6 +606,8 @@ l03b2:
 
 ; $03b5 referenced 3 times by $0469, $0f44, $1170
 l03b5:
+    ; On Entry:
+    ;     DE and HL are inputs
     di                                                                ; 03b5: f3          .
     ld a,l                                                            ; 03b6: 7d          }
     srl l                                                             ; 03b7: cb 3d       .=
@@ -741,6 +769,10 @@ l046e:
 
 ; $04aa referenced 1 time by $0c22
 l04aa:
+    ; On Entry:
+    ;     DE is an input
+    ; On Exit:
+    ;     DE is preserved
     ld a,(de)                                                         ; 04aa: 1a          .
     and $7f                                                           ; 04ab: e6 7f       ..
     cp $20                                                            ; 04ad: fe 20       .
@@ -754,6 +786,10 @@ l04aa:
 
 ; $04b9 referenced 1 time by $0675
 l04b9:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     C, HL and IX are preserved
     call syntax_z                                                     ; 04b9: cd 30 25    .0%
     ret z                                                             ; 04bc: c8          .
     bit 7,(hl)                                                        ; 04bd: cb 7e       .~
@@ -763,6 +799,8 @@ l04b9:
 
 ; $04c2 referenced 2 times by $098a, $099e
 l04c2:
+    ; On Entry:
+    ;     A, DE and IX are inputs
     ld hl,l053f                                                       ; 04c2: 21 3f 05    !?.
     push hl                                                           ; 04c5: e5          .
     bit 7,a                                                           ; 04c6: cb 7f       ..
@@ -798,7 +836,7 @@ l04ea:
 ; $04f2 referenced 1 time by $04f2
 l04f2:
     djnz l04f2                                                        ; 04f2: 10 fe       ..
-    out (ula_port),a                                                  ; 04f4: d3 fe       ..
+    out (ula_port),a                                                  ; 04f4: d3 fe       ..  ; Border cyan, MIC on
     ex af,af'                                                         ; 04f6: 08          .
     ld l,a                                                            ; 04f7: 6f          o
     ld bc,$3b0e                                                       ; 04f8: 01 0e 3b    ..;
@@ -889,6 +927,8 @@ l0554:
 
 ; $0556 referenced 2 times by $076e, $0802
 l0556:
+    ; On Entry:
+    ;     A, B, DE, IX, carry and carry' are inputs
     di                                                                ; 0556: f3          .
     inc d                                                             ; 0557: 14          .
     ex af,af'                                                         ; 0558: 08          .
@@ -1003,10 +1043,18 @@ l05ca:
 
 ; $05e3 referenced 3 times by $057b, $0582, $05ca
 l05e3:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     DE, HL, IX, A', carry' and zero' are preserved
     call l05e7                                                        ; 05e3: cd e7 05    ...
     ret nc                                                            ; 05e6: d0          .
 ; $05e7 referenced 4 times by $056c, $0591, $059b, $05e3
 l05e7:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     DE, HL, IX, A', carry' and zero' are preserved
     ld a,$16                                                          ; 05e7: 3e 16       >.
 ; $05e9 referenced 1 time by $05ea
 l05e9:
@@ -1573,6 +1621,8 @@ l0923:
 
 ; $092c referenced 2 times by $08eb, $0927
 l092c:
+    ; On Entry:
+    ;     DE, HL, carry and zero are inputs
     jr nz,l093e                                                       ; 092c: 20 10        .
     ld (x_ptr),hl                                                     ; 092e: 22 5f 5c    "_\
     ex af,af'                                                         ; 0931: 08          .
@@ -1706,6 +1756,8 @@ setudg1:
 
 ; $09f4 referenced 2 times by $1161, $18f6
 prmain:
+    ; On Entry:
+    ;     A is an input
     call l0b03                                                        ; 09f4: cd 03 0b    ...
     cp $18                                                            ; 09f7: fe 18       ..
     jr nc,l0a5b                                                       ; 09f9: 30 60       0`
@@ -1801,6 +1853,10 @@ l0a6d:
     ld (tvdata),a                                                     ; 0a6d: 32 0e 5c    2.\
 ; $0a70 referenced 2 times by $0a63, $0a8a
 l0a70:
+    ; On Entry:
+    ;     DE is an input
+    ; On Exit:
+    ;     A is preserved
     ld hl,(curchl)                                                    ; 0a70: 2a 51 5c    *Q\
     ld (hl),e                                                         ; 0a73: 73          s
     inc hl                                                            ; 0a74: 23          #
@@ -1897,6 +1953,8 @@ l0aea:
 
 ; $0af6 referenced 2 times by $0ff2, $104f
 l0af6:
+    ; On Entry:
+    ;     A is an input
     ld hl,(e_line)                                                    ; 0af6: 2a 59 5c    *Y\
     ld de,(k_cur)                                                     ; 0af9: ed 5b 5b... .[[
     and a                                                             ; 0afd: a7          .
@@ -1906,6 +1964,8 @@ l0af6:
 
 ; $0b03 referenced 5 times by $09f4, $0a0e, $0ac3, $0b30, $0b62
 l0b03:
+    ; On Exit:
+    ;     A is preserved
     ld hl,(df_cc)                                                     ; 0b03: 2a 84 5c    *.\
     ld bc,(s_posn)                                                    ; 0b06: ed 4b 88... .K.
     bit 0,(iy+tv_flag - err_nr)                                       ; 0b0a: fd cb 02... ...
@@ -1941,10 +2001,17 @@ l0b24:
 
 ; $0b38 referenced 1 time by $0b2d
 l0b38:
+    ; On Entry:
+    ;     carry: set
+    ;     A and B are inputs
     ld hl,$5c92                                                       ; 0b38: 21 92 5c    !.\
     call l0b3e                                                        ; 0b3b: cd 3e 0b    .>.
 ; $0b3e referenced 1 time by $0b3b
 l0b3e:
+    ; On Entry:
+    ;     A, B, HL and carry are inputs
+    ; On Exit:
+    ;     carry: clear
     rr b                                                              ; 0b3e: cb 18       ..
     sbc a,a                                                           ; 0b40: 9f          .
     and $0f                                                           ; 0b41: e6 0f       ..
@@ -2052,6 +2119,10 @@ l0ba0:
 
 ; $0bb6 referenced 1 time by $1b46
 l0bb6:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A and B are preserved
     cp $38                                                            ; 0bb6: fe 38       .8
     ret c                                                             ; 0bb8: d8          .
     rst $08                                                           ; 0bb9: cf          .
@@ -2084,6 +2155,8 @@ l0bdd9:
 
 ; $0bdb referenced 2 times by $0bae, $2304
 l0bdb:
+    ; On Entry:
+    ;     HL is an input
     ld a,h                                                            ; 0bdb: 7c          |
     rrca                                                              ; 0bdc: 0f          .
     rrca                                                              ; 0bdd: 0f          .
@@ -2117,6 +2190,8 @@ l0c08:
 
 ; $0c0a referenced 5 times by $0792, $097a, $0ca4, $1299, $133e
 l0c0a:
+    ; On Entry:
+    ;     A, DE and L are inputs
     push hl                                                           ; 0c0a: e5          .
     ld h,0                                                            ; 0c0b: 26 00       &.
     ex (sp),hl                                                        ; 0c0d: e3          .
@@ -2124,6 +2199,8 @@ l0c0a:
 
 ; $0c10 referenced 1 time by $0b5f
 l0c10:
+    ; On Entry:
+    ;     A, carry, zero, sign, parity/overflow, half carry and subtract are inputs
     ld de,$a8                                                         ; 0c10: 11 a8 00    ...
     push af                                                           ; 0c13: f5          .
 ; $0c14 referenced 1 time by $0c0e
@@ -2154,6 +2231,8 @@ l0c35:
     ld a,$20                                                          ; 0c39: 3e 20       >
 ; $0c3b referenced 3 times by $0ad2, $0c1f, $0c25
 l0c3b:
+    ; On Exit:
+    ;     DE is preserved
     push de                                                           ; 0c3b: d5          .
     exx                                                               ; 0c3c: d9          .
     rst $10                                                           ; 0c3d: d7          .
@@ -2163,6 +2242,8 @@ l0c3b:
 
 ; $0c41 referenced 2 times by $0c14, $3999
 l0c41:
+    ; On Entry:
+    ;     A and DE are inputs
     push af                                                           ; 0c41: f5          .
     ex de,hl                                                          ; 0c42: eb          .
     inc a                                                             ; 0c43: 3c          <
@@ -2183,6 +2264,8 @@ words:
 
 ; $0c55 referenced 3 times by $0a4b, $0ab0, $0b89
 l0c55:
+    ; On Entry:
+    ;     B is an input
     ld de,$0dd9                                                       ; 0c55: 11 d9 0d    ...
     push de                                                           ; 0c58: d5          .
     ld a,b                                                            ; 0c59: 78          x
@@ -2339,6 +2422,8 @@ l0d2d:
 
 ; $0d4d referenced 7 times by $0d18, $111d, $114d, $1646, $1fd5, $22e2, $247a
 trcurp:
+    ; On Exit:
+    ;     B and DE are preserved
     xor a                                                             ; 0d4d: af          .
     ld hl,(attr_p)                                                    ; 0d4e: 2a 8d 5c    *.\
     bit 0,(iy+tv_flag - err_nr)                                       ; 0d51: fd cb 02... ...
@@ -2429,11 +2514,15 @@ l0daf:
 
 ; $0dd3 referenced 1 time by $1a09
 l0dd3:
+    ; On Entry:
+    ;     A is an input
     call numeric                                                      ; 0dd3: cd 1b 2d    ..-
     jp l1068                                                          ; 0dd6: c3 68 10    .h.
 
 ; $0dd9 referenced 11 times by $0a27, $0a2e, $0a34, $0a4f, $0ab9, $0d44, $0dad, $0dd1, $1184, $20bb, $2171
 l0dd9:
+    ; On Entry:
+    ;     BC is an input
     ld a,b                                                            ; 0dd9: 78          x
     bit 0,(iy+tv_flag - err_nr)                                       ; 0dda: fd cb 02... ...
     jr z,l0de5                                                        ; 0dde: 28 05       (.
@@ -2470,6 +2559,8 @@ l0dfe:
     ld b,$17                                                          ; 0dfe: 06 17       ..
 ; $0e00 referenced 1 time by $0d2d
 l0e00:
+    ; On Entry:
+    ;     B is an input
     call l0e9b                                                        ; 0e00: cd 9b 0e    ...
     ld c,8                                                            ; 0e03: 0e 08       ..
 ; $0e05 referenced 1 time by $0e36
@@ -2521,6 +2612,8 @@ l0e19:
     ld b,1                                                            ; 0e42: 06 01       ..
 ; $0e44 referenced 3 times by $0d78, $0dc1, $17a7
 l0e44:
+    ; On Entry:
+    ;     B is an input
     push bc                                                           ; 0e44: c5          .
     call l0e9b                                                        ; 0e45: cd 9b 0e    ...
     ld c,8                                                            ; 0e48: 0e 08       ..
@@ -2575,6 +2668,8 @@ l0e80:
 
 ; $0e88 referenced 2 times by $0e38, $0e6e
 l0e88:
+    ; On Entry:
+    ;     BC and HL are inputs
     ld a,h                                                            ; 0e88: 7c          |
     rrca                                                              ; 0e89: 0f          .
     rrca                                                              ; 0e8a: 0f          .
@@ -2596,6 +2691,10 @@ l0e88:
 
 ; $0e9b referenced 4 times by $0cd8, $0de7, $0e00, $0e45
 l0e9b:
+    ; On Entry:
+    ;     B is an input
+    ; On Exit:
+    ;     B is preserved
     ld a,$18                                                          ; 0e9b: 3e 18       >.
     sub b                                                             ; 0e9d: 90          .
     ld d,a                                                            ; 0e9e: 57          W
@@ -2612,6 +2711,9 @@ l0e9b:
 
 ; $0eac referenced 1 time by $2503
 l0eac:
+    ; On Entry:
+    ;     HL: $2596
+    ;     A and C are inputs
     cp $5c                                                            ; 0eac: fe 5c       .\
     jr z,l0ebb                                                        ; 0eae: 28 0b       (.
     cp $7e                                                            ; 0eb0: fe 7e       .~
@@ -2691,6 +2793,8 @@ l0f14:
 
 ; $0f1a referenced 1 time by $1a30
 l0f1a:
+    ; On Entry:
+    ;     E and HL are inputs
     ld bc,$d8f0                                                       ; 0f1a: 01 f0 d8    ...
     call out_digit                                                    ; 0f1d: cd 2a 19    .*.
     ld bc,$fc18                                                       ; 0f20: 01 18 fc    ...
@@ -2788,6 +2892,8 @@ cursor:
 
 ; $0fa9 referenced 1 time by $38f5
 edit_key:
+    ; On Entry:
+    ;     A is an input
     ld hl,(e_ppc)                                                     ; 0fa9: 2a 49 5c    *I\
     bit 5,(iy+flagx - err_nr)                                         ; 0fac: fd cb 37... ..7
     jp nz,l1095                                                       ; 0fb0: c2 95 10    ...
@@ -2847,10 +2953,18 @@ left_key:
 
 ; $100b referenced 1 time by $0ff9
 right_key:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     B is preserved
     jp l0099                                                          ; 100b: c3 99 00    ...
 
 ; $100e referenced 2 times by $9d, $a5
 l100e:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     A and B are preserved
     inc hl                                                            ; 100e: 23          #
 ; $100f referenced 1 time by $1009
 l100f:
@@ -2880,6 +2994,8 @@ l101f:
 
 ; $102a referenced 2 times by $1006, $1013
 left_edge:
+    ; On Entry:
+    ;     HL is an input
     scf                                                               ; 102a: 37          7
     call l1195                                                        ; 102b: cd 95 11    ...
     sbc hl,de                                                         ; 102e: ed 52       .R
@@ -2962,6 +3078,8 @@ l108b:
 
 ; $1095 referenced 4 times by $0fb0, $0fbb, $0fcc, $1362
 l1095:
+    ; On Entry:
+    ;     A is an input
     push hl                                                           ; 1095: e5          .
     call l1190                                                        ; 1096: cd 90 11    ...
     dec hl                                                            ; 1099: 2b          +
@@ -3132,11 +3250,17 @@ l117e:
 
 ; $1190 referenced 1 time by $1096
 l1190:
+    ; On Entry:
+    ;     A is an input
     ld hl,(worksp)                                                    ; 1190: 2a 61 5c    *a\
     dec hl                                                            ; 1193: 2b          +
     and a                                                             ; 1194: a7          .
 ; $1195 referenced 2 times by $102b, $113d
 l1195:
+    ; On Entry:
+    ;     carry is an input
+    ; On Exit:
+    ;     carry is preserved
     ld de,(e_line)                                                    ; 1195: ed 5b 59... .[Y
     bit 5,(iy+flagx - err_nr)                                         ; 1199: fd cb 37... ..7
     ret z                                                             ; 119d: c8          .
@@ -3147,6 +3271,8 @@ l1195:
 
 ; $11a7 referenced 3 times by $11b4, $12c5, $214b
 l11a7:
+    ; On Entry:
+    ;     HL is an input
     ld a,(hl)                                                         ; 11a7: 7e          ~
     cp $0e                                                            ; 11a8: fe 0e       ..
     ld bc,6                                                           ; 11aa: 01 06 00    ...
@@ -3345,6 +3471,8 @@ l130f:
 
 ; $1344 referenced 1 time by $1ec3
 l1344:
+    ; On Entry:
+    ;     BC: 0
     call restorez                                                     ; 1344: cd 45 1e    .E.
     jp cls                                                            ; 1347: c3 6b 0d    .k.
 
@@ -3544,6 +3672,8 @@ inputad:
 
 ; $15ef referenced 4 times by $1934, $1a33, $2f47, $2f59
 out_code:
+    ; On Entry:
+    ;     A is an input
     ld e,$30                                                          ; 15ef: 1e 30       .0
     add a,e                                                           ; 15f1: 83          .
 ; $15f2 referenced 1 time by $10
@@ -3564,6 +3694,8 @@ l15f7:
 
 ; $1601 referenced 14 times by $0777, $0973, $0b19, $0c75, $0c9d, $0cc3, $0d96, $0fd6, $12ad, $1802, $1fd2, $2084, $2093, $3600
 l1601:
+    ; On Entry:
+    ;     A is an input
     add a,a                                                           ; 1601: 87          .
     add a,$16                                                         ; 1602: c6 16       ..
     ld h,$5c                                                          ; 1604: 26 5c       &\
@@ -3586,6 +3718,8 @@ l1610:
     add hl,de                                                         ; 1614: 19          .
 ; $1615 referenced 3 times by $0fe8, $3607, $3638
 chanflag:
+    ; On Entry:
+    ;     HL is an input
     res 4,(iy+flags2 - err_nr)                                        ; 1615: fd cb 30... ..0
     ld (curchl),hl                                                    ; 1619: 22 51 5c    "Q\
     inc hl                                                            ; 161c: 23          #
@@ -3601,6 +3735,8 @@ chanflag:
     add hl,de                                                         ; 162b: 19          .
 ; $162c referenced 1 time by $15fb
 l162c:
+    ; On Entry:
+    ;     HL is an input
     jp (hl)                                                           ; 162c: e9          .
 
 cltab:
@@ -3640,9 +3776,13 @@ l1651:
 
 ; $1652 referenced 1 time by $0f84
 one_space:
+    ; On Entry:
+    ;     HL is an input
     ld bc,1                                                           ; 1652: 01 01 00    ...
 ; $1655 referenced 14 times by $085e, $0889, $094f, $0955, $0f77, $158e, $16a2, $1d30, $1f98, $2699, $2b2e, $2bd8, $2c60, $3bfa
 make_room:
+    ; On Entry:
+    ;     HL is an input
     push hl                                                           ; 1655: e5          .
     call test_room                                                    ; 1656: cd 05 1f    ...
     pop hl                                                            ; 1659: e1          .
@@ -3654,6 +3794,8 @@ make_room:
 
 ; $1664 referenced 2 times by $165a, $19f0
 pointers:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     push af                                                           ; 1664: f5          .
     push hl                                                           ; 1665: e5          .
     ld hl,$5c4b                                                       ; 1666: 21 4b 5c    !K\
@@ -3704,6 +3846,8 @@ zero_de:
     ld de,$168f                                                       ; 1692: 11 8f 16    ...
 ; $1695 referenced 2 times by $0fb6, $1918
 line_no:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld a,(hl)                                                         ; 1695: 7e          ~
     and $c0                                                           ; 1696: e6 c0       ..
     jr nz,zero_de                                                     ; 1698: 20 f7        .
@@ -3762,6 +3906,10 @@ l16db:
     inc hl                                                            ; 16db: 23          #
 ; $16dc referenced 5 times by $0ee0, $1624, $170e, $176f, $2729
 l16dc:
+    ; On Entry:
+    ;     C and HL are inputs
+    ; On Exit:
+    ;     B, IX and A' are preserved
     ld a,(hl)                                                         ; 16dc: 7e          ~
     and a                                                             ; 16dd: a7          .
     ret z                                                             ; 16de: c8          .
@@ -3878,6 +4026,8 @@ l1756:
 
 ; $175d referenced 1 time by $1756
 l175d:
+    ; On Entry:
+    ;     HL is an input
     push hl                                                           ; 175d: e5          .
     call stk_fetch                                                    ; 175e: cd f1 2b    ..+
     ld a,c                                                            ; 1761: 79          y
@@ -4055,12 +4205,16 @@ l1835:
 
 ; $1855 referenced 1 time by $1835
 out_line:
+    ; On Entry:
+    ;     E and HL are inputs
     ld bc,(e_ppc)                                                     ; 1855: ed 4b 49... .KI
     call cp_lines                                                     ; 1859: cd 80 19    ...
     ld d,$8f                                                          ; 185c: 16 8f       ..
     jr z,test_end                                                     ; 185e: 28 05       (.
 ; $1860 referenced 1 time by $0fdb
 l1860:
+    ; On Entry:
+    ;     HL and carry are inputs
     ld de,0                                                           ; 1860: 11 00 00    ...
     rl e                                                              ; 1863: cb 13       ..
 ; $1865 referenced 1 time by $185e
@@ -4082,6 +4236,8 @@ test_end:
     call l18ee                                                        ; 187c: cd ee 18    ...
 ; $187f referenced 1 time by $1141
 l187f:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     set 0,(iy+flags - err_nr)                                         ; 187f: fd cb 01... ...
 ; $1883 referenced 1 time by $187a
 l1883:
@@ -4116,6 +4272,8 @@ l18a6:
 
 ; $18a8 referenced 1 time by $16e8
 l18a8:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     ld d,a                                                            ; 18a8: 57          W
     ld a,b                                                            ; 18a9: 78          x
     or c                                                              ; 18aa: b1          .
@@ -4126,13 +4284,23 @@ l18a8:
 
 ; $18b1 referenced 4 times by $189a, $199a, $3b1d, $3b9d
 number:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     C and DE are preserved
     cp $0e                                                            ; 18b1: fe 0e       ..
     ret nz                                                            ; 18b3: c0          .
 ; $18b4 referenced 1 time by $3cbf
 l18b4:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     DE is preserved
     inc hl                                                            ; 18b4: 23          #
 ; $18b5 referenced 1 time by $0fe1
 l18b5:
+    ; On Entry:
+    ;     HL is an input
     inc hl                                                            ; 18b5: 23          #
     inc hl                                                            ; 18b6: 23          #
     inc hl                                                            ; 18b7: 23          #
@@ -4160,6 +4328,8 @@ n_l_only:
 
 ; $18d3 referenced 2 times by $1145, $1895
 opcursor:
+    ; On Entry:
+    ;     A, BC, DE, BC' and E' are inputs
     ld hl,(k_cur)                                                     ; 18d3: 2a 5b 5c    *[\
     and a                                                             ; 18d6: a7          .
     sbc hl,de                                                         ; 18d7: ed 52       .R
@@ -4178,6 +4348,8 @@ l18e5:
     inc a                                                             ; 18ed: 3c          <
 ; $18ee referenced 4 times by $187c, $188f, $18e3, $18eb
 l18ee:
+    ; On Entry:
+    ;     BC, DE, HL, BC' and E' are inputs
     exx                                                               ; 18ee: d9          .
     ld hl,$5c91                                                       ; 18ef: 21 91 5c    !.\
     ld d,(hl)                                                         ; 18f2: 56          V
@@ -4206,6 +4378,8 @@ l190c:
 
 ; $190f referenced 1 time by $184e
 ln_fetch:
+    ; On Entry:
+    ;     HL: $5c6c
     ld e,(hl)                                                         ; 190f: 5e          ^
     inc hl                                                            ; 1910: 23          #
     ld d,(hl)                                                         ; 1911: 56          V
@@ -4233,6 +4407,8 @@ lead_sp:
 
 ; $192a referenced 4 times by $0cf4, $0cf9, $0f1d, $0f23
 out_digit:
+    ; On Entry:
+    ;     BC, E and HL are inputs
     xor a                                                             ; 192a: af          .
 ; $192b referenced 1 time by $192d
 digit_inc:
@@ -4287,6 +4463,10 @@ l1967:
 
 ; $196e referenced 11 times by $0bd5, $0fb3, $1572, $17c0, $17ca, $17e7, $1830, $1915, $1b9e, $1e47, $3bb5
 line_addr:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     carry: clear
     push hl                                                           ; 196e: e5          .
     ld hl,(prog)                                                      ; 196f: 2a 53 5c    *S\
     ld d,h                                                            ; 1972: 54          T
@@ -4303,6 +4483,10 @@ next_test:
 
 ; $1980 referenced 2 times by $1859, $1975
 cp_lines:
+    ; On Entry:
+    ;     BC and HL are inputs
+    ; On Exit:
+    ;     BC and DE are preserved
     ld a,(hl)                                                         ; 1980: 7e          ~
     cp b                                                              ; 1981: b8          .
     ret nz                                                            ; 1982: c0          .
@@ -4317,6 +4501,8 @@ l1988:
 
 ; $198b referenced 4 times by $1be7, $1da4, $1e3f, $282b
 skipstats:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld (ch_add),hl                                                    ; 198b: 22 5d 5c    "]\
     ld c,0                                                            ; 198e: 0e 00       ..
 ; $1990 referenced 1 time by $19af
@@ -4360,6 +4546,10 @@ l19b1:
 
 ; $19b8 referenced 12 times by $08e5, $0902, $0933, $0940, $0bbe, $1577, $17cf, $197a, $292b, $2c18, $3b0e, $3c5f
 next_one:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     HL, A' and carry' are preserved
     push hl                                                           ; 19b8: e5          .
     ld a,(hl)                                                         ; 19b9: 7e          ~
     cp $40                                                            ; 19ba: fe 40       .@
@@ -4398,6 +4588,10 @@ next_add:
     pop de                                                            ; 19dc: d1          .
 ; $19dd referenced 1 time by $19e5
 differ:
+    ; On Entry:
+    ;     A, DE and HL are inputs
+    ; On Exit:
+    ;     IX is preserved
     and a                                                             ; 19dd: a7          .
     sbc hl,de                                                         ; 19de: ed 52       .R
     ld b,h                                                            ; 19e0: 44          D
@@ -4408,9 +4602,18 @@ differ:
 
 ; $19e5 referenced 6 times by $0883, $0bcd, $1017, $109a, $1ec0, $3a96
 reclaim_1:
+    ; On Entry:
+    ;     A, DE and HL are inputs
+    ; On Exit:
+    ;     BC: 0
+    ;     IX is preserved
     call differ                                                       ; 19e5: cd dd 19    ...
 ; $19e8 referenced 8 times by $0845, $0936, $096b, $11ad, $157a, $2bbd, $2c1b, $3c08
 reclaim_2:
+    ; On Entry:
+    ;     BC and HL are inputs
+    ; On Exit:
+    ;     A' and carry' are preserved
     push bc                                                           ; 19e8: c5          .
     ld a,b                                                            ; 19e9: 78          x
     cpl                                                               ; 19ea: 2f          /
@@ -4448,6 +4651,8 @@ no_number:
 
 ; $1a1b referenced 3 times by $1354, $135f, $2f88
 out_num:
+    ; On Entry:
+    ;     BC is an input
     push de                                                           ; 1a1b: d5          .
     push hl                                                           ; 1a1c: e5          .
     xor a                                                             ; 1a1d: af          .
@@ -4460,6 +4665,10 @@ out_num:
 
 ; $1a28 referenced 1 time by $186e
 out_no:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     DE is preserved
     push de                                                           ; 1a28: d5          .
     ld d,(hl)                                                         ; 1a29: 56          V
     inc hl                                                            ; 1a2a: 23          #
@@ -4958,6 +5167,8 @@ l1c56:
     ld a,(flags)                                                      ; 1c56: 3a 3b 5c    :;\
 ; $1c59 referenced 1 time by $21c7
 input_rep:
+    ; On Entry:
+    ;     A is an input
     push af                                                           ; 1c59: f5          .
     call scanning                                                     ; 1c5a: cd fb 24    ..$
     pop af                                                            ; 1c5d: f1          .
@@ -5056,6 +5267,8 @@ class_b:
 
 ; $1cde referenced 2 times by $181f, $1c0d
 l1cde:
+    ; On Entry:
+    ;     A is an input
     cp $0d                                                            ; 1cde: fe 0d       ..
     jr z,no_to_stk                                                    ; 1ce0: 28 04       (.
     cp $3a                                                            ; 1ce2: fe 3a       .:
@@ -5187,6 +5400,8 @@ l1d84:
 
 ; $1d86 referenced 3 times by $1d69, $1e03, $280c
 l1d86:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld a,(hl)                                                         ; 1d86: 7e          ~
     cp $3a                                                            ; 1d87: fe 3a       .:
     jr z,l1da3                                                        ; 1d89: 28 18       (.
@@ -5255,6 +5470,8 @@ report_1:
 
 ; $1dda referenced 2 times by $1d4c, $1dc4
 next_loop:
+    ; On Exit:
+    ;     carry: clear
     rst $28                                                           ; 1dda: ef          .
     db $e1                                                            ; 1ddb: e1          .   ; get-mem-1
     db $e0                                                            ; 1ddc: e0          .   ; get-mem-0
@@ -5340,6 +5557,10 @@ restore:
     call syntax3                                                      ; 1e42: cd 01 39    ..9
 ; $1e45 referenced 2 times by $1344, $1ea7
 restorez:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     BC is preserved
     ld l,c                                                            ; 1e45: 69          i
     ld h,b                                                            ; 1e46: 60          `
     call line_addr                                                    ; 1e47: cd 6e 19    .n.
@@ -5484,6 +5705,8 @@ gosub:
     ld bc,$14                                                         ; 1f02: 01 14 00    ...
 ; $1f05 referenced 4 times by $082b, $0fc9, $1656, $33b2
 test_room:
+    ; On Entry:
+    ;     BC is an input
     ld hl,(stkend)                                                    ; 1f05: 2a 65 5c    *e\
     add hl,bc                                                         ; 1f08: 09          .
     jr c,report_4                                                     ; 1f09: 38 0a       8.
@@ -5553,6 +5776,8 @@ pau2:
 
 ; $1f54 referenced 1 time by $1b76
 break_1:
+    ; On Entry:
+    ;     carry is an input
     ld a,$7f                                                          ; 1f54: 3e 7f       >.
     in a,(ula_port)                                                   ; 1f56: db fe       ..  ; Read the keyboard (SPACE-B)
     rra                                                               ; 1f58: 1f          .
@@ -5726,10 +5951,16 @@ l203c:
 
 ; $2045 referenced 2 times by $1fe0, $2068
 prterm:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     cp $29                                                            ; 2045: fe 29       .)
     ret z                                                             ; 2047: c8          .
 ; $2048 referenced 1 time by $06d0
 l2048:
+    ; On Entry:
+    ;     A is an input
     cp $0d                                                            ; 2048: fe 0d       ..
     ret z                                                             ; 204a: c8          .
     cp $3a                                                            ; 204b: fe 3a       .:
@@ -5766,6 +5997,8 @@ l206e:
 
 ; $2070 referenced 2 times by $1806, $2028
 l2070:
+    ; On Entry:
+    ;     A is an input
     cp $23                                                            ; 2070: fe 23       .#
     scf                                                               ; 2072: 37          7
     ret nz                                                            ; 2073: c0          .
@@ -5996,6 +6229,8 @@ citem:
 
 ; $21f2 referenced 2 times by $2024, $21e2
 citemsr:
+    ; On Entry:
+    ;     A is an input
     cp $d9                                                            ; 21f2: fe d9       ..
     ret c                                                             ; 21f4: d8          .
     cp $df                                                            ; 21f5: fe df       ..
@@ -6006,6 +6241,8 @@ citemsr:
     ld a,c                                                            ; 21fb: 79          y
 ; $21fc referenced 1 time by $1ca2
 cotemp4:
+    ; On Entry:
+    ;     A is an input
     sub $c9                                                           ; 21fc: d6 c9       ..
     push af                                                           ; 21fe: f5          .
     call class_6                                                      ; 21ff: cd 82 1c    ...
@@ -6098,6 +6335,10 @@ l2258:
     sbc a,a                                                           ; 226b: 9f          .
 ; $226c referenced 5 times by $2232, $2259, $2260, $228b, $2292
 cochng:
+    ; On Entry:
+    ;     A, B and HL are inputs
+    ; On Exit:
+    ;     BC and D are preserved
     xor (hl)                                                          ; 226c: ae          .
     and b                                                             ; 226d: a0          .
     xor (hl)                                                          ; 226e: ae          .
@@ -6152,6 +6393,10 @@ l22a6:
 
 ; $22aa referenced 2 times by $22ce, $22e9
 l22aa:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     BC', DE' and HL' are preserved
     ld a,$af                                                          ; 22aa: 3e af       >.
     sub b                                                             ; 22ac: 90          .
     jp c,report_b                                                     ; 22ad: da f9 24    ..$
@@ -6202,6 +6447,10 @@ plot:
 
 ; $22e5 referenced 2 times by $22df, $24ee
 l22e5:
+    ; On Entry:
+    ;     BC is an input
+    ; On Exit:
+    ;     BC', DE' and HL' are preserved
     ld (coords),bc                                                    ; 22e5: ed 43 7d... .C}
     call l22aa                                                        ; 22e9: cd aa 22    .."
     inc a                                                             ; 22ec: 3c          <
@@ -6694,6 +6943,8 @@ report_b:
 
 ; $24fb referenced 12 times by $1c5a, $1c82, $1c8c, $1e2c, $1fb4, $202c, $25e9, $27d9, $289c, $35ce, $35e6, $3cde
 scanning:
+    ; On Entry:
+    ;     C is an input
     rst $18                                                           ; 24fb: df          .
     ld b,0                                                            ; 24fc: 06 00       ..
     push bc                                                           ; 24fe: c5          .
@@ -6711,6 +6962,8 @@ l24ff:
 
 ; $250f referenced 3 times by $251a, $25b9, $25be
 l250f:
+    ; On Entry:
+    ;     BC is an input
     call ch_add_1                                                     ; 250f: cd 74 00    .t.
     inc bc                                                            ; 2512: 03          .
     cp $0d                                                            ; 2513: fe 0d       ..
@@ -6734,6 +6987,10 @@ l252d:
     jp nz,report_c                                                    ; 252d: c2 8a 1c    ...
 ; $2530 referenced 37 times by $04b9, $0611, $09c6, $0ebc, $0ee4, $17ff, $1950, $195d, $1bb3, $1bee, $1c3a, $1c96, $1cbe, $1ce6, $1cf1, $1df0, $1e27, $1f60, $1fc3, $1fcf, $2057, $2089, $20fa, $21d0, $25c3, $25f8, $2627, $268d, $274d, $27bd, $28e9, $28f0, $2a52, $2aad, $2ad4, $2af4, $2c08
 syntax_z:
+    ; On Exit:
+    ;     half carry: set
+    ;     subtract: clear
+    ;     A, BC, DE, HL, IX and carry are preserved
     bit 7,(iy+flags - err_nr)                                         ; 2530: fd cb 01... ...
     ret                                                               ; 2534: c9          .
 
@@ -7383,6 +7640,10 @@ l288d:
 
 ; $28ab referenced 11 times by $2815, $281d, $2832, $283b, $284c, $2871, $2880, $28af, $2965, $2974, $297c
 l28ab:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     BC and E are preserved
     inc hl                                                            ; 28ab: 23          #
     ld a,(hl)                                                         ; 28ac: 7e          ~
     cp $21                                                            ; 28ad: fe 21       .!
@@ -7573,6 +7834,8 @@ l2991:
 
 ; $2996 referenced 3 times by $1c30, $26cf, $2c0f
 stk_var:
+    ; On Entry:
+    ;     C, DE and HL are inputs
     xor a                                                             ; 2996: af          .
     ld b,a                                                            ; 2997: 47          G
     bit 7,c                                                           ; 2998: cb 79       .y
@@ -7730,6 +7993,8 @@ sv_sliceq:
 
 ; $2a52 referenced 2 times by $271d, $2a45
 slicing:
+    ; On Entry:
+    ;     BC and DE are inputs
     call syntax_z                                                     ; 2a52: cd 30 25    .0%
     call nz,stk_fetch                                                 ; 2a55: c4 f1 2b    ..+
     rst $20                                                           ; 2a58: e7          .
@@ -7803,12 +8068,18 @@ sl_store:
     ret z                                                             ; 2ab0: c8          .
 ; $2ab1 referenced 1 time by $2a39
 stk_st_0:
+    ; On Entry:
+    ;     BC is an input
     xor a                                                             ; 2ab1: af          .
 ; $2ab2 referenced 8 times by $21a7, $25e2, $2662, $29a7, $3584, $3617, $3634, $387c
 stk_store:
+    ; On Entry:
+    ;     BC is an input
     res 6,(iy+flags - err_nr)                                         ; 2ab2: fd cb 01... ...
 ; $2ab6 referenced 2 times by $2d34, $2dc8
 l2ab6:
+    ; On Entry:
+    ;     BC is an input
     push bc                                                           ; 2ab6: c5          .
     call test_5_sp                                                    ; 2ab7: cd ad 33    ..3
     pop bc                                                            ; 2aba: c1          .
@@ -7828,9 +8099,13 @@ l2ab6:
 
 ; $2acc referenced 2 times by $2a02, $2c31
 int_exp1:
+    ; On Entry:
+    ;     DE and HL are inputs
     xor a                                                             ; 2acc: af          .
 ; $2acd referenced 2 times by $2a6b, $2a89
 int_exp2:
+    ; On Entry:
+    ;     A, DE and HL are inputs
     push de                                                           ; 2acd: d5          .
     push hl                                                           ; 2ace: e5          .
     push af                                                           ; 2acf: f5          .
@@ -7861,6 +8136,8 @@ i_restore:
 
 ; $2aee referenced 2 times by $29fd, $2a2c
 de_de_1:
+    ; On Entry:
+    ;     DE is an input
     ex de,hl                                                          ; 2aee: eb          .
     inc hl                                                            ; 2aef: 23          #
     ld e,(hl)                                                         ; 2af0: 5e          ^
@@ -7870,6 +8147,8 @@ de_de_1:
 
 ; $2af4 referenced 4 times by $2a08, $2a27, $2a30, $2c3d
 hl_hl_de:
+    ; On Entry:
+    ;     DE and HL are inputs
     call syntax_z                                                     ; 2af4: cd 30 25    .0%
     ret z                                                             ; 2af7: c8          .
     call l30a9                                                        ; 2af8: cd a9 30    ..0
@@ -8036,6 +8315,8 @@ l_news:
     and (hl)                                                          ; 2bc5: a6          .
 ; $2bc6 referenced 1 time by $2bb5
 l_string:
+    ; On Entry:
+    ;     A is an input
     push af                                                           ; 2bc6: f5          .
     call stk_fetch                                                    ; 2bc7: cd f1 2b    ..+
     ex de,hl                                                          ; 2bca: eb          .
@@ -8063,6 +8344,8 @@ l_string:
     pop af                                                            ; 2be9: f1          .
 ; $2bea referenced 1 time by $2b56
 l2bea:
+    ; On Entry:
+    ;     A and HL are inputs
     dec hl                                                            ; 2bea: 2b          +
     ld (hl),a                                                         ; 2beb: 77          w
     ld hl,(e_line)                                                    ; 2bec: 2a 59 5c    *Y\
@@ -8071,6 +8354,8 @@ l2bea:
 
 ; $2bf1 referenced 15 times by $0631, $175e, $1c3d, $2036, $2a55, $2b8e, $2bc7, $349c, $3533, $3538, $3574, $3579, $35b8, $363e, $3649
 stk_fetch:
+    ; On Exit:
+    ;     IX and zero are preserved
     ld hl,(stkend)                                                    ; 2bf1: 2a 65 5c    *e\
     dec hl                                                            ; 2bf4: 2b          +
     ld b,(hl)                                                         ; 2bf5: 46          F
@@ -8189,11 +8474,19 @@ dim_sizes:
 
 ; $2c88 referenced 7 times by $0eee, $2684, $28cf, $28d4, $2924, $2943, $2b1f
 alphanum:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, BC, DE and HL are preserved
     call numeric                                                      ; 2c88: cd 1b 2d    ..-
     ccf                                                               ; 2c8b: 3f          ?
     ret c                                                             ; 2c8c: d8          .
 ; $2c8d referenced 7 times by $1f6e, $1f86, $20ed, $27c3, $28b7, $34a5, $3aa3
 alpha:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, C, DE, HL and IX are preserved
     cp $41                                                            ; 2c8d: fe 41       .A
     ccf                                                               ; 2c8f: 3f          ?
     ret nc                                                            ; 2c90: d0          .
@@ -8207,6 +8500,8 @@ alpha:
 
 ; $2c9b referenced 1 time by $2692
 dec_to_fp:
+    ; On Entry:
+    ;     A is an input
     cp $c4                                                            ; 2c9b: fe c4       ..
     jr nz,l2cb8                                                       ; 2c9d: 20 19        .
     ld de,0                                                           ; 2c9f: 11 00 00    ...
@@ -8225,6 +8520,8 @@ l2ca2:
 
 ; $2cb3 referenced 2 times by $0f14, $2ca7
 l2cb3:
+    ; On Entry:
+    ;     DE is an input
     ld c,e                                                            ; 2cb3: 4b          K
     ld b,d                                                            ; 2cb4: 42          B
     jp stack_bc1                                                      ; 2cb5: c3 2f 2d    ./-
@@ -8317,6 +8614,10 @@ e_fp:
 
 ; $2d1b referenced 7 times by $0dd3, $2c88, $2cc4, $2ccc, $2cff, $2d22, $3b79
 numeric:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, BC, DE and HL are preserved
     cp $30                                                            ; 2d1b: fe 30       .0
     ret c                                                             ; 2d1d: d8          .
     cp $3a                                                            ; 2d1e: fe 3a       .:
@@ -8325,17 +8626,23 @@ numeric:
 
 ; $2d22 referenced 2 times by $2cdb, $2d40
 stk_digit:
+    ; On Entry:
+    ;     A is an input
     call numeric                                                      ; 2d22: cd 1b 2d    ..-
     ret c                                                             ; 2d25: d8          .
     sub $30                                                           ; 2d26: d6 30       .0
 ; $2d28 referenced 12 times by $22d9, $23f0, $23fb, $2444, $2453, $2467, $2471, $2498, $2593, $3490, $3646, $36f4
 stack_a:
+    ; On Entry:
+    ;     A is an input
     ld c,a                                                            ; 2d28: 4f          O
     ld b,0                                                            ; 2d29: 06 00       ..
 stack_bc:
     ld iy,$5c3a                                                       ; 2d2b: fd 21 3a... .!:
 ; $2d2f referenced 5 times by $2601, $2cb5, $34c0, $364c, $3c19
 stack_bc1:
+    ; On Entry:
+    ;     BC is an input
     ld d,c                                                            ; 2d2f: 51          Q
     xor a                                                             ; 2d30: af          .
     ld e,a                                                            ; 2d31: 5f          _
@@ -8372,6 +8679,8 @@ nxt_dgt_2:
 
 ; $2d4f referenced 3 times by $2d18, $2e37, $2e6a
 e_to_fp:
+    ; On Entry:
+    ;     A is an input
     rlca                                                              ; 2d4f: 07          .
     rrca                                                              ; 2d50: 0f          .
     jr nc,l2d55                                                       ; 2d51: 30 02       0.
@@ -8429,6 +8738,8 @@ l2d7b:
 
 ; $2d7f referenced 6 times by $2db4, $2e0f, $30d1, $30d7, $329b, $3469
 fetchi:
+    ; On Entry:
+    ;     HL is an input
     inc hl                                                            ; 2d7f: 23          #
     ld c,(hl)                                                         ; 2d80: 4e          N
     inc hl                                                            ; 2d81: 23          #
@@ -8448,6 +8759,8 @@ l2d8c:
 
 ; $2d8e referenced 3 times by $30ea, $3267, $3480
 l2d8e:
+    ; On Entry:
+    ;     C, DE and HL are inputs
     push hl                                                           ; 2d8e: e5          .
     inc hl                                                            ; 2d8f: 23          #
     ld (hl),c                                                         ; 2d90: 71          q
@@ -8507,6 +8820,8 @@ fpbcint:
 
 ; $2dc1 referenced 2 times by $2e2b, $2e5c
 l2dc1:
+    ; On Entry:
+    ;     A and carry are inputs
     ld d,a                                                            ; 2dc1: 57          W
     rla                                                               ; 2dc2: 17          .
     sbc a,a                                                           ; 2dc3: 9f          .
@@ -8829,6 +9144,8 @@ l2f46:
     call z,out_code                                                   ; 2f47: cc ef 15    ...
 ; $2f4a referenced 1 time by $2f70
 l2f4a:
+    ; On Entry:
+    ;     BC and HL are inputs
     xor a                                                             ; 2f4a: af          .
     sub b                                                             ; 2f4b: 90          .
     jp m,l2f52                                                        ; 2f4c: fa 52 2f    .R/
@@ -8890,6 +9207,10 @@ l2f85:
 
 ; $2f8b referenced 2 times by $2ef0, $2ef5
 l2f8b:
+    ; On Entry:
+    ;     A and C are inputs
+    ; On Exit:
+    ;     DE and DE' are preserved
     ld h,0                                                            ; 2f8b: 26 00       &.
     ld l,a                                                            ; 2f8d: 6f          o
     push de                                                           ; 2f8e: d5          .
@@ -8908,6 +9229,10 @@ l2f8b:
 
 ; $2f9b referenced 2 times by $3046, $304b
 prep_add:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     B and DE are preserved
     ld a,(hl)                                                         ; 2f9b: 7e          ~
     and a                                                             ; 2f9c: a7          .
     ret z                                                             ; 2f9d: c8          .
@@ -8937,6 +9262,10 @@ neg_byte:
 
 ; $2fba referenced 5 times by $2e70, $2ed0, $3057, $3104, $31c3
 fetch_two:
+    ; On Entry:
+    ;     A, DE and HL are inputs
+    ; On Exit:
+    ;     A and HL are preserved
     push hl                                                           ; 2fba: e5          .
     push af                                                           ; 2fbb: f5          .
     ld c,(hl)                                                         ; 2fbc: 4e          N
@@ -8975,6 +9304,10 @@ fetch_two:
 
 ; $2fdd referenced 3 times by $2edc, $305a, $3076
 shift_fp:
+    ; On Entry:
+    ;     A, DE, DE' and L' are inputs
+    ; On Exit:
+    ;     HL is preserved
     and a                                                             ; 2fdd: a7          .
     ret z                                                             ; 2fde: c8          .
     cp $21                                                            ; 2fdf: fe 21       .!
@@ -9001,6 +9334,11 @@ addend_0:
     xor a                                                             ; 2ffa: af          .
 ; $2ffb referenced 1 time by $3160
 zeros_4_5:
+    ; On Entry:
+    ;     A, BC, H, BC' and HL' are inputs
+    ; On Exit:
+    ;     DE: 0
+    ;     A is preserved
     ld l,0                                                            ; 2ffb: 2e 00       ..
     ld d,a                                                            ; 2ffd: 57          W
     ld e,l                                                            ; 2ffe: 5d          ]
@@ -9010,6 +9348,10 @@ zeros_4_5:
 
 ; $3004 referenced 2 times by $2ff5, $3189
 add_back:
+    ; On Entry:
+    ;     DE and DE' are inputs
+    ; On Exit:
+    ;     A, HL, carry and L' are preserved
     inc e                                                             ; 3004: 1c          .
     ret nz                                                            ; 3005: c0          .
     inc d                                                             ; 3006: 14          .
@@ -9025,6 +9367,8 @@ all_added:
 
 ; $300f referenced 1 time by $352e
 x80_fsub:
+    ; On Entry:
+    ;     DE and HL are inputs
     ex de,hl                                                          ; 300f: eb          .
     call x80_fneg                                                     ; 3010: cd 52 34    .R4
     ex de,hl                                                          ; 3013: eb          .
@@ -9167,6 +9511,8 @@ go_nc_mlt:
 
 ; $30a9 referenced 5 times by $2af8, $30de, $3af3, $3b47, $3bcf
 l30a9:
+    ; On Entry:
+    ;     DE and HL are inputs
     push bc                                                           ; 30a9: c5          .
     ld b,$10                                                          ; 30aa: 06 10       ..
     ld a,h                                                            ; 30ac: 7c          |
@@ -9191,6 +9537,10 @@ hl_over:
 
 ; $30c0 referenced 4 times by $30f4, $30fd, $31b4, $31ba
 prep_m_d:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     DE, D' and HL' are preserved
     call tstzero                                                      ; 30c0: cd c5 34    ..4
     ret c                                                             ; 30c3: d8          .
     inc hl                                                            ; 30c4: 23          #
@@ -9609,12 +9959,20 @@ ix_end:
 
 ; $3293 referenced 3 times by $303e, $30f0, $31af
 l3293:
+    ; On Entry:
+    ;     DE and HL are inputs
+    ; On Exit:
+    ;     D' and HL' are preserved
     call l3296                                                        ; 3293: cd 96 32    ..2
 ; $3296 referenced 1 time by $3293
 l3296:
+    ; On Entry:
+    ;     DE and HL are inputs
     ex de,hl                                                          ; 3296: eb          .
 ; $3297 referenced 1 time by $37ab
 x80_frstk:
+    ; On Entry:
+    ;     HL is an input
     ld a,(hl)                                                         ; 3297: 7e          ~
     and a                                                             ; 3298: a7          .
     ret nz                                                            ; 3299: c0          .
@@ -9801,6 +10159,8 @@ x80_fsgl:
 
 ; $33ad referenced 3 times by $2ab7, $33c4, $33cc
 test_5_sp:
+    ; On Entry:
+    ;     DE and HL are inputs
     push de                                                           ; 33ad: d5          .
     push hl                                                           ; 33ae: e5          .
     ld bc,5                                                           ; 33af: 01 05 00    ...
@@ -9824,6 +10184,8 @@ x80_fmove:
 
 ; $33ca referenced 1 time by $343e
 x80_fstk:
+    ; On Entry:
+    ;     DE is an input
     ld h,d                                                            ; 33ca: 62          b
     ld l,e                                                            ; 33cb: 6b          k
 stk_const:
@@ -9868,6 +10230,11 @@ stk_zeros:
 
 ; $33f7 referenced 3 times by $0432, $3404, $3416
 loc_mem:
+    ; On Entry:
+    ;     A and HL are inputs
+    ; On Exit:
+    ;     B: 0
+    ;     DE is preserved
     ld c,a                                                            ; 33f7: 4f          O
     rlca                                                              ; 33f8: 07          .
     rlca                                                              ; 33f9: 07          .
@@ -9905,6 +10272,8 @@ x80_fst:
 
 ; $3421 referenced 1 time by $3522
 x80_fxch:
+    ; On Entry:
+    ;     DE and HL are inputs
     ld b,5                                                            ; 3421: 06 05       ..
 ; $3423 referenced 1 time by $342a
 swap_byte:
@@ -9956,6 +10325,10 @@ x80_fabs:
 
 ; $3452 referenced 1 time by $3010
 x80_fneg:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     DE is preserved
     call tstzero                                                      ; 3452: cd c5 34    ..4
     ret c                                                             ; 3455: d8          .
     ld b,0                                                            ; 3456: 06 00       ..
@@ -10057,6 +10430,10 @@ invarg:
 
 ; $34c5 referenced 9 times by $1cfa, $30c0, $3452, $3472, $34d5, $34dd, $34f8, $3501, $350a
 tstzero:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     A, DE and HL are preserved
     push bc                                                           ; 34c5: c5          .
     push hl                                                           ; 34c6: e5          .
     ld c,a                                                            ; 34c7: 4f          O
@@ -10076,6 +10453,8 @@ tstzero:
 
 ; $34d5 referenced 1 time by $356b
 x80_fcp_gz:
+    ; On Entry:
+    ;     HL is an input
     call tstzero                                                      ; 34d5: cd c5 34    ..4
     ret c                                                             ; 34d8: d8          .
     ld a,$ff                                                          ; 34d9: 3e ff       >.
@@ -10083,6 +10462,8 @@ x80_fcp_gz:
 
 ; $34dd referenced 2 times by $3566, $3570
 x80_fnot:
+    ; On Entry:
+    ;     HL is an input
     call tstzero                                                      ; 34dd: cd c5 34    ..4
     jr fp_0_1                                                         ; 34e0: 18 05       ..
 
@@ -10096,6 +10477,8 @@ sign_to_c:
     rlca                                                              ; 34e6: 07          .
 ; $34e7 referenced 4 times by $2d59, $34e0, $34fe, $3507
 fp_0_1:
+    ; On Entry:
+    ;     HL and carry are inputs
     push hl                                                           ; 34e7: e5          .
     ld a,0                                                            ; 34e8: 3e 00       >.
     ld (hl),a                                                         ; 34ea: 77          w
@@ -10264,9 +10647,15 @@ other_str:
     ldir                                                              ; 3595: ed b0       ..
 ; $3597 referenced 5 times by $3362, $3593, $35ed, $363b, $387f
 stk_pntrs:
+    ; On Exit:
+    ;     BC, BC', DE' and HL' are preserved
     ld hl,(stkend)                                                    ; 3597: 2a 65 5c    *e\
 ; $359a referenced 1 time by $338c
 l359a:
+    ; On Entry:
+    ;     HL is an input
+    ; On Exit:
+    ;     A, BC and BC' are preserved
     ld d,h                                                            ; 359a: 54          T
     ld e,l                                                            ; 359b: 5d          ]
     dec hl                                                            ; 359c: 2b          +
@@ -10868,6 +11257,10 @@ x80_fhexs:
 
 ; $3882 referenced 2 times by $3874, $3878
 l3882:
+    ; On Entry:
+    ;     A and DE are inputs
+    ; On Exit:
+    ;     L is preserved
     ld h,a                                                            ; 3882: 67          g
     rlca                                                              ; 3883: 07          .
     rlca                                                              ; 3884: 07          .
@@ -10877,6 +11270,10 @@ l3882:
     ld a,h                                                            ; 388a: 7c          |
 ; $388b referenced 1 time by $3887
 l388b:
+    ; On Entry:
+    ;     A and DE are inputs
+    ; On Exit:
+    ;     HL is preserved
     and $0f                                                           ; 388b: e6 0f       ..
     cp $0a                                                            ; 388d: fe 0a       ..
     jr c,l3893                                                        ; 388f: 38 02       8.
@@ -10908,6 +11305,8 @@ l3898:
 
 ; $38af referenced 1 time by $1308
 l38af:
+    ; On Entry:
+    ;     A is an input
     cp $ff                                                            ; 38af: fe ff       ..
     ret z                                                             ; 38b1: c8          .
     cp 8                                                              ; 38b2: fe 08       ..
@@ -10927,6 +11326,8 @@ l38c7:
 
 ; $38ce referenced 2 times by $09e2, $1319
 l38ce:
+    ; On Entry:
+    ;     A is an input
     ld bc,$bffd                                                       ; 38ce: 01 fd bf    ...
     out (c),a                                                         ; 38d1: ed 79       .y
     ld e,a                                                            ; 38d3: 5f          _
@@ -10986,6 +11387,8 @@ l391b:
 
 ; $391d referenced 1 time by $0ad9
 l391d:
+    ; On Entry:
+    ;     A, BC and HL are inputs
     bit 3,(iy+flags - err_nr)                                         ; 391d: fd cb 01... ...
     jp nz,l0b65                                                       ; 3921: c2 65 0b    .e.
     jp l0b24                                                          ; 3924: c3 24 0b    .$.
@@ -11010,6 +11413,10 @@ l3934:
     jp nc,invcolerr                                                   ; 3940: d2 44 22    .D"
 ; $3943 referenced 2 times by $3951, $3959
 l3943:
+    ; On Entry:
+    ;     A and E are inputs
+    ; On Exit:
+    ;     A and HL are preserved
     ld bc,$bf3b                                                       ; 3943: 01 3b bf    .;.
     out (c),a                                                         ; 3946: ed 79       .y
     ld b,$ff                                                          ; 3948: 06 ff       ..
@@ -11071,6 +11478,10 @@ l398d:
 
 ; $3990 referenced 1 time by $3982
 l3990:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     HL' is preserved
     push de                                                           ; 3990: d5          .
     pop ix                                                            ; 3991: dd e1       ..
     sub $a5                                                           ; 3993: d6 a5       ..
@@ -11107,6 +11518,8 @@ l39ba:
     ld a,$20                                                          ; 39c4: 3e 20       >
 ; $39c6 referenced 2 times by $39a4, $39aa
 l39c6:
+    ; On Exit:
+    ;     DE is preserved
     push de                                                           ; 39c6: d5          .
     push ix                                                           ; 39c7: dd e5       ..
     pop de                                                            ; 39c9: d1          .
@@ -11164,6 +11577,8 @@ l3a05:
 
 ; $3a15 referenced 2 times by $39e9, $3a03
 l3a15:
+    ; On Entry:
+    ;     A, C, HL and IX are inputs
     push ix                                                           ; 3a15: dd e5       ..
     pop de                                                            ; 3a17: d1          .
     cp (hl)                                                           ; 3a18: be          .
@@ -11274,9 +11689,17 @@ l3a92:
 
 ; $3a9b referenced 3 times by $39e2, $39f3, $3a1e
 l3a9b:
+    ; On Entry:
+    ;     IX is an input
+    ; On Exit:
+    ;     C, DE, HL and IX are preserved
     ld a,(ix+0)                                                       ; 3a9b: dd 7e 00    .~.
 ; $3a9e referenced 2 times by $3a3b, $3a6f
 l3a9e:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     C, DE, HL and IX are preserved
     bit 1,(iy+mode - err_nr)                                          ; 3a9e: fd cb 07... ...
     ret nz                                                            ; 3aa2: c0          .
     call alpha                                                        ; 3aa3: cd 8d 2c    ..,
@@ -11419,6 +11842,8 @@ l3b41:
 
 ; $3b63 referenced 1 time by $3b24
 l3b63:
+    ; On Entry:
+    ;     A and HL are inputs
     inc hl                                                            ; 3b63: 23          #
     ld (membot+21),hl                                                 ; 3b64: 22 a7 5c    ".\
     ex de,hl                                                          ; 3b67: eb          .
@@ -11573,6 +11998,8 @@ l3c44:
 
 ; $3c4c referenced 1 time by $3bc9
 l3c4c:
+    ; On Entry:
+    ;     A is an input
     ld hl,(prog)                                                      ; 3c4c: 2a 53 5c    *S\
     ld de,(membot+19)                                                 ; 3c4f: ed 5b a5... .[.
     or a                                                              ; 3c53: b7          .
@@ -11611,6 +12038,8 @@ l3c76:
     inc hl                                                            ; 3c76: 23          #
 ; $3c77 referenced 1 time by $3ba0
 l3c77:
+    ; On Entry:
+    ;     HL is an input
     ld a,(hl)                                                         ; 3c77: 7e          ~
     cp $20                                                            ; 3c78: fe 20       .
     jr z,l3c76                                                        ; 3c7a: 28 fa       (.
@@ -11618,6 +12047,9 @@ l3c77:
 
 ; $3c7d referenced 1 time by $3bdb
 l3c7d:
+    ; On Entry:
+    ;     DE: $5ca0
+    ;     HL is an input
     push de                                                           ; 3c7d: d5          .
     ld bc,$d8f0                                                       ; 3c7e: 01 f0 d8    ...
     call l3ca0                                                        ; 3c81: cd a0 3c    ..<
@@ -11637,6 +12069,10 @@ l3c7d:
 
 ; $3ca0 referenced 4 times by $3c81, $3c87, $3c8d, $3c92
 l3ca0:
+    ; On Entry:
+    ;     BC, DE and HL are inputs
+    ; On Exit:
+    ;     B is preserved
     xor a                                                             ; 3ca0: af          .
 ; $3ca1 referenced 1 time by $3ca3
 l3ca1:

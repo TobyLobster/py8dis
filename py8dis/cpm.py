@@ -332,6 +332,10 @@ def _analysis():
             if opcode in _CALLS_AND_JUMPS and c.length() == 3:
                 register = wrappers.get(RuntimeAddr(memorymanager.get_u16_binary(binary_addr + 1)))
                 if register is not None:
+                    if getattr(cpu, "states_before", None) is not None:
+                        # (What all the ways in agree on, for the Z80: see
+                        # analysisz80.py)
+                        state = cpu.state_before(binary_addr)
                     _bdos_call(binary_addr, runtime_addr, register, state, loads)
             elif opcode in _LD_R_N and c.length() == 2:
                 loads[_LD_R_N[opcode]] = binary_addr

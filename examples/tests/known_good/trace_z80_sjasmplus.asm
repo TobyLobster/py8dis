@@ -27,6 +27,10 @@ error:
 
 ; $10 referenced 1 time by $22
 rst_10:
+    ; On Entry:
+    ;     A: $2a
+    ; On Exit:
+    ;     A is preserved
     out (ula_port),a                                                  ; 0010: d3 fe       ..  11 cycles
     ret                                                               ; 0012: c9          .   10 cycles
 
@@ -75,6 +79,8 @@ routine_source:
     disp $8000
 ; $50 referenced 2 times by $3e, $8005[1]
 routine:
+    ; On Entry:
+    ;     IX is an input
     ld a,(ix+0)                                                       ; 0050: dd 7e 00    .~. 19 cycles     :8000[1]
     inc a                                                             ; 0053: 3c          <   4 cycles      :8003[1]
     ret nz                                                            ; 0054: c0          .   5/11 cycles   :8004[1]

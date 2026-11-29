@@ -34,6 +34,8 @@ start:
     ld (ix+0),e                                                       ; 8035: dd 73 00    .s.
 ; $8038 referenced 2 times by $8010, $801f
 return_1:
+    ; On Exit:
+    ;     B, E, L and IX are preserved
     ret                                                               ; 8038: c9          .
 
 pydis_end:

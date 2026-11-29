@@ -655,17 +655,23 @@ start:
 ; $852c referenced 13 times by $852c, $852f, $8532, $8535, $8538, $853b, $853e, $8541, $8544, $8546, $8548, $854a, $854c
 loop:
     jp nz,loop                                                        ; 852c: c2 2c 85    .,. 10 cycles
-    jp z,loop                                                         ; 852f: ca 2c 85    .,. 10 cycles
+    jp z,loop                                                         ; 852f: ca 2c 85    .,. 10 cycles    ; ALWAYS branch
+
     jp nc,loop                                                        ; 8532: d2 2c 85    .,. 10 cycles
-    jp c,loop                                                         ; 8535: da 2c 85    .,. 10 cycles
+    jp c,loop                                                         ; 8535: da 2c 85    .,. 10 cycles    ; ALWAYS branch
+
     jp po,loop                                                        ; 8538: e2 2c 85    .,. 10 cycles
-    jp pe,loop                                                        ; 853b: ea 2c 85    .,. 10 cycles
+    jp pe,loop                                                        ; 853b: ea 2c 85    .,. 10 cycles    ; ALWAYS branch
+
     jp p,loop                                                         ; 853e: f2 2c 85    .,. 10 cycles
-    jp m,loop                                                         ; 8541: fa 2c 85    .,. 10 cycles
+    jp m,loop                                                         ; 8541: fa 2c 85    .,. 10 cycles    ; ALWAYS branch
+
     jr nz,loop                                                        ; 8544: 20 e6        .  7/12 cycles
-    jr z,loop                                                         ; 8546: 28 e4       (.  7/12 cycles
+    jr z,loop                                                         ; 8546: 28 e4       (.  7/12 cycles  ; ALWAYS branch
+
     jr nc,loop                                                        ; 8548: 30 e2       0.  7/12 cycles
-    jr c,loop                                                         ; 854a: 38 e0       8.  7/12 cycles
+    jr c,loop                                                         ; 854a: 38 e0       8.  7/12 cycles  ; ALWAYS branch
+
     djnz loop                                                         ; 854c: 10 de       ..  8/13 cycles
     call nz,subroutine                                                ; 854e: c4 77 85    .w. 10/17 cycles
     call z,subroutine                                                 ; 8551: cc 77 85    .w. 10/17 cycles
@@ -694,6 +700,10 @@ c8574:
 
 ; $8577 referenced 9 times by $854e, $8551, $8554, $8557, $855a, $855d, $8560, $8563, $8566
 subroutine:
+    ; On Entry:
+    ;     zero is an input
+    ; On Exit:
+    ;     carry, zero, sign and parity/overflow are preserved
     ret nz                                                            ; 8577: c0          .   5/11 cycles
     ret z                                                             ; 8578: c8          .   5/11 cycles
     ret nc                                                            ; 8579: d0          .   5/11 cycles

@@ -16,7 +16,7 @@ go()
 
 **Names the system variables**, if the program uses them, as in the Spectrum's manual, in lower case (e.g. `frames`, `last_k`, `err_sp`; `frames+1` etc. for the bytes after the first), and the screen, the attributes and the printer buffer (`screen`, `attributes`, `printer_buffer`), under headings by region.
 
-The ROM keeps IY at ERR_NR's address, $5C3A, so a system variable addressed with IY is written as an offset from it, e.g. `res 5,(iy+flags - err_nr)` (unless the code is known to have set IY, or either half of it, to something else).
+The ROM keeps IY at ERR_NR's address, $5C3A, so a system variable addressed with IY is written as an offset from it, e.g. `res 5,(iy+flags - err_nr)` (unless the code is known to have set IY, or either half of it, to something else). For the same reason, the "On Entry" and "On Exit" notes after a subroutine's label (see [cpus.md](../cpus.md#what-py8dis-knows-about-the-registers)) leave IY out.
 
 **Names the ROM's routines and tables**, by the names in *The Complete Spectrum ROM Disassembly* (e.g. `cls`, `chan_open`, `pr_string`, `print_fp`, from CLS, CHAN-OPEN etc.). The calculator's ABS, NOT and OR are `fp_abs`, `fp_not` and `fp_or`, since sjasmplus takes `abs`, `not` and `or` to be its operators. Calls to the commonly used ones are commented, e.g. `call cls ; Clear the screen`. `spectrum48(rom_labels=False)` leaves these out (e.g. for a replacement ROM, whose routines are elsewhere).
 

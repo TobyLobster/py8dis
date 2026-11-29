@@ -28,6 +28,9 @@ import classification
 import collections
 import copy
 import config
+import expression
+import labelmanager
+import re
 import disassembly
 import memorymanager
 import movemanager
@@ -122,6 +125,45 @@ class Cpu:
         # after the instruction there, or None if it isn't code.)
         self.cpu_states = [None] * 64*1024
 
+
+    def _addresses_in_expressions(self):
+        """The runtime addresses that expressions name (e.g. a data word
+        written as 'handler', or an operand '#<handler'), as a set: code
+        there may be reached from that address being used (see
+        join_states_at_labels())."""
+        names = set()
+        result = set()
+        def walk(e):
+            if isinstance(e, expression.Name):
+                names.add(e.name)
+            elif isinstance(e, expression.Raw):
+                names.update(re.findall(r"[A-Za-z_.@][A-Za-z0-9_.@]*", e.text))
+            elif isinstance(e, expression.LazyLeaf):
+                # (The labels in it, without naming them, since this can be
+                # while tracing; or, if it has none, the names in its text)
+                import output
+                refs = list(output.label_refs(e.lazy_string))
+                if refs:
+                    result.update(ref.runtime_addr for ref in refs)
+                else:
+                    names.update(re.findall(r"[A-Za-z_.@][A-Za-z0-9_.@]*", str(e.lazy_string)))
+            elif isinstance(e, expression.Unary):
+                walk(e.operand)
+            elif isinstance(e, expression.Binary):
+                walk(e.left)
+                walk(e.right)
+        for e in session.current().classifications.expressions.values():
+            walk(expression.to_expr(e))
+        optional_labels = session.current().disassembly.optional_labels
+        optional_by_name = {ol.name: addr for addr, ol in optional_labels.items()}
+        by_name = labelmanager.addresses_by_name() if names else {}
+        for name in names:
+            addr = by_name.get(name)
+            if addr is None:
+                addr = optional_by_name.get(name)
+            if addr is not None:
+                result.add(addr)
+        return result
 
     def opcode_at(self, binary_addr):
         """The opcode at binary_addr (from 'opcodes'), or None if there isn't
