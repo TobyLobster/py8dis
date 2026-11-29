@@ -24,6 +24,12 @@ section pydis, org = &0900, filename = "split_baron"
     sta l0070                                                         ; 0905: 85 70       .p
     rts                                                               ; 0907: 60          `
 
+; ***************************************************************************************
+; On Entry:
+;     A is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 ; &0908 referenced 1 time by &0902
 .sub_c0908
     jsr OSASCI                                                        ; 0908: 20 e3 ff     .. ; Write character A

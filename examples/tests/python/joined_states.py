@@ -2,8 +2,9 @@
 asm/joined_states.asm), shown after each
 instruction: both ways in agree on a register; a guard before the label
 bounds a jump table's index; a search loop's counter is bounded at the
-label after the loop, so its jump table is found too. Nothing is known at
-a label a JMP goes to, or at a subroutine."""
+label after the loop, so its jump table is found too. What's known at a
+label a JMP goes to, or at a subroutine, is what's known at the JMP, or at
+the JSRs to it."""
 
 from commands import *
 

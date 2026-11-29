@@ -314,6 +314,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 2099: 60          `   :0f99[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Entry:
+;     Y is an input
+; ***************************************************************************************
 .multiply_torpedo_position_by_starship_rotation_sine_magnitude
     lda starship_rotation_sine_magnitude                              ; 209a: ad 05 0f    ... :0f9a[1]
     sta temp11                                                        ; 209d: 85 7c       .|  :0f9d[1]
@@ -339,6 +343,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 20bd: 60          `   :0fbd[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Entry:
+;     Y is an input
+; ***************************************************************************************
 .multiply_torpedo_position_by_starship_rotation_cosine
     lda starship_rotation_cosine                                      ; 20be: ad 04 0f    ... :0fbe[1]
     sta temp8                                                         ; 20c1: 85 75       .u  :0fc1[1]
@@ -369,6 +377,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 20e5: 60          `   :0fe5[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Entry:
+;     Y: 0, 1 or 5
+; ***************************************************************************************
 .update_object_position_for_starship_rotation_and_speed
     iny                                                               ; 20e6: c8          .   :0fe6[1]
     lda (temp0_low),y                                                 ; 20e7: b1 80       ..  :0fe7[1]
@@ -462,6 +474,8 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 ; ----------------------------------------------------------------------------------
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -494,6 +508,8 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 ; ----------------------------------------------------------------------------------
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -541,6 +557,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 21fa: 60          `   :10fa[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .apply_starship_rotation_and_velocity_to_enemy_ships
     lda starship_rotation_sine_magnitude                              ; 21fb: ad 05 0f    ... :10fb[1]
     bne starship_is_rotating                                          ; 21fe: d0 06       ..  :10fe[1]
@@ -671,10 +691,18 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 230c: 60          `   :120c[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Exit:
+;     Y is preserved
+; ***************************************************************************************
 .brief_delay_80
     lda #&80                                                          ; 230d: a9 80       ..  :120d[1]
     bne brief_delay_loop                                              ; 230f: d0 02       ..  :120f[1]   ; ALWAYS branch
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .brief_delay_40
     lda #&c0                                                          ; 2311: a9 c0       ..  :1211[1]
 .brief_delay_loop
@@ -1954,6 +1982,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused20
     equb &ea                                                          ; 2ba2: ea          .   :1aa2[1]
 
+; ***************************************************************************************
+; On Entry:
+;     A and X are inputs
+; ***************************************************************************************
 .incur_damage
     stx value_of_x_when_incur_damage_called                           ; 2ba3: 8e 25 19    .%. :1aa3[1]
     ldx starship_shields_active                                       ; 2ba6: ae 56 0e    .V. :1aa6[1]
@@ -1967,6 +1999,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     inc damage_high                                                   ; 2bb4: ee 1e 19    ... :1ab4[1]
 .shields_are_active
     ldx value_of_x_when_incur_damage_called                           ; 2bb7: ae 25 19    .%. :1ab7[1]
+; ***************************************************************************************
+; On Entry:
+;     A is an input
+; ***************************************************************************************
 .incur_low_damage
     clc                                                               ; 2bba: 18          .   :1aba[1]
     adc damage_low                                                    ; 2bbb: 6d 1f 19    m.. :1abb[1]
@@ -2127,6 +2163,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused22
     equb &ea, &ea, &ea, &ea, &ea, &ea                                 ; 2cc9: ea ea ea... ... :1bc9[1]
 
+; ***************************************************************************************
+; On Entry:
+;     A is an input
+; ***************************************************************************************
 .plot_vertical_line
     sta temp3                                                         ; 2ccf: 85 84       ..  :1bcf[1]
 .plot_vertical_line_loop
@@ -2136,6 +2176,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     bne plot_vertical_line_loop                                       ; 2cd8: d0 f7       ..  :1bd8[1]
     rts                                                               ; 2cda: 60          `   :1bda[1]
 
+; ***************************************************************************************
+; On Entry:
+;     A: &2b, &2c, &32 or &3f
+; ***************************************************************************************
 .plot_horizontal_line
     sta temp3                                                         ; 2cdb: 85 84       ..  :1bdb[1]
 .plot_horizontal_line_loop
@@ -2145,6 +2189,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     bne plot_horizontal_line_loop                                     ; 2ce4: d0 f7       ..  :1be4[1]
     rts                                                               ; 2ce6: 60          `   :1be6[1]
 
+; ***************************************************************************************
+; On Entry:
+;     A and X are inputs
+; ***************************************************************************************
 .damage_enemy_ship
     sta temp8                                                         ; 2ce7: 85 75       .u  :1be7[1]
     lda enemy_ships_energy,x                                          ; 2ce9: bd 89 04    ... :1be9[1]
@@ -2159,6 +2207,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .return14
     rts                                                               ; 2cfb: 60          `   :1bfb[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .plot_enemy_ship
     stx temp8                                                         ; 2cfc: 86 75       .u  :1bfc[1]
     lda enemy_ships_type,x                                            ; 2cfe: bd 0a 04    ... :1bfe[1]
@@ -2654,7 +2706,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .initialise_starship_explosion_pieces_loop
     jsr initialise_starship_explosion_piece                           ; 3019: 20 2d 1f     -. :1f19[1]
     lda temp0_low                                                     ; 301c: a5 80       ..  :1f1c[1]
-    clc                                                               ; 301e: 18          .   :1f1e[1]
+    clc                                                               ; 301e: 18          .   :1f1e[1]   ; Redundant instruction?
     adc #3                                                            ; 301f: 69 03       i.  :1f1f[1]
     sta temp0_low                                                     ; 3021: 85 80       ..  :1f21[1]
     bcc skip23                                                        ; 3023: 90 02       ..  :1f23[1]
@@ -2691,6 +2743,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 
     equb &ea, &ea, &ea, &ea                                           ; 3059: ea ea ea... ... :1f59[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .explode_enemy_ship
     lda enemy_ships_previous_on_screen,x                              ; 305d: bd 00 04    ... :1f5d[1]
     bne skip_unplotting                                               ; 3060: d0 03       ..  :1f60[1]
@@ -2739,6 +2795,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused33
     equb &ea, &ea                                                     ; 30b2: ea ea       ..  :1fb2[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .update_enemy_explosion_pieces
     lda enemy_ships_flags_or_explosion_timer,x                        ; 30b4: bd 09 04    ... :1fb4[1]
     cmp frame_of_enemy_ship_explosion_after_which_no_collisions       ; 30b7: cd 37 0e    .7. :1fb7[1]
@@ -2798,6 +2858,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused34
     equb &ea, &ea, &ea, &ea                                           ; 3108: ea ea ea... ... :2008[1]   ; Channel (2 bytes) ; Amplitude (2 bytes)
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .plot_enemy_ship_explosion
     jsr plot_enemy_ship_or_explosion_segments                         ; 310c: 20 a4 20     .  :200c[1]   ; Pitch (2 bytes) ; Duration (2 bytes)
     ldy number_of_bytes_per_enemy_explosion                           ; 310f: ac cf 1c    ... :200f[1]
@@ -2816,6 +2880,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused35
     equb &ea, &ea, &ea, &ea                                           ; 3121: ea ea ea... ... :2021[1]
 
+; ***************************************************************************************
+; On Entry:
+;     Y is an input
+; ***************************************************************************************
 .plot_enemy_explosion_fragment
     lda (temp5),y                                                     ; 3125: b1 86       ..  :2025[1]
     and #&c0                                                          ; 3127: 29 c0       ).  :2027[1]
@@ -2897,6 +2965,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused36
     equb &ea, &ea, &ea, &ea                                           ; 31a0: ea ea ea... ... :20a0[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .plot_enemy_ship_or_explosion_segments
     stx temp7                                                         ; 31a4: 86 88       ..  :20a4[1]
     lda enemy_ships_previous_x_pixels,x                               ; 31a6: bd 02 04    ... :20a6[1]
@@ -3770,6 +3842,10 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused53
     equb &ea, &ea                                                     ; 37ca: ea ea       ..  :26ca[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .fire_enemy_torpedo
     lda torpedoes_still_to_consider                                   ; 37cc: ad 55 0e    .U. :26cc[1]
     beq leave_after_clearing_carry                                    ; 37cf: f0 1d       ..  :26cf[1]
@@ -3850,6 +3926,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     sec                                                               ; 3856: 38          8   :2756[1]
     rts                                                               ; 3857: 60          `   :2757[1]
 
+; ***************************************************************************************
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .calculate_enemy_ship_angle_to_starship
     lda temp9                                                         ; 3858: a5 76       .v  :2758[1]
     sec                                                               ; 385a: 38          8   :275a[1]
@@ -4246,6 +4326,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     sec                                                               ; 3b11: 38          8   :2a11[1]
     rts                                                               ; 3b12: 60          `   :2a12[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 .add_single_torpedo_to_enemy_torpedo_cluster
     ldy #0                                                            ; 3b13: a0 00       ..  :2a13[1]
     lda value_used_for_enemy_torpedo_ttl                              ; 3b15: ad 36 0e    .6. :2a15[1]
@@ -4338,6 +4422,12 @@ section pydis, org = &1f00, filename = "starship_baron"
 .unused64
     equb &ea, &ea, &ea, &ea, &ea, &ea, &ea                            ; 3b84: ea ea ea... ... :2a84[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .enemy_ship_defensive_behaviour_handling
     lda enemy_ships_on_screen,x                                       ; 3b8b: bd 80 04    ... :2a8b[1]
     bne unset_retreating_flags                                        ; 3b8e: d0 5f       ._  :2a8e[1]
@@ -4407,6 +4497,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     equb &ea, &ea, &ea, &ea, &ea, &ea, &ea, &ea                       ; 3bf9: ea ea ea... ... :2af9[1]
 
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -4434,6 +4526,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 3c25: 60          `   :2b25[1]
 
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X and Y are preserved
 ; ***************************************************************************************
@@ -4456,6 +4550,12 @@ section pydis, org = &1f00, filename = "starship_baron"
 .turn_enemy_ship_towards_starship_using_pixels_or_screens_unused
     equb &bd, &80, 4, &f0, &0d                                        ; 3c42: bd 80 04... ... :2b42[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .turn_enemy_ship_towards_starship_using_screens
     lda enemy_ships_x_screens,x                                       ; 3c47: bd 83 04    ... :2b47[1]
     sta temp10                                                        ; 3c4a: 85 77       .w  :2b4a[1]
@@ -4466,9 +4566,17 @@ section pydis, org = &1f00, filename = "starship_baron"
 .turn_enemy_ship_towards_starship_using_pixels_unused
     equb &bd, &82, 4, &85, &77, &bd, &85, 4, &85, &76                 ; 3c54: bd 82 04... ... :2b54[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .turn_enemy_ship_towards_starship
     jsr calculate_enemy_ship_angle_to_starship                        ; 3c5e: 20 58 27     X' :2b5e[1]
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -4539,6 +4647,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     and #&1f                                                          ; 3cca: 29 1f       ).  :2bca[1]
     sta enemy_ship_desired_angle_divided_by_eight                     ; 3ccc: 8d 55 26    .U& :2bcc[1]
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -4594,6 +4704,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     jmp turn_enemy_ship_towards_desired_angle                         ; 3d26: 4c cf 2b    L.+ :2c26[1]
 
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -4610,6 +4722,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     equb &ea, &ea, &ea, &ea, &ea                                      ; 3d35: ea ea ea... ... :2c35[1]
 
 ; ***************************************************************************************
+; On Entry:
+;     X is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -4910,13 +5024,9 @@ section pydis, org = &1f00, filename = "starship_baron"
     equb 0                                                            ; 3e67: 00          .   :2d67[1]
 .unused71
     equb &ea, &ea, &ea, &ea, &ea, &ea                                 ; 3e68: ea ea ea... ... :2d68[1]
+; A table of 6 bytes, indexed by Y (0 to 5), read at &2e4a and &3c07
 .score_as_digits
-    equb 0                                                            ; 3e6e: 00          .   :2d6e[1]
-    equb 0                                                            ; 3e6f: 00          .   :2d6f[1]
-    equb 0                                                            ; 3e70: 00          .   :2d70[1]
-    equb 0                                                            ; 3e71: 00          .   :2d71[1]
-    equb 0                                                            ; 3e72: 00          .   :2d72[1]
-    equb 0                                                            ; 3e73: 00          .   :2d73[1]
+    equb 0, 0, 0, 0, 0, 0                                             ; 3e6e: 00 00 00... ... :2d6e[1]
 .unused72
     equb &ea                                                          ; 3e74: ea          .   :2d74[1]
 .scores_for_destroying_enemy_ships
@@ -5808,6 +5918,12 @@ section pydis, org = &1f00, filename = "starship_baron"
     equb 0, 0                                                         ; 44d0: 00 00       ..  :33d0[1]
 
 ; ----------------------------------------------------------------------------------
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .initialise_enemy_ship
     lda #&ff                                                          ; 44d2: a9 ff       ..  :33d2[1]
     sta enemy_ships_energy,x                                          ; 44d4: 9d 89 04    ... :33d4[1]
@@ -6809,6 +6925,11 @@ section pydis, org = &1f00, filename = "starship_baron"
     jsr OSWRCH                                                        ; 4e3a: 20 ee ff     .. :3d3a[1]   ; Write character A
     rts                                                               ; 4e3d: 60          `   :3d3d[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X: 0 or 1
+;     A is an input
+; ***************************************************************************************
 .plot_bcd_number_as_two_digits
     tay                                                               ; 4e3e: a8          .   :3d3e[1]
     lsr a                                                             ; 4e3f: 4a          J   :3d3f[1]
@@ -7283,6 +7404,9 @@ section pydis, org = &1f00, filename = "starship_baron"
     rts                                                               ; 5578: 60          `   :4478[1]
 
 ; ***************************************************************************************
+; On Entry:
+;     Y: &20 or &30
+;     A is an input
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -7295,10 +7419,19 @@ section pydis, org = &1f00, filename = "starship_baron"
     jsr plot_one_digit_high_score                                     ; 557f: 20 86 44     .D :447f[1]
     lda temp7                                                         ; 5582: a5 88       ..  :4482[1]
     and #&0f                                                          ; 5584: 29 0f       ).  :4484[1]
+; ***************************************************************************************
+; On Entry:
+;     A: 0 to &0f
+;     Y: &20 or &30
+;     Z is an input
+; On Exit:
+;     X is preserved
+; ***************************************************************************************
 .plot_one_digit_high_score
     bne not_zero                                                      ; 5586: d0 03       ..  :4486[1]
     tya                                                               ; 5588: 98          .   :4488[1]
-    bne leading_zero2                                                 ; 5589: d0 05       ..  :4489[1]
+    bne leading_zero2                                                 ; 5589: d0 05       ..  :4489[1]   ; ALWAYS branch
+
 .not_zero
     ldy #&30                                                          ; 558b: a0 30       .0  :448b[1]
     clc                                                               ; 558d: 18          .   :448d[1]
@@ -7424,6 +7557,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     jsr starfleet_records_screen                                      ; 5699: 20 d7 43     .C :4599[1]
     rts                                                               ; 569c: 60          `   :459c[1]
 
+; ***************************************************************************************
+; On Entry:
+;     X: 0 or 7
+; ***************************************************************************************
 .plot_shields_string_and_something
     txa                                                               ; 569d: 8a          .   :459d[1]
     and #1                                                            ; 569e: 29 01       ).  :459e[1]
@@ -7441,6 +7578,10 @@ section pydis, org = &1f00, filename = "starship_baron"
     cmp starship_automatic_shields                                    ; 56b1: cd 24 19    .$. :45b1[1]
     bpl return30                                                      ; 56b4: 10 0e       ..  :45b4[1]
     ldx #&0e                                                          ; 56b6: a2 0e       ..  :45b6[1]
+; ***************************************************************************************
+; On Entry:
+;     X: 0, 7 or &0e
+; ***************************************************************************************
 .plot_shields_string
     ldy #7                                                            ; 56b8: a0 07       ..  :45b8[1]
 .plot_shields_string_loop
@@ -7952,7 +8093,7 @@ section pydis, org = &1f00, filename = "starship_baron"
     lda #&61                                                          ; 61c6: a9 61       .a
     sta temp4                                                         ; 61c8: 85 85       ..
 .c61ca
-    lda (temp1_low),y                                                 ; 61ca: b1 82       ..
+    lda (temp1_low),y                                                 ; 61ca: b1 82       ..             ; Offset Y=0
     sta (temp0_low),y                                                 ; 61cc: 91 80       ..
     ldx temp1_low                                                     ; 61ce: a6 82       ..
     cpx temp3                                                         ; 61d0: e4 84       ..

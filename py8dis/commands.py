@@ -761,7 +761,7 @@ def substitute_constants(instruction, reg, constants_dict, define_all_constants=
 
 # The order of the registers and flags in the line of those a subroutine
 # preserves, as in the 'On Exit' notes py8dis writes itself (see
-# Cpu6502.comment_subroutine_exits())
+# Cpu6502.comment_subroutine_notes())
 _PRESERVED_ORDER = "axyczvndi"
 
 def _on_exit_lines(on_exit):

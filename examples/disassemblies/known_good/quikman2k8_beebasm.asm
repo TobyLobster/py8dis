@@ -1063,6 +1063,8 @@ GETIN   = &ffe4
     rts                                                               ; 15f8: 60          .
 
 ; ***************************************************************************************
+; On Entry:
+;     X: 0 to 7
 ; On Exit:
 ;     X is preserved
 ; ***************************************************************************************
@@ -1314,6 +1316,10 @@ GETIN   = &ffe4
     bcc c174a                                                         ; 1754: 90 f4       ..
     bcs loop_c1746                                                    ; 1756: b0 ee       ..  ; ALWAYS branch
 
+; ***************************************************************************************
+; On Entry:
+;     X is an input
+; ***************************************************************************************
 ; &1758 referenced 2 times by &16b0, &16e0
 .sub_c1758
     ldy #0                                                            ; 1758: a0 00       ..
@@ -1749,6 +1755,10 @@ GETIN   = &ffe4
 .c19e5
     jmp kernal_irq_handler                                            ; 19e5: 4c bf ea    l.. ; The Kernal's IRQ handler (updates the clock, flashes the cursor and scans the keyboard, then returns from the interrupt)
 
+; ***************************************************************************************
+; On Entry:
+;     A and X are inputs
+; ***************************************************************************************
 ; &19e8 referenced 11 times by &10f5, &1113, &123b, &1262, &13a7, &13c9, &13dc, &13e6, &13f0, &1403, &1418
 .sub_c19e8
     ; push A,X onto the stack
@@ -1893,10 +1903,11 @@ GETIN   = &ffe4
 ; &1c50 referenced 2 times by &15a7, &18b9
 .l1c50
     equb 7                                                            ; 1c50: 07          .
+; A table of 4 bytes, indexed by X (0 to 3), read at &1390
 ; &1c51 referenced 1 time by &1390
 .l1c51
     equb 2, 5, 3, 7                                                   ; 1c51: 02 05 03... ...
-; A table of 16 bytes, indexed by X (0 to 3) and Y (0 to 15), read at &1566 and &1967
+; A table of 16 bytes, indexed by X (0 to 3) and Y (0 to 15), read at &1396, &1566 and &1967
 ; &1c55 referenced 3 times by &1396, &1566, &1967
 .l1c55
     equb 0, &33, &76, &f9, 2, 3, 2, 0                                 ; 1c55: 00 33 76... .3.
@@ -1948,6 +1959,8 @@ l1c5e = l1c5d+1
     equb 1, 2, 4, 8, &10, &20, &40, &80                               ; 1ca6: 01 02 04... ... ; bitmask
 
 ; ***************************************************************************************
+; On Entry:
+;     Y is an input
 ; On Exit:
 ;     Y is preserved
 ; ***************************************************************************************
@@ -1971,6 +1984,8 @@ l1c5e = l1c5d+1
     rts                                                               ; 1cc7: 60          .
 
 ; ***************************************************************************************
+; On Entry:
+;     A: 3 to &ff
 ; On Exit:
 ;     A: 0
 ;     Y: 0

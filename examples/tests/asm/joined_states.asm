@@ -66,8 +66,9 @@ found
     pha
     rts
 
-; 4. A JMP goes to 'jumped_to', so nothing is known there (code could come
-;    to it from elsewhere through the same address)
+; 4. A JMP goes to 'jumped_to', and nothing else does, so what's known
+;    there is what's known at the JMP: Y=6 (unless
+;    config.set_subroutine_entry_states(False), when nothing is known there)
 via_jmp
     ldy #6
     jmp jumped_to
@@ -75,9 +76,9 @@ jumped_to
     tya
     rts
 
-; 5. Nothing is known at the start of a subroutine (it could be called from
-;    code that isn't seen, e.g. through a vector), even though the only JSR
-;    to it here has Y=7
+; 5. What's known at the start of a subroutine is what's known at all the
+;    JSRs to it: here the only one has Y=7 (unless
+;    config.set_subroutine_entry_states(False))
 subroutine
     ldy #7
     jsr sub

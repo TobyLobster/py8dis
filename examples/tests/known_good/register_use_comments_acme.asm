@@ -72,7 +72,7 @@ loop_c2040
 ; $2047 referenced 1 time by $200c
 sub_c2047
     lda #0                                                            ; 2047: a9 00       ..
-    tay                                                               ; 2049: a8          .   ; Y=0
+    tay                                                               ; 2049: a8          .   ; Y=0 ; Redundant instruction?
     ; Clear 256 bytes of memory from (l0074) onwards
 ; $204a referenced 1 time by $204d
 loop_c204a

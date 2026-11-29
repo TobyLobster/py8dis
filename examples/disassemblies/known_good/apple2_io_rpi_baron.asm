@@ -48,7 +48,7 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
 
 ; &c719 referenced 1 time by &c70a
 .PageJump
-    sta slot_7_io+7                                                   ; c719: 8d f7 c0    .w@
+    sta slot_7_io+7                                                   ; c719: 8d f7 c0    .w@ ; A=&3f
     jmp Start                                                         ; c71c: 4c 27 c7    ..G
 
 ; ProDOS's driver for the device (with its parameters at $42-$47)
@@ -129,6 +129,8 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
     rts                                                               ; c78f: 60          .
 
 ; ***************************************************************************************
+; On Entry:
+;     Y is an input
 ; On Exit:
 ;     Y: 0
 ; ***************************************************************************************
@@ -160,6 +162,8 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
     rts                                                               ; c7bb: 60          .
 
 ; ***************************************************************************************
+; On Entry:
+;     Y is an input
 ; On Exit:
 ;     Y: 0
 ; ***************************************************************************************
@@ -172,6 +176,8 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
     rts                                                               ; c7c4: 60          .
 
 ; ***************************************************************************************
+; On Entry:
+;     A is an input
 ; On Exit:
 ;     X and Y are preserved
 ; ***************************************************************************************

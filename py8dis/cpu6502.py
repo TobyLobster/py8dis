@@ -694,6 +694,22 @@ class CpuStateDisposition:
         v = (session.current().memory.binary[binary_addr+1] if value is None else value)
         self.set_result('a', valuesets.or_(self._d['a'].possible, v))
 
+    def update_ORA_memory(self, binary_addr):
+        """ORA with a byte of memory whose value isn't known: a bit of A
+        that's set in every value it could be before is still set (so e.g.
+        'lda #$40 : ora table,x' leaves A non-zero, and Z clear), and the
+        rest aren't known, with N and Z from that."""
+        known, bits = valuesets.known_bits(self._d['a'].possible)
+        self.set_result('a', valuesets.from_known_bits(known & bits, known & bits))
+
+    def update_AND_memory(self, binary_addr):
+        """AND with a byte of memory whose value isn't known: a bit of A
+        that's clear in every value it could be before is still clear (so
+        e.g. 'and #$0f : and table,x' leaves A 0 to 15), and the rest aren't
+        known, with N and Z from that."""
+        known, bits = valuesets.known_bits(self._d['a'].possible)
+        self.set_result('a', valuesets.from_known_bits(known & ~bits & 0xff, 0))
+
     def update_EOR_immediate(self, binary_addr, value=None):
         """EOR #imm (the instruction at binary_addr): A could be each value
         it could be before EOR the operand."""
@@ -920,8 +936,9 @@ class SubroutineSummary:
     Cpu6502.subroutine_summaries()).
 
     entry is its binary address. body is the binary addresses of its
-    instructions (following branches and jumps, and stepping over the
-    subroutines it calls), returns those of its RTSs, tail_calls the entries
+    instructions (following branches and jumps, but not on past a branch
+    that's always taken, and stepping over the subroutines it calls),
+    returns those of its RTSs, tail_calls the entries
     of the subroutines it jumps (or branches, or runs on) into, and calls
     (JSR binary address, callee entry or None) for the JSRs in it. written
     is the registers and flags ('axynvdizc') that may be different when it
@@ -1204,9 +1221,14 @@ class Cpu6502(cpu.Cpu):
         # join_states_at_labels())
         self.jsr_callees = {}
         self.subroutine_exits = {}
-        # (What each subroutine reads, for comment_subroutine_exits(): see
+        # (What each subroutine reads, for comment_subroutine_notes(): see
         # _call_effects())
         self._callee_reads_cache = {}
+        # (The subroutines each instruction is in, and where each set of
+        # subroutines returns to: see _routines_containing() and
+        # _return_sites())
+        self._routines_at = None
+        self._return_sites_cache = {}
 
         # The addresses the traced code writes to (see modified_addresses()),
         # worked out with the CPU states, or None before then
@@ -1217,7 +1239,7 @@ class Cpu6502(cpu.Cpu):
         self.code_analysis_fns.append(self.find_subroutine_calls)       # For the subroutine() command
         self.code_analysis_fns.append(self.show_register_knowledge)     # Show places where we use an inferred value of a register.
         self.code_analysis_fns.append(self.find_redundant_instructions) # Comment instructions whose results are never used.
-        self.code_analysis_fns.append(self.comment_subroutine_exits)    # 'On Exit' notes for what subroutines leave that callers use
+        self.code_analysis_fns.append(self.comment_subroutine_notes)    # 'On Entry' and 'On Exit' notes for what subroutines read and leave
         self.code_analysis_fns.append(self.suggest_jump_tables)         # Control file lines for jump tables that weren't marked
         self.code_analysis_fns.append(self.find_data_tables)            # Tables of pointers, and the sizes of tables the code indexes
 
@@ -1252,40 +1274,40 @@ class Cpu6502(cpu.Cpu):
         # ...and similarly for the X and Y registers.
         self.opcodes = {
             0x00: self.OpcodeReturn(            "BRK",        "---", cycles="7"),
-            0x01: self.OpcodeZp(                "ORA (zp,X)", "AU-", cycles="6", has_abs_version=False, update=self.update_clear_nza),
-            0x05: self.OpcodeZp(                "ORA zp",     "A--", cycles="3", update=self.update_clear_nza),
+            0x01: self.OpcodeZp(                "ORA (zp,X)", "AU-", cycles="6", has_abs_version=False, update=self.update_ORA_memory),
+            0x05: self.OpcodeZp(                "ORA zp",     "A--", cycles="3", update=self.update_ORA_memory),
             0x06: self.OpcodeZp(                "ASL zp",     "---", cycles="5", update=self.make_shift_memory("asl")),
             0x08: self.OpcodeImplied(           "PHP",        "---", cycles="3", update=self.neutral),
             0x09: self.OpcodeImmediate(         "ORA #imm",   "A--", cycles="2", update=self.update_ORA_immediate),
             0x0a: self.OpcodeImplied(           "ASL A",      "A--", cycles="2", update=self.make_shift_a("asl")),
-            0x0d: self.OpcodeDataAbs(           "ORA addr",   "A--", cycles="4", update=self.update_clear_nza),
+            0x0d: self.OpcodeDataAbs(           "ORA addr",   "A--", cycles="4", update=self.update_ORA_memory),
             0x0e: self.OpcodeDataAbs(           "ASL addr",   "---", cycles="6", update=self.make_shift_memory("asl")),
             0x10: self.OpcodeConditionalBranch( "BPL offset", "---", cycles="2a", update=self.make_branch('n', True)),
-            0x11: self.OpcodeZp(                "ORA (zp),Y", "A-U", cycles="5b", has_abs_version=False, update=self.update_clear_nza),
-            0x15: self.OpcodeZp(                "ORA zp,X",   "AU-", cycles="4",  update=self.update_clear_nza),
+            0x11: self.OpcodeZp(                "ORA (zp),Y", "A-U", cycles="5b", has_abs_version=False, update=self.update_ORA_memory),
+            0x15: self.OpcodeZp(                "ORA zp,X",   "AU-", cycles="4",  update=self.update_ORA_memory),
             0x16: self.OpcodeZp(                "ASL zp,X",   "-U-", cycles="6",  update=self.make_shift_memory("asl")),
             0x18: self.OpcodeImplied(           "CLC",        "---", cycles="2",  update=self.make_update_flag('c', False)),
-            0x19: self.OpcodeDataAbs(           "ORA addr,Y", "A-U", cycles="4f", has_zp_version=False, update=self.update_clear_nza),
-            0x1d: self.OpcodeDataAbs(           "ORA addr,X", "AU-", cycles="4f", update=self.update_clear_nza),
+            0x19: self.OpcodeDataAbs(           "ORA addr,Y", "A-U", cycles="4f", has_zp_version=False, update=self.update_ORA_memory),
+            0x1d: self.OpcodeDataAbs(           "ORA addr,X", "AU-", cycles="4f", update=self.update_ORA_memory),
             0x1e: self.OpcodeDataAbs(           "ASL addr,X", "-U-", cycles="7",  update=self.make_shift_memory("asl")),
             0x20: self.OpcodeJsr(               "JSR addr",   "---", cycles="6"),
-            0x21: self.OpcodeZp(                "AND (zp,X)", "AU-", cycles="6",  has_abs_version=False, update=self.update_clear_nza),
+            0x21: self.OpcodeZp(                "AND (zp,X)", "AU-", cycles="6",  has_abs_version=False, update=self.update_AND_memory),
             0x24: self.OpcodeZp(                "BIT zp",     "U--", cycles="3",  update=self.update_bit),
-            0x25: self.OpcodeZp(                "AND zp",     "A--", cycles="3",  update=self.update_clear_nza),
+            0x25: self.OpcodeZp(                "AND zp",     "A--", cycles="3",  update=self.update_AND_memory),
             0x26: self.OpcodeZp(                "ROL zp",     "---", cycles="5",  update=self.make_shift_memory("rol")),
             0x28: self.OpcodeImplied(           "PLP",        "---", cycles="4",  update=self.update_all_flags),
             0x29: self.OpcodeImmediate(         "AND #imm",   "A--", cycles="2",  update=self.update_AND_immediate),
             0x2a: self.OpcodeImplied(           "ROL A",      "A--", cycles="2",  update=self.make_shift_a("rol")),
             0x2c: self.OpcodeDataAbs(           "BIT addr",   "U--", cycles="4",  update=self.update_bit),
-            0x2d: self.OpcodeDataAbs(           "AND addr",   "A--", cycles="4",  update=self.update_clear_nza),
+            0x2d: self.OpcodeDataAbs(           "AND addr",   "A--", cycles="4",  update=self.update_AND_memory),
             0x2e: self.OpcodeDataAbs(           "ROL addr",   "---", cycles="6",  update=self.make_shift_memory("rol")),
             0x30: self.OpcodeConditionalBranch( "BMI offset", "---", cycles="2a", update=self.make_branch('n', False)),
-            0x31: self.OpcodeZp(                "AND (zp),Y", "A-U", cycles="5b", has_abs_version=False, update=self.update_clear_nza),
-            0x35: self.OpcodeZp(                "AND zp,X",   "AU-", cycles="4",  update=self.update_clear_nza),
+            0x31: self.OpcodeZp(                "AND (zp),Y", "A-U", cycles="5b", has_abs_version=False, update=self.update_AND_memory),
+            0x35: self.OpcodeZp(                "AND zp,X",   "AU-", cycles="4",  update=self.update_AND_memory),
             0x36: self.OpcodeZp(                "ROL zp,X",   "-U-", cycles="6",  update=self.make_shift_memory("rol")),
             0x38: self.OpcodeImplied(           "SEC",        "---", cycles="2",  update=self.make_update_flag('c', True)),
-            0x39: self.OpcodeDataAbs(           "AND addr,Y", "A-U", cycles="4f", has_zp_version=False, update=self.update_clear_nza),
-            0x3d: self.OpcodeDataAbs(           "AND addr,X", "AU-", cycles="4f", update=self.update_clear_nza),
+            0x39: self.OpcodeDataAbs(           "AND addr,Y", "A-U", cycles="4f", has_zp_version=False, update=self.update_AND_memory),
+            0x3d: self.OpcodeDataAbs(           "AND addr,X", "AU-", cycles="4f", update=self.update_AND_memory),
             0x3e: self.OpcodeDataAbs(           "ROL addr,X", "-U-", cycles="7",  update=self.make_shift_memory("rol")),
             0x40: self.OpcodeReturn(            "RTI",        "---", cycles="6"),
             0x41: self.OpcodeZp(                "EOR (zp,X)", "AU-", cycles="6",  has_abs_version=False, update=self.update_clear_nza),
@@ -2473,10 +2495,22 @@ class Cpu6502(cpu.Cpu):
             d.update_clear_nz(binary_addr)
 
     def update_clear_nza(self, binary_addr, state):
-        """N, Z and A become unknown (e.g. ORA, AND and EOR from memory)."""
+        """N, Z and A become unknown (e.g. EOR from memory)."""
         assert binary_addr is not None
         for d in state.dispositions:
             d.update_clear_nza(binary_addr)
+
+    def update_ORA_memory(self, binary_addr, state):
+        """ORA from memory (see CpuStateDisposition.update_ORA_memory())."""
+        assert binary_addr is not None
+        for d in state.dispositions:
+            d.update_ORA_memory(binary_addr)
+
+    def update_AND_memory(self, binary_addr, state):
+        """AND from memory (see CpuStateDisposition.update_AND_memory())."""
+        assert binary_addr is not None
+        for d in state.dispositions:
+            d.update_AND_memory(binary_addr)
 
     def update_clear_nzc(self, binary_addr, state):
         """N, Z and C become unknown (shifts and rotates of memory)."""
@@ -3293,9 +3327,17 @@ class Cpu6502(cpu.Cpu):
     _PULLS = {"pla": "a", "plx": "x", "ply": "y", "plp": "p"}
     _FLAGS = frozenset("nvdizc")
 
+    # The registers and flags, in the order _reads_from() keeps what each
+    # holds, and where each is in it
+    _NAMES = "axynvdizc"
+    _NAME_INDEX = {name: i for i, name in enumerate("axynvdizc")}
+    _FLAG_INDEXES = tuple(range(3, 9))
+
     # (How deep _reads_from() looks into the subroutines that the code it
-    # follows calls)
+    # follows calls, and how many instructions it looks at, at most, over
+    # all the ways it follows)
     _CALL_DEPTH = 3
+    _READS_STEPS = 256
 
     def _read_after(self, binary_addr):
         """The registers and flags ('axynvdizc') that the code after the
@@ -3303,145 +3345,371 @@ class Cpu6502(cpu.Cpu):
         _reads_from()), as a dict: for each, where it's read, as a tuple of
         binary addresses: the instruction that reads it, or a JSR and then
         where the subroutine it calls reads it (e.g. (jsr, lda)). For
-        comment_subroutine_exits()."""
+        comment_subroutine_notes()."""
         c = classification.get_classification(binary_addr)
         move_id = session.current().moves.move_id_for_binary_addr[binary_addr]
-        return self._reads_from(binary_addr + c.length(), move_id, 0, frozenset())
+        return self._reads_from(binary_addr + c.length(), move_id, 0, frozenset(), self._routines_containing(binary_addr))
 
-    def _reads_from(self, binary_addr, move_id, depth, visiting):
-        """The registers and flags ('axynvdizc') that the code from binary_addr
-        (in move_id) reads before changing them, as for _read_after():
-        going on through the code that follows (past labels, and past
-        branches, which read their flag, where they don't branch), until a
-        jump or return, a call that isn't understood, or an instruction
-        whose effects aren't known.
+    def _routines_containing(self, binary_addr):
+        """The entries of the subroutines whose summaries are known (see
+        subroutine_summaries()) whose code includes the instruction at
+        binary_addr, as a frozenset."""
+        if self._routines_at is None:
+            routines_at = collections.defaultdict(set)
+            for entry, (summary, _) in self.subroutine_exits.items():
+                for b in summary.body:
+                    routines_at[b].add(entry)
+            self._routines_at = {b: frozenset(entries) for b, entries in routines_at.items()}
+        return self._routines_at.get(binary_addr, frozenset())
+
+    def _return_sites(self, routines):
+        """Where the code goes on when it returns from one of 'routines'
+        (entries of subroutines whose summaries are known): after each JSR
+        to one of them, or to a subroutine that tail calls one (and so
+        on), as a list of the JSRs' binary addresses."""
+        result = self._return_sites_cache.get(routines)
+        if result is None:
+            tail_callers = collections.defaultdict(set)
+            callers = collections.defaultdict(list)
+            for entry, (summary, _) in self.subroutine_exits.items():
+                for t in summary.tail_calls:
+                    tail_callers[t].add(entry)
+            for jsr, callee in self.jsr_callees.items():
+                callers[callee].append(jsr)
+            returning = set(routines)
+            todo = list(routines)
+            while todo:
+                for caller in tail_callers[todo.pop()]:
+                    if caller not in returning:
+                        returning.add(caller)
+                        todo.append(caller)
+            result = sorted(jsr for entry in returning for jsr in callers[entry])
+            self._return_sites_cache[routines] = result
+        return result
+
+    def _reads_from(self, binary_addr, move_id, depth, visiting, routines=frozenset(), only_moved=False, returned=None):
+        """The registers and flags ('axynvdizc') whose values at binary_addr
+        (in move_id) the code from there reads, as for _read_after(): going
+        on through the code that follows, past labels, both ways at a
+        branch (which reads its flag), and on at the target of a JMP or BRA,
+        until a return, a jump through a vector, a call that isn't
+        understood, or an instruction whose effects aren't known, on each
+        way (up to _READS_STEPS instructions in all). Where it stops, a value
+        the code has moved is taken to be read (see stop()).
+
+        'routines' is the subroutines (entries, see _routines_containing())
+        that the code at binary_addr is in. An RTS returns from them, so the
+        code goes on after each call to them (see _return_sites()), and
+        what's read there is listed after the RTS (e.g. (rts, sta)): so
+        'txa : rts' reads X if a caller reads A. With no 'routines', the code
+        stops at an RTS; if 'returned' is given (a list of nine frozensets,
+        for the code from the entry of a subroutine being stepped over), what
+        each register and flag holds there (in _NAMES order) is added to it,
+        e.g. {'x'} for A after 'txa : rts' (see _call_effects()). With
+        'only_moved', only what has been moved into another register or
+        flag goes on past an RTS: so for the code from a subroutine's entry,
+        what it leaves as it was isn't taken to be read when a caller reads
+        it after the call.
+
+        What each register and flag holds is followed: a value copied
+        (TAX, TXA etc.) is read when the copy is, and so is one pushed
+        when it's pulled back and read (so 'pha : ... : pla : rts' doesn't
+        read A, but 'txa : pha : ... : pla : sta' reads X). The N and Z
+        flags that a copy or a pull sets hold what it copied: e.g. 'tax :
+        beq' reads A. BIT doesn't read A, but the Z flag it sets holds A: so
+        'bit flag : bvc' doesn't read A, but 'bit flag : beq' does. A PHP
+        saves the flags, and a PLP gets back what it
+        saved. After a TSX, an instruction that uses the stack through X,
+        while X is still what the TSX gave it, uses what was pushed there:
+        'tsx : lda $0102,x' after 'pha : txa : pha' gets what A held, as a
+        pull would, and 'sta $0102,x' changes what a later pull gets back.
+        Any other use of the stack with an index (or through X once it's
+        changed) is taken to read, or change, everything pushed. After a
+        TXS, a pull isn't matched to a push. A pull whose push isn't seen
+        gets something else (e.g. a return address).
 
         A branch that's always taken (see
         OpcodeConditionalBranch.update_cpu_state()) reads its flag, and the
         code goes on at its target, not into what follows it (which may
-        only be code because tracing runs on past such a branch).
+        only be code because tracing runs on past such a branch); and one
+        that's never taken, only into what follows it.
 
         A JSR is stepped over, if what the subroutine changes is known (see
-        _call_effects()): what it reads before changing it (looked for in
-        the same way from its entry, 'depth' calls deep, up to _CALL_DEPTH,
-        and not in a subroutine in 'visiting', the ones being looked in
-        already) is read at the JSR, and what it may change is changed.
-
-        PHP doesn't read the flags: a flag it saves is read when the code
-        after the matching PLP reads it, if it was as it was at the start
-        when it was saved (so 'php : sei : ... : plp : bcc' reads C, but
-        not the other flags). (PHA, PHX and PHY read their register, but are
-        matched with pulls too, so that each PLP finds its PHP: a subroutine
-        stepped over leaves the stack as it found it. A pull into something
-        else, e.g. PHP ... PLA, reads the flags pushed there; a TSX reads
-        everything pushed, since the code can then read it from the stack;
-        after a TXS, a pull isn't matched to a push. A PLP whose PHP isn't
-        seen, e.g. beyond a jump, where this stops, isn't, so the flags
-        saved aren't read.)"""
+        _call_effects()): what it reads (looked for in the same way from its
+        entry, 'depth' calls deep, up to _CALL_DEPTH, and not in a
+        subroutine in 'visiting', the ones being looked in already) is read
+        at the JSR, and what it may change is changed. It leaves the stack
+        as it found it, so pushes before it are matched with pulls after it
+        (but a subroutine that may write to its caller's part of the stack
+        changes what they get back)."""
+        names = self._NAMES
+        index = self._NAME_INDEX
+        flag_indexes = self._FLAG_INDEXES
+        empty = frozenset()
+        cpu_states = self.cpu_states
+        get_classification = classification.get_classification
         result = {}
-        written = set()
-        pushed = []         # (what each push in the code saved, and those of them as they were at the start)
-        for _ in range(64):
-            c = classification.get_classification(binary_addr)
-            if not isinstance(c, self.Opcode):
-                break
-            mnemonic = c.mnemonic.lower()
-            if mnemonic in self._BRANCH_FLAGS:
-                flag = self._BRANCH_FLAGS[mnemonic]
-                if flag not in written:
-                    result.setdefault(flag, (binary_addr,))
-                state = self.cpu_states[binary_addr]
-                if state is not None and state.always_branch:
-                    # (On at the target)
+
+        def use(held_names, where):
+            """The values in 'held_names' are read, at 'where'."""
+            for name in held_names:
+                if name not in result:
+                    result[name] = where
+
+        def slot_names(slot):
+            """What a push saved (a register's: what it held; PHP's: what
+            each flag held), all together."""
+            if isinstance(slot, frozenset):
+                return slot
+            return empty.union(*slot)
+
+        def blank(slot):
+            """A push's slot, with nothing known to be in it."""
+            return empty if isinstance(slot, frozenset) else (empty,) * 6
+
+        def stop(held, pushed, where):
+            """Stop at 'where', where what happens next isn't known (e.g. a
+            call that isn't understood, or a return to code that isn't
+            known): a value that the code has moved into another register,
+            or onto the stack with PHA, PHX or PHY, is taken to be read there,
+            since the code may have moved it for what comes next (e.g. 'tax :
+            jsr unknown'). (Not one that a flag holds, e.g. Z after 'tax', nor
+            the flags a PHP saved: they're read only where the code reads them
+            after the PLP.)"""
+            for name, held_names in zip(names[:3], held):
+                if held_names and held_names != frozenset(name):
+                    use(held_names - frozenset(name), where)
+            for slot in pushed:
+                if isinstance(slot, frozenset):
+                    use(slot, where)
+
+        start = tuple(frozenset(name) for name in names)
+        # (Each way to follow: where, what each register and flag holds,
+        # what each push saved, what had been pushed when a TSX put the
+        # stack pointer in X (None if X isn't that), the returns on the way
+        # there, and the subroutines the code there is in)
+        todo = collections.deque([(binary_addr, start, (), None, (), routines)])
+        seen = set()
+        steps = 0
+        while todo and steps < self._READS_STEPS and len(result) < len(names):
+            binary_addr, held, pushed, stack_x, returns, routines = todo.popleft()
+            held = list(held)
+            while steps < self._READS_STEPS:
+                key = (binary_addr, tuple(held), pushed, stack_x, routines)
+                if key in seen:
+                    break
+                seen.add(key)
+                if not any(held) and not any(slot_names(slot) for slot in pushed):
+                    # (Nothing left to find on this way)
+                    break
+                c = get_classification(binary_addr)
+                if not isinstance(c, self.Opcode):
+                    break
+                steps += 1
+                here = returns + (binary_addr,)
+                mnemonic = c.mnemonic.lower()
+                following = binary_addr + c.length()
+                if mnemonic in self._BRANCH_FLAGS:
+                    flag = self._BRANCH_FLAGS[mnemonic]
+                    use(held[index[flag]], here)
+                    target, _ = movemanager.r2b(memorymanager.RuntimeAddr(c.target(binary_addr)), move_id)
+                    state = cpu_states[binary_addr]
+                    if state is not None and state.always_branch:
+                        # (Only on at the target)
+                        if target is None:
+                            stop(held, pushed, here)
+                            break
+                        binary_addr = target
+                        continue
+                    known = self.state_before(binary_addr)[flag]
+                    if target is not None and not (known in (True, False, 0, 1) and bool(known) != self.OpcodeConditionalBranch.TAKEN[mnemonic][1]):
+                        # (The target, after the code that follows)
+                        todo.append((target, tuple(held), pushed, stack_x, returns, routines))
+                    binary_addr = following
+                    continue
+                if isinstance(c, self.OpcodeJmpAbs) or mnemonic == "bra":
                     target, _ = movemanager.r2b(memorymanager.RuntimeAddr(c.target(binary_addr)), move_id)
                     if target is None:
+                        stop(held, pushed, here)
                         break
                     binary_addr = target
-                else:
-                    binary_addr += c.length()
-                continue
-            if isinstance(c, self.OpcodeJsr):
-                effects = self._call_effects(binary_addr, depth, visiting)
-                if effects is None:
+                    continue
+                if isinstance(c, self.OpcodeJsr):
+                    effects = self._call_effects(binary_addr, depth, visiting)
+                    if effects is None:
+                        stop(held, pushed, here)
+                        break
+                    reads, writes, touches_stack, gets_back = effects
+                    for name, where in reads.items():
+                        use(held[index[name]], here + where)
+                    before_call = list(held)
+                    if "x" in writes:
+                        stack_x = None
+                    for name in writes:
+                        i = index[name]
+                        if gets_back is None:
+                            held[i] = empty
+                        else:
+                            # (What the subroutine returns there, e.g. what X
+                            # held before the call, after 'txa : rts')
+                            held[i] = empty.union(*(before_call[index[n]] for n in gets_back[i]))
+                    if touches_stack:
+                        # (What the pushes saved may have been changed)
+                        pushed = tuple(blank(slot) for slot in pushed)
+                    binary_addr = following
+                    continue
+                if mnemonic in self._PUSHES:
+                    what = self._PUSHES[mnemonic]
+                    slot = tuple(held[i] for i in flag_indexes) if what == "p" else held[index[what]]
+                    pushed = pushed + (slot,)
+                    binary_addr = following
+                    continue
+                if mnemonic in self._PULLS:
+                    what = self._PULLS[mnemonic]
+                    if pushed:
+                        slot = pushed[-1]
+                        pushed = pushed[:-1]
+                    else:
+                        slot = empty
+                    if what == "p":
+                        for i, f in zip(flag_indexes, slot if isinstance(slot, tuple) else (slot,) * 6):
+                            held[i] = f
+                    else:
+                        # (And N and Z are set from what's pulled)
+                        got = slot_names(slot)
+                        held[index[what]] = held[index["n"]] = held[index["z"]] = got
+                        if what == "x":
+                            stack_x = None
+                    binary_addr = following
+                    continue
+                if mnemonic in self._TRANSFERS:
+                    source, destination = self._TRANSFERS[mnemonic]
+                    got = held[index[source]]
+                    held[index[destination]] = held[index["n"]] = held[index["z"]] = got
+                    if destination == "x":
+                        stack_x = None
+                    binary_addr = following
+                    continue
+                if mnemonic == "rts":
+                    if routines and not pushed:
+                        # (On after the calls)
+                        if only_moved:
+                            held = [held_names - frozenset(name) for name, held_names in zip(names, held)]
+                        for jsr in self._return_sites(routines):
+                            todo.append((jsr + get_classification(jsr).length(), tuple(held), (), None, here, self._routines_containing(jsr)))
+                    elif returned is not None and not pushed:
+                        # (What the caller gets back)
+                        for i, held_names in enumerate(held):
+                            returned[i] = returned[i] | held_names
+                    else:
+                        stop(held, pushed, here)
                     break
-                reads, writes = effects
-                for name, where in reads.items():
-                    if name not in written:
-                        result.setdefault(name, (binary_addr,) + where)
-                written |= writes
-                binary_addr += c.length()
-                continue
-            if mnemonic in self._PUSHES:
-                what = self._PUSHES[mnemonic]
-                if what == "p":
-                    pushed.append((self._FLAGS, self._FLAGS - written))
-                else:
-                    # (A register's push reads it)
-                    if what not in written:
-                        result.setdefault(what, (binary_addr,))
-                    pushed.append((frozenset(what), frozenset()))
-                binary_addr += c.length()
-                continue
-            if mnemonic in self._PULLS and pushed:
-                what = self._PULLS[mnemonic]
-                into = self._FLAGS if what == "p" else frozenset(what)
-                saved, kept = pushed.pop()
-                if saved == into:
-                    # (Got back where it was saved from: what was as it was
-                    # at the start is again)
-                    written -= kept
-                    written |= into - kept
-                else:
-                    # (Got back into something else: what was pushed is
-                    # read here)
-                    for name in kept:
-                        result.setdefault(name, (binary_addr,))
-                    written |= into
-                if what != "p":
-                    written |= {"n", "z"}
-                binary_addr += c.length()
-                continue
-            if mnemonic == "tsx":
-                for _, kept in pushed:
-                    for name in kept:
-                        result.setdefault(name, (binary_addr,))
-            elif mnemonic == "txs":
-                pushed = []
-            reads, writes, _ = self._instruction_effects(c, binary_addr)
-            if c.is_block_end() or reads == self._ALL_RESOURCES:
-                break
-            for name in reads - written:
-                result.setdefault(name, (binary_addr,))
-            written |= writes
-            binary_addr += c.length()
+                if mnemonic == "txs":
+                    pushed = ()
+                reads, writes, _ = self._instruction_effects(c, binary_addr)
+                if c.is_block_end() or reads == self._ALL_RESOURCES:
+                    stop(held, pushed, here)
+                    break
+                if mnemonic == "tsx":
+                    # (X is the stack pointer: see the docstring)
+                    for name in writes:
+                        held[index[name]] = empty
+                    stack_x = pushed
+                    binary_addr = following
+                    continue
+                memory = self._memory_operand_range(c, binary_addr)
+                if memory is not None and memory != "unknown" and memory[0] <= 0x1ff and memory[1] >= 0x100:
+                    # The stack (see the docstring)
+                    k = memory[0] - 0x100
+                    store = mnemonic in ("sta", "stz")
+                    if c.addr_mode == self.mode_abs_indexed_x and stack_x is not None and not 1 <= k <= len(stack_x):
+                        # (Not what was pushed since the code was followed
+                        # from: e.g. a return address)
+                        pass
+                    elif c.addr_mode == self.mode_abs_indexed_x and stack_x is not None:
+                        # (What was pushed k pushes before the TSX, which a
+                        # pull since may have taken off, but which is still
+                        # there unless pushed over)
+                        i = len(stack_x) - k
+                        slot = pushed[i] if i < len(pushed) else stack_x[-k]
+                        if mnemonic in ("lda", "ldy"):
+                            got = slot_names(slot)
+                            destination = mnemonic[2]
+                            held[index[destination]] = held[index["n"]] = held[index["z"]] = got
+                        else:
+                            if store:
+                                new_slot = held[index["a"]] if mnemonic == "sta" else empty
+                            else:
+                                use(slot_names(slot), here)
+                                for name in reads - {"x"}:
+                                    use(held[index[name]], here)
+                                for name in writes:
+                                    held[index[name]] = empty
+                                new_slot = blank(slot) if mnemonic.upper() in self._READ_MODIFY_WRITE_MNEMONICS else None
+                            if new_slot is not None and i < len(pushed):
+                                pushed = pushed[:i] + (new_slot,) + pushed[i + 1:]
+                        binary_addr = following
+                        continue
+                    elif c.addr_mode in (self.mode_abs_indexed_x, self.mode_abs_indexed_y):
+                        # (Somewhere in what was pushed, or in what was
+                        # there before)
+                        if not store:
+                            for slot in pushed:
+                                use(slot_names(slot), here)
+                        if store or mnemonic.upper() in self._READ_MODIFY_WRITE_MNEMONICS:
+                            pushed = tuple(blank(slot) for slot in pushed)
+                if mnemonic == "bit":
+                    # (Z holds A: see the docstring)
+                    a = held[index["a"]]
+                    for name in reads - {"a"}:
+                        use(held[index[name]], here)
+                    for name in writes:
+                        held[index[name]] = empty
+                    held[index["z"]] = a
+                    binary_addr = following
+                    continue
+                for name in reads:
+                    use(held[index[name]], here)
+                for name in writes:
+                    held[index[name]] = empty
+                if "x" in writes:
+                    stack_x = None
+                binary_addr = following
         return result
 
     def _call_effects(self, jsr, depth, visiting):
         """What the subroutine the JSR at binary address 'jsr' calls does,
-        for _reads_from() to step over it: (what it reads before changing
-        it, as a dict as _reads_from() gives it, and what it may change, as
-        a set of 'axynvdizc'), or None if that isn't known.
+        for _reads_from() to step over it: (what it reads, as a dict as
+        _reads_from() gives it, what it may change, as a set of
+        'axynvdizc', whether it may write to its caller's part of the
+        stack, and what each register and flag may hold when it returns,
+        as a tuple of nine sets of what they held at its entry, in _NAMES
+        order, e.g. {'x'} for A after 'txa : rts', or None if that isn't
+        known), or None if that isn't known.
 
         For a subroutine in the code whose summary is known (see
         subroutine_summaries()), what it changes is its summary's, and what
-        it reads is looked for from its entry (unless that's too deep, or
-        it's being looked in already, when it's taken to read nothing). For
-        one that isn't understood, or that's outside the code, what its
-        subroutine() declares (see declared_exits()): it changes all but
-        what it preserves, and reads the registers its on_entry
-        describes."""
+        it reads and returns is looked for from its entry (unless that's too
+        deep, or it's being looked in already, when it's taken to read
+        nothing, and to return what it changes changed). For one that isn't
+        understood, or that's outside the code, what its subroutine()
+        declares (see declared_exits()): it changes all but what it
+        preserves, and reads the registers its on_entry describes."""
         callee = self.jsr_callees.get(jsr)
         if callee is not None and callee in self.subroutine_exits:
             summary, _ = self.subroutine_exits[callee]
             if depth >= self._CALL_DEPTH or callee in visiting:
-                reads = {}
+                reads, gets_back = {}, None
             else:
                 cache = self._callee_reads_cache
-                reads = cache.get(callee)
-                if reads is None:
+                effects = cache.get(callee)
+                if effects is None:
                     move_id = session.current().moves.move_id_for_binary_addr[callee]
-                    reads = cache[callee] = self._reads_from(callee, move_id, depth + 1, visiting | {callee})
-            return reads, set(summary.written)
+                    returned = [frozenset()] * len(self._NAMES)
+                    reads = self._reads_from(callee, move_id, depth + 1, visiting | {callee}, returned=returned)
+                    effects = cache[callee] = (reads, tuple(returned))
+                reads, gets_back = effects
+            return reads, set(summary.written), summary.touches_stack, gets_back
         target = classification.get_classification(jsr).target(jsr)
         declared = self.declared_exits().get(target)
         if declared is None:
@@ -3452,24 +3720,38 @@ class Cpu6502(cpu.Cpu):
             if subroutine.runtime_addr == target:
                 on_entry.update(subroutine.on_entry)
         reads = {str(name).lower(): () for name in on_entry if str(name).lower() in "axy"}
-        return reads, set(self._ALL_RESOURCES) - preserved
+        return reads, set(self._ALL_RESOURCES) - preserved, False, None
 
-    def comment_subroutine_exits(self):
-        """Note what each subroutine leaves behind (see
-        subroutine_summaries()) that the code after a call to it relies on,
-        as 'On Exit' notes before it, e.g. 'C: clear' if it always returns
-        with the carry clear and a caller branches on the carry, and, on one
-        line after the others, 'X is preserved' if it doesn't change X and a
-        caller uses X after the call (or e.g. 'X, Y and C are preserved').
-        Something it leaves that no caller uses isn't noted. Not for a
-        subroutine whose 'On Exit' notes are given with subroutine().
+    def comment_subroutine_notes(self):
+        """Note, before each subroutine, what it relies on at its start and
+        what it leaves behind that the code after a call to it relies on.
 
-        With config.set_subroutine_exit_uses(True), the note also lists,
-        for each thing it notes, where a caller uses it: each call to the
+        'On Entry' notes list what the subroutine reads (see _reads_from():
+        what it reads before changing it, as it goes on to the code after
+        the calls when it returns), with what's known about it from all the
+        calls (see join_states_at_labels()): e.g. 'Y: 0' if every call does
+        'ldy #0' first, 'A: 1 to 3', 'C: set', and then, on one line, those
+        about which nothing more is known, e.g. 'A and X are inputs'. Not
+        for a subroutine whose 'On Entry' notes are given with
+        subroutine().
+
+        'On Exit' notes list what it leaves behind (see
+        subroutine_summaries()) that the code after a call to it reads, e.g.
+        'C: clear' if it always returns with the carry clear and a caller
+        branches on the carry, and, on one line after the others, 'X is
+        preserved' if it doesn't change X and a caller uses X after the call
+        (or e.g. 'X, Y and C are preserved'). Something it leaves that no
+        caller uses isn't noted. Not for a subroutine whose 'On Exit' notes
+        are given with subroutine().
+
+        With config.set_subroutine_exit_uses(True), the notes also say where
+        each thing noted is read: for 'On Entry', the instruction that
+        reads it (e.g. 'A: &3001 cmp'); for 'On Exit', each call to the
         subroutine and the first instruction after it that reads it (e.g.
-        'X: &2005 -> &2009 txa'), or the call after it whose subroutine
-        reads it, and where (e.g. 'X: &2005 -> &2009 jsr -> &3001 stx'), so
-        that the note can be checked."""
+        'X: &2005 -> &2009 txa'); or a call whose subroutine reads it, and
+        where (e.g. 'X: &2005 -> &2009 jsr -> &3001 stx'), or a return,
+        then where the code after a call reads it (e.g. 'A: &3005 rts ->
+        &2010 sta'); so that the notes can be checked."""
         declared = {}
         for subroutine in session.current().trace.subroutines_list:
             declared[subroutine.runtime_addr] = subroutine
@@ -3477,63 +3759,120 @@ class Cpu6502(cpu.Cpu):
         for jsr, callee in self.jsr_callees.items():
             if callee is not None:
                 callers[callee].append(jsr)
-        # (What each subroutine reads, as worked out, see _call_effects())
+        # (What each subroutine reads, as worked out, see _call_effects(),
+        # and the subroutines each instruction is in, and where they return
+        # to)
         self._callee_reads_cache = {}
-        for entry, (summary, at_exit) in sorted(self.subroutine_exits.items()):
+        self._routines_at = None
+        self._return_sites_cache = {}
+        assembler = config.get_assembler()
+        indent = config.get_indent_string()
+
+        def value_text(value):
+            """A value, as the notes write it: e.g. '7' or '$7f'."""
+            return assembler.hex(value) if value > 9 else str(value)
+
+        def names_line(names, singular, plural):
+            """e.g. 'X is preserved' or 'X, Y and C are preserved'."""
+            text = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+            return text + " " + (singular if len(names) == 1 else plural)
+
+        def step(binary_addr):
+            """An instruction where something is read, e.g. '&2009 txa'."""
+            mnemonic = classification.get_classification(binary_addr).mnemonic
+            return "{0} {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(binary_addr))), mnemonic.lower() if config.get_lower_case() else mnemonic.upper())
+
+        for entry in sorted(set(callers) | set(self.subroutine_exits)):
             runtime_addr = movemanager.b2r(BinaryAddr(entry))
             subroutine = declared.get(runtime_addr)
-            if subroutine is not None and subroutine.on_exit:
-                continue
-            # What each call's code after it reads, and where
-            uses = [(jsr, self._read_after(jsr)) for jsr in sorted(callers[entry])]
-            relied_on = set()
-            for _, read in uses:
-                relied_on |= set(read)
-            lines = []
-            preserved = []
-            for name in "axyczvn":
-                if name not in relied_on:
-                    continue
-                if name not in summary.written:
-                    preserved.append(name.upper())
-                elif at_exit is None:
-                    continue
-                elif name in "axy":
-                    value = at_exit[name].value
-                    if value is not None:
-                        lines.append((name, config.get_assembler().hex(value) if value > 9 else str(value)))
-                elif at_exit[name] in (True, False, 0, 1):
-                    lines.append((name, "set" if at_exit[name] else "clear"))
-            if not lines and not preserved:
-                continue
             move_id = session.current().moves.move_id_for_binary_addr[entry]
+            sections = []
+            use_sections = []
+
+            # On Entry: what it reads, with what's known about it
+            if subroutine is None or not subroutine.on_entry:
+                routines = frozenset([entry]) if entry in self.subroutine_exits else frozenset()
+                read = self._reads_from(entry, move_id, 0, frozenset([entry]), routines, only_moved=True)
+                before = self.states_before.get(entry) if self.states_before is not None else None
+                lines = []
+                inputs = []
+                for name in "axyczvn":
+                    if name not in read:
+                        continue
+                    text = None
+                    if before is not None and name in "axy":
+                        possible = before[name].possible
+                        if possible != valuesets.FULL:
+                            values = valuesets.values(possible)
+                            lo, hi = values[0], values[-1]
+                            if len(values) == 1:
+                                text = value_text(lo)
+                            elif len(values) <= 4:
+                                text = ", ".join(value_text(v) for v in values[:-1]) + " or " + value_text(hi)
+                            elif possible == valuesets.from_range(lo, hi):
+                                text = value_text(lo) + " to " + value_text(hi)
+                    elif before is not None and before[name] in (True, False, 0, 1):
+                        text = "set" if before[name] else "clear"
+                    if text is None:
+                        inputs.append(name.upper())
+                    else:
+                        lines.append(name.upper() + ": " + text)
+                if inputs:
+                    # (On one line after the others, e.g. 'A and X are inputs')
+                    lines.append(names_line(inputs, "is an input", "are inputs"))
+                if lines:
+                    sections.append("On Entry:\n" + "\n".join(indent + line for line in lines))
+                    use_lines = ["{0}: {1}".format(name.upper(), " -> ".join(step(b) for b in read[name])) for name in "axyczvn" if name in read]
+                    use_sections.append("Used on entry:\n" + "\n".join(indent + line for line in use_lines))
+
+            # On Exit: what it leaves that the code after the calls reads
+            if entry in self.subroutine_exits and (subroutine is None or not subroutine.on_exit):
+                summary, at_exit = self.subroutine_exits[entry]
+                # What each call's code after it reads, and where
+                uses = [(jsr, self._read_after(jsr)) for jsr in sorted(callers[entry])]
+                relied_on = set()
+                for _, read in uses:
+                    relied_on |= set(read)
+                lines = []
+                preserved = []
+                for name in "axyczvn":
+                    if name not in relied_on:
+                        continue
+                    if name not in summary.written:
+                        preserved.append(name.upper())
+                    elif at_exit is None:
+                        continue
+                    elif name in "axy":
+                        value = at_exit[name].value
+                        if value is not None:
+                            lines.append((name, value_text(value)))
+                    elif at_exit[name] in (True, False, 0, 1):
+                        lines.append((name, "set" if at_exit[name] else "clear"))
+                if lines or preserved:
+                    text_lines = [name.upper() + ": " + value for name, value in lines]
+                    if preserved:
+                        # (On one line after the others, e.g. 'X and C are preserved')
+                        text_lines.append(names_line(preserved, "is preserved", "are preserved"))
+                    sections.append("On Exit:\n" + "\n".join(indent + line for line in text_lines))
+                    # Where each is used: e.g. 'X: &2005 -> &2009 txa' (the
+                    # call, then the instruction after it that reads X), or
+                    # for a subroutine called after the call that reads it,
+                    # 'X: &2005 -> &2009 jsr -> &3001 stx'
+                    use_lines = []
+                    for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
+                        for jsr, read in uses:
+                            if name in read:
+                                use_lines.append("{0}: {1} -> {2}".format(name.upper(), assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name])))
+                    use_sections.append("Used after the calls (call -> use):\n" + "\n".join(indent + line for line in use_lines))
+
+            if not sections:
+                continue
+            text = "\n".join(sections)
+            if config.get_subroutine_exit_uses():
+                text += "\n\n" + "\n".join(use_sections)
             binary_loc = movemanager.BinaryLocation(BinaryAddr(entry), move_id)
             if config.get_subroutine_header() is not None:
                 disassembly.comment_binary(binary_loc, config.get_subroutine_header(), word_wrap=False, auto_generated=True)
-            text_lines = [name.upper() + ": " + value for name, value in lines]
-            if preserved:
-                # (On one line after the others, e.g. 'X and C are preserved')
-                names = preserved[0] if len(preserved) == 1 else ", ".join(preserved[:-1]) + " and " + preserved[-1]
-                text_lines.append(names + (" is" if len(preserved) == 1 else " are") + " preserved")
-            indent = config.get_indent_string()
-            text = "On Exit:\n" + "\n".join(indent + line for line in text_lines)
-            if config.get_subroutine_exit_uses():
-                # Where each is used: e.g. 'X: &2005 -> &2009 txa' (the
-                # call, then the instruction after it that reads X)
-                hex = config.get_assembler().hex
-                def step(binary_addr):
-                    """An instruction where it's used, e.g. '&2009 txa'."""
-                    mnemonic = classification.get_classification(binary_addr).mnemonic
-                    return "{0} {1}".format(hex(movemanager.b2r(BinaryAddr(binary_addr))), mnemonic.lower() if config.get_lower_case() else mnemonic.upper())
-                use_lines = []
-                for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
-                    for jsr, read in uses:
-                        if name in read:
-                            # (e.g. 'X: &2005 -> &2009 txa', or for a
-                            # subroutine called after the call that reads
-                            # it, 'X: &2005 -> &2009 jsr -> &3001 stx')
-                            use_lines.append("{0}: {1} -> {2}".format(name.upper(), hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name])))
-                text += "\n\nUsed after the calls (call -> use):\n" + "\n".join(indent + line for line in use_lines)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, auto_generated=True)
             if config.get_subroutine_footer() is not None:
                 disassembly.comment_binary(binary_loc, config.get_subroutine_footer(), word_wrap=False, auto_generated=True)
@@ -3982,7 +4321,7 @@ class Cpu6502(cpu.Cpu):
                 len(session.current().moves.move_definitions), None if self.modified is None else frozenset(self.modified),
                 frozenset(self._untracked_zero_page), tuple(session.current().disassembly.io_ranges), declared,
                 tuple(sorted(getattr(self, "subroutine_hooks", {}).items())),
-                config.get_join_states_at_labels(), config.get_subroutine_summaries())
+                config.get_join_states_at_labels(), config.get_subroutine_summaries(), config.get_subroutine_entry_states())
 
     def known_before(self, run, j):
         """What's known for certain (a CpuStateDisposition) just before the
@@ -4415,7 +4754,13 @@ class Cpu6502(cpu.Cpu):
                 runtime = movemanager.b2r(BinaryAddr(b))
                 following = []
                 if isinstance(c, self.OpcodeConditionalBranch):
-                    following = [b + c.length(), self._node_at(c.target(b), move_ids[b], node_set)]
+                    if self.cpu_states[b] is not None and self.cpu_states[b].always_branch:
+                        # (Always taken, from what's known going straight
+                        # through the code, so it never runs on: e.g. into
+                        # another subroutine, with something still pushed)
+                        following = [self._node_at(c.target(b), move_ids[b], node_set)]
+                    else:
+                        following = [b + c.length(), self._node_at(c.target(b), move_ids[b], node_set)]
                 elif isinstance(c, self.OpcodeJmpAbs) or mnemonic == "bra":
                     following = [self._node_at(c.target(b), move_ids[b], node_set)]
                 elif isinstance(c, self.OpcodeJsr):
@@ -4662,7 +5007,8 @@ class Cpu6502(cpu.Cpu):
         node_list = list(nodes)
         index = {b: i for i, b in enumerate(node_list)}
         for b, ways in ways_in.items():
-            back = [p for p, kind in (ways or []) if kind == "taken" and p >= b]
+            back = [p for p, kind in (ways or []) if kind in ("taken", "jump") and p >= b
+                    and not isinstance(classification.get_classification(p), self.OpcodeJsr)]
             if not back:
                 continue
             keep = set()
@@ -4707,22 +5053,29 @@ class Cpu6502(cpu.Cpu):
 
         The ways into an instruction are the instruction before it, if the
         code runs on from it, and, if the instruction has a label, the
-        branches to it. What's known on a branch's way in is what's known
-        before the branch, with its flag set as it is when it's taken (see
+        branches to it, and (with config.set_subroutine_entry_states(True),
+        the default) the JSRs, JMPs and BRAs to it. What's known on a
+        branch's way in is what's known before the branch, with its flag set
+        as it is when it's taken (see
         OpcodeConditionalBranch.taken_disposition()): e.g. after 'cmp #7 :
-        bcc ok', A is less than 7 at 'ok'. (Each branch is found from the
+        bcc ok', A is less than 7 at 'ok'. On a JSR's, JMP's or BRA's, it's
+        what's known before it: so what's known at the start of a
+        subroutine is what all the calls to it agree on (e.g. that Y is 0,
+        if every call does 'ldy #0' first). (Each way in is found from the
         label's references.)
 
         Nothing is known for certain at an instruction where code can come
         from somewhere else: an entry point (e.g. from entry(), a vector or
-        code_ptr()), the target of a JSR or JMP (a subroutine could be called
-        from code that isn't seen, e.g. through a vector), a label that an
-        expression names (its address could be used to get there), a label
-        that something other than a branch refers to, or one nothing refers
-        to (e.g. from label()), a label reached from another move, or an
-        instruction after data. Code after an instruction that code jumps
-        into the middle of (the BIT trick) is handled as before: see
-        Opcode.update_cpu_state().
+        code_ptr()), a label that an expression names (its address could be
+        used to get there), a label that something other than a branch (or a
+        JSR, JMP or BRA) refers to, or one nothing refers to (e.g. from
+        label()), a label reached from another move, or an instruction after
+        data. So a subroutine that's also called from code that py8dis
+        doesn't see (e.g. other programs calling a ROM's routines) needs an
+        entry() for its address. With config.set_subroutine_entry_states(False),
+        nothing is known at the target of a JSR, JMP or BRA either. Code
+        after an instruction that code jumps into the middle of (the BIT
+        trick) is handled as before: see Opcode.update_cpu_state().
 
         The states are worked out until they don't change (loops go round
         until the states at their labels settle), with growing sets of values
@@ -4742,8 +5095,11 @@ class Cpu6502(cpu.Cpu):
                         nodes.append(BinaryAddr(b))
         node_set = set(nodes)
 
-        # The ways into each instruction: (instruction, 'fall' or 'taken'),
-        # or None for an instruction where nothing is known
+        # The ways into each instruction: (instruction, 'fall', 'taken' or
+        # 'jump'), or None for an instruction where nothing is known. (With
+        # config.set_subroutine_entry_states(True), a JSR, JMP or BRA to it
+        # is a 'jump': see the docstring)
+        entry_states = config.get_subroutine_entry_states()
         ways_in = {}
         previous = None
         for b in nodes:
@@ -4760,12 +5116,18 @@ class Cpu6502(cpu.Cpu):
                     for ref in label.references:
                         ref_addr = ref.binary_addr
                         c = classification.get_classification(ref_addr)
-                        if (ref_addr not in node_set or not isinstance(c, self.OpcodeConditionalBranch)
+                        if isinstance(c, self.OpcodeConditionalBranch):
+                            kind = "taken"
+                        elif entry_states and (isinstance(c, (self.OpcodeJsr, self.OpcodeJmpAbs)) or c.mnemonic.lower() == "bra"):
+                            kind = "jump"
+                        else:
+                            kind = None
+                        if (ref_addr not in node_set or kind is None
                                 or c.target(ref_addr) != runtime_addr or ref.move_id != move_ids[b]):
                             ways = None
                             break
-                        if (ref_addr, "taken") not in ways:
-                            ways.append((ref_addr, "taken"))
+                        if (ref_addr, kind) not in ways:
+                            ways.append((ref_addr, kind))
             if ways is not None and len(ways) == 0:
                 # (After data, or after a jump or return: e.g. code after a
                 # subroutine hook's string)
@@ -4879,6 +5241,9 @@ class Cpu6502(cpu.Cpu):
             """What's known on the way from p (None: it never goes that way)."""
             if kind == "taken":
                 return taken.get(p)
+            if kind == "jump":
+                # (A JSR, JMP or BRA changes nothing that's tracked)
+                return state_in.get(p)
             if p in self.jsr_callees:
                 result = after_call(p)
                 if result != "unknown":
@@ -4993,7 +5358,7 @@ class Cpu6502(cpu.Cpu):
         self.states_before = state_in
 
         # What subroutines leave behind, for their 'On Exit' notes (see
-        # comment_subroutine_exits()): (summary, what's known at all its
+        # comment_subroutine_notes()): (summary, what's known at all its
         # returns), by its entry
         self.subroutine_exits = {entry: (summary, exit_state(entry)) for entry, summary in summaries.items() if summary.valid}
 

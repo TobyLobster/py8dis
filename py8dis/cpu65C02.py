@@ -56,11 +56,11 @@ class Cpu65C02(Cpu6502):
             # new instructions
             0x04: self.OpcodeZp(                    "TSB zp",       "U--", cycles="5",  update=self.update_clear_z),
             0x0c: self.OpcodeDataAbs(               "TSB addr",     "U--", cycles="6",  update=self.update_clear_z),
-            0x12: self.OpcodeZp(                    "ORA (zp)",     "A--", cycles="5",  has_abs_version=False, update=self.update_clear_nza),
+            0x12: self.OpcodeZp(                    "ORA (zp)",     "A--", cycles="5",  has_abs_version=False, update=self.update_ORA_memory),
             0x14: self.OpcodeZp(                    "TRB zp",       "U--", cycles="5",  update=self.update_clear_z),
             0x1a: self.OpcodeImplied(               "INC A",        "A--", cycles="2",  update=self.make_increment('a')),
             0x1c: self.OpcodeDataAbs(               "TRB addr",     "U--", cycles="6",  update=self.update_clear_z),
-            0x32: self.OpcodeZp(                    "AND (zp)",     "A--", cycles="5",  has_abs_version=False, update=self.update_clear_nza),
+            0x32: self.OpcodeZp(                    "AND (zp)",     "A--", cycles="5",  has_abs_version=False, update=self.update_AND_memory),
             0x34: self.OpcodeZp(                    "BIT zp,X",     "UU-", cycles="4",  update=self.update_bit),
             0x3c: self.OpcodeDataAbs(               "BIT addr,X",   "UU-", cycles="4f", update=self.update_bit),
             0x3a: self.OpcodeImplied(               "DEC A",        "A--", cycles="2",  update=self.make_decrement('a')),
