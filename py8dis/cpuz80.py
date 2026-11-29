@@ -28,7 +28,10 @@ it finds each instruction's Opcode with opcode_at(), classifies its bytes as
 code, and calls the Opcode's update_references() and disassemble(), which
 gives the binary addresses to trace next from its kind (FLOW_...). A CALL or
 RST is traced as a call: on at the return address (unless a subroutine hook
-says otherwise) and at the subroutine. CpuZ80 also finds code from what the
+says otherwise, or, for a subroutine without one that uses the data after the
+call, following what it does finds that it returns after the data: see
+inlinez80.py and cpu.Cpu.inline_data_hook()) and at the subroutine. CpuZ80
+also finds code from what the
 code does (find_entry_points_from_effects(), e.g. a return address pushed
 onto the stack), comments calls to subroutines (find_subroutine_calls()),
 and comments instructions whose results are never used
@@ -40,7 +43,9 @@ and cpuz80state.update_state(), which decodes each opcode's fields again).
 Then, from analysisz80.Z80Analysis (which CpuZ80 inherits), what's known at
 labels from all the ways in, at the starts of subroutines from all the calls,
 and after calls from what each subroutine leaves behind, with the 'On Entry'
-and 'On Exit' notes after the subroutines' labels.
+and 'On Exit' notes after the subroutines' labels. tablesz80.Z80Tables (which
+CpuZ80 also inherits) finds jump tables, and tables of data that the code
+indexes.
 
 The undocumented opcodes are traced as what they do. Whether each is written
 as an instruction or as data bytes is up to the assembler (see
@@ -55,6 +60,8 @@ import classification
 import config
 import cpu
 import cpuz80state
+import inlinez80
+import tablesz80
 import disassembly
 import expression
 import memorymanager
@@ -428,7 +435,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -445,8 +452,10 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
         find_subroutine_calls(), find_redundant_instructions() and
         find_entry_points_from_effects())."""
         super().__init__()
-        # What's known across the code (see analysisz80.py)
+        # What's known across the code (see analysisz80.py), and the jump
+        # tables found (see tablesz80.py)
         self.init_analysis()
+        self.init_tables()
 
         # For labelling ret instructions numerically: the number of the
         # last one named, and each one's number by binary address
@@ -489,11 +498,18 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
         # Instructions whose results are never used (see
         # find_redundant_instructions())
         self.code_analysis_fns.append(self.find_redundant_instructions)
+        # Notes on subroutines that use the data after the calls to them
+        # (see cpu.Cpu.inline_data_hook())
+        self.code_analysis_fns.append(self.comment_inline_data)
         # 'On Entry' and 'On Exit' notes for what subroutines read and leave
         # (see analysisz80.py)
         self.code_analysis_fns.append(self.comment_subroutine_notes)
         # Conditional jumps whose condition is known to be met
         self.code_analysis_fns.append(self.comment_always_jumps)
+        # Control file lines for jump tables that weren't marked, and the
+        # tables of data the code indexes (see tablesz80.py)
+        self.code_analysis_fns.append(self.suggest_jump_tables_z80)
+        self.code_analysis_fns.append(self.find_data_tables)
 
         # Functions that find code addresses from what the code does, each
         # returning a list of (the binary address of an instruction, of its
@@ -759,7 +775,9 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
         has one already), with the finder's comment, if any, on the
         instruction. Each operand is only done once, since this is called
         again after each time the entry points found are traced (see
-        cpu.Cpu.trace())."""
+        cpu.Cpu.trace()). The jump tables are found first (see
+        tablesz80.Z80Tables.find_jump_tables_z80())."""
+        self.find_jump_tables_z80()
         for finder in self.code_pointer_finders:
             for instruction_binary_addr, operand_binary_addr, target, description in finder():
                 if operand_binary_addr in self.code_pointer_operands:
@@ -925,6 +943,26 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
             return None if op3 is None else self.index_cb_opcodes[op][op3]
         return self.index_opcodes[op].get(op1, self.ignored_prefix[op])
 
+    # Data after a call (see cpu.Cpu.inline_data_hook())
+    call_word = "call"
+
+    def call_length(self, caller):
+        """The length of the CALL or RST at runtime address 'caller'."""
+        binary_addr, _ = movemanager.r2b(RuntimeAddr(caller))
+        c = None if binary_addr is None else self.opcode_at(binary_addr)
+        return 3 if c is None else c.length()
+
+    def inline_touches(self, target):
+        """Whether the subroutine at runtime address 'target' might use the
+        data after the calls to it: if it pops its return address, uses it
+        with EX (SP), or reads SP (see inlinez80.touches_return_address())."""
+        return inlinez80.touches_return_address(self, target, memo=self._touches_memo)
+
+    def inline_follow(self, target, caller):
+        """What following the subroutine at 'target' for the call at
+        'caller' finds (see inlinez80.follow_call())."""
+        return inlinez80.follow_call(self, target, caller, self.call_length(caller))
+
     def hook_subroutine(self, runtime_addr, name, hook):
         """Add a subroutine hook (see commands.hook_subroutine()): the
         subroutine at runtime_addr becomes an explicit entry point called
@@ -1077,8 +1115,10 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
             A call or RST returns to the next instruction, unless a
             subroutine hook (see CpuZ80.hook_subroutine()) gives another
             runtime address, e.g. after data that follows the call, or None
-            if it doesn't return. The code an RST calls is only traced if
-            it's loaded (it's then named, e.g. rst_08: see
+            if it doesn't return; or, for a subroutine without a hook that
+            might use the data after the call, wherever following it finds
+            (see cpu.Cpu.inline_data_hook()). The code an RST calls is only
+            traced if it's loaded (it's then named, e.g. rst_08: see
             CpuZ80.label_maker())."""
             binary_addr = binary_loc.binary_addr
             next_addr = binary_addr + self.length()
@@ -1104,7 +1144,9 @@ class CpuZ80(analysisz80.Z80Analysis, cpu.Cpu):
 
             # (The hook is called with the call's move active, so that the
             # addresses it uses, e.g. with entry(), are looked for there)
-            call_hook = cpu.subroutine_hooks.get(target, simple_call_hook)
+            # (Or, for a subroutine without one that might use the data after
+            # the call, see cpu.Cpu.inline_data_hook())
+            call_hook = cpu.subroutine_hooks.get(target) or cpu.inline_data_hook(target) or simple_call_hook
             caller_runtime_addr = movemanager.b2r(binary_addr)
             with session.current().moves.move_id_for_binary_addr[binary_addr]:
                 return_runtime_addr = call_hook(target, caller_runtime_addr)

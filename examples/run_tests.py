@@ -129,6 +129,9 @@ TESTS = [
     ("redundant_z80",            ["z88dk", "sjasmplus"],       "redundant Z80 instructions (whose results aren't used)"),
     ("state_z80",                ["z88dk", "sjasmplus"],       "what's known about the Z80's registers and flags after each instruction"),
     ("summaries_z80",            ["z88dk", "sjasmplus"],       "what's known across Z80 code: at a label from all the ways in, at a subroutine's start from all the calls, and after a call from what the subroutine leaves (saved with PUSH and POP, a value it returns, the alternate set, a tail call, CALL cc, a subroutine that pops its return address, DJNZ), with the 'On Entry' and 'On Exit' notes"),
+    ("notes_all_z80",            ["z88dk", "sjasmplus"],       "the subroutines of summaries_z80 with config.set_subroutine_notes_all(True): the 'On Exit' notes list everything each leaves (the alternate set too, if it changes any of it), whether or not the code after a call reads it, and how many bytes of the stack it uses"),
+    ("inline_data_z80",          ["z88dk", "sjasmplus"],       "Z80 subroutines that use the data after the calls (and RSTs) to them, found by following what each does for each call, with no hooks: a string ending with a zero (found with EX (SP),HL), a counted string returned after with JP (HL) (with both ways followed where what's printed isn't known), two bytes skipped through IX, a subroutine that takes its return address off the stack and puts it back, a character after an RST, and an error number after which nothing returns (the error sets SP)"),
+    ("tables_z80",               ["z88dk", "sjasmplus"],       "Z80 jump tables found from how the code works out where it jumps (words with JP (HL), low and high bytes through IX with 'push hl : ret', and two ways into one 'ex (sp),hl : ret' with a table each), marked where what the index can be is known ('cp n' and a conditional return, or 'and n'), and tables of data the code indexes (bytes, words, and bytes written through IX)"),
     ("banks_z80",                ["z88dk", "sjasmplus"],       "two banks of Z80 code that both run at $8000, loaded separately (z88dk-z80asm's DEFS for a gap)"),
     ("crash_fixes_z80",          ["z88dk", "sjasmplus"],       "Z80 code that used to crash py8dis: expr() on the address in an instruction with a prefix, and an instruction cut off by the end of the data"),
     ("spectrum48",               ["z88dk", "sjasmplus"],       "the ZX Spectrum 48K ROM, with spectrum.spectrum48() and spectrum.rom()"),
@@ -377,7 +380,13 @@ WARNING_TESTS = [
                                 "for i in range(0, 4, 2): rts_code_ptr(0x2116 + i)"),
     ("jump_table_suggestions_65c02", "note: &201f: the JMP (&2022,X) there jumps through a table, but what X can be isn't known. It seems to have 2 entries; to mark them, put this in the control file:\n"
                                 "for i in range(0, 4, 2): code_ptr(0x2022 + i)"),
+    ("jump_table_suggestions_z80", "note: $808a: the JP (HL) there jumps through the table at $808b, but what its index can be isn't known. It seems to have 2 entries; to mark them, put this in the control file:\n"
+                                "for i in range(0, 4, 2): code_ptr(0x808b + i)"),
 ]
+
+# The assembler a warning test's control file is run with, if it isn't
+# beebasm (e.g. for Z80 code)
+WARNING_TEST_ASSEMBLERS = {"jump_table_suggestions_z80": "--z88dk"}
 
 # The program each assembler needs: if it isn't on the PATH, the output
 # isn't assembled (see run_test()). ca65 is run through cl65, which runs
@@ -1214,13 +1223,14 @@ def run_error_test(name, expected, env):
 def run_warning_test(name, expected, env):
     """Run one warning test, returning a Result.
 
-    It runs python/warnings/<name>.py with --beebasm, in tests/ and the
+    It runs python/warnings/<name>.py with --beebasm (or the assembler in
+    WARNING_TEST_ASSEMBLERS), in tests/ and the
     environment 'env', and passes if that succeeds and 'expected' is one of the lines it
     writes to stderr (ignoring the spaces at either end), or for an
     'expected' of more than one line, they're lines it writes one after
     another. Its asm, printed to stdout, isn't checked."""
     result = Result(name, "warning")
-    proc = subprocess.run([sys.executable, str(Path("python") / "warnings" / f"{name}.py"), "--beebasm"],
+    proc = subprocess.run([sys.executable, str(Path("python") / "warnings" / f"{name}.py"), WARNING_TEST_ASSEMBLERS.get(name, "--beebasm")],
                           capture_output=True, text=True, env=env, cwd=TESTS_DIR)
     lines = [line.strip() for line in proc.stderr.splitlines() if line.strip()]
     if proc.returncode != 0:

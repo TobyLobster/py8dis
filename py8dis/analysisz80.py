@@ -1293,6 +1293,46 @@ class Z80Analysis:
                     done.add(name)
         return result
 
+    # What config.set_subroutine_notes_all(True) notes (see
+    # comment_subroutine_notes())
+    _ALL_NOTED = ("a", "b", "c", "d", "e", "h", "l", "ixh", "ixl", "iyh", "iyl") + cpuz80state.FLAGS
+
+    def stack_use(self, entry, visiting=frozenset()):
+        """How many bytes of the stack the subroutine at binary address
+        'entry' (one whose summary is known) uses after its return address,
+        at most, with the subroutines it calls (two bytes for each call's
+        return address, and what the subroutine uses) and those it jumps
+        into: as (bytes, whether that's all), where it isn't all if it calls
+        code whose use isn't known (outside the binary, with a hook, or
+        calling itself), when it's what it uses itself."""
+        cache = self._stack_use_cache
+        if entry in cache:
+            return cache[entry]
+        summary, _ = self.subroutine_exits[entry]
+        used = 2 * summary.pushes
+        complete = True
+        for call, callee in summary.calls:
+            depth = 2 * summary.depth.get(call, 0)
+            if callee is None or call in self.hooked_calls or callee not in self.subroutine_exits or callee in visiting:
+                used = max(used, depth + 2)
+                complete = False
+            else:
+                callee_used, callee_complete = self.stack_use(callee, visiting | {entry})
+                used = max(used, depth + 2 + callee_used)
+                complete = complete and callee_complete
+        for t in summary.tail_calls:
+            if t not in self.subroutine_exits or t in visiting:
+                complete = False
+            else:
+                t_used, t_complete = self.stack_use(t, visiting | {entry})
+                used = max(used, t_used)
+                complete = complete and t_complete
+        if summary.external_exits:
+            complete = False
+        if not visiting:
+            cache[entry] = (used, complete)
+        return used, complete
+
     def comment_subroutine_notes(self):
         """Note, after each subroutine's label (indented, before the other
         comments there), what it relies on at its start and what it leaves
@@ -1307,8 +1347,11 @@ class Z80Analysis:
         behind (see subroutine_summaries()) that the code after a call to it
         reads: a value known at all its returns (e.g. 'A: 0', 'carry:
         clear'), and then, on one line, those it doesn't change (e.g. 'BC
-        and DE are preserved'). Neither is made for a subroutine whose notes
-        are given with subroutine(). The registers in notes_leave_out (e.g.
+        and DE are preserved'). With config.set_subroutine_notes_all(True),
+        'On Exit' lists everything it leaves, whether or not a caller reads
+        it, and how much of the stack it uses (see stack_use()), e.g.
+        'Stack: 6 bytes'. Neither is made for a subroutine whose notes are
+        given with subroutine(). The registers in notes_leave_out (e.g.
         IY on the ZX Spectrum, which the ROM keeps fixed) aren't noted.
         With config.set_subroutine_exit_uses(True), the notes also say where
         each thing noted is read."""
@@ -1326,6 +1369,8 @@ class Z80Analysis:
         self._callee_reads_cache = {}
         self._routines_at = None
         self._return_sites_cache = {}
+        self._stack_use_cache = {}
+        notes_all = config.get_subroutine_notes_all()
         assembler = config.get_assembler()
         indent = config.get_indent_string()
 
@@ -1392,24 +1437,37 @@ class Z80Analysis:
                 relied_on = set()
                 for _, read in uses:
                     relied_on |= set(read)
+                if notes_all:
+                    # (Everything it leaves, whether or not a caller reads it:
+                    # the alternate set too, if it changes any of it)
+                    relied_on |= set(self._ALL_NOTED)
+                    if any(name.endswith("'") for name in summary.written):
+                        relied_on |= set(cpuz80state.ALTERNATE_REGISTERS + cpuz80state.ALTERNATE_FLAGS)
                 relied_on -= self.notes_leave_out
                 lines = []
                 preserved = []
                 noted = []
-                for text, names in self._note_names(list(relied_on)):
-                    if not any(name in summary.written for name in names):
-                        preserved.append(text)
+                # (What it writes, if it's known at all its returns, and then
+                # what it doesn't write, so that a pair one of whose halves it
+                # writes is noted a half at a time)
+                for text, names in self._note_names([name for name in relied_on if name in summary.written]):
+                    known = known_text(at_exit, names)
+                    if known is not None:
+                        lines.append(text + ": " + known)
                         noted.append((text, names))
-                    else:
-                        known = known_text(at_exit, names) if all(name in summary.written for name in names) else None
-                        if known is not None:
-                            lines.append(text + ": " + known)
-                            noted.append((text, names))
+                for text, names in self._note_names([name for name in relied_on if name not in summary.written]):
+                    preserved.append(text)
+                    noted.append((text, names))
                 if preserved:
                     lines.append(names_line(preserved, "is preserved", "are preserved"))
+                if notes_all:
+                    used, complete = self.stack_use(entry)
+                    lines.append("Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses"))
                 if lines:
                     sections.append("On Exit:\n" + "\n".join(indent + line for line in lines))
                     use_lines = []
+                    # (In the order the notes write them, see _note_names())
+                    noted.sort(key=lambda noted_names: (noted_names[1][0].endswith("'"), self._NOTE_ORDER.index(noted_names[1][0].rstrip("'"))))
                     for text, names in noted:
                         for call, read in uses:
                             where = next((read[name] for name in names if name in read), None)

@@ -882,7 +882,7 @@ lex:
     ; On Entry:
     ;     IY is an input
     ; On Exit:
-    ;     DE is preserved
+    ;     C and DE are preserved
     ld hl,$0257                                                       ; 0859: 21 57 02    !W.
 ; $085c referenced 1 time by $086a
 lex0:
@@ -4686,7 +4686,7 @@ pair1_exec:
     ; On Entry:
     ;     BC is an input
     ; On Exit:
-    ;     IX is preserved
+    ;     B and IX are preserved
     ld a,b                                                            ; 1c08: 78          x
     and $0f                                                           ; 1c09: e6 0f       ..
     sub 8                                                             ; 1c0b: d6 08       ..
@@ -5320,7 +5320,7 @@ loadn:
     ; On Entry:
     ;     A and IX are inputs
     ; On Exit:
-    ;     DE, BC' and DE' are preserved
+    ;     B, DE, BC' and DE' are preserved
     or a                                                              ; 2077: b7          .
     jr z,load1_eval                                                   ; 2078: 28 18       (.
     ld c,0                                                            ; 207a: 0e 00       ..
@@ -5331,7 +5331,7 @@ load5:
     ; On Entry:
     ;     IX is an input
     ; On Exit:
-    ;     DE, IX, carry, zero, B' and DE' are preserved
+    ;     B, DE, IX, carry, zero, B' and DE' are preserved
     ld c,(ix+4)                                                       ; 2080: dd 4e 04    .N.
 ; $2083 referenced 4 times by $16b8, $207e, $20b7, $2107
 load4:
@@ -6152,8 +6152,9 @@ decode:
     ;     IY and carry are inputs
     ; On Exit:
     ;     A: 0
+    ;     C: 0
     ;     HL: 0
-    ;     DE is preserved
+    ;     B and DE are preserved
     exx                                                               ; 2450: d9          .
     ld a,(iy+0)                                                       ; 2451: fd 7e 00    .~.
     inc iy                                                            ; 2454: fd 23       .#
@@ -7420,9 +7421,10 @@ fone:
 ; $2ab2 referenced 5 times by $2b3f, $2bf1, $3075, $3084, $30bd
 done:
     ; On Exit:
+    ;     B: $80
     ;     DE: 0
     ;     DE': 0
-    ;     HL, A', BC' and HL' are preserved
+    ;     C, HL, A', BC' and HL' are preserved
     ld de,0                                                           ; 2ab2: 11 00 00    ...
     exx                                                               ; 2ab5: d9          .
     ld de,0                                                           ; 2ab6: 11 00 00    ...
@@ -7433,9 +7435,10 @@ done:
 ; $2abd referenced 3 times by $2a40, $2c74, $2ef1
 piby4:
     ; On Exit:
+    ;     B: $7f
     ;     DE: $490f
     ;     DE': $daa2
-    ;     A, HL, carry and HL' are preserved
+    ;     A, C, HL, carry and HL' are preserved
     ld de,$490f                                                       ; 2abd: 11 0f 49    ..I
     exx                                                               ; 2ac0: d9          .
     ld de,$daa2                                                       ; 2ac1: 11 a2 da    ...
@@ -7525,9 +7528,10 @@ rdiv:
 ; $2b48 referenced 2 times by $2acb, $2bbd
 ln2:
     ; On Exit:
+    ;     B: $7f
     ;     DE: $3172
     ;     DE': $17f8
-    ;     HL and HL' are preserved
+    ;     C, HL and HL' are preserved
     ld de,$3172                                                       ; 2b48: 11 72 31    .r1
     exx                                                               ; 2b4b: d9          .
     ld de,$17f8                                                       ; 2b4c: 11 f8 17    ...
@@ -8318,7 +8322,7 @@ float:
     ; On Entry:
     ;     C, HL and HL' are inputs
     ; On Exit:
-    ;     A, DE, A' and DE' are preserved
+    ;     A, B, DE, A' and DE' are preserved
     bit 7,h                                                           ; 2f5a: cb 7c       .|
     ret nz                                                            ; 2f5c: c0          .
     exx                                                               ; 2f5d: d9          .
@@ -8348,7 +8352,7 @@ sfloat_fpp:
     ; On Entry:
     ;     C, HL and HL' are inputs
     ; On Exit:
-    ;     DE, IX, A' and DE' are preserved
+    ;     B, DE, IX, A' and DE' are preserved
     dec c                                                             ; 2f74: 0d          .
     inc c                                                             ; 2f75: 0c          .
     ret nz                                                            ; 2f76: c0          .
@@ -8388,7 +8392,7 @@ odd:
     ;     A and L' are inputs
     ; On Exit:
     ;     carry: clear
-    ;     C and HL are preserved
+    ;     C, HL and H' are preserved
     or a                                                              ; 2f98: b7          .
     exx                                                               ; 2f99: d9          .
     set 0,l                                                           ; 2f9a: cb c5       ..
@@ -8571,7 +8575,7 @@ x5:
     ; On Entry:
     ;     A, C, HL, A' and HL' are inputs
     ; On Exit:
-    ;     BC' is preserved
+    ;     B and BC' are preserved
     call copy0                                                        ; 3016: cd 50 30    .P0
     call d2c                                                          ; 3019: cd 43 30    .C0
     call d2c                                                          ; 301c: cd 43 30    .C0
@@ -8631,7 +8635,7 @@ d2c:
     ; On Entry:
     ;     C, HL and HL' are inputs
     ; On Exit:
-    ;     A, DE, A', BC' and DE' are preserved
+    ;     A, B, DE, A', BC' and DE' are preserved
     inc c                                                             ; 3043: 0c          .
 ; $3044 referenced 1 time by $2fa6
 d2:
@@ -9291,6 +9295,7 @@ setreg:
     out (c),b                                                         ; 337e: ed 41       .A
     ret                                                               ; 3380: c9          .
 
+; A table of 8 bytes, indexed by BC (0 to 7), read at $33ac
 mask:
     db $80, $40, $20, $10, 8, 4, 2, 1                                 ; 3381: 80 40 20... .@
 
@@ -9318,7 +9323,7 @@ bmplot:
     and 7                                                             ; 339e: e6 07       ..
     or e                                                              ; 33a0: b3          .
     ld e,a                                                            ; 33a1: 5f          _
-    ld hl,$3381                                                       ; 33a2: 21 81 33    !.3
+    ld hl,mask                                                        ; 33a2: 21 81 33    !.3
     ld a,c                                                            ; 33a5: 79          y
     and 7                                                             ; 33a6: e6 07       ..
     ld b,0                                                            ; 33a8: 06 00       ..
@@ -9928,7 +9933,7 @@ find1_cpm:
     add a,a                                                           ; 368c: 87          .
     ld e,a                                                            ; 368d: 5f          _
     ld d,0                                                            ; 368e: 16 00       ..
-    ld hl,$3c03                                                       ; 3690: 21 03 3c    !.<
+    ld hl,table                                                       ; 3690: 21 03 3c    !.<
     add hl,de                                                         ; 3693: 19          .
     ld e,(hl)                                                         ; 3694: 5e          ^
     inc hl                                                            ; 3695: 23          #
@@ -10963,9 +10968,10 @@ time:
     db 0, 0, 0, 0                                                     ; 3bfe: 00 00 00... ...
 trpcnt:
     db $0a                                                            ; 3c02: 0a          .
+; A table of 8 words, indexed by DE (0 to 14 in twos), the low bytes read at $3694, and the high bytes read at $3696
 ; $3c03 referenced 1 time by $38ff
 table:
-    db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                 ; 3c03: 00 00 00... ...
+    dw 0, 0, 0, 0, 0, 0, 0, 0                                         ; 3c03: 00 00 00... ...
 ; $3c13 referenced 11 times by $346a, $38e1, $38e5, $39cd, $39f6, $3a6a, $3aae, $3ab3, $3abb, $3ac4, $3b03
 flags:
     db 0                                                              ; 3c13: 00          .
@@ -11213,6 +11219,7 @@ pydis_end:
 ; ASSERT ((log_fpp) == $2bd3)
 ; ASSERT ((lomemv_eval) == $2171)
 ; ASSERT ((lomemv_exec) == $155d)
+; ASSERT ((mask) == $3381)
 ; ASSERT ((mids) == $23ae)
 ; ASSERT ((mode) == $3286)
 ; ASSERT ((new) == $07bb)
@@ -11270,6 +11277,7 @@ pydis_end:
 ; ASSERT ((string) == $240e)
 ; ASSERT ((strs) == $24a8)
 ; ASSERT ((stsave) == $33da)
+; ASSERT ((table) == $3c03)
 ; ASSERT ((tan_eval) == $2236)
 ; ASSERT ((tan_fpp) == $2a06)
 ; ASSERT ((timev_eval) == $21ce)
@@ -12178,8 +12186,8 @@ pydis_end:
 ;     Data                     = 3385 bytes (21%)
 ;
 ;     Number of instructions   = 7139
-;     Number of data bytes     = 1818 bytes
-;     Number of data words     = 390 bytes
+;     Number of data bytes     = 1802 bytes
+;     Number of data words     = 406 bytes
 ;     Number of string bytes   = 1177 bytes
 ;     Number of strings        = 225
 

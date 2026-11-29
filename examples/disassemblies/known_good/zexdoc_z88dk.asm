@@ -1291,6 +1291,8 @@ tlp3:
 setup:
     ; On Entry:
     ;     B, DE and HL are inputs
+    ; On Exit:
+    ;     C is preserved
     call subyte                                                       ; 1ba4: cd ad 1b    ...
     inc hl                                                            ; 1ba7: 23          #
     dec b                                                             ; 1ba8: 05          .

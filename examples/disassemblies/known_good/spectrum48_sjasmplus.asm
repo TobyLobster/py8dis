@@ -478,6 +478,7 @@ k_test:
     ;     DE is an input
     ; On Exit:
     ;     D: 0
+    ;     C is preserved
     ld b,d                                                            ; 031e: 42          B   4 cycles
     ld d,0                                                            ; 031f: 16 00       ..  7 cycles
     ld a,e                                                            ; 0321: 7b          {   4 cycles
@@ -8626,6 +8627,8 @@ e_end:
 int_fetch:
     ; On Entry:
     ;     HL is an input
+    ; On Exit:
+    ;     B is preserved
     inc hl                                                            ; 2d7f: 23          #   6 cycles
     ld c,(hl)                                                         ; 2d80: 4e          N   7 cycles
     inc hl                                                            ; 2d81: 23          #   6 cycles
@@ -9108,7 +9111,7 @@ ca_10_times_a_plus_c:
     ; On Entry:
     ;     A and C are inputs
     ; On Exit:
-    ;     DE and DE' are preserved
+    ;     B, DE and DE' are preserved
     push de                                                           ; 2f8b: d5          .   11 cycles
     ld l,a                                                            ; 2f8c: 6f          o   4 cycles
     ld h,0                                                            ; 2f8d: 26 00       &.  7 cycles

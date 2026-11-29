@@ -1278,17 +1278,6 @@ class Cpu6502(cpu.Cpu):
         # config.get_brk_returns() (see brk_returns())
         self.brk_return_ranges = []
 
-        # The subroutines found to use the data after the JSRs that call
-        # them (see inline_data_hook()): whether each does (True), doesn't
-        # (False), or may (None: it uses its return address), by runtime
-        # address; and for those that do, what each call with data after it
-        # does (by the JSR's binary address: 'return' or 'no_return')
-        self._inline_data = {}
-        self.inline_data_calls = collections.defaultdict(dict)
-        self._touches_memo = {}
-        self._inline_data_misses = collections.Counter()
-        self._inline_data_normal = collections.Counter()
-
         self.code_analysis_fns.append(self.subroutine_argument_finder)  # For trace.subroutine_argument_finder_hooks (see subroutine_argument_finder())
         self.code_analysis_fns.append(self.substitute_constants)        # For the substitute_constants() command
         self.code_analysis_fns.append(self.find_subroutine_calls)       # For the subroutine() command
@@ -1647,130 +1636,19 @@ class Cpu6502(cpu.Cpu):
 
         return (mnemonic, operand, operand_length, prefix, suffix, addr_mode)
 
-    def inline_data_hook(self, target):
-        """A subroutine hook (see hook_subroutine()) for the subroutine at
-        runtime address 'target', if it has none, and might use the data
-        after the JSRs that call it: e.g. one that prints the string after
-        the call and returns after it (see inline6502.py), or None if it
-        doesn't (or config.get_find_inline_data() is False).
+    # Data after a JSR (see cpu.Cpu.inline_data_hook())
+    call_word = "JSR"
 
-        It might if it pulls its return address, or has a TSX (see
-        inline6502.touches_return_address()). Then the hook
-        (_inline_data_call()) follows what it does for each call."""
-        if not config.get_find_inline_data():
-            return None
-        target = memorymanager.RuntimeAddr(target)
-        might = self._inline_data.get(target)
-        if might is None and target not in self._inline_data:
-            binary_addr, _ = movemanager.r2b(target)
-            might = None if binary_addr is not None and memorymanager.is_data_loaded_at_binary_addr(binary_addr) and inline6502.touches_return_address(self, target, memo=self._touches_memo) else False
-            self._inline_data[target] = might
-        if might is False:
-            return None
-        return self._inline_data_call
+    def inline_touches(self, target):
+        """Whether the subroutine at runtime address 'target' might use the
+        data after the JSRs that call it: if it pulls its return address,
+        or has a TSX (see inline6502.touches_return_address())."""
+        return inline6502.touches_return_address(self, target, memo=self._touches_memo)
 
-    def _inline_data_call(self, target, caller):
-        """Where the code goes on after the call at runtime address
-        'caller' to the subroutine at 'target', which might use the data
-        after it (see inline_data_hook()), following what the subroutine
-        does for this call (see inline6502.follow_call()):
-
-        - if the ways through it that can be followed to the end all return
-          to the same place later on after the call, there, with the bytes
-          before it marked as data (see _mark_inline_data());
-        - or, if they all end without returning (e.g. with a BRK that raises
-          an error) having read bytes after the call, nowhere, with those
-          bytes marked as data;
-        - otherwise (e.g. if it doesn't use its return address, or a way
-          through it returns to the instruction after the call, or what it
-          does isn't understood) after the call, as for any subroutine.
-
-        Once a call to it is found to have data after it, this is the
-        subroutine's hook (see Cpu6502.subroutine_hooks), so that the
-        analysis after tracing knows that its calls don't simply return
-        (see subroutine_summaries())."""
-        target = memorymanager.RuntimeAddr(target)
-        after = caller + 3
-        results = inline6502.follow_call(self, target, caller)
-        if not any(r.touched for r in results):
-            # (It doesn't use its return address, whoever calls it)
-            if self._inline_data.get(target) is None:
-                self._inline_data[target] = False
-            return after
-        returns = {r.continuation for r in results if r.outcome == "return"}
-        if after in returns:
-            # (After three such calls with none found to have data after it,
-            # the rest are taken to be the same, without following them)
-            if self._inline_data.get(target) is None:
-                self._inline_data_normal[target] += 1
-                if self._inline_data_normal[target] >= 3:
-                    self._inline_data[target] = False
-            return after
-        data_end = max(r.data_end for r in results)
-        binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(caller))
-        if len(returns) == 1:
-            continuation = returns.pop()
-            outcome = "return"
-            length = continuation - after
-        elif not returns and data_end > after and any(r.outcome == "no_return" for r in results):
-            continuation = None
-            outcome = "no_return"
-            length = data_end - after
-        else:
-            # (Not understood: as for any subroutine. After two such calls
-            # with none found to have data after it, the rest are taken to
-            # be the same, without following them)
-            if self._inline_data.get(target) is None:
-                self._inline_data_misses[target] += 1
-                if self._inline_data_misses[target] >= 2:
-                    self._inline_data[target] = False
-            return after
-        self._inline_data[target] = True
-        self.subroutine_hooks[target] = self._inline_data_call
-        self.inline_data_calls[target][binary_addr] = outcome
-        if length > 0:
-            self._mark_inline_data(after, length)
-        return continuation
-
-    def _mark_inline_data(self, runtime_addr, length):
-        """Mark the 'length' bytes of data after a call (from runtime_addr)
-        that a subroutine uses (see _inline_data_call()): as a string, if
-        most of them (three quarters) are printable in the text encoding,
-        otherwise as bytes; unless any of them is classified already, or
-        isn't loaded."""
-        import textencoding
-        binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))
-        if binary_addr is None or binary_addr + length > 0x10000:
-            return
-        if not memorymanager.is_data_loaded_at_binary_addr(binary_addr, length):
-            return
-        if any(classification.is_classified(binary_addr + i) for i in range(length)):
-            return
-        memory_binary = session.current().memory.binary
-        encoding = textencoding.current()
-        printable = sum(1 for i in range(length) if encoding.is_printable(memory_binary[binary_addr + i]))
-        if printable * 4 >= length * 3:
-            classification.add_classification(binary_addr, classification.String(length, encoding))
-        else:
-            classification.add_classification(binary_addr, classification.Byte(length))
-
-    def comment_inline_data(self):
-        """After the label of each subroutine found to use the data after
-        the JSRs that call it (see inline_data_hook()), a note that says so,
-        and whether it returns after the data."""
-        for target, calls in sorted(self.inline_data_calls.items()):
-            binary_addr, move_id = movemanager.r2b(target)
-            if binary_addr is None:
-                continue
-            outcomes = set(calls.values())
-            if "return" in outcomes and "no_return" in outcomes:
-                how = "returns after it, or doesn't return"
-            elif "return" in outcomes:
-                how = "returns after it"
-            elif "no_return" in outcomes:
-                how = "doesn't return"
-            text = "Uses the data after each JSR to it (found by following its code), and " + how
-            disassembly.comment_binary(movemanager.BinaryLocation(BinaryAddr(binary_addr), move_id), text, word_wrap=True, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-2)
+    def inline_follow(self, target, caller):
+        """What following the subroutine at 'target' for the JSR at 'caller'
+        finds (see inline6502.follow_call())."""
+        return inline6502.follow_call(self, target, caller)
 
     def hook_subroutine(self, runtime_addr, name, hook):
         """Make runtime_addr an entry point, named 'name', and give it a
@@ -2487,7 +2365,7 @@ class Cpu6502(cpu.Cpu):
             subroutine_hook = cpu.subroutine_hooks.get(target_runtime_addr)
             if subroutine_hook is None:
                 # (One that uses the data after the call, found by following
-                # it, see Cpu6502.inline_data_hook())
+                # it, see cpu.Cpu.inline_data_hook())
                 subroutine_hook = cpu.inline_data_hook(target_runtime_addr) or simple_subroutine_hook
             caller_runtime_addr = movemanager.b2r(binary_loc.binary_addr)
 
@@ -6157,12 +6035,6 @@ class Cpu6502(cpu.Cpu):
     # ********************************************************************************************
     # Jump tables
 
-    # The most entries a jump table found by find_jump_tables() can have
-    # (an index with more possible values is more likely to be bounded by
-    # code that py8dis can't see, so the entries past the real ones would be
-    # taken for code)
-    MAX_JUMP_TABLE_ENTRIES = 64
-
     # The instructions that use the stack, which mustn't come between the
     # pushes of the RTS trick and its RTS
     _STACK_MNEMONICS = {"pha", "php", "pla", "plp", "phx", "phy", "plx", "ply", "jsr", "txs", "rti", "brk"}
@@ -6386,49 +6258,6 @@ class Cpu6502(cpu.Cpu):
         self._comment_address_table(entries, "a jump table of {0} {1}{2}".format(n, "entry" if n == 1 else "entries", how), "jump table")
         return None
 
-    def _table_entries(self, lo_table, hi_table, values):
-        """The entries of a table of addresses (a jump table, or a table of
-        pointers), with their low bytes at lo_table + each of the values and
-        their high bytes at hi_table + each, as [((low byte's runtime
-        address, its binary address), (high byte's runtime address, its
-        binary address))], if they're all loaded, none of their bytes is
-        classified or has an expression, and no two share a byte. Otherwise
-        why not, as a string: 'not loaded', 'marked' or 'overlaps' (see
-        _mark_jump_table())."""
-        expressions = session.current().classifications.expressions
-        entries = []
-        table_bytes = set()
-        for v in values:
-            entry = []
-            for table in (lo_table, hi_table):
-                runtime_addr = table + v
-                if runtime_addr > 0xffff:
-                    return "not loaded"
-                binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))
-                if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
-                    return "not loaded"
-                if classification.is_classified(binary_addr) or binary_addr in expressions:
-                    return "marked"
-                if binary_addr in table_bytes:
-                    return "overlaps"
-                table_bytes.add(binary_addr)
-                entry.append((runtime_addr, binary_addr))
-            entries.append(entry)
-        return entries
-
-    def _comment_address_table(self, entries, what, short):
-        """Say what a table of addresses is (see _table_entries()), before
-        it: 'A ...' and then 'what' (e.g. 'jump table of 7 entries (for the
-        RTS at $f1c3)') for a table of words, otherwise 'The low bytes of
-        ...' before its low bytes, and 'The high bytes of the ...' and then
-        'short' (e.g. 'jump table') before its high bytes."""
-        first_lo, first_hi = entries[0][0][1], entries[0][1][1]
-        if first_hi == first_lo + 1 and all(hi[1] == lo[1] + 1 for lo, hi in entries):
-            disassembly.comment_binary(first_lo, what[0].upper() + what[1:], align=Align.BEFORE_LABEL, auto_generated=True)
-        else:
-            disassembly.comment_binary(first_lo, "The low bytes of " + what, align=Align.BEFORE_LABEL, auto_generated=True)
-            disassembly.comment_binary(first_hi, "The high bytes of the " + short, align=Align.BEFORE_LABEL, auto_generated=True)
-
     def suggest_jump_tables(self):
         """For each jump through a table that find_jump_tables() found but
         couldn't mark, print a note saying why, and if it can, the control
@@ -6518,29 +6347,6 @@ class Cpu6502(cpu.Cpu):
         return "the {0} there jumps through a table (the low bytes at {1} and the high bytes at {2}, indexed by {3})".format(
             c.mnemonic.upper(), hex(lo_table), hex(hi_table), reg.upper())
 
-    def _jump_table_lines(self, lo_table, hi_table, offset, indexes):
-        """The control file line that marks a jump table's entries for the
-        indexes (see suggest_jump_tables()), e.g. 'for i in range(9):
-        rts_code_ptr(0xa99e + i, 0xa9a7 + i)'."""
-        command = "rts_code_ptr" if offset == 1 else "code_ptr"
-        if hi_table == lo_table + 1:
-            arguments = "0x{0:04x} + i".format(lo_table)
-        else:
-            arguments = "0x{0:04x} + i, 0x{1:04x} + i".format(lo_table, hi_table)
-        if offset not in (0, 1):
-            arguments += ", offset={0}".format(offset)
-        step = indexes[1] - indexes[0]
-        if all(b - a == step for a, b in zip(indexes, indexes[1:])):
-            if indexes[0] == 0 and step == 1:
-                loop = "range({0})".format(len(indexes))
-            elif step == 1:
-                loop = "range({0}, {1})".format(indexes[0], indexes[-1] + 1)
-            else:
-                loop = "range({0}, {1}, {2})".format(indexes[0], indexes[-1] + step, step)
-        else:
-            loop = "({0})".format(", ".join(str(i) for i in indexes))
-        return "for i in {0}: {1}({2})".format(loop, command, arguments)
-
     def _jump_table_problem(self, lo_table, hi_table, reg, values, offset):
         """Why a jump table whose index ('reg') can have the values given
         wasn't marked (see _mark_jump_table()), as (the index's value for the
@@ -6590,63 +6396,6 @@ class Cpu6502(cpu.Cpu):
             if c is not None and not c.is_code(code_binary):
                 return v, "points to {0}, which is data".format(hex(code))
         return None
-
-    def _jump_table_entries(self, lo_table, hi_table, values, offset):
-        """The indexes of the entries a jump table that wasn't marked seems
-        to have (see suggest_jump_tables()): from the first of the index's
-        possible values (or 0, if they aren't known; then the index goes up
-        in twos for a table of words), for as long as each entry looks
-        right: its bytes are loaded and not yet classified, don't have an
-        expression and aren't part of an earlier entry, and the code it
-        points to (its value plus 'offset') is loaded, isn't in the table,
-        and is the start of an instruction (or isn't classified yet, and is
-        an opcode other than BRK). A table of low bytes stops before the
-        table of high bytes, and the other way round."""
-        memory_binary = session.current().memory.binary
-        expressions = session.current().classifications.expressions
-        words = abs(hi_table - lo_table) == 1
-        if values is None:
-            values = range(0, 256, 2 if words else 1)
-        if not words:
-            # (The first table can't run into the second)
-            values = [v for v in values if v < abs(hi_table - lo_table)]
-        table_bytes = set()
-        targets = []
-        indexes = []
-        for v in values:
-            entry = []
-            for table in (lo_table, hi_table):
-                runtime_addr = table + v
-                binary_addr = None
-                if runtime_addr <= 0xffff:
-                    binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))
-                if (binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr)
-                        or classification.is_classified(binary_addr) or binary_addr in expressions
-                        or binary_addr in table_bytes):
-                    return indexes
-                entry.append(binary_addr)
-            code = ((memory_binary[entry[1]] << 8 | memory_binary[entry[0]]) + offset) & 0xffff
-            code_binary, _ = movemanager.r2b(memorymanager.RuntimeAddr(code))
-            if code_binary is None or not memorymanager.is_data_loaded_at_binary_addr(code_binary) or code_binary in table_bytes or code_binary in entry:
-                return indexes
-            c = classification.get_classification(code_binary)
-            if c is None:
-                if memory_binary[code_binary] not in self.opcodes or memory_binary[code_binary] == 0:
-                    return indexes
-            elif not c.is_code(code_binary):
-                return indexes
-            table_bytes.update(entry)
-            targets.append(code_binary)
-            indexes.append(v)
-        # (An entry can't point into an entry that comes after it either)
-        while indexes and any(t in table_bytes for t in targets):
-            indexes.pop()
-            targets.pop()
-            table_bytes = set()
-            for v in indexes:
-                for table in (lo_table, hi_table):
-                    table_bytes.add(movemanager.r2b(memorymanager.RuntimeAddr(table + v))[0])
-        return indexes
 
     # The kinds of instruction that just read or write memory, or change the
     # registers (see drop_traced_data())
@@ -6869,12 +6618,6 @@ class Cpu6502(cpu.Cpu):
                 user = "{0} at {1}".format(c.mnemonic.upper(), hex(movemanager.b2r(BinaryAddr(binary_addr))))
                 self._comment_address_table(entries, "a table of {0} {1} (for the {2})".format(n, "pointer" if n == 1 else "pointers", user), "table of pointers")
 
-    # The most values an index can have to size a data table: more is likely
-    # to mean the index wasn't known before something that only halves it,
-    # or rules out a value or two (e.g. 0 to 127 after a BPL, the even values
-    # after an ASL, or all but $61 after 'cpy #$61 : bne loop')
-    MAX_DATA_TABLE_INDEX_VALUES = 119
-
     # How a data table is used, by mnemonic: those that write memory, and
     # those that change it (read it and write it back)
     _MEMORY_WRITES = {"sta", "stx", "sty", "stz"}
@@ -6925,236 +6668,6 @@ class Cpu6502(cpu.Cpu):
                 uses[base].append((binary_addr, reg, valuesets.values(possible), kind))
 
         return uses, pointer_uses
-
-    def _size_data_tables(self):
-        """Mark the tables of bytes that the code reads, writes or changes
-        with 'table,x' or 'table,y' (or '(ptr),y', where the pointer in
-        zero page is known), where the index's possible values are
-        known (at least two of them, and at most
-        MAX_DATA_TABLE_INDEX_VALUES): e.g. after 'ldy #31 : loop: lda
-        sine_table,y : ... dey : bpl loop', the 32 bytes from sine_table. A
-        table is the bytes from the least value the index can have to the
-        greatest (all of them for each instruction with that operand), with
-        a comment before it, e.g. 'A table of 32 bytes, indexed by Y (0 to
-        31), read at $1234'. A pair of tables one byte apart whose index goes up
-        in twos (e.g. 'lda table,x : ... lda table+1,x' after 'asl : tax')
-        is a table of words. Only bytes that are loaded, aren't classified
-        and don't have an expression are used: a table any of whose bytes
-        is otherwise is left alone.
-
-        The bytes of the tables (where tables overlap, together) are
-        classified as bytes (or words), so that the bytes after a table
-        start on a line of their own, and no string is found running into
-        it or out of it (e.g. 'ON[' in a table of addresses' high bytes),
-        except in a table with a run of at least four letters, digits or
-        spaces (in the session's text encoding), with at least three letters,
-        each word upper case, lower case or capitalised (e.g. 'PRINT ',
-        'Library' or '0123456789ABCDEF', but not '3DUfw'), which is likely
-        to be text: its runs of at least three printable characters are
-        classified as strings, and the rest of it as bytes (so the table
-        still ends where it ends). Each run
-        of bytes is classified up to the next label, so a label in the
-        middle of one (e.g. the start of another table) starts a new line."""
-        import textencoding
-        memory_binary = session.current().memory.binary
-        expressions = session.current().classifications.expressions
-        labels = session.current().labels.labels
-        hex = config.get_assembler().hex
-
-        def free(runtime_addr):
-            """The binary address of a byte that can be part of a table, or
-            None."""
-            if runtime_addr > 0xffff:
-                return None
-            binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))
-            if (binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr)
-                    or classification.is_classified(binary_addr) or binary_addr in expressions):
-                return None
-            return binary_addr
-
-        uses, pointer_uses = self._table_uses()
-
-        def describe_values(values):
-            """The values an index can have, as text, e.g. '0 to 7', '0 or
-            2', '0 to 14 in twos', or '9 values from 1 to 200'."""
-            n = len(values)
-            if n > 2 and values == list(range(values[0], values[-1] + 1)):
-                return "{0} to {1}".format(values[0], values[-1])
-            if n <= 4:
-                return ", ".join(str(v) for v in values[:-1]) + " or " + str(values[-1])
-            step = values[1] - values[0]
-            if values == list(range(values[0], values[-1] + 1, step)):
-                return "{0} to {1} in {2}s".format(values[0], values[-1], {2: "two", 4: "four"}.get(step, step))
-            missing = sorted(set(range(values[0], values[-1] + 1)) - set(values))
-            if len(missing) <= 2:
-                return "{0} to {1} except {2}".format(values[0], values[-1], " and ".join(str(v) for v in missing))
-            return "{0} values from {1} to {2}".format(n, values[0], values[-1])
-
-        def describe_index(table_uses):
-            """The index registers and their values, e.g. 'X (0 to 7)', or
-            'X (0 to 7) and Y (0 to 2)'."""
-            regs = collections.OrderedDict()
-            for binary_addr, reg, values, kind in sorted(table_uses, key=lambda u: u[1]):
-                regs.setdefault(reg, set()).update(values)
-            return utils.and_list("{0} ({1})".format(reg.upper(), describe_values(sorted(values))) for reg, values in regs.items())
-
-        def describe_kinds(table_uses, part=""):
-            """Where the instructions use a table, by how, e.g. 'read at
-            $1234 and $1250, and written at $1300' (with 'part' after each
-            how, e.g. 'the low bytes read at ...'). More than four places
-            are given as the first three and how many others."""
-            kinds = collections.OrderedDict()
-            for binary_addr, reg, values, kind in sorted(table_uses, key=lambda u: ("read", "written", "changed").index(u[3])):
-                kinds.setdefault(kind, []).append(binary_addr)
-            parts = []
-            for kind, binary_addrs in kinds.items():
-                addrs = [hex(movemanager.b2r(BinaryAddr(b))) for b in sorted(set(binary_addrs))]
-                if len(addrs) > 4:
-                    addrs = addrs[:3] + ["{0} other places".format(len(addrs) - 3)]
-                parts.append("{0}{1} at {2}".format(part, kind, utils.and_list(addrs)))
-            # (With a comma before the last 'and', since each part can be a
-            # list of its own)
-            return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + ", and " + parts[-1]
-
-        # The tables: (their bytes' binary addresses, words?, comment, the
-        # runtime address of the operand that they're used with)
-        tables = []
-        done = set()
-        for base in sorted(uses):
-            if base in done:
-                continue
-            values = sorted(set(v for use in uses[base] for v in use[2]))
-            # A table of words: the same index values for the low bytes at
-            # base and the high bytes at base+1, going up in twos from 0
-            high_uses = uses.get(base + 1)
-            if (high_uses and len(set(tuple(u[2]) for u in uses[base] + high_uses)) == 1 and values[0] == 0
-                    and values == list(range(0, values[-1] + 1, 2))):
-                n = len(values)
-                binary_addrs = [free(base + i) for i in range(2 * n)]
-                if None not in binary_addrs:
-                    text = "A table of {0} words, indexed by {1}, {2}, and {3}".format(
-                        n, describe_index(uses[base] + high_uses), describe_kinds(uses[base], "the low bytes "), describe_kinds(high_uses, "the high bytes "))
-                    tables.append((binary_addrs, True, text, base))
-                    done.update((base, base + 1))
-                    continue
-            binary_addrs = [free(base + i) for i in range(values[0], values[-1] + 1)]
-            if None in binary_addrs:
-                continue
-            n = len(binary_addrs)
-            tables.append((binary_addrs, False, "A table of {0} bytes, indexed by {1}, {2}".format(n, describe_index(uses[base]), describe_kinds(uses[base])), base))
-
-        # Say what each table is before it, and classify their bytes (where
-        # tables overlap, together): the tables of words as words (unless
-        # one overlaps another), then the rest as bytes, apart from text
-        encoding = textencoding.current()
-
-        def alphanumeric(byte):
-            """The byte's character in the session's text encoding, if it's a
-            letter, a digit or a space, otherwise None."""
-            c = encoding.char(byte)
-            return c if c is not None and len(c) == 1 and (c.isalnum() or c == " ") else None
-
-        def word_case(word):
-            """Whether a word's letters are all upper case, all lower case,
-            or upper case then lower case (e.g. 'Library')."""
-            return word.isupper() or word.islower() or (word[0].isupper() and word[1:].islower())
-
-        def has_text(table_bytes):
-            """Whether the bytes have a run of at least four letters, digits
-            or spaces, with at least three letters, each word of which is
-            upper case, lower case, or capitalised: e.g. 'PRINT ' or
-            'Library', but not '3DUfw'."""
-            text = "".join(alphanumeric(b) or "\0" for b in table_bytes)
-            for run in text.split("\0"):
-                words = "".join(c if c.isalpha() else " " for c in run).split()
-                if len(run) >= 4 and sum(len(w) for w in words) >= 3 and all(word_case(w) for w in words):
-                    return True
-            return False
-
-        def is_label(binary_addr):
-            label = labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
-            return label is not None and not label.is_only_an_expression()
-
-        byte_addrs = set()
-        word_tables = []
-        text_tables = []
-        for binary_addrs, words, text, base in tables:
-            disassembly.comment_binary(binary_addrs[0], text, align=Align.BEFORE_LABEL, auto_generated=True)
-            # A table used through a pointer has a label where the pointer
-            # points, and the immediate loads of the pointer (where they're
-            # found) are written as the label's low and high bytes, e.g.
-            # 'lda #<table'
-            for use_binary_addr, ptr in pointer_uses.get(base, ()):
-                if not self.name_pointer_loads(use_binary_addr, ptr, base):
-                    disassembly.get_label(base, use_binary_addr, binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-            if words:
-                word_tables.append(binary_addrs)
-                continue
-            if has_text([memory_binary[b] for b in binary_addrs]):
-                text_tables.append(binary_addrs)
-                continue
-            byte_addrs.update(binary_addrs)
-        word_addrs = set()
-        for binary_addrs in word_tables:
-            # (A label inside a word, e.g. from 'lda table+1,x', is written
-            # as an expression, e.g. 'l1235 = l1234+1')
-            if word_addrs.isdisjoint(binary_addrs):
-                classification.add_classification(binary_addrs[0], classification.Word(len(binary_addrs)))
-                word_addrs.update(binary_addrs)
-            else:
-                byte_addrs.update(binary_addrs)
-        byte_addrs -= word_addrs
-        # (Each run of bytes up to the next label)
-        run_start = None
-        previous = None
-        for b in sorted(byte_addrs):
-            if run_start is not None and (b != previous + 1 or is_label(b)):
-                classification.add_classification(run_start, classification.Byte(previous + 1 - run_start))
-                run_start = None
-            if run_start is None:
-                run_start = b
-            previous = b
-        if run_start is not None:
-            classification.add_classification(run_start, classification.Byte(previous + 1 - run_start))
-
-        # The text tables' bytes that aren't in another table: each run up
-        # to the next label, with its runs of at least three printable
-        # characters as strings, and the rest as bytes
-        printable = encoding.chars
-        for binary_addrs in text_tables:
-            # (Runs of the bytes that aren't classified yet, each up to the
-            # next label)
-            runs = []
-            for b in binary_addrs:
-                if classification.is_classified(b):
-                    continue
-                if runs and b == runs[-1][-1] + 1 and not is_label(b):
-                    runs[-1].append(b)
-                else:
-                    runs.append([b])
-            for run in runs:
-                # (Its pieces: the runs of at least three printable
-                # characters, and the bytes between them)
-                pieces = []
-                for b in run:
-                    is_text = memory_binary[b] in printable
-                    if pieces and pieces[-1][0] == is_text:
-                        pieces[-1][1].append(b)
-                    else:
-                        pieces.append((is_text, [b]))
-                merged = []
-                for is_text, piece in pieces:
-                    is_text = is_text and len(piece) >= 3
-                    if merged and not is_text and not merged[-1][0]:
-                        merged[-1][1].extend(piece)
-                    else:
-                        merged.append((is_text, list(piece)))
-                for is_text, piece in merged:
-                    if is_text:
-                        classification.string_binary(BinaryAddr(piece[0]), len(piece))
-                        classification.get_classification(piece[0]).auto_generated = True
-                    else:
-                        classification.add_classification(piece[0], classification.Byte(len(piece)))
 
     def post_trace_effects(self):
         """Call the post-trace function of each effect pattern for each of

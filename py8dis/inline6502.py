@@ -11,7 +11,7 @@ does for each call to it (see follow_call()), as far as it can with what's
 known: the bytes of the binary, and what the code itself puts in the
 registers and memory.
 
-Cpu6502.inline_data_hook() uses it while tracing (see
+cpu.Cpu.inline_data_hook() uses it while tracing (see
 config.set_find_inline_data()).
 """
 
@@ -92,7 +92,7 @@ def follow_call(cpu, target, jsr_runtime_addr, max_steps=8000, max_paths=32):
     instructions in all, and return a Result for each way through it (at
     most 'max_paths'), or only the first that returns to the instruction
     after the JSR, if one does (since then the call is taken to return
-    there, see Cpu6502._inline_data_call()).
+    there, see cpu.Cpu._inline_data_call()).
 
     Nothing is known at the start except the return address (on the stack,
     where the JSR puts it) and the bytes of the binary; what the code puts in
@@ -124,7 +124,7 @@ def follow_call(cpu, target, jsr_runtime_addr, max_steps=8000, max_paths=32):
 
 def touches_return_address(cpu, target, limit=500, memo=None, visiting=frozenset()):
     """Whether the subroutine at runtime address 'target' might use its
-    return address, for Cpu6502.inline_data_hook(), from its code alone
+    return address, for cpu.Cpu.inline_data_hook(), from its code alone
     (quickly, before following it with follow_call()): whether, following
     its code both ways at each branch, it pulls more than it has pushed
     (e.g. 'pla' at its start), or has a TSX, or calls a subroutine that

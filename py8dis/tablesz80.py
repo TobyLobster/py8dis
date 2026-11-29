@@ -1,0 +1,666 @@
+"""
+Tables in Z80 code: jump tables, and tables of data that the code indexes
+
+Z80Tables, which cpuz80.CpuZ80 inherits, follows each straight run of code
+(see CpuZ80.straight_runs()) with symbols for what the registers hold, rather
+than values (see _SymbolicRun): e.g. after 'ld hl,table : add hl,de', where
+DE is 0 to 7 (an index), HL holds 'table + 0 to 7', and after 'ld a,(hl) :
+inc hl : ld h,(hl) : ld l,a', the word at that address. Then:
+
+- a jump through such a word, with JP (HL), JP (IX) or JP (IY), or with
+  'push hl : ret', is a jump table (see find_jump_tables_z80()), which is
+  marked if what the index can be is known (e.g. after 'cp 5 : jr nc,bad',
+  or 'and 7'), or otherwise gets a note with the control file lines that
+  would mark it (see suggest_jump_tables_z80());
+- a byte read, written or changed at such an address, where what the index
+  can be is known, is part of a table of data, which is marked as for the
+  6502 (see cpu.Cpu._size_data_tables(), and _table_uses()).
+
+What an index can be comes from what's done to it in the run: a value it's
+loaded with that isn't known (from memory, or a register that isn't known
+at the start of the run) can be anything, 'and n' leaves only the bits of n,
+'cp n' and then a jump, return or call if not carry (or if carry) away from
+the run leaves it less than n (or at least n), and 'add a,a', 'srl a', 'inc
+a' and the like change its values accordingly. A call keeps what the
+subroutine called doesn't change (see analysisz80.Z80Analysis), and nothing
+else.
+"""
+
+import classification
+import config
+import disassembly
+import memorymanager
+import movemanager
+import session
+import utils
+from align import Align
+from memorymanager import BinaryAddr, RuntimeAddr
+
+# The 8 bit registers followed (and the alternate A, for 'ex af,af''), and
+# the register pairs, as their halves
+_REG8 = ("a", "b", "c", "d", "e", "h", "l", "ixh", "ixl", "iyh", "iyl", "a'")
+_PAIRS = {"bc": ("b", "c"), "de": ("d", "e"), "hl": ("h", "l"), "ix": ("ixh", "ixl"), "iy": ("iyh", "iyl")}
+# The arithmetic and logic operations on A
+_ALU = ("add", "adc", "sub", "sbc", "and", "xor", "or", "cp")
+
+
+def _values(values, fn):
+    """The values (a tuple, or None if they aren't known) after fn() is
+    done to each, as 8 bit values, in order, without repeats."""
+    if values is None:
+        return None
+    return tuple(sorted({fn(v) & 0xff for v in values}))
+
+
+class _SymbolicRun:
+    """What the registers hold, as symbols, as a straight run of code is
+    followed (see Z80Tables._follow_run()).
+
+    An 8 bit register holds ('c', n), the value n (or ('c', n, origin),
+    a half of a value loaded with 'ld rr,nn', where origin is (the binary
+    address of the operand, its value), so that the operand can be named
+    as the table's address); ('i', values, name), a
+    value that isn't known, which can be an index, with the values it can
+    have (a tuple), or None if they aren't known, and the register it was
+    in when it became one; ('m', address, values, name, origin), the byte
+    at address plus the index (whose values and name are as for 'i', and
+    origin is as for 'P', below); ('h',
+    symbol) or ('l', symbol), the high or low byte of a 16 bit symbol (see
+    below); or None, something that can't be an index.
+
+    A 16 bit symbol (in a register pair) is ('C', n, origin), the value n
+    (with its origin, as above, or None); ('I', values, name), an index (as
+    for 'i', but 16 bits, e.g. DE after 'ld e,a : ld d,0'); ('P', address,
+    values, name, origin), address plus an index, where origin is that of
+    the value the address was worked out from (or None); ('W', address,
+    values, name, origin), the word (low byte first) at address plus an
+    index; ('S', low_address, high_address, values, name, (low origin, high
+    origin)), the address whose low byte is at low_address plus an index,
+    and whose high byte is at high_address plus the same index; or None."""
+
+    def __init__(self, state):
+        self.regs = {}
+        for name in _REG8:
+            value = state[name]
+            self.regs[name] = ("c", value) if value is not None else ("i", None, name)
+        self.stack = []
+        # The value of the last 'cp n' on an index in A (until the flags
+        # change), for a conditional jump on the carry after it
+        self.compared = None
+
+    def get16(self, pair):
+        hi, lo = _PAIRS[pair]
+        h, l = self.regs[hi], self.regs[lo]
+        if h is None or l is None:
+            return None
+        if h[0] == "h" and l[0] == "l" and h[1] is l[1]:
+            return h[1]
+        if h[0] == "c" and l[0] == "c":
+            origin = h[2] if len(h) > 2 and len(l) > 2 and h[2] is l[2] else None
+            return ("C", h[1] << 8 | l[1], origin)
+        if h[0] == "c" and h[1] == 0 and l[0] == "i":
+            return ("I", l[1], l[2])
+        if h[0] == "m" and l[0] == "m" and h[2] == l[2]:
+            if h[1] == (l[1] + 1) & 0xffff:
+                return ("W", l[1], l[2], l[3], l[4])
+            return ("S", l[1], h[1], l[2], l[3], (l[4], h[4]))
+        return None
+
+    def set16(self, pair, symbol):
+        hi, lo = _PAIRS[pair]
+        if symbol is None:
+            self.regs[hi] = self.regs[lo] = None
+        elif symbol[0] == "C":
+            origin = symbol[2:3] if symbol[2] is not None else ()
+            self.regs[hi], self.regs[lo] = ("c", (symbol[1] >> 8) & 0xff) + origin, ("c", symbol[1] & 0xff) + origin
+        elif symbol[0] == "I" and symbol[1] is not None and max(symbol[1]) < 0x100:
+            self.regs[hi], self.regs[lo] = ("c", 0), ("i", symbol[1], symbol[2])
+        else:
+            self.regs[hi], self.regs[lo] = ("h", symbol), ("l", symbol)
+
+    def address(self, pair, displacement=0):
+        """The address in the register pair (plus the displacement), as a
+        'P' symbol (the address plus an index), or None."""
+        symbol = self.get16(pair)
+        if symbol is None:
+            return None
+        if symbol[0] == "C":
+            return ("P", (symbol[1] + displacement) & 0xffff, (0,), None, symbol[2])
+        if symbol[0] == "P":
+            return ("P", (symbol[1] + displacement) & 0xffff, symbol[2], symbol[3], symbol[4])
+        return None
+
+    def read(self, pair, displacement, dest):
+        """What a byte read from the address in the register pair (plus the
+        displacement) into the register 'dest' holds."""
+        address = self.address(pair, displacement)
+        if address is not None and address[3] is not None:
+            return ("m", address[1], address[2], address[3], address[4])
+        # (A byte from an address that's fixed, or isn't known: it can be an
+        # index)
+        return ("i", None, dest)
+
+
+class Z80Tables:
+    """Jump tables and data tables in Z80 code (see the module's docs)."""
+
+    def init_tables(self):
+        """Start with no jump tables found."""
+        # The jumps through tables found (see find_jump_tables_z80()), by
+        # (the binary address of the JP or RET, the table's low bytes'
+        # runtime address): (its high bytes', the index's values or None,
+        # the index's register, what jumps, e.g. 'JP (HL)', why it wasn't
+        # marked or None)
+        self.jump_table_candidates = {}
+        # Those that have been marked
+        self.jump_tables_marked = set()
+
+    # ********************************************************************************************
+    # Following the runs
+
+    def _follow_run(self, run, on_instruction=None, taken=()):
+        """Follow the straight run (a list of binary addresses) with
+        _SymbolicRun, calling on_instruction(binary address, the
+        instruction, its operand's text (see inlinez80._text()), the
+        _SymbolicRun before it) for each instruction, and return the
+        _SymbolicRun after the last. The run goes on after a conditional
+        jump or return with its condition not met, unless the jump's
+        binary address is in 'taken' (then the jump's target is the next
+        instruction in the run, see _jump_table_dispatches())."""
+        import cpuz80
+        import inlinez80
+        import analysisz80
+        memory_binary = session.current().memory.binary
+        s = _SymbolicRun(self.state_before(run[0]))
+        for i, binary_addr in enumerate(run):
+            c = classification.get_classification(binary_addr)
+            text = inlinez80._text(c)
+            if on_instruction is not None:
+                on_instruction(binary_addr, c, text, s)
+            mnemonic = c.mnemonic
+            regs = s.regs
+            if len(c.key) == 3:
+                operands = [memory_binary[binary_addr + 2]]
+            else:
+                operands = [memory_binary[binary_addr + j] for j in range(len(c.key), c.length())]
+
+            def displacement():
+                part = c.part(cpuz80.Index)
+                d = memory_binary[binary_addr + part.offset]
+                return part.register, d - 256 if d >= 128 else d
+
+            def memory_pair(where):
+                """The register pair and displacement of a memory operand
+                ('(hl)', '(IDX)' etc.), or None for '(NN)'."""
+                if where == "(IDX)":
+                    return displacement()
+                if where in ("(hl)", "(bc)", "(de)"):
+                    return where[1:-1], 0
+                return None
+
+            def read(where, dest):
+                at = memory_pair(where)
+                return ("i", None, dest) if at is None else s.read(at[0], at[1], dest)
+
+            compared = s.compared
+            s.compared = None
+            cond = analysisz80.condition(c)
+            if cond == "djnz":
+                regs["b"] = ("i", None, "b")
+                continue
+            if c.kind in (cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
+                self._after_call(s, c, binary_addr, run[i + 1] if i + 1 < len(run) else None)
+                continue
+            if cond is not None:
+                # (A conditional jump or return away from the run: the run
+                # goes on if the condition isn't met)
+                flag, value = cond
+                a = regs["a"]
+                if flag == "cy" and compared is not None and a is not None and a[0] == "i":
+                    n = compared
+                    # (The carry is set, so A is less than n, or clear, so A
+                    # is at least n)
+                    carry = value if binary_addr in taken else not value
+                    values = a[1] if a[1] is not None else range(256)
+                    regs["a"] = ("i", tuple(v for v in values if (v < n) == carry), a[2])
+                continue
+            if c.kind != cpuz80.FLOW_NEXT:
+                continue
+            if mnemonic == "ld":
+                dest, source = text.split(",", 1)
+                if dest in _PAIRS and source == "NNNN":
+                    value = operands[0] | operands[1] << 8
+                    s.set16(dest, ("C", value, (binary_addr + c.part(cpuz80.Imm16).offset, value)))
+                elif dest in _PAIRS:
+                    s.set16(dest, None)
+                elif dest in regs:
+                    if source == "N":
+                        regs[dest] = ("c", operands[-1])
+                    elif source in regs:
+                        regs[dest] = regs[source]
+                    elif source.startswith("("):
+                        regs[dest] = read(source, dest)
+                    else:
+                        # ('ld a,i' or 'ld a,r')
+                        regs[dest] = ("i", None, dest)
+                continue
+            if mnemonic == "ex" and text == "de,hl":
+                for x, y in (("d", "h"), ("e", "l")):
+                    regs[x], regs[y] = regs[y], regs[x]
+                continue
+            if mnemonic == "ex" and text == "af,af'":
+                regs["a"], regs["a'"] = regs["a'"], regs["a"]
+                continue
+            if mnemonic == "exx":
+                for name in ("b", "c", "d", "e", "h", "l"):
+                    regs[name] = None
+                continue
+            if mnemonic == "push":
+                s.stack.append(("af", regs["a"]) if text == "af" else ("rr", s.get16(text)))
+                continue
+            if mnemonic == "pop":
+                kind, value = s.stack.pop() if s.stack else (None, None)
+                if text == "af":
+                    regs["a"] = value if kind == "af" else ("i", None, "a")
+                else:
+                    s.set16(text, value if kind == "rr" else None)
+                continue
+            if mnemonic in ("inc", "dec") and text in _PAIRS:
+                symbol = s.get16(text)
+                step = 1 if mnemonic == "inc" else -1
+                if symbol is not None and symbol[0] == "C":
+                    s.set16(text, ("C", (symbol[1] + step) & 0xffff, None))
+                elif symbol is not None and symbol[0] == "P":
+                    s.set16(text, ("P", (symbol[1] + step) & 0xffff, symbol[2], symbol[3], symbol[4]))
+                else:
+                    s.set16(text, None)
+                continue
+            if mnemonic == "add" and text[:2] in ("hl", "ix", "iy") and text[2] == ",":
+                dest, source = text[:2], text[3:]
+                if source == "sp":
+                    s.set16(dest, None)
+                    continue
+                s.set16(dest, self._add16(s.get16(dest), s.get16(source), dest, source))
+                continue
+            if mnemonic in ("adc", "sbc") and text[:3] in ("hl,", "ix,", "iy,"):
+                s.set16(text[:2], None)
+                continue
+            if mnemonic in _ALU and text.startswith("a,"):
+                text = text[2:]
+            if mnemonic in _ALU:
+                a = regs["a"]
+                if text == "a" and mnemonic in ("and", "or", "cp"):
+                    # (A is as it was)
+                    continue
+                if text == "a" and mnemonic in ("xor", "sub"):
+                    regs["a"] = ("c", 0)
+                    continue
+                if text == "N":
+                    n = operands[-1]
+                elif text in regs and regs[text] is not None and regs[text][0] == "c":
+                    n = regs[text][1]
+                elif mnemonic == "add" and text == "a":
+                    n = None
+                else:
+                    if mnemonic != "cp":
+                        regs["a"] = ("i", None, "a")
+                    continue
+                if mnemonic == "cp":
+                    if a is not None and a[0] == "i" and n is not None:
+                        s.compared = n
+                    continue
+                if a is None:
+                    continue
+                if a[0] == "c" and n is not None:
+                    v = a[1]
+                    result = {"add": v + n, "sub": v - n, "and": v & n, "or": v | n, "xor": v ^ n}.get(mnemonic)
+                    regs["a"] = ("c", result & 0xff) if result is not None else ("i", None, "a")
+                    continue
+                if a[0] == "i" and mnemonic == "add" and n is None:
+                    regs["a"] = ("i", _values(a[1], lambda v: 2 * v), a[2])
+                elif a[0] == "i" and mnemonic == "and":
+                    values = a[1] if a[1] is not None else range(256)
+                    regs["a"] = ("i", tuple(sorted({v & n for v in values})), a[2])
+                elif a[0] == "i" and mnemonic in ("add", "sub", "or", "xor"):
+                    fn = {"add": lambda v: v + n, "sub": lambda v: v - n, "or": lambda v: v | n, "xor": lambda v: v ^ n}[mnemonic]
+                    regs["a"] = ("i", _values(a[1], fn), a[2])
+                else:
+                    regs["a"] = ("i", None, "a")
+                continue
+            if mnemonic in ("inc", "dec") and text in regs:
+                r = regs[text]
+                step = 1 if mnemonic == "inc" else -1
+                if r is not None and r[0] == "c":
+                    regs[text] = ("c", (r[1] + step) & 0xff)
+                elif r is not None and r[0] == "i":
+                    regs[text] = ("i", _values(r[1], lambda v: v + step), r[2])
+                else:
+                    regs[text] = ("i", None, text)
+                continue
+            if mnemonic in ("sla", "srl", "rlca", "rrca") and text in ("a", ""):
+                a = regs["a"]
+                if a is not None and a[0] == "i" and a[1] is not None:
+                    if mnemonic in ("sla", "rlca") and (mnemonic == "sla" or max(a[1]) < 0x80):
+                        regs["a"] = ("i", _values(a[1], lambda v: 2 * v), a[2])
+                        continue
+                    if mnemonic in ("srl", "rrca") and (mnemonic == "srl" or all(v % 2 == 0 for v in a[1])):
+                        regs["a"] = ("i", _values(a[1], lambda v: v >> 1), a[2])
+                        continue
+                regs["a"] = ("i", None, "a")
+                continue
+            # Anything else: the registers it writes can be anything
+            _, writes, _ = self._effects(c, binary_addr)
+            for name in writes:
+                if name in regs:
+                    regs[name] = ("i", None, name)
+        return s
+
+    @staticmethod
+    def _add16(a, b, a_pair, b_pair):
+        """What 'add hl,rr' (or IX, IY) leaves, from the symbols added, a in
+        a_pair (e.g. "hl") and b in b_pair. An address plus an index in a
+        register pair is indexed by that pair (e.g. "indexed by DE")."""
+        if a is None or b is None:
+            return None
+        if a[0] == "C" and b[0] == "C":
+            return ("C", (a[1] + b[1]) & 0xffff, None)
+        if b[0] == "C":
+            a, b, a_pair, b_pair = b, a, b_pair, a_pair
+        if a[0] == "C" and b[0] == "I":
+            return ("P", a[1], b[1], b_pair, a[2])
+        if a[0] == "C" and b[0] == "P":
+            return ("P", (a[1] + b[1]) & 0xffff, b[2], b[3], b[4] or a[2])
+        if a_pair == b_pair and a[0] == "I":
+            return ("I", None if a[1] is None else tuple(2 * v for v in a[1]), a_pair)
+        return None
+
+    def _after_call(self, s, c, binary_addr, next_binary_addr):
+        """What's known after a call (or RST): what the subroutine doesn't
+        change (if that's known, see analysisz80.py), and the values known
+        after it."""
+        target = c.target(binary_addr)
+        callee, _ = movemanager.r2b(target)
+        exits = self.subroutine_exits.get(callee) if callee is not None else None
+        written = set(_REG8) if exits is None else exits[0].written
+        after = self.state_before(next_binary_addr) if next_binary_addr is not None else None
+        for name in _REG8:
+            if name in written:
+                value = None if after is None else after[name]
+                s.regs[name] = ("c", value) if value is not None else ("i", None, name)
+        if exits is None:
+            s.stack = []
+        s.compared = None
+
+    # ********************************************************************************************
+    # Jump tables
+
+    def _plausible_code_start(self, binary_addr):
+        """Whether the byte at binary_addr, which isn't classified yet, could
+        start an instruction that a jump table points to (see
+        cpu.Cpu._jump_table_entries()): not 0 (NOP) or $FF (RST $38), which
+        are more likely to be padding."""
+        byte = session.current().memory.binary[binary_addr]
+        return byte not in (0x00, 0xff) and self.opcode_at(binary_addr) is not None
+
+    def _jump_table_dispatches(self):
+        """The jumps through tables of addresses, as {(the binary address of
+        the JP or RET, the low bytes' runtime address): (the high bytes'
+        runtime address, the index's values (a tuple) or None, the index's
+        register, what jumps, e.g. 'JP (HL)', the origins of the values the
+        table's addresses were worked out from (see _SymbolicRun))}. A jump is JP (HL), JP (IX)
+        or JP (IY), or a RET after 'push hl' (or another pair), or after
+        'ex (sp),hl' (or IX, IY). If where the table is isn't known from
+        the run the jump is in alone, the run is followed after each way
+        into it: the code that runs into it, and each jump to it (each
+        with the run it's in up to there), e.g. for 'ld hl,table1 : jr
+        dispatch' and 'ld hl,table2 : dispatch: ...'."""
+        runs = list(self.straight_runs())
+        # (Where each instruction is: its run, and its place in it)
+        where = {binary_addr: (run, i) for run in runs for i, binary_addr in enumerate(run)}
+        labels = session.current().labels.labels
+        result = {}
+        for run in runs:
+            last = classification.get_classification(run[-1])
+            if last.mnemonic == "jp" and last.operands and last.operands[0] in ("(hl)", "(ix)", "(iy)"):
+                pair, what, before = last.operands[0][1:-1], "JP " + last.operands[0].upper(), run[:-1]
+            elif last.mnemonic == "ret" and len(last.key) == 1 and len(run) >= 2:
+                c = classification.get_classification(run[-2])
+                if c.mnemonic == "push" and c.operands[0] != "af":
+                    pair = c.operands[0]
+                elif c.mnemonic == "ex" and c.operands[0].startswith("(sp),"):
+                    pair = c.operands[0][5:]
+                else:
+                    continue
+                what, before = "RET", run[:-2]
+            else:
+                continue
+            # The table from the run alone
+            alone = self._table_at(before, (), pair) if before else None
+            if alone is not None and alone[2] is not None:
+                result[(run[-1], alone[0])] = (alone[1], alone[2], alone[3], what, alone[4])
+                continue
+            # From each way into the run (the code that runs into it, and
+            # each jump to it), unless code can come there some other way
+            # (e.g. an entry point, or an address in a table), which could
+            # be with anything in the registers
+            ways = []
+            other_way = run[0] in self.explicit_entry_points
+            label = labels.get(movemanager.b2r(BinaryAddr(run[0])))
+            for ref in ([] if label is None else label.references):
+                c = classification.get_classification(ref.binary_addr)
+                if (ref.binary_addr not in where or not isinstance(c, self.Opcode) or c.kind not in ("jp", "jp_cc", "jr", "jr_cc")
+                        or c.target(ref.binary_addr) != movemanager.b2r(BinaryAddr(run[0]))):
+                    other_way = True
+                    continue
+                prior, i = where[ref.binary_addr]
+                ways.append(self._table_at(prior[:i + 1] + before, (ref.binary_addr,), pair))
+            for b in range(run[0] - 4, run[0]):
+                if b in where and where[b][1] == len(where[b][0]) - 1 and b + classification.get_classification(b).length() == run[0]:
+                    prior = where[b][0]
+                    if not classification.get_classification(prior[-1]).is_block_end():
+                        ways.append(self._table_at(prior + before, (), pair))
+            if not ways:
+                if alone is not None:
+                    result[(run[-1], alone[0])] = (alone[1], alone[2], alone[3], what, alone[4])
+                continue
+            if alone is not None:
+                # (The table is the same whichever way the code comes, but
+                # what the index can be may depend on it)
+                same = all(way is not None and way[0] == alone[0] and way[2] is not None for way in ways)
+                values = tuple(sorted(set().union(*(way[2] for way in ways)))) if same and not other_way else None
+                result[(run[-1], alone[0])] = (alone[1], values, alone[3], what, alone[4])
+                continue
+            # (Each way can be to a different table, with an index that can
+            # be what it can be that way: but if code can come some way that
+            # isn't known, the index can be anything)
+            tables = {}
+            for way in ways:
+                if way is None:
+                    other_way = True
+                    continue
+                lo, hi, values, name, origins = way
+                if lo in tables:
+                    origins = origins | tables[lo][3]
+                    if tables[lo][1] is None or values is None:
+                        values = None
+                    else:
+                        values = tuple(sorted(set(tables[lo][1]) | set(values)))
+                tables[lo] = (hi, values, name, origins)
+            for lo, (hi, values, name, origins) in tables.items():
+                result[(run[-1], lo)] = (hi, None if other_way else values, name, what, origins)
+        return result
+
+    def _table_at(self, path, taken, pair):
+        """The table of addresses whose entry the register pair holds after
+        the path (see _follow_run()), as (the low bytes' runtime address, the
+        high bytes', the index's values or None, the index's register, the
+        origins of the values its addresses were worked out from, see
+        _SymbolicRun), or None."""
+        symbol = self._follow_run(path, taken=taken).get16(pair)
+        if symbol is None:
+            return None
+        if symbol[0] == "W":
+            return symbol[1], (symbol[1] + 1) & 0xffff, symbol[2], symbol[3], {symbol[4]} - {None}
+        if symbol[0] == "S":
+            return symbol[1], symbol[2], symbol[3], symbol[4], set(symbol[5]) - {None}
+        return None
+
+    def find_jump_tables_z80(self):
+        """Mark the jump tables (see the module's docs) whose index's values
+        are known, at most MAX_JUMP_TABLE_ENTRIES of them: each entry as a
+        code pointer (see commands.code_ptr()), so that the code it points
+        to is traced, with a comment before the table. Each is marked only
+        once (see jump_tables_marked); the others are kept in
+        jump_table_candidates, for suggest_jump_tables_z80(). Called (from
+        find_entry_points_from_effects()) each time the code found so far
+        has been traced. Turned off with config.set_find_jump_tables(False)."""
+        if not config.get_find_jump_tables():
+            return
+        import commands
+        memory_binary = session.current().memory.binary
+        for (dispatch, lo), (hi, values, name, what, origins) in self._jump_table_dispatches().items():
+            if (dispatch, lo) in self.jump_tables_marked:
+                continue
+            reason = None
+            if values is None:
+                reason = "unknown index"
+            elif len(values) > self.MAX_JUMP_TABLE_ENTRIES:
+                reason = "too many"
+            else:
+                entries = self._table_entries(lo, hi, values)
+                if isinstance(entries, str):
+                    reason = entries
+                else:
+                    table_bytes = set(binary_addr for entry in entries for _, binary_addr in entry)
+                    for (_, lo_binary), (_, hi_binary) in entries:
+                        code = memory_binary[hi_binary] << 8 | memory_binary[lo_binary]
+                        code_binary, _ = movemanager.r2b(RuntimeAddr(code))
+                        if code_binary is not None and memorymanager.is_data_loaded_at_binary_addr(code_binary):
+                            c = classification.get_classification(code_binary)
+                            if code_binary in table_bytes:
+                                reason = "into table"
+                            elif not (c is None or c.is_code(code_binary)):
+                                reason = "into data"
+            self.jump_table_candidates[(dispatch, lo)] = (hi, values, name, what, reason)
+            if reason is not None:
+                continue
+            for (lo_runtime, _), (hi_runtime, _) in entries:
+                commands.code_ptr(lo_runtime, hi_runtime)
+            self.jump_tables_marked.add((dispatch, lo))
+            self._name_table_operands(origins, {lo, hi})
+            n = len(entries)
+            where = config.get_assembler().hex(movemanager.b2r(BinaryAddr(dispatch)))
+            self._comment_address_table(entries, "a jump table of {0} {1} (for the {2} at {3})".format(n, "entry" if n == 1 else "entries", what, where), "jump table")
+
+    def _name_table_operands(self, origins, tables):
+        """Write each 'ld rr,nn' operand that loads the address of a table
+        (one of the runtime addresses 'tables') as that address's label,
+        unless it has an expression already: origins are (the operand's
+        binary address, its value), see _SymbolicRun."""
+        from binaryaddrtype import BinaryAddrType
+        for operand_binary_addr, value in sorted(origins):
+            if value in tables:
+                label = disassembly.get_label(RuntimeAddr(value), BinaryAddr(operand_binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                classification.add_expression(BinaryAddr(operand_binary_addr), label, force=False, auto_generated=False)
+
+    def suggest_jump_tables_z80(self):
+        """For each jump through a table that find_jump_tables_z80() found
+        but couldn't mark because what the index can be isn't known (or it
+        can be too many values), print a note with the control file lines
+        that would mark the entries it seems to have (see
+        cpu.Cpu._jump_table_entries()), e.g.:
+
+            note: $0e3e: the JP (HL) there jumps through the table at $0d5b,
+            but what its index can be isn't known. It seems to have 58
+            entries; to mark them, put this in the control file:
+                for i in range(0, 116, 2): code_ptr(0x0d5b + i)
+
+        Nothing is said for a table that's already marked (e.g. by the
+        control file), or that seems to have fewer than two entries. Turned
+        off with config.set_jump_table_suggestions(False)."""
+        if not (config.get_find_jump_tables() and config.get_jump_table_suggestions()):
+            return
+        hex = config.get_assembler().hex
+        for (dispatch, lo), (hi, values, name, what, reason) in sorted(self.jump_table_candidates.items()):
+            if (dispatch, lo) in self.jump_tables_marked or reason not in ("unknown index", "too many"):
+                continue
+            indexes = self._jump_table_entries(lo, hi, values, 0)
+            # (A table can't run into another one)
+            others = [other for _, other in self.jump_table_candidates if other > lo]
+            if others:
+                indexes = [i for i in indexes if lo + i < min(others)]
+            if len(indexes) < 2:
+                continue
+            if hi == lo + 1:
+                how = "the table at {0}".format(hex(lo))
+            else:
+                how = "a table (the low bytes at {0} and the high bytes at {1})".format(hex(lo), hex(hi))
+            known = "what its index can be isn't known" if values is None else "its index can be any of {0} values".format(len(values))
+            utils.note("{0}: the {1} there jumps through {2}, but {3}. It seems to have {4} entries; to mark them, put this in the control file:\n"
+                       "    {5}".format(hex(movemanager.b2r(BinaryAddr(dispatch))), what, how, known, len(indexes), self._jump_table_lines(lo, hi, 0, indexes)))
+
+    # ********************************************************************************************
+    # Data tables
+
+    # How a data table is used, by mnemonic: those that change it (read it
+    # and write it back)
+    _MEMORY_CHANGES_Z80 = {"inc", "dec", "rlc", "rrc", "rl", "rr", "sla", "sra", "sll", "srl", "res", "set"}
+
+    def _table_uses(self):
+        """The instructions that use tables with an index whose possible
+        values are known (at least two, and at most
+        MAX_DATA_TABLE_INDEX_VALUES), for cpu.Cpu._size_data_tables(): (uses,
+        {}), where uses is {the table's runtime address: [(the instruction's
+        binary address, the index's register, its possible values (a list),
+        how it uses the table: 'read', 'written' or 'changed')]}. (There are
+        no tables used through a pointer in memory, as there are for the
+        6502.)"""
+        import collections
+        uses = collections.defaultdict(list)
+        # (The origins of the tables' addresses, see _SymbolicRun)
+        self._data_table_origins = set()
+        memory_operand = ("(hl)", "(bc)", "(de)", "(IDX)")
+
+        def on_instruction(binary_addr, c, text, s):
+            import cpuz80
+            if c.kind != cpuz80.FLOW_NEXT or c.mnemonic in ("jp", "push", "pop", "ex"):
+                return
+            operand = next((m for m in memory_operand if m in text), None)
+            if operand is None:
+                return
+            if operand == "(IDX)":
+                part = c.part(cpuz80.Index)
+                d = session.current().memory.binary[binary_addr + part.offset]
+                address = s.address(part.register, d - 256 if d >= 128 else d)
+            else:
+                address = s.address(operand[1:-1])
+            if address is None or address[2] is None or address[3] is None:
+                return
+            values = list(address[2])
+            if len(values) < 2 or len(values) > self.MAX_DATA_TABLE_INDEX_VALUES:
+                return
+            if c.mnemonic == "ld":
+                kind = "written" if text.startswith(operand) else "read"
+            elif c.mnemonic in self._MEMORY_CHANGES_Z80:
+                kind = "changed"
+            else:
+                kind = "read"
+            uses[address[1]].append((binary_addr, address[3], values, kind))
+            if address[4] is not None:
+                self._data_table_origins.add(address[4])
+
+        for run in self.straight_runs():
+            self._follow_run(run, on_instruction)
+        return uses, {}
+
+    def find_data_tables(self):
+        """Mark the tables of bytes that the code indexes, where what the
+        index can be is known (see _table_uses() and
+        cpu.Cpu._size_data_tables()), after tracing. Turned off with
+        config.set_find_data_tables(False)."""
+        if not config.get_find_data_tables():
+            return
+        marked = self._size_data_tables()
+        # (The 'ld rr,nn' operands that load the address of a table that was
+        # marked are written as its label)
+        self._name_table_operands(self._data_table_origins, marked)

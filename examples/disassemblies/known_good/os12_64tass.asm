@@ -11938,7 +11938,7 @@ sub_cf9b4
     tya                                                               ; f9b4: 98          .
     beq cf9c4                                                         ; f9b5: f0 0d       ..
     jsr sub_cfa46                                                     ; f9b7: 20 46 fa     F.
-    .byte $0d, $4c, $6f, $61, $64, $69, $6e, $67, $0d, 0              ; f9ba: 0d 4c 6f... .Lo
+    .text $0d, "Loading", $0d, 0                                      ; f9ba: 0d 4c 6f... .Lo
 
 ; $f9c4 referenced 1 time by $f9b5
 cf9c4
@@ -16081,8 +16081,8 @@ pydis_end
 ;     Data                     = 3553 bytes (22%)
 ;
 ;     Number of instructions   = 6208
-;     Number of data bytes     = 2246 bytes
+;     Number of data bytes     = 2236 bytes
 ;     Number of data words     = 182 bytes
-;     Number of string bytes   = 1125 bytes
-;     Number of strings        = 62
+;     Number of string bytes   = 1135 bytes
+;     Number of strings        = 63
 

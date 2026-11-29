@@ -38,6 +38,8 @@ A program that points the BRK vector at a handler of its own (e.g. one that retu
 
 ## Data after a JSR on the 6502
 
+(For the Z80, see [Data after a call on the Z80](#data-after-a-call-on-the-z80).)
+
 Some subroutines use the bytes after the JSR that calls them: e.g. one that prints the string after the call, which it finds from its return address on the stack, and returns after the string. Unless the subroutine has a hook (see [`hook_subroutine()`](commands.md#hook_subroutine)), py8dis finds this out for itself, so that the string isn't taken to be code:
 
 ```
@@ -47,7 +49,7 @@ Some subroutines use the bytes after the JSR that calls them: e.g. one that prin
     lda #1
 ```
 
-A subroutine might do this if it pulls more than it has pushed (e.g. `pla` at its start), or uses TSX (to change its return address on the stack), or calls a subroutine that might. For each call to one, py8dis follows what it does, starting with nothing known but its return address and the bytes of the program, following what the code puts in the registers and memory, and both ways at a branch on something that isn't known (up to a limit). A call to code outside the program (e.g. OSWRCH) leaves what its [`subroutine()`](commands.md#subroutine) declares it preserves, and memory as it was (since the code after it relies on that). If every way through it that can be followed returns to the same place later on (with an RTS, or an indirect jump, with the stack as it was before the call), the bytes before it are data, and tracing goes on there; if they all end without returning (e.g. with a BRK that raises an error, see [above](#brk-on-the-6502)) having read bytes after the call, those bytes are data, and tracing goes on nowhere. The data is marked as a string if most of it (three quarters) is printable in the text encoding, or else as bytes, and the subroutine gets a note after its label, e.g. `Uses the data after each JSR to it (found by following its code), and returns after it`. Otherwise (e.g. if a way through it returns to the instruction after the call, as one that takes its return address off the stack and puts it back does), the call returns to the instruction after it, as usual.
+A subroutine might do this if it pulls more than it has pushed (e.g. `pla` at its start), or uses TSX (to change its return address on the stack), or calls a subroutine that might. For each call to one, py8dis follows what it does, starting with nothing known but its return address and the bytes of the program, following what the code puts in the registers and memory, and both ways at a branch on something that isn't known (up to a limit). A call to code outside the program (e.g. OSWRCH) leaves what its [`subroutine()`](commands.md#subroutine) declares it preserves, and memory as it was (since the code after it relies on that). If every way through it that can be followed returns to the same place later on (with an RTS, or an indirect jump, with the stack as it was before the call), the bytes before it are data, and tracing goes on there; if they all end without returning (e.g. with a BRK that raises an error, see [above](#brk-on-the-6502)) having read bytes after the call, those bytes are data, and tracing goes on nowhere. The data is marked as a string if most of it (three quarters) is printable in the text encoding, or at least two bytes and half of it are, and three quarters of the bytes that aren't control codes (below 32, e.g. a carriage return or a zero at the end), or else as bytes, and the subroutine gets a note after its label, e.g. `Uses the data after each JSR to it (found by following its code), and returns after it`. Otherwise (e.g. if a way through it returns to the instruction after the call, as one that takes its return address off the stack and puts it back does), the call returns to the instruction after it, as usual.
 
 `config.set_find_inline_data(False)` turns this off.
 
@@ -70,6 +72,8 @@ A subroutine might do this if it pulls more than it has pushed (e.g. `pla` at it
 
 **RST** is traced as a call to its address (which, if it's loaded, gets a label such as `rst_08`), returning to the next instruction, unless a subroutine hook (see [`hook_subroutine()`](commands.md#hook_subroutine)) says otherwise, e.g. for data that follows it. (The ZX Spectrum's RST $08 and RST $28 are like this: see [machines/spectrum.md](machines/spectrum.md).)
 
+**Data after a call.** As on the 6502 (see [above](#data-after-a-jsr-on-the-6502)), py8dis finds subroutines that use the bytes after the CALL or RST that calls them, unless they have a hook: see [Data after a call on the Z80](#data-after-a-call-on-the-z80).
+
 **Index registers.** A displacement is written as a signed number, e.g. `ld a,(ix-3)`, or as the expression given with `expr()` at its byte.
 
 **Return addresses pushed onto the stack.** `ld rr,nn` then `push rr` (e.g. so that a routine jumped to returns there) is traced as code, and named in the `ld`, e.g. `ld hl,resume : push hl : jp clear_screen`. py8dis takes it to be a return address if:
@@ -78,6 +82,24 @@ A subroutine might do this if it pulls more than it has pushed (e.g. `pla` at it
 - and no path takes it off the stack first (with a POP, `ex (sp),hl` or a change to SP).
 
 A value pushed to be popped later isn't taken to be one. A return address that's taken off the stack again on some path (e.g. one for errors, which the code throws away when there's no error) isn't found, so it needs `entry()` and `expr()`.
+
+## Data after a call on the Z80
+
+As for a JSR on the 6502 (see [above](#data-after-a-jsr-on-the-6502)), py8dis finds the Z80 subroutines that use the bytes after the CALL (or RST) that calls them, unless they have a hook, and marks the data, so that it isn't taken to be code:
+
+```
+    call print_inline
+    defm "Hello", 0
+
+    rst $08                 ; an error, whose number follows it
+    defb 3
+```
+
+A subroutine might do this if it pops more than it has pushed (e.g. `pop hl` at its start), uses `ex (sp),hl` (or IX or IY) on its return address, reads SP (e.g. `add ix,sp`, to change its return address on the stack), or calls a subroutine that reaches as far up the stack as its return address (e.g. one that pops its own return address and then the one below it). For each call to one, py8dis follows what it does, as for the 6502, both ways at a jump, call or return on a condition that isn't known; once there are 32 ways, it follows one (a return, or out of a loop) rather than stopping. It follows the block instructions (LDIR, CPIR and the like) as far as what's known allows, and a long copy (more than 256 bytes) without following what it writes. It stops at RETI, RETN and HALT, and at a call to a subroutine with a hook. A way through the subroutine that sets SP to somewhere that isn't on its stack (e.g. `ld sp,(saved_sp)`, to recover from an error) can't return to the caller the usual way: unless it jumps to after the call through a register, it's taken never to return, having read the data after the call that it read. If no way through the subroutine has used its return address after 1000 instructions, it's taken not to.
+
+A return to after a call that the subroutine itself made, or to code it has run, isn't taken to be a return to after the data, even if it's in the 256 bytes after the call (e.g. code that follows the call, such as the subroutine that prints each character).
+
+`config.set_find_inline_data(False)` turns this off, as for the 6502.
 
 ## What py8dis knows about the registers
 
@@ -189,7 +211,37 @@ note: &a99d: the RTS there jumps through a table (the low bytes at &a99e and the
 
 The entries counted are those from the first index (0, or the lowest value the index can have; for a table of words, the index goes up in twos) for as long as each looks like an entry: its bytes aren't classified yet, and it points to the start of an instruction (or to an opcode that isn't classified yet, other than BRK), not into the table. A table of low bytes can't run into the table of high bytes. Nothing is printed unless there are at least two such entries, so a table the control file already marks (or one whose entries are mixed in with other data, such as the names in a command table, starting with that data) gets no note. It's only a suggestion: check that the entries are right before using it. `config.set_jump_table_suggestions(False)` turns the notes off.
 
+### Jump tables on the Z80
+
+On the Z80, py8dis finds jump tables from how the code works out the address it jumps to, following each straight run of code with what the registers hold as a table's address plus an index, rather than as values. E.g. in
+
+```
+    cp 3
+    ret nc
+    add a,a
+    ld e,a
+    ld d,0
+    ld hl,table
+    add hl,de
+    ld a,(hl)
+    inc hl
+    ld h,(hl)
+    ld l,a
+    jp (hl)
+```
+
+HL holds the word at `table` plus 0, 2 or 4, so the table has 3 entries, which are marked as for the 6502 (with a comment, e.g. "A jump table of 3 entries (for the JP (HL) at $8025)"), and the `ld hl,nn` that loads the table's address is written as its label. The jump can be JP (HL), JP (IX) or JP (IY), or a RET after `push hl` or `ex (sp),hl` (or another register pair); the table's bytes can be read through HL, BC, DE, IX or IY (e.g. `ld l,(ix+0)`), as words or as low and high bytes in two tables. What the index can be comes from the run:
+
+- a value read from memory, or a register that isn't known where the run starts, can be anything;
+- `and n` leaves only the bits of n;
+- `cp n` followed by a jump, return or call away from the run on the carry leaves it less than n (if the run goes on with the carry set) or at least n;
+- `add a,a`, `sla a`, `srl a`, `inc a`, `add a,n` and the like change its values to match, as does `add hl,hl` for an index in a register pair.
+
+A call keeps what the subroutine called doesn't change (see [below](#what-py8dis-knows-about-the-registers)), and nothing else. If where the table is isn't known from the run alone (e.g. `ld hl,table1 : jr dispatch` and `ld hl,table2 : dispatch: …`), each way into the run is followed (the code that runs on into it, and each jump to it, each from the start of its own run), and each table found is marked, with the index's values from the ways that lead to it, unless code can come there some other way (e.g. it's an entry point). As for the 6502, a table that can't be marked because what the index can be isn't known gets a note with the lines that would mark the entries it seems to have (with entries that point to 0 or $FF, more likely padding, not counted), e.g. `for i in range(0, 116, 2): code_ptr(0x0d5b + i)`. A table's entries don't run into another table that's found. `config.set_find_jump_tables(False)` and `config.set_jump_table_suggestions(False)` turn them off.
+
 ## Data tables
+
+On the Z80, tables of bytes (and words) are found in the same way as jump tables (see [above](#jump-tables-on-the-z80)): a byte read, written or changed at a table's address plus an index whose values are known is part of a table, e.g. after `and 7 : ld c,a : ld b,0 : ld hl,masks : add hl,bc : ld a,(hl)`, the 8 bytes at `masks` ("A table of 8 bytes, indexed by BC (0 to 7), read at $33ac"), which is marked as described below for the 6502, and the `ld hl,nn` is written as the table's label. (There are no tables of pointers for the Z80.)
 
 On the 6502, after tracing, py8dis also marks the tables of data that the code reads or writes with an index whose possible values it knows (at least two of them, and fewer than 120: more usually means the index wasn't known before something that only halves it or rules out a value, e.g. 0 to 127 after a BPL, or all but $61 after `cpy #$61 : bne loop` when the loop calls an OS routine):
 

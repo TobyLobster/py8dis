@@ -340,39 +340,41 @@ def set_redundant_instruction_comments(b):
     session.current().settings.redundant_instruction_comments = b
 
 def get_find_jump_tables():
-    """Whether py8dis finds 6502 jump tables itself (see
-    Cpu6502.find_jump_tables())."""
+    """Whether py8dis finds 6502 and Z80 jump tables itself (see
+    Cpu6502.find_jump_tables() and tablesz80.py)."""
     return session.current().settings.find_jump_tables
 
 def set_find_jump_tables(b):
-    """Find 6502 jump tables whose index's possible values are known (e.g.
-    after 'cmp #7 : bcs bad : asl : tax'), and trace the code their entries
-    point to, as code_ptr() would (see Cpu6502.find_jump_tables())."""
+    """Find 6502 and Z80 jump tables whose index's possible values are
+    known (e.g. after 'cmp #7 : bcs bad : asl : tax', or 'cp 7 : ret nc'),
+    and trace the code their entries point to, as code_ptr() would (see
+    Cpu6502.find_jump_tables() and tablesz80.py)."""
     session.current().settings.find_jump_tables = b
 
 def get_jump_table_suggestions():
     """Whether py8dis suggests control file lines for jump tables it finds
-    but can't mark (see Cpu6502.suggest_jump_tables())."""
+    but can't mark (see Cpu6502.suggest_jump_tables() and tablesz80.py)."""
     return session.current().settings.jump_table_suggestions
 
 def set_jump_table_suggestions(b):
-    """For each 6502 jump table that py8dis finds but can't mark, because
-    what its index can be isn't known, print a note (to stderr) of how many
-    entries it seems to have, with the control file lines that would mark
-    them (see Cpu6502.suggest_jump_tables())."""
+    """For each 6502 or Z80 jump table that py8dis finds but can't mark,
+    because what its index can be isn't known, print a note (to stderr) of
+    how many entries it seems to have, with the control file lines that
+    would mark them (see Cpu6502.suggest_jump_tables() and tablesz80.py)."""
     session.current().settings.jump_table_suggestions = b
 
 def get_find_data_tables():
-    """Whether py8dis marks 6502 tables of data that the code indexes (see
-    Cpu6502.find_data_tables())."""
+    """Whether py8dis marks 6502 and Z80 tables of data that the code
+    indexes (see Cpu6502.find_data_tables() and tablesz80.py)."""
     return session.current().settings.find_data_tables
 
 def set_find_data_tables(b):
-    """Mark the 6502 tables of data that the code reads or writes with an
-    index whose possible values are known: tables of pointers that the code
-    copies into zero page and uses, each entry written as the label it
-    points to, and tables of bytes (or words), with a comment saying how
-    many and how they're used (see Cpu6502.find_data_tables())."""
+    """Mark the 6502 and Z80 tables of data that the code reads or writes
+    with an index whose possible values are known: (on the 6502) tables of
+    pointers that the code copies into zero page and uses, each entry
+    written as the label it points to, and tables of bytes (or words), with
+    a comment saying how many and how they're used (see
+    Cpu6502.find_data_tables() and tablesz80.py)."""
     session.current().settings.find_data_tables = b
 
 def get_join_states_at_labels():
@@ -404,20 +406,21 @@ def set_subroutine_summaries(b):
     session.current().settings.subroutine_summaries = b
 
 def get_find_inline_data():
-    """Whether py8dis finds 6502 subroutines that use the data after the
-    JSRs that call them (see Cpu6502.inline_data_hook())."""
+    """Whether py8dis finds 6502 and Z80 subroutines that use the data
+    after the calls to them (see cpu.Cpu.inline_data_hook())."""
     return session.current().settings.find_inline_data
 
 def set_find_inline_data(b):
-    """Find 6502 subroutines that use the data after the JSRs that call
-    them, e.g. one that prints the string after the call and returns after
-    it (True, the default), by following what such a subroutine does for
-    each call (one that pulls its return address, or has a TSX, and has no
-    hook from hook_subroutine()): the data is marked as a string (or bytes),
-    and tracing goes on where the subroutine returns to (or nowhere, if it
-    doesn't return, e.g. if it raises an error). Or don't (False): a call
-    returns to the instruction after it, unless the subroutine has a hook.
-    (See inline6502.py.)"""
+    """Find 6502 and Z80 subroutines that use the data after the calls
+    (JSR; or CALL and RST) to them, e.g. one that prints the string after
+    the call and returns after it (True, the default), by following what
+    such a subroutine does for each call (one that uses its return address,
+    e.g. pulling or popping it, and has no hook from hook_subroutine()): the
+    data is marked as a string (or bytes), and tracing goes on where the
+    subroutine returns to (or nowhere, if it doesn't return, e.g. if it
+    raises an error). Or don't (False): a call returns to the instruction
+    after it, unless the subroutine has a hook. (See inline6502.py and
+    inlinez80.py.)"""
     session.current().settings.find_inline_data = b
 
 def get_subroutine_entry_states():

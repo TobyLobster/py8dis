@@ -1955,6 +1955,9 @@ l0aea:
 l0af6:
     ; On Entry:
     ;     A is an input
+    ; On Exit:
+    ;     B: $20
+    ;     C is preserved
     ld hl,(e_line)                                                    ; 0af6: 2a 59 5c    *Y\
     ld de,(k_cur)                                                     ; 0af9: ed 5b 5b... .[[
     and a                                                             ; 0afd: a7          .
@@ -2614,6 +2617,9 @@ l0e19:
 l0e44:
     ; On Entry:
     ;     B is an input
+    ; On Exit:
+    ;     C: $21
+    ;     B is preserved
     push bc                                                           ; 0e44: c5          .
     call l0e9b                                                        ; 0e45: cd 9b 0e    ...
     ld c,8                                                            ; 0e48: 0e 08       ..
@@ -8740,6 +8746,8 @@ l2d7b:
 fetchi:
     ; On Entry:
     ;     HL is an input
+    ; On Exit:
+    ;     B is preserved
     inc hl                                                            ; 2d7f: 23          #
     ld c,(hl)                                                         ; 2d80: 4e          N
     inc hl                                                            ; 2d81: 23          #
@@ -9210,7 +9218,7 @@ l2f8b:
     ; On Entry:
     ;     A and C are inputs
     ; On Exit:
-    ;     DE and DE' are preserved
+    ;     B, DE and DE' are preserved
     ld h,0                                                            ; 2f8b: 26 00       &.
     ld l,a                                                            ; 2f8d: 6f          o
     push de                                                           ; 2f8e: d5          .
