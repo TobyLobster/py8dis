@@ -15,6 +15,8 @@ section pydis, org = &0900, filename = "split_baron"
 ; &0900 referenced 1 time by &2006
 .pydis_start
 .print_and_inc_zp
+    ; On Entry:
+    ;     l0070 is an input
     ; On Exit:
     ;     X is preserved
     lda l0070                                                         ; 0900: a5 70       .p

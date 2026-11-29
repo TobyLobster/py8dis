@@ -7,6 +7,8 @@ l0070   = $70
 
 ; $ffe0 referenced 1 time by $0900[1]
 pydis_start
+    ; On Exit:
+    ;     l0070: 1
     lda #1                                                            ; ffe0: a9 01       ..
     sta l0070                                                         ; ffe2: 85 70       .p
     rts                                                               ; ffe4: 60          `

@@ -25,6 +25,8 @@ section pydis, org = &2000, filename = "register_use_comments_baron"
 
 ; &2013 referenced 1 time by &2000
 .sub_c2013
+    ; On Entry:
+    ;     l0070, l0071, l0074 and l0074+1 are inputs
     ldy #&11                                                          ; 2013: a0 11       ..
     lda l0070                                                         ; 2015: a5 70       .p
     clc                                                               ; 2017: 18          .
@@ -75,6 +77,8 @@ section pydis, org = &2000, filename = "register_use_comments_baron"
 
 ; &2047 referenced 1 time by &200c
 .sub_c2047
+    ; On Entry:
+    ;     l0074 and l0074+1 are inputs
     lda #0                                                            ; 2047: a9 00       ..
     tay                                                               ; 2049: a8          .   ; Y=0 ; Redundant instruction?
     ; Clear 256 bytes of memory from (l0074) onwards
@@ -87,6 +91,8 @@ section pydis, org = &2000, filename = "register_use_comments_baron"
 
 ; &2050 referenced 1 time by &200f
 .sub_c2050
+    ; On Entry:
+    ;     l0076 is an input
     lda l0076                                                         ; 2050: a5 76       .v
     sta l2056                                                         ; 2052: 8d 56 20    .V
 .c2055

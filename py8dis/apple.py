@@ -1192,6 +1192,9 @@ def apple2(model="ii+", names="apple"):
     if any(extras.get(key) for key in ("apple.model", "acorn.atom", "acorn.snippets_registered", "commodore.machine", "spectrum.machine")):
         utils.die("apple.apple2(): this session's machine has already been chosen")
     extras["apple.model"] = model
+    # (BRK goes through BRKV to the Monitor, which shows the registers and
+    # doesn't return)
+    config.set_machine_brk_returns(False)
     extras["apple.names"] = names
     # (So config.set_upper_case_os_calls() can't be called after this, since
     # the names are made now)

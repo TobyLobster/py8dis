@@ -92,7 +92,7 @@ class Machine:
     def __init__(self, name, *, locations, hardware_locations, rom_locations, rom_routines,
                  rom_label_tables, jump_table, inline_string_calls, vectors, colours, colour_registers,
                  control_codes, io_ranges, basic_start, cartridge, basic_rom_addr, regions,
-                 basic_tokens=None, basic_prefixed_tokens=None, call_hooks=None):
+                 basic_tokens=None, basic_prefixed_tokens=None, call_hooks=None, brk_returns=False):
         self.name = name
         self.basic_tokens = basic_tokens or basic_v2_tokens   # BASIC's keywords, by token from $80 (None for a prefix)
         self.basic_prefixed_tokens = basic_prefixed_tokens or {}  # {prefix: {second byte: keyword}}, for two-byte tokens
@@ -113,6 +113,7 @@ class Machine:
         self.cartridge = cartridge                  # (address, style): see is_cartridge(); None if there's no standard header
         self.basic_rom_addr = basic_rom_addr        # where the BASIC ROM starts (None if basic_rom() isn't supported)
         self.regions = regions                      # [(start, end, name)]: the memory regions (see memory_region())
+        self.brk_returns = brk_returns              # what a BRK does (see config.set_brk_returns()): False for the computers, whose BRK goes to a warm start of BASIC or the monitor
 
 def _kernal_vectors():
     """The Kernal's RAM vectors ($0314-$0333), as Locations, for the C64's
@@ -354,6 +355,9 @@ def pet_machine(basic=4, columns=40):
         # (Its LOAD and SAVE aren't the C64's, so only CHROUT has a hook of
         # its own)
         call_hooks={"chrout": chrout_hook},
+        # (With BASIC 2 and 4, a BRK goes to the monitor in ROM. BASIC 1 has
+        # no monitor, and what its BRK vector holds isn't known)
+        brk_returns=None if basic == 1 else False,
         regions=os_regions + [
             (0x0400, 0x8000, "BASIC program area"),
             (0x8000, screen_end, "Screen memory"),
@@ -394,6 +398,9 @@ def drive1541_machine(rom="1541", buffers=range(5)):
         cartridge=None,
         basic_rom_addr=None,
         call_hooks={},
+        # (The drive's interrupt routine doesn't look for BRK: it does what
+        # it does for an interrupt, and returns to 2 bytes after the BRK)
+        brk_returns=True,
         regions=[
             (0x0200, 0x0300, "DOS workspace"),
         ] + [(0x0300 + 0x100 * n, 0x0400 + 0x100 * n, "Buffer %d" % n) for n in range(5)] + [
@@ -1575,6 +1582,8 @@ def drive1541_code(runtime_addr, binary_addr, length, rom="1541"):
     extras = session.current().extras
     drive_codes = extras.setdefault("commodore.drive_code", [])
     drive_codes.append(DriveCode(binary_addr, length, runtime_addr, move_id, rom))
+    # (A BRK in the drive returns two bytes on: see config.set_brk_returns())
+    session.current().cpu.brk_return_ranges.append((binary_addr, binary_addr + length, True))
     if len(drive_codes) == 1:
         session.current().cpu.code_analysis_fns.append(_drive_code_names)
         session.current().cpu.code_analysis_fns.append(_drive1541_analysis)
@@ -2403,6 +2412,7 @@ def _set_up(command, machine, names, rom_labels):
     if extras.get("commodore.machine") is not None:
         utils.die("commodore.{0}(): this session's machine has already been chosen".format(command))
     extras["commodore.machine"] = machine
+    config.set_machine_brk_returns(machine.brk_returns)
     # (So config.set_upper_case_os_calls() can't be called after this, since
     # the names are made now)
     extras["os_calls_named"] = True

@@ -1344,6 +1344,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; 
 ; ----------------------------------------------------------------------------------
 .plotsprite
+    ; On Entry:
+    ;     write, write + 1, spriteline, spritecolumn, read, read + 1,
+    ;     spriteheight, spritewidth and spritecolour are inputs
     lda spritecolumn                                                  ; 1902: a5 73       .s
     sta columncounter                                                 ; 1904: 85 81       ..
     ldy #0                                                            ; 1906: a0 00       ..
@@ -1415,6 +1418,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Sets screen address / line to next row
 ; ----------------------------------------------------------------------------------
 .spritegotonextrow
+    ; On Entry:
+    ;     write, write + 1 and spriteline are inputs
     inc spriteline                                                    ; 196c: e6 72       .r
     lda spriteline                                                    ; 196e: a5 72       .r
     and #7                                                            ; 1970: 29 07       ).
@@ -1537,6 +1542,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .plotspriteatcharpos
     ; On Entry:
     ;     A, X and Y are inputs
+    ;     spritecolour is an input
     pha                                                               ; 1a0c: 48          H
     txa                                                               ; 1a0d: 8a          .
     clc                                                               ; 1a0e: 18          .
@@ -1633,6 +1639,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Check if key X is pressed, and OR ?keybit into keys bitfield if so
 ; ----------------------------------------------------------------------------------
 .checkkey
+    ; On Entry:
+    ;     keys and keybit are inputs
     ldy #&ff                                                          ; 1a90: a0 ff       ..
     lda #osbyte_inkey                                                 ; 1a92: a9 81       ..
     jsr OSBYTE                                                        ; 1a94: 20 f4 ff     ..            ; Read a specific key (or read machine type)
@@ -1651,6 +1659,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .rnd
     ; On Entry:
     ;     C is an input
+    ;     rndseed, rndseed + 1, rndseed + 2 and rndseed + 3 are inputs
     lda rndseed                                                       ; 1aa4: a5 66       .f
     and #&48                                                          ; 1aa6: 29 48       )H
     adc #&38                                                          ; 1aa8: 69 38       i8
@@ -1669,6 +1678,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ; On Entry:
     ;     A: 0 to &0a
     ;     X: 0 to &7f
+    ;     extralifeflag and currentscorexpos are inputs
     ldy #DigitsColour                                                 ; 1ab5: a0 08       ..
     sty spritecolour                                                  ; 1ab7: 84 7f       ..
     ldy score,x                                                       ; 1ab9: b4 28       .(
@@ -1698,6 +1708,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ; On Entry:
     ;     X: 0 to &7f
     ;     A and Y are inputs
+    ;     currentscorexpos and spritecolour are inputs
     cpx #2                                                            ; 1ad8: e0 02       ..
     bcs updatedigit2                                                  ; 1ada: b0 01       ..
     rts                                                               ; 1adc: 60          `
@@ -1731,6 +1742,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ; On Entry:
     ;     Y: &e7 or &f7
     ;     A and X are inputs
+    ;     spritecolour is an input
     pha                                                               ; 1b01: 48          H
     jsr calcscrnaddr                                                  ; 1b02: 20 87 19     ..
     pla                                                               ; 1b05: 68          h
@@ -2152,6 +2164,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .drawplayerscorelives
     ; On Entry:
     ;     X is an input
+    ;     temp1 is an input
     lda #0                                                            ; 1def: a9 00       ..
     clc                                                               ; 1df1: 18          .
 .mulby34
@@ -2226,6 +2239,10 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Handle player controls
 ; ----------------------------------------------------------------------------------
 .handleplayercontrols
+    ; On Entry:
+    ;     playerx, playery, playerchary, playerfracx, playerspritenum,
+    ;     movementtype, jumpfalldist, jumpdir, liftflag, liftx, lift1y,
+    ;     whichlift and keys are inputs
     lda #0                                                            ; 1e63: a9 00       ..
     sta movementx                                                     ; 1e65: 85 46       .F
     sta movementy                                                     ; 1e67: 85 47       .G
@@ -2887,6 +2904,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Returns C clear if ok
 ; ----------------------------------------------------------------------------------
 .tryhorizontalmovement
+    ; On Entry:
+    ;     playerx, playercharx, playerchary, playerfracx, playerfracy, movementx
+    ;     and movementy are inputs
     lda movementx                                                     ; 2276: a5 46       .F
     bmi tryleftmovement                                               ; 2278: 30 04       0.
     bne tryrightmovement                                              ; 227a: d0 41       .A
@@ -3017,6 +3037,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .plotplayer
     ; On Entry:
     ;     A is an input
+    ;     playerx and playery are inputs
     ldx #PlayerColour                                                 ; 2324: a2 20       .
     stx spritecolour                                                  ; 2326: 86 7f       ..
     jsr getspritedata                                                 ; 2328: 20 db 19     ..
@@ -3032,6 +3053,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .plotbigbird
     ; On Entry:
     ;     A is an input
+    ;     bigbirdxpos and bigbirdypos are inputs
     ldx #BigBirdColour                                                ; 2336: a2 20       .
     stx spritecolour                                                  ; 2338: 86 7f       ..
     clc                                                               ; 233a: 18          .
@@ -3047,6 +3069,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Plots bird
 ; ----------------------------------------------------------------------------------
 .plotbird
+    ; On Entry:
+    ;     temp1 is an input
     ldx #BirdColour                                                   ; 234b: a2 80       ..
     stx spritecolour                                                  ; 234d: 86 7f       ..
     ldx temp1                                                         ; 234f: a6 88       ..
@@ -3074,6 +3098,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Moves a lift (different one each call)
 ; ----------------------------------------------------------------------------------
 .movelift
+    ; On Entry:
+    ;     liftflag, liftx, lift1y, lift2y and whichlift are inputs
     lda liftflag                                                      ; 2374: a5 55       .U
     beq exitmovelift                                                  ; 2376: f0 4f       .O
     ldy lift1y                                                        ; 2378: a4 59       .Y
@@ -3202,6 +3228,11 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Update birds
 ; ----------------------------------------------------------------------------------
 .updatebirds
+    ; On Entry:
+    ;     stalltime, bigbirdxpos, bigbirdypos, bigbirdxspeed, bigbirdyspeed,
+    ;     bigbirdanim, bigbirdflag, currentbirdindex, birdwalkingspeed,
+    ;     updatetimer, playerx, playery, playerdataoffset and numbirds are
+    ;     inputs
     inc updatetimer                                                   ; 2407: e6 38       .8
     lda updatetimer                                                   ; 2409: a5 38       .8
     cmp #8                                                            ; 240b: c9 08       ..
@@ -3455,6 +3486,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jmp animatebird                                                   ; 25a6: 4c ef 25    L.%
 
 .countsetbits
+    ; On Entry:
+    ;     temp6 is an input
     ldx #0                                                            ; 25a9: a2 00       ..
     lda temp6                                                         ; 25ab: a5 8d       ..
 .countsetbitsloop
@@ -3642,6 +3675,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
     rts                                                               ; 26db: 60          `
 
 .dodecreasebonus
+    ; On Entry:
+    ;     spritecolour is an input
     ldx #2                                                            ; 26dc: a2 02       ..
     stx temp1                                                         ; 26de: 86 88       ..
 .decreasebonusloop
@@ -3670,6 +3705,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Show a digit of the time remaining (temp1 = which digit)
 ; ----------------------------------------------------------------------------------
 .showtimedigit
+    ; On Entry:
+    ;     spritecolour and temp1 are inputs
     lda temp1                                                         ; 2702: a5 88       ..
     tay                                                               ; 2704: a8          .
     asl a                                                             ; 2705: 0a          .
@@ -3686,6 +3723,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Show a digit of the bonus (temp1 = which digit)
 ; ----------------------------------------------------------------------------------
 .showbonusdigit
+    ; On Entry:
+    ;     spritecolour and temp1 are inputs
     lda temp1                                                         ; 2715: a5 88       ..
     tay                                                               ; 2717: a8          .
     asl a                                                             ; 2718: 0a          .
@@ -3702,6 +3741,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Collision detection routines
 ; ----------------------------------------------------------------------------------
 .checkcollisions
+    ; On Entry:
+    ;     bigbirdxpos, bigbirdypos, bigbirdflag, playerx, playery, playerdieflag
+    ;     and numbirds are inputs
     lda numbirds                                                      ; 2728: a5 57       .W
     beq checkcollisionbigbird                                         ; 272a: f0 2c       .,
     lda #0                                                            ; 272c: a9 00       ..
@@ -3822,6 +3864,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; in the high score table
 ; ----------------------------------------------------------------------------------
 .checknewhiscore
+    ; On Entry:
+    ;     score, &29, &2a, &2b, &2c, &2d, &2e and &2f are inputs
     lda #1                                                            ; 27cb: a9 01       ..
     sta temp3                                                         ; 27cd: 85 8a       ..
 .checknewhiscoreloop
@@ -3866,6 +3910,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Shuffle high scores down from entry temp3 to make gap
 ; ----------------------------------------------------------------------------------
 .shufflehiscores
+    ; On Entry:
+    ;     temp3 is an input
     lda #9                                                            ; 2806: a9 09       ..
     sta temp4                                                         ; 2808: 85 8b       ..
 .shuffleloop
@@ -3978,6 +4024,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Enter player's score into high score table if required
 ; ----------------------------------------------------------------------------------
 .updatehiscoretab
+    ; On Entry:
+    ;     score, &29, &2a, &2b, &2c, &2d, &2e and &2f are inputs
     jsr checknewhiscore                                               ; 28be: 20 cb 27     .'
     lda temp3                                                         ; 28c1: a5 8a       ..
     cmp #&0b                                                          ; 28c3: c9 0b       ..
@@ -4545,6 +4593,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .displayrandomlevel
     ; On Entry:
     ;     C is an input
+    ;     rndseed, rndseed + 1, rndseed + 2 and rndseed + 3 are inputs
     jsr rnd                                                           ; 2cc6: 20 a4 1a     ..
     lda rndseed                                                       ; 2cc9: a5 66       .f
     and #7                                                            ; 2ccb: 29 07       ).
@@ -4637,6 +4686,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; ----------------------------------------------------------------------------------
 .string_keyhelp_end
 .checktitlepagekeys_core
+    ; On Entry:
+    ;     savesp is an input
     lda #osbyte_inkey                                                 ; 2d88: a9 81       ..
     ldx #inkey_key_s                                                  ; 2d8a: a2 ae       ..             ; X=inkey key value
     ldy #&ff                                                          ; 2d8c: a0 ff       ..
@@ -4681,6 +4732,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ;     A: &30 to &36
     ;     Y: &f0
     ;     X is an input
+    ;     spritecolour is an input
     pha                                                               ; 2dbe: 48          H
     jsr calcscrnaddr                                                  ; 2dbf: 20 87 19     ..
     pla                                                               ; 2dc2: 68          h
@@ -4692,6 +4744,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Initialise level data (speed, number of birds, etc)
 ; ----------------------------------------------------------------------------------
 .initlevel
+    ; On Entry:
+    ;     level is an input
     lda level                                                         ; 2dca: a5 50       .P
     and #7                                                            ; 2dcc: 29 07       ).
     sta screen                                                        ; 2dce: 85 5c       .\
@@ -4732,6 +4786,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Initialise the per-player data for a new level
 ; ----------------------------------------------------------------------------------
 .initplayerleveldata
+    ; On Entry:
+    ;     level and playernum are inputs
     lda playernum                                                     ; 2e08: a5 5d       .]
     asl a                                                             ; 2e0a: 0a          .
     asl a                                                             ; 2e0b: 0a          .
@@ -4765,6 +4821,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Restore current player score, bonus and level from backup
 ; ----------------------------------------------------------------------------------
 .restoreplayerdata
+    ; On Entry:
+    ;     playernum is an input
     ldx playernum                                                     ; 2e37: a6 5d       .]
     lda playerlevel,x                                                 ; 2e39: b5 24       .$
     sta level                                                         ; 2e3b: 85 50       .P
@@ -4810,6 +4868,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Save current player score, bonus and level to per-player backup
 ; ----------------------------------------------------------------------------------
 .saveplayerdata
+    ; On Entry:
+    ;     score, &29, &2a, &2b, &2c, &2d, &2e, &2f, bonus, bonus + 1, bonus + 2,
+    ;     bonusexpiredflag, playerdataoffset, level and playernum are inputs
     ldx playernum                                                     ; 2e75: a6 5d       .]
     lda level                                                         ; 2e77: a5 50       .P
     sta playerlevel,x                                                 ; 2e79: 95 24       .$
@@ -4837,6 +4898,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Initialise player, birds, lifts and render them for the first time
 ; ----------------------------------------------------------------------------------
 .initcharacters
+    ; On Entry:
+    ;     liftflag and liftx are inputs
     lda liftflag                                                      ; 2e9c: a5 55       .U
     beq initbigbird                                                   ; 2e9e: f0 2e       ..
     lda #8                                                            ; 2ea0: a9 08       ..
@@ -4934,6 +4997,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Check whether an extra life should be awarded
 ; ----------------------------------------------------------------------------------
 .checkextralife
+    ; On Entry:
+    ;     extralifeflag, currentscorexpos and playernum are inputs
     lda extralifeflag                                                 ; 2f53: a5 3e       .>
     bne awardextralife                                                ; 2f55: d0 01       ..
     rts                                                               ; 2f57: 60          `
@@ -4950,6 +5015,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Plot/delete life
 ; ----------------------------------------------------------------------------------
 .showlife
+    ; On Entry:
+    ;     currentscorexpos and playernum are inputs
     lda #LivesColour                                                  ; 2f64: a9 20       .
     sta spritecolour                                                  ; 2f66: 85 7f       ..
     ldx playernum                                                     ; 2f68: a6 5d       .]
@@ -5091,6 +5158,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; Wait for the player to press a key that hasn't yet been chosen, and print its name
 ; ----------------------------------------------------------------------------------
 .waitforkey
+    ; On Entry:
+    ;     keys, read and read + 1 are inputs
     lda #osbyte_scan_keyboard                                         ; 305c: a9 79       .y  :095c[1]
     ldx #(255 - inkey_key_shift) EOR 128                              ; 305e: a2 80       ..  :095e[1]   ; X=internal key number EOR 128
     jsr OSBYTE                                                        ; 3060: 20 f4 ff     .. :0960[1]   ; Test for 'SHIFT' key pressed (X=128)
@@ -5460,6 +5529,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .printkeyname
     ; On Entry:
     ;     A is an input
+    ;     read and read + 1 are inputs
     eor #&ff                                                          ; 32f0: 49 ff       I.  :0bf0[1]
     tax                                                               ; 32f2: aa          .   :0bf2[1]
     sta temp1                                                         ; 32f3: 85 88       ..  :0bf3[1]

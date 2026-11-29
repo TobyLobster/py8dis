@@ -46,6 +46,8 @@ start
 
 ; $201c referenced 1 time by $2000
 sub_c201c
+    ; On Entry:
+    ;     l0070 is an input
     lda l0070                                                         ; 201c: a5 70       .p
     cmp #8                                                            ; 201e: c9 08       ..
     bcs return_1                                                      ; 2020: b0 06       ..
@@ -70,6 +72,8 @@ loop_c202b
 
 ; $2035 referenced 1 time by $2006
 sub_c2035
+    ; On Entry:
+    ;     l0071 is an input
     lda l0071                                                         ; 2035: a5 71       .q
     and #$0f                                                          ; 2037: 29 0f       ).
     tax                                                               ; 2039: aa          .
@@ -78,6 +82,8 @@ sub_c2035
 
 ; $203e referenced 1 time by $2009
 sub_c203e
+    ; On Entry:
+    ;     l0072 is an input
     lda l0072                                                         ; 203e: a5 72       .r
     and #3                                                            ; 2040: 29 03       ).
     tax                                                               ; 2042: aa          .
@@ -87,6 +93,8 @@ sub_c203e
 
 ; $204a referenced 1 time by $200c
 sub_c204a
+    ; On Entry:
+    ;     l0073 is an input
     lda l0073                                                         ; 204a: a5 73       .s
     and #3                                                            ; 204c: 29 03       ).
     asl                                                               ; 204e: 0a          .
@@ -97,6 +105,8 @@ sub_c204a
 
 ; $2057 referenced 1 time by $200f
 sub_c2057
+    ; On Entry:
+    ;     l0074 is an input
     lda l0074                                                         ; 2057: a5 74       .t
     and #3                                                            ; 2059: 29 03       ).
     tax                                                               ; 205b: aa          .
@@ -110,6 +120,8 @@ sub_c2057
 
 ; $206b referenced 1 time by $2012
 sub_c206b
+    ; On Entry:
+    ;     l0075 is an input
     lda l0075                                                         ; 206b: a5 75       .u
     and #1                                                            ; 206d: 29 01       ).
     asl                                                               ; 206f: 0a          .
@@ -124,6 +136,8 @@ sub_c206b
 
 ; $2080 referenced 1 time by $2015
 sub_c2080
+    ; On Entry:
+    ;     l0076 is an input
     lda l0076                                                         ; 2080: a5 76       .v
     and #3                                                            ; 2082: 29 03       ).
     tax                                                               ; 2084: aa          .
@@ -132,6 +146,8 @@ sub_c2080
 
 ; $2089 referenced 1 time by $2018
 sub_c2089
+    ; On Entry:
+    ;     l0077 is an input
     ldx l0077                                                         ; 2089: a6 77       .w
     lda l20d2,x                                                       ; 208b: bd d2 20    ..
     rts                                                               ; 208e: 60          `

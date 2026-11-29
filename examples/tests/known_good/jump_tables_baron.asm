@@ -32,6 +32,8 @@ section pydis, org = &2000, filename = "jump_tables_baron"
 
 ; &2013 referenced 1 time by &2000
 .sub_c2013
+    ; On Entry:
+    ;     l0070 is an input
     lda l0070                                                         ; 2013: a5 70       .p
     cmp #3                                                            ; 2015: c9 03       ..
     bcs return_1                                                      ; 2017: b0 32       .2
@@ -45,6 +47,8 @@ section pydis, org = &2000, filename = "jump_tables_baron"
 
 ; &2024 referenced 1 time by &2003
 .sub_c2024
+    ; On Entry:
+    ;     l0071 is an input
     lda l0071                                                         ; 2024: a5 71       .q
     and #3                                                            ; 2026: 29 03       ).
     tay                                                               ; 2028: a8          .
@@ -56,6 +60,8 @@ section pydis, org = &2000, filename = "jump_tables_baron"
 
 ; &2036 referenced 1 time by &2006
 .sub_c2036
+    ; On Entry:
+    ;     l0072 is an input
     ldx l0072                                                         ; 2036: a6 72       .r
     cpx #2                                                            ; 2038: e0 02       ..
     bcs return_1                                                      ; 203a: b0 0f       ..
@@ -75,6 +81,8 @@ l204a = c2048+2
 
 ; &204c referenced 1 time by &2009
 .sub_c204c
+    ; On Entry:
+    ;     l0073 is an input
     lda l0073                                                         ; 204c: a5 73       .s
     cmp #2                                                            ; 204e: c9 02       ..
     bcc return_1                                                      ; 2050: 90 f9       ..
@@ -90,6 +98,8 @@ l204a = c2048+2
 
 ; &2061 referenced 1 time by &200c
 .sub_c2061
+    ; On Entry:
+    ;     l0074 is an input
     lda l0074                                                         ; 2061: a5 74       .t
     asl a                                                             ; 2063: 0a          .
     tax                                                               ; 2064: aa          .
@@ -101,6 +111,8 @@ l204a = c2048+2
 
 ; &206e referenced 1 time by &200f
 .sub_c206e
+    ; On Entry:
+    ;     l0075 is an input
     lda l0075                                                         ; 206e: a5 75       .u
     and #1                                                            ; 2070: 29 01       ).
     asl a                                                             ; 2072: 0a          .

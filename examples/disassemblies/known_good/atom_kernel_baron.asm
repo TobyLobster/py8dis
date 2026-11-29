@@ -466,6 +466,8 @@ lf250 = assembler_mode_base_opcodes+63
 
 ; &f291 referenced 13 times by &f299, &f32e, &f333, &f360, &f396, &f3f2, &f408, &f40f, &f465, &f470, &f477, &f48c, &f493
 .cf291
+    ; On Entry:
+    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
     ; On Exit:
     ;     X is preserved
     ldy parsing_ptr_offset                                            ; f291: a4 03       ..
@@ -598,6 +600,8 @@ lf250 = assembler_mode_base_opcodes+63
     bne cf396                                                         ; f35e: d0 36       .6
 ; &f360 referenced 3 times by &f369, &f3a7, &f49b
 .cf360
+    ; On Entry:
+    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
     ; On Exit:
     ;     X is preserved
     jsr cf291                                                         ; f360: 20 91 f2     ..
@@ -615,6 +619,8 @@ lf250 = assembler_mode_base_opcodes+63
 
 ; &f376 referenced 2 times by &f2dd, &f2e9
 .sub_cf376
+    ; On Entry:
+    ;     A is an input
     jsr sub_cf37e                                                     ; f376: 20 7e f3     ~.
 ; &f379 referenced 2 times by &f2d1, &f2f3
 .sub_cf379
@@ -638,6 +644,10 @@ lf250 = assembler_mode_base_opcodes+63
 
 ; &f38e referenced 1 time by &f2ac
 .sub_cf38e
+    ; On Entry:
+    ;     parsing_ptr_offset, parsing_ptr_low, parsing_ptr_high,
+    ;     int_workspace_stack_low, int_workspace_stack_mid1, l0069 and l006a are
+    ;     inputs
     ldx #0                                                            ; f38e: a2 00       ..
     stx basic_error_number                                            ; f390: 86 00       ..
     stx l0064                                                         ; f392: 86 64       .d
@@ -1077,6 +1087,9 @@ lf250 = assembler_mode_base_opcodes+63
 
 ; &f644 referenced 2 times by &f616, &f637
 .sub_cf644
+    ; On Entry:
+    ;     l0054, l0055, l0056, l0057, &58, l0059, l005a, l005b, l005c and l005d
+    ;     are inputs
     sec                                                               ; f644: 38          8
     lda l0057                                                         ; f645: a5 57       .W
     sbc l0054                                                         ; f647: e5 54       .T
@@ -1089,6 +1102,9 @@ lf250 = assembler_mode_base_opcodes+63
 
 ; &f655 referenced 2 times by &f60f, &f63e
 .sub_cf655
+    ; On Entry:
+    ;     l0052, l0053, l0056, l0057, &58, l0059, l005a, l005b, l005c and l005d
+    ;     are inputs
     clc                                                               ; f655: 18          .
     lda l0057                                                         ; f656: a5 57       .W
     adc l0052                                                         ; f658: 65 52       eR
@@ -1401,6 +1417,8 @@ lf7cb = bit_masks+2
 
 ; &f7ec referenced 2 times by &fa3f, &fa4d
 .sub_cf7ec
+    ; On Exit:
+    ;     Y is preserved
     ldx #&d4                                                          ; f7ec: a2 d4       ..  ; X=zero page address
 ; ***************************************************************************************
 ; Print the four bytes at X in hex: X+1, X, a space, X+3, X+2 and a space
@@ -1436,6 +1454,8 @@ lf7cb = bit_masks+2
 ; ***************************************************************************************
 ; &f7fd referenced 1 time by &f99a
 .print_space
+    ; On Exit:
+    ;     Y is preserved
     lda #&20 ; ' '                                                    ; f7fd: a9 20       .
     jmp OSWRCH                                                        ; f7ff: 4c f4 ff    L.. ; Write character 32
 
@@ -1447,6 +1467,8 @@ lf7cb = bit_masks+2
 ; ***************************************************************************************
 ; &f802 referenced 3 times by &f7f3, &f7fa, &fa5a
 .print_hex
+    ; On Exit:
+    ;     X is preserved
     pha                                                               ; f802: 48          H
     lsr a                                                             ; f803: 4a          J
     lsr a                                                             ; f804: 4a          J
@@ -1515,6 +1537,9 @@ lf7cb = bit_masks+2
 .sub_cf84f
     ; On Entry:
     ;     X is an input
+    ;     l00c9 and l00ca are inputs
+    ; On Exit:
+    ;     C: set
     ldy #0                                                            ; f84f: a0 00       ..
 ; &f851 referenced 1 time by &f85a
 .loop_cf851
@@ -1593,6 +1618,7 @@ lf7cb = bit_masks+2
     ; On Entry:
     ;     X: &cb, &cd or &d1
     ;     Y is an input
+    ;     l00cb, l00cc, l00cd, l00ce, l00cf, l00d1, l00d2 and l00d3 are inputs
     lda #0                                                            ; f893: a9 00       ..
     sta basic_error_number,x                                          ; f895: 95 00       ..
     sta basic_line_number,x                                           ; f897: 95 01       ..
@@ -1742,6 +1768,8 @@ lf8bf = cos_command_table+1
     ror l00dd                                                         ; f956: 66 dd       f.  ; Rotate in a set bit
 ; &f958 referenced 1 time by &fa20
 .star_load
+    ; On Entry:
+    ;     Y is an input
     jsr sub_cf818                                                     ; f958: 20 18 f8     ..
     ldx #&cb                                                          ; f95b: a2 cb       ..
     jsr sub_cf893                                                     ; f95d: 20 93 f8     ..
@@ -1801,6 +1829,8 @@ lf8bf = cos_command_table+1
 
 ; &f9a2 referenced 5 times by &f980, &f9ab, &f9bd, &f9c5, &f9db
 .cf9a2
+    ; On Entry:
+    ;     C is an input
 lf9a3 = cf9a2+1
     lda #0                                                            ; f9a2: a9 00       ..
 ; overlapping: brk                                                    ; f9a3: 00          .
@@ -1875,6 +1905,7 @@ lf9a3 = cf9a2+1
 .sub_cfa08
     ; On Entry:
     ;     X: &cb or &d4
+    ;     l00cb, l00cc, l00cd, l00ce, l00d4, l00d5, l00d6 and &d7 are inputs
     ; On Exit:
     ;     Y is preserved
     inc basic_error_number,x                                          ; fa08: f6 00       ..
@@ -1948,6 +1979,7 @@ lf9a3 = cf9a2+1
     ; On Entry:
     ;     X: &cb or &d1
     ;     Y is an input
+    ;     l00cb, l00cc, l00cd, l00ce, l00cf, l00d1, l00d2 and l00d3 are inputs
     jsr sub_cf893                                                     ; fa65: 20 93 f8     ..
     beq cfa7d                                                         ; fa68: f0 13       ..
     rts                                                               ; fa6a: 60          `
@@ -1964,6 +1996,8 @@ lf9a3 = cf9a2+1
 .sub_cfa76
     ; On Entry:
     ;     Y is an input
+    ; On Exit:
+    ;     X is preserved
     jsr skip_input_buffer_spaces                                      ; fa76: 20 76 f8     v. ; Skip spaces in the input buffer from #0100+Y (A is the next character)
     cmp #&0d                                                          ; fa79: c9 0d       ..
     beq return_6                                                      ; fa7b: f0 a2       ..
@@ -2241,6 +2275,8 @@ lf9a3 = cf9a2+1
 
 ; &fbe2 referenced 2 times by &f9b1, &fa47
 .sub_cfbe2
+    ; On Exit:
+    ;     Y: 0
     ldy #8                                                            ; fbe2: a0 08       ..  ; Y=file handle
 ; &fbe4 referenced 2 times by &fbb7, &fbeb
 .cfbe4
@@ -2299,6 +2335,7 @@ lf9a3 = cf9a2+1
 .sub_cfc23
     ; On Entry:
     ;     A is an input
+    ;     l00dc is an input
     ; On Exit:
     ;     A is preserved
     pha                                                               ; fc23: 48          H
@@ -2310,6 +2347,8 @@ lf9a3 = cf9a2+1
 
 ; &fc2b referenced 2 times by &f936, &f9e0
 .sub_cfc2b
+    ; On Entry:
+    ;     l00cd, l00d4 and l00d5 are inputs
     ; On Exit:
     ;     Y is preserved
     lda l00cd                                                         ; fc2b: a5 cd       ..
@@ -2332,11 +2371,14 @@ lf9a3 = cf9a2+1
 
 ; &fc3e referenced 4 times by &f974, &f9d8, &fa2e, &fc38
 .cfc3e
+    ; On Entry:
+    ;     nomon_flag is an input
     lda #4                                                            ; fc3e: a9 04       ..
 ; &fc40 referenced 3 times by &f9d5, &faed, &fc3c
 .cfc40
     ; On Entry:
     ;     A: 4, 5 or 6
+    ;     nomon_flag is an input
     ldx #7                                                            ; fc40: a2 07       ..
     stx ppi_port_c                                                    ; fc42: 8e 02 b0    ... ; Tape output high, turn the 2.4 kHz tape tone on, speaker high, select colour set 0
     bit nomon_flag                                                    ; fc45: 24 ea       $.
@@ -2476,6 +2518,8 @@ lf9a3 = cf9a2+1
 .sub_cfcea
     ; On Entry:
     ;     A and X are inputs
+    ;     screen_line_address, screen_line_address+1, cursor_column, cursor_mask
+    ;     and page_mode_count are inputs
     cmp #6                                                            ; fcea: c9 06       ..
     beq cfd0b                                                         ; fcec: f0 1d       ..
     cmp #&15                                                          ; fcee: c9 15       ..
@@ -2505,6 +2549,7 @@ lf9a3 = cf9a2+1
     ; On Entry:
     ;     X: 2 or 8
     ;     C is an input
+    ;     cursor_column and page_mode_count are inputs
     ; On Exit:
     ;     Y is preserved
     php                                                               ; fd13: 08          .
@@ -2559,6 +2604,7 @@ lf9a3 = cf9a2+1
 .wrch_invert_cursor
     ; On Entry:
     ;     Y is an input
+    ;     screen_line_address, screen_line_address+1 and cursor_mask are inputs
     ; On Exit:
     ;     A and Y are preserved
     pha                                                               ; fd44: 48          H
@@ -2684,6 +2730,9 @@ lf9a3 = cf9a2+1
 
 ; &fdec referenced 2 times by &fd3d, &fd62
 .sub_cfdec
+    ; On Entry:
+    ;     screen_line_address, screen_line_address+1 and page_mode_count are
+    ;     inputs
     lda screen_line_address                                           ; fdec: a5 de       ..
     ldy screen_line_address+1                                         ; fdee: a4 df       ..
     cpy #&81                                                          ; fdf0: c0 81       ..
@@ -2743,6 +2792,8 @@ lf9a3 = cf9a2+1
 .sub_cfe35
     ; On Entry:
     ;     Y and C are inputs
+    ;     screen_line_address, screen_line_address+1, cursor_column and
+    ;     cursor_mask are inputs
     dey                                                               ; fe35: 88          .
     bpl return_12                                                     ; fe36: 10 19       ..
     ldy #&1f                                                          ; fe38: a0 1f       ..
@@ -2750,6 +2801,8 @@ lf9a3 = cf9a2+1
 .sub_cfe3a
     ; On Entry:
     ;     C is an input
+    ;     screen_line_address, screen_line_address+1, cursor_column and
+    ;     cursor_mask are inputs
     lda screen_line_address                                           ; fe3a: a5 de       ..
     bne cfe49                                                         ; fe3c: d0 0b       ..
     ldx screen_line_address+1                                         ; fe3e: a6 df       ..
@@ -2798,7 +2851,7 @@ lf9a3 = cf9a2+1
 ; &fe66 referenced 4 times by &f14f, &fb83, &fe0a, &fe69
 .wait_for_flyback
     ; On Exit:
-    ;     X and Y are preserved
+    ;     X, Y and C are preserved
     bit ppi_port_c                                                    ; fe66: 2c 02 b0    ,.. ; Test the field sync
     bpl wait_for_flyback                                              ; fe69: 10 fb       ..  ; Wait for the start of the next field flyback
 ; ***************************************************************************************

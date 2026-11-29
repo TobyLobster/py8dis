@@ -52,6 +52,8 @@ A character printed with `COUT` is written as one where it's loaded: `lda #'A' |
 
 **Names the workspace**: the Monitor's zero page (`WNDLFT`, `WNDWDTH`, `WNDTOP`, `WNDBTM`, `CH`, `CV`, `GBASL`/`GBASH`, `BASL`/`BASH`, `BAS2L`/`BAS2H`, `H2`, `V2`, `MASK`, `COLOR`, `MODE`, `INVFLG`, `PROMPT`, `YSAV`, `YSAV1`, `CSWL`/`CSWH`, `KSWL`/`KSWH`, `PCL`/`PCH`, `A1L` to `A4H`, `A5L`, `ACC`, `XREG`, `YREG`, `STATUS`, `SPNT`, `RNDL`/`RNDH`), the input buffer (`IN`, `IN+1` etc.) and the page 3 vectors (`BRKV`, `SOFTEV`, `PWREDUP`, `AMPERV`, `USRADR`, `NMI`, `IRQLOC`).
 
+**Says that BRK doesn't return.** The Monitor's BRK handler shows the registers and stops in the Monitor, so tracing stops at a BRK, and a subroutine with a BRK in it is still understood (see [BRK on the 6502](../cpus.md#brk-on-the-6502)).
+
 **Follows code that sets a vector**, or the output or input hook: when both bytes of `CSWL`/`CSWH`, `KSWL`/`KSWH`, `BRKV`, `SOFTEV`, `IRQLOC`, or the address in the `&`, Ctrl-Y or NMI JMP, are set, the handler is traced and named (`output_handler`, `input_handler`, `brk_handler`, `reset_handler`, `irq_handler`, `ampersand_handler`, `ctrl_y_handler`, `nmi_handler`, then `_2` etc.), and the code is commented:
 
 ```

@@ -69,6 +69,8 @@ On the C64 and VIC-20, the Kernal calls also say what they leave unchanged, whic
 
 **Lists the BASIC program** at $0801, if there is one (see [BASIC programs](#basic-programs)).
 
+**Says that BRK doesn't return.** The Kernal's BRK handler goes back to BASIC (on the C64 and VIC-20) or into the machine-code monitor (on the C128, Plus/4 and C16, and TIM on the PET with BASIC 2 or 4), so tracing stops at a BRK, and a subroutine with a BRK in it is still understood (see [BRK on the 6502](../cpus.md#brk-on-the-6502)). For the PET with BASIC 1 it isn't known.
+
 **Uses PETSCII** as the text encoding (see [text-encodings.md](../text-encodings.md)). Call `c64()` before marking any strings.
 
 **Follows the memory configuration** the program sets with the 6510's port at $01 (see [below](#the-c64s-memory-configuration)).
@@ -193,6 +195,8 @@ For a JUMP or EXECUTE job, which runs the code in the job's buffer, that code is
 **Job results are named.** The result the disk controller leaves in the job queue, where code compares it after reading the queue (`lda job_queue : bmi wait : cmp #job_ok`), or gives it to ERRR to end a job (`lda #job_ok : jmp end_job`), is named as a constant, with the error the DOS reports for it, e.g. `job_no_sync = 3 ; 21 READ ERROR: no sync mark`.
 
 **The VIAs' bits are described.** A store to VIA 1's or VIA 2's port B, after `lda` of the port then `ora #n` or `and #n`, or of a known value, is commented with what it does, e.g. `; Turn the LED on`, `; Turn the motor on, set the bit rate to 3 (for tracks 1-17)` or `; Pull the clock line low`. A test of an input bit (`lda $1800 : and #$04`, or `bit $1c00`) is commented too, e.g. `; Test CLOCK IN` or `; Test SYNC (clear at a sync mark)`.
+
+**BRK returns.** The drive's interrupt routine doesn't look for BRK: it deals with the VIAs and returns two bytes after it, with the registers and flags as they were. So the code goes on two bytes after a BRK, with the byte after it data (see [BRK on the 6502](../cpus.md#brk-on-the-6502)). This is so for drive code given with `drive1541_code()` too.
 
 `rom` is `"1541"` (DOS 325302-01 and 901229-05, the default) or `"1541-ii"` (251968-03, the 1541-II's and 1541C's), which only changes a few ROM labels.
 

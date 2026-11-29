@@ -30,6 +30,8 @@ start
 
 ; $2010 referenced 1 time by $2000
 sub_c2010
+    ; On Entry:
+    ;     l0070 is an input
     ldy l0070                                                         ; 2010: a4 70       .p
     cpy #4                                                            ; 2012: c0 04       ..
     bcs c201b                                                         ; 2014: b0 05       ..
@@ -51,6 +53,8 @@ return_1
 
 ; $2024 referenced 1 time by $2003
 sub_c2024
+    ; On Entry:
+    ;     l0070 is an input
     ldy l0070                                                         ; 2024: a4 70       .p
     cpy #4                                                            ; 2026: c0 04       ..
     bcs c202f                                                         ; 2028: b0 05       ..
@@ -74,6 +78,8 @@ return_2
 
 ; $2038 referenced 1 time by $2006
 sub_c2038
+    ; On Entry:
+    ;     l0070 and l0072 are inputs
     lda l0072                                                         ; 2038: a5 72       .r
     bne c204b                                                         ; 203a: d0 0f       ..
     ldy l0070                                                         ; 203c: a4 70       .p

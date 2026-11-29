@@ -18,6 +18,8 @@ start
 
 // $2010 referenced 1 time by $2000
 sub_c2010
+    // On Entry:
+    //     l0070 is an input
     lda l0070                                                         // 2010: a5 70       .p  A:-- X:-- Y:-- ------
     beq c2018                                                         // 2012: f0 04       ..  A:-- X:-- Y:-- ----z-
     ldy #5                                                            // 2014: a0 05       ..  A:-- X:-- Y:05 n---z-
@@ -33,6 +35,8 @@ c201a
 
 // $201c referenced 1 time by $2003
 sub_c201c
+    // On Entry:
+    //     l0071 is an input
     lda l0071                                                         // 201c: a5 71       .q  A:-- X:-- Y:05 ------
     cmp #3                                                            // 201e: c9 03       ..  A:-- X:-- Y:05 ----??
     bcc c2023                                                         // 2020: 90 01       ..  A:-- X:-- Y:05 ----?C
@@ -50,6 +54,8 @@ c2023
 
 // $202e referenced 1 time by $2006
 sub_c202e
+    // On Entry:
+    //     l0072 is an input
     lda l0072                                                         // 202e: a5 72       .r  A:-- X:-- Y:-- ------
     ldx #0                                                            // 2030: a2 00       ..  A:-- X:00 Y:-- n---Z-
     // Search 4 bytes from l2058 for A

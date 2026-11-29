@@ -704,6 +704,8 @@ def atom():
     if extras.get("acorn.atom") or extras.get("acorn.snippets_registered"):
         utils.die("acorn.atom(): this session's machine has already been chosen")
     extras["acorn.atom"] = True
+    # (BRK goes to BASIC's error handler, which doesn't return)
+    config.set_machine_brk_returns(False)
     # (So config.set_upper_case_os_calls() can't be called after this, since
     # the names are made now)
     extras["os_calls_named"] = True

@@ -497,6 +497,8 @@ ce566:
     sta cursor_row                                                    ; e56a: 85 d6       .V
 ; $e56c referenced 2 times by $e510, $ee22
 sub_ce56c:
+    ; On Entry:
+    ;     cursor_column and cursor_row are inputs
     jsr cebee                                                         ; e56c: 20 ee eb     ..
     jmp ceb95                                                         ; e56f: 4c 95 eb    l..
 
@@ -584,6 +586,8 @@ ce5ce:
 
 ; $e5d4 referenced 1 time by $e984
 sub_ce5d4:
+    ; On Entry:
+    ;     cpu_port is an input
     lda cpu_port                                                      ; e5d4: a5 01       ..
     and #$10                                                          ; e5d6: 29 10       ).
     beq ce5ea                                                         ; e5d8: f0 10       ..
@@ -607,6 +611,8 @@ ce5ea:
 
 ; $e5f9 referenced 2 times by $e9be, $f01b
 sub_ce5f9:
+    ; On Entry:
+    ;     cpu_port and tape_byte_received_flag are inputs
     jsr sub_cfb76                                                     ; e5f9: 20 76 fb     ..
     ldx #$49 ; 'i'                                                    ; e5fc: a2 49       .i
     jsr sub_ce971                                                     ; e5fe: 20 71 e9     ..
@@ -675,6 +681,9 @@ loop_ce663:
 
 ; $e665 referenced 1 time by $e612
 sub_ce665:
+    ; On Entry:
+    ;     tape_buffer_ptr, tape_buffer_ptr+1, filename_length, filename_ptr and
+    ;     filename_ptr+1 are inputs
     lda filename_length                                               ; e665: a5 b7       ..
     beq ce65b                                                         ; e667: f0 f2       ..
     ldy #0                                                            ; e669: a0 00       ..
@@ -1193,6 +1202,8 @@ ce949:
 
 ; $e95a referenced 7 times by $e99c, $e9a6, $e9dc, $e9ee, $ecfa, $ed10, $ed1d
 sub_ce95a:
+    ; On Entry:
+    ;     tape_timing is an input
     ; On Exit:
     ;     X and Y are preserved
     txa                                                               ; e95a: 8a          .
@@ -1333,6 +1344,7 @@ loop_cea08:
 cea15:
     ; On Entry:
     ;     Y is an input
+    ;     tape_timing and tape_sync_number are inputs
     lda #colour_blue                                                  ; ea15: a9 06       ..
     sta vic_border_colour                                             ; ea17: 8d 20 d0    . P
     jsr cf9fe                                                         ; ea1a: 20 fe f9     ..
@@ -1555,6 +1567,8 @@ lebe7:
 
 ; $ebee referenced 5 times by $e56c, $e957, $f3eb, $f40f, $fb70
 cebee:
+    ; On Entry:
+    ;     cursor_row is an input
     ldx cursor_row                                                    ; ebee: a6 d6       .V
 ; $ebf0 referenced 1 time by $ea01
 sub_cebf0:
@@ -1594,6 +1608,7 @@ cec0b:
 sub_cec1b:
     ; On Entry:
     ;     A is an input
+    ;     quote_mode_flag is an input
     cmp #$20 ; ' '                                                    ; ec1b: c9 20       I
     bcc cec3e                                                         ; ec1d: 90 1f       ..
     cmp #$40 ; '@'                                                    ; ec1f: c9 40       I@
@@ -1683,6 +1698,8 @@ control_code_routines_high:
 
 ; $ec7f referenced 3 times by $ea1f, $ee3d, $eed8
 sub_cec7f:
+    ; On Entry:
+    ;     tape_timing is an input
     ; On Exit:
     ;     Y is preserved
     lda #1                                                            ; ec7f: a9 01       ..
@@ -1768,6 +1785,8 @@ cecd9:
 
 ; $eceb referenced 2 times by $e98f, $ecff
 ceceb:
+    ; On Entry:
+    ;     rs232_input_bits is an input
     lda #$bf                                                          ; eceb: a9 bf       ..
     sta tape_timing                                                   ; eced: 85 92       ..
     jsr cfb0b                                                         ; ecef: 20 0b fb     ..
@@ -1789,6 +1808,8 @@ loop_cecf8:
     bne loop_cecf6                                                    ; ed07: d0 ed       P.
 ; $ed09 referenced 2 times by $e9d7, $ed1b
 ced09:
+    ; On Entry:
+    ;     tape_timing and rs232_input_bits are inputs
     jsr cfb0b                                                         ; ed09: 20 0b fb     ..
     bcs return_7                                                      ; ed0c: b0 16       ..
     ldx #9                                                            ; ed0e: a2 09       ..
@@ -1822,6 +1843,8 @@ sub_ced25:
 
 ; $ed33 referenced 1 time by $f020
 sub_ced33:
+    ; On Entry:
+    ;     tape_timing is an input
     lda #4                                                            ; ed33: a9 04       ..
     bit l01a9                                                         ; ed35: 2c a9 01    ,..
     ldy #0                                                            ; ed38: a0 00       ..
@@ -1859,6 +1882,8 @@ return_8:
 
 ; $ed5f referenced 1 time by $e987
 sub_ced5f:
+    ; On Entry:
+    ;     tape_timing is an input
     lda #colour_dark_grey                                             ; ed5f: a9 0b       ..
     sta vic_border_colour                                             ; ed61: 8d 20 d0    . P
     lda #0                                                            ; ed64: a9 00       ..
@@ -1903,6 +1928,10 @@ ced98:
 
 ; $ed9a referenced 1 time by $ea31
 sub_ced9a:
+    ; On Entry:
+    ;     cursor_blink_disable, cursor_blink_timer, char_under_cursor,
+    ;     cursor_blink_phase, screen_line_ptr, screen_line_ptr+1, cursor_column,
+    ;     colour_ram_line_ptr and colour_ram_line_ptr+1 are inputs
     lda cursor_blink_disable                                          ; ed9a: a5 cc       .L
     bne return_9                                                      ; ed9c: d0 43       Pc
     dec cursor_blink_timer                                            ; ed9e: c6 cd       FM
@@ -1924,10 +1953,18 @@ sub_ced9a:
 
 ; $edc1 referenced 1 time by $f697
 sub_cedc1:
+    ; On Entry:
+    ;     char_under_cursor, cursor_blink_phase, screen_line_ptr,
+    ;     screen_line_ptr+1, cursor_column, colour_ram_line_ptr and
+    ;     colour_ram_line_ptr+1 are inputs
     lda #$80                                                          ; edc1: a9 80       ..
     sta cursor_blink_disable                                          ; edc3: 85 cc       .L
 ; $edc5 referenced 2 times by $ede2, $f69d
 sub_cedc5:
+    ; On Entry:
+    ;     char_under_cursor, cursor_blink_phase, screen_line_ptr,
+    ;     screen_line_ptr+1, cursor_column, colour_ram_line_ptr and
+    ;     colour_ram_line_ptr+1 are inputs
     lda #$ff                                                          ; edc5: a9 ff       ..
     sta cursor_blink_timer                                            ; edc7: 85 cd       .M
     lda cursor_blink_phase                                            ; edc9: a5 cf       .O
@@ -2002,6 +2039,9 @@ cee25:
 
 ; $ee2b referenced 2 times by $efee, $f025
 sub_cee2b:
+    ; On Entry:
+    ;     tape_timing, tape_sync_number, load_address_temp and
+    ;     load_address_temp+1 are inputs
     lda #0                                                            ; ee2b: a9 00       ..
     sta rs232_input_parity                                            ; ee2d: 85 ab       ..
     sta tape_pass2_errors                                             ; ee2f: 85 9f       ..
@@ -2127,6 +2167,10 @@ ceeca:
 
 ; $eece referenced 2 times by $effc, $f038
 sub_ceece:
+    ; On Entry:
+    ;     tape_timing, tape_sync_number, tape_pass1_errors, tape_pass2_errors,
+    ;     rs232_input_parity, load_address_temp and load_address_temp+1 are
+    ;     inputs
     ldy #9                                                            ; eece: a0 09       ..
     jsr cea15                                                         ; eed0: 20 15 ea     ..
     bcs return_10                                                     ; eed3: b0 34       .4
@@ -2173,6 +2217,9 @@ return_10:
 
 ; $ef0a referenced 1 time by $eedf
 sub_cef0a:
+    ; On Entry:
+    ;     tape_pass2_errors, load_address_temp and load_address_temp+1 are
+    ;     inputs
     ldx tape_pass2_errors                                             ; ef0a: a6 9f       ..
     lda l0100,x                                                       ; ef0c: bd 00 01    ...
     cmp load_address_temp                                             ; ef0f: c5 c3       EC
@@ -2191,6 +2238,7 @@ return_11:
 cef21:
     ; On Entry:
     ;     X and Y are inputs
+    ;     io_status, io_temp_1 and io_temp_2 are inputs
     lda io_temp_1                                                     ; ef21: a5 a3       ..
     cmp #1                                                            ; ef23: c9 01       I.
     bne cef2a                                                         ; ef25: d0 03       P.
@@ -2384,6 +2432,8 @@ cf040:
 
 ; $f043 referenced 2 times by $efeb, $eff9
 sub_cf043:
+    ; On Entry:
+    ;     tape_buffer_ptr and tape_buffer_ptr+1 are inputs
     lda tape_buffer_ptr+1                                             ; f043: a5 b3       ..
     sta load_address_temp+1                                           ; f045: 85 c4       .D
     lda tape_buffer_ptr                                               ; f047: a5 b2       ..
@@ -2392,6 +2442,8 @@ sub_cf043:
 
 ; $f04c referenced 1 time by $efe3
 sub_cf04c:
+    ; On Entry:
+    ;     load_address_temp and load_address_temp+1 are inputs
     lda load_address_temp+1                                           ; f04c: a5 c4       .D
     sta io_start_ptr+1                                                ; f04e: 85 c2       .B
     lda load_address_temp                                             ; f050: a5 c3       .C
@@ -2465,6 +2517,7 @@ cf0a9:
 sub_cf0c9:
     ; On Entry:
     ;     X and C are inputs
+    ;     io_temp_1 and io_temp_2 are inputs
     php                                                               ; f0c9: 08          .
     lda io_temp_1                                                     ; f0ca: a5 a3       ..
     cmp #1                                                            ; f0cc: c9 01       I.
@@ -2479,6 +2532,7 @@ cf0d4:
 sub_cf0d5:
     ; On Entry:
     ;     X and C are inputs
+    ;     io_temp_1 and io_temp_2 are inputs
     ; push X,Y onto the stack
     txa                                                               ; f0d5: 8a          .
     pha                                                               ; f0d6: 48          h
@@ -2660,6 +2714,9 @@ cf1c5:
 default_chrout_handler:
     ; On Entry:
     ;     A, X and Y are inputs
+    ;     output_device, char_under_cursor, cursor_blink_phase, screen_line_ptr,
+    ;     screen_line_ptr+1, cursor_column, colour_ram_line_ptr and
+    ;     colour_ram_line_ptr+1 are inputs
     sta last_char_printed                                             ; f1ca: 85 d7       .W
     ; push X,Y onto the stack
     txa                                                               ; f1cc: 8a          .
@@ -3055,6 +3112,8 @@ cf3c9:
 cf3cc:
     ; On Entry:
     ;     X and Y are inputs
+    ;     screen_line_ptr, screen_line_ptr+1, colour_ram_line_ptr and
+    ;     colour_ram_line_ptr+1 are inputs
     iny                                                               ; f3cc: c8          H
     lda (colour_ram_line_ptr),y                                       ; f3cd: b1 f3       ..
     dey                                                               ; f3cf: 88          .
@@ -3114,6 +3173,8 @@ loop_cf412:
     jsr ce8ea                                                         ; f412: 20 ea e8     ..
 ; $f415 referenced 2 times by $ee14, $f61c
 sub_cf415:
+    ; On Entry:
+    ;     cursor_row is an input
     ldy cursor_row                                                    ; f415: a4 d6       .V
     lda screen_line_links,y                                           ; f417: b9 d9 00    .Y.
     bpl loop_cf40d                                                    ; f41a: 10 f1       ..
@@ -3325,6 +3386,8 @@ cf622:
 cf632:
     ; On Entry:
     ;     Y is an input
+    ;     screen_line_ptr, screen_line_ptr+1, cursor_column, insert_count,
+    ;     colour_ram_line_ptr and colour_ram_line_ptr+1 are inputs
     dey                                                               ; f632: 88          .
     lda (colour_ram_line_ptr),y                                       ; f633: b1 f3       ..
     iny                                                               ; f635: c8          H
@@ -3465,6 +3528,8 @@ cf6dc:
 
 ; $f6ed referenced 2 times by $e5df, $e7cc
 default_stop_handler:
+    ; On Entry:
+    ;     stop_key_flag is an input
     lda stop_key_flag                                                 ; f6ed: a5 91       ..
     bpl cf6f5                                                         ; f6ef: 10 04       ..
     lda #$ff                                                          ; f6f1: a9 ff       ..
@@ -3580,6 +3645,8 @@ cf7fd:
 
 ; $f804 referenced 3 times by $ee63, $ee6f, $eef6
 sub_cf804:
+    ; On Entry:
+    ;     rs232_input_bits and rs232_input_parity are inputs
     lda rs232_input_bits                                              ; f804: a5 a7       ..
     eor rs232_input_parity                                            ; f806: 45 ab       e.
     sta rs232_input_parity                                            ; f808: 85 ab       ..
@@ -3592,6 +3659,8 @@ lf80b:
 
 ; $f813 referenced 2 times by $f5fd, $f617
 sub_cf813:
+    ; On Entry:
+    ;     screen_line_ptr, screen_line_ptr+1 and cursor_row are inputs
     jsr sub_cfa4a                                                     ; f813: 20 4a fa     j.
     lda (screen_line_ptr),y                                           ; f816: b1 d1       .Q
     cmp #$20 ; ' '                                                    ; f818: c9 20       I
@@ -3641,6 +3710,8 @@ cf84d:
 
 ; $f856 referenced 1 time by $e97b
 sub_cf856:
+    ; On Entry:
+    ;     io_status and load_verify_flag are inputs
     lda load_verify_flag                                              ; f856: a5 93       ..
     bne cf85b                                                         ; f858: d0 01       P.
     rts                                                               ; f85a: 60          .
@@ -3666,6 +3737,7 @@ sub_cf86a:
     ; On Entry:
     ;     C: set
     ;     Y is an input
+    ;     io_end_ptr and io_end_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     tya                                                               ; f86a: 98          .
@@ -3731,6 +3803,7 @@ cf89e:
 sub_cf8a9:
     ; On Entry:
     ;     A is an input
+    ;     serial_char_buffered_flag is an input
     pha                                                               ; f8a9: 48          h
     lda serial_char_buffered_flag                                     ; f8aa: a5 94       ..
     beq cf8b2                                                         ; f8ac: f0 04       ..
@@ -3791,12 +3864,16 @@ cf8e0:
 
 ; $f8e3 referenced 2 times by $ea40, $fb76
 sub_cf8e3:
+    ; On Entry:
+    ;     cpu_port is an input
     lda cpu_port                                                      ; f8e3: a5 01       ..
     ora #$20 ; ' '                                                    ; f8e5: 09 20       .
     bne cf8ed                                                         ; f8e7: d0 04       P.  ; ALWAYS branch
 
 ; $f8e9 referenced 2 times by $ea4d, $fb8e
 cf8e9:
+    ; On Entry:
+    ;     cpu_port is an input
     lda cpu_port                                                      ; f8e9: a5 01       ..
     and #$df                                                          ; f8eb: 29 df       ).
 ; $f8ed referenced 1 time by $f8e7
@@ -3806,6 +3883,8 @@ cf8ed:
 
 ; $f8f0 referenced 7 times by $eb9b, $ecca, $ecd9, $eda6, $edcd, $edf4, $f3b4
 sub_cf8f0:
+    ; On Entry:
+    ;     cursor_column is an input
     ; On Exit:
     ;     X is preserved
     ldy cursor_column                                                 ; f8f0: a4 d3       .S
@@ -3823,6 +3902,7 @@ cf8fa:
 sub_cf8fd:
     ; On Entry:
     ;     A is an input
+    ;     quote_mode_flag is an input
     ; On Exit:
     ;     Y is preserved
     cmp #$22 ; '"'                                                    ; f8fd: c9 22       I"
@@ -3887,6 +3967,7 @@ return_16:
 sub_cf932:
     ; On Entry:
     ;     A is an input
+    ;     open_files_count is an input
     ldy open_files_count                                              ; f932: a4 98       ..
 ; $f934 referenced 1 time by $f93a
 loop_cf934:
@@ -3927,6 +4008,8 @@ lf94f:
 
 ; $f95f referenced 1 time by $ee25
 sub_cf95f:
+    ; On Entry:
+    ;     cursor_blink_disable and cursor_blink_phase are inputs
     lda cursor_blink_disable                                          ; f95f: a5 cc       .L
     bne return_17                                                     ; f961: d0 0c       P.
     lda cursor_blink_phase                                            ; f963: a5 cf       .O
@@ -3971,6 +4054,8 @@ cf981:
 
 ; $f985 referenced 3 times by $ef64, $f1b3, $fa81
 sub_cf985:
+    ; On Entry:
+    ;     io_status is an input
     ; On Exit:
     ;     Y is preserved
     lda io_status                                                     ; f985: a5 90       ..
@@ -3979,6 +4064,8 @@ sub_cf985:
 
 ; $f98b referenced 3 times by $f943, $ff43, $ff49
 sub_cf98b:
+    ; On Entry:
+    ;     io_status is an input
     lda io_status                                                     ; f98b: a5 90       ..
     ora #$80                                                          ; f98d: 09 80       ..
 ; $f98f referenced 2 times by $f983, $f989
@@ -4031,6 +4118,8 @@ return_18:
 
 ; $f9ca referenced 1 time by $f333
 sub_cf9ca:
+    ; On Entry:
+    ;     input_device and output_device are inputs
     lda input_device                                                  ; f9ca: a5 99       ..
     jsr sub_cf90e                                                     ; f9cc: 20 0e f9     ..
     bcs cf9d4                                                         ; f9cf: b0 03       ..
@@ -4072,6 +4161,8 @@ cf9ef:
 
 ; $f9f4 referenced 7 times by $ee3a, $ee57, $ee5e, $eed5, $eee4, $eeeb, $f9f9
 cf9f4:
+    ; On Entry:
+    ;     tape_timing and tape_sync_number are inputs
     jsr cfd91                                                         ; f9f4: 20 91 fd     ..
     cmp tape_sync_number                                              ; f9f7: c5 96       E.
     bcs cf9f4                                                         ; f9f9: b0 f9       ..
@@ -4081,6 +4172,8 @@ loop_cf9fb:
 
 ; $f9fe referenced 3 times by $ea1a, $fa01, $fa05
 cf9fe:
+    ; On Entry:
+    ;     tape_timing and tape_sync_number are inputs
     ; On Exit:
     ;     Y is preserved
     jsr cfd91                                                         ; f9fe: 20 91 fd     ..
@@ -4140,6 +4233,8 @@ sub_cfa1e:
 
 ; $fa4a referenced 4 times by $f3b9, $f607, $f6be, $f813
 sub_cfa4a:
+    ; On Entry:
+    ;     cursor_row is an input
     ldy cursor_row                                                    ; fa4a: a4 d6       .V
     cpy #$18                                                          ; fa4c: c0 18       ..
     bcs cfa5d                                                         ; fa4e: b0 0d       ..
@@ -4170,6 +4265,8 @@ sub_cfa60:
 
 ; $fa77 referenced 1 time by $ef38
 sub_cfa77:
+    ; On Entry:
+    ;     io_status is an input
     ldx #$13                                                          ; fa77: a2 13       ..
 ; $fa79 referenced 1 time by $fa7f
 loop_cfa79:
@@ -4179,6 +4276,8 @@ loop_cfa79:
     bne loop_cfa79                                                    ; fa7f: d0 f8       P.
 ; $fa81 referenced 1 time by $e6dc
 sub_cfa81:
+    ; On Entry:
+    ;     io_status is an input
     ; On Exit:
     ;     Y is preserved
     jsr sub_cf985                                                     ; fa81: 20 85 f9     ..
@@ -4237,6 +4336,7 @@ cfab0:
 cfabe:
     ; On Entry:
     ;     X is an input
+    ;     io_temp_1 and io_temp_2 are inputs
     ; push X,Y onto the stack
     txa                                                               ; fabe: 8a          .
     pha                                                               ; fabf: 48          h
@@ -4256,6 +4356,8 @@ cfad0:
 
 ; $fad7 referenced 1 time by $f10c
 sub_cfad7:
+    ; On Entry:
+    ;     io_temp_1 is an input
     ; On Exit:
     ;     X is preserved
     ldy #$25 ; '%'                                                    ; fad7: a0 25       .%
@@ -4305,6 +4407,8 @@ cfaf1:
 
 ; $fb0b referenced 3 times by $ecef, $ed09, $fb1f
 cfb0b:
+    ; On Entry:
+    ;     tape_timing and rs232_input_bits are inputs
     ldy #0                                                            ; fb0b: a0 00       ..
 ; $fb0d referenced 1 time by $fb19
 loop_cfb0d:
@@ -4331,6 +4435,8 @@ cfb23:
 
 ; $fb25 referenced 2 times by $e960, $fb0d
 sub_cfb25:
+    ; On Entry:
+    ;     tape_timing is an input
     ; On Exit:
     ;     Y is preserved
     jsr cfd91                                                         ; fb25: 20 91 fd     ..
@@ -4352,6 +4458,8 @@ cfb36:
 
 ; $fb40 referenced 3 times by $e767, $f070, $fbc3
 sub_cfb40:
+    ; On Entry:
+    ;     cpu_port, filename_length, filename_ptr and filename_ptr+1 are inputs
     ldy #0                                                            ; fb40: a0 00       ..
 ; $fb42 referenced 1 time by $fb58
 loop_cfb42:
@@ -4391,6 +4499,8 @@ cfb73:
 
 ; $fb76 referenced 3 times by $e5f9, $e6a7, $e6b0
 sub_cfb76:
+    ; On Entry:
+    ;     cpu_port and tape_byte_received_flag are inputs
     jsr sub_cf8e3                                                     ; fb76: 20 e3 f8     ..
     lda tape_byte_received_flag                                       ; fb79: a5 9c       ..
     sta vic_border_colour                                             ; fb7b: 8d 20 d0    . P
@@ -4398,6 +4508,8 @@ sub_cfb76:
 
 ; $fb81 referenced 3 times by $e5f6, $e658, $e660
 cfb81:
+    ; On Entry:
+    ;     cpu_port is an input
     sei                                                               ; fb81: 78          .
     lda #0                                                            ; fb82: a9 00       ..
     sta keyboard_buffer_length                                        ; fb84: 85 c6       .F
@@ -4458,6 +4570,8 @@ cfbc6:
 
 ; $fbc9 referenced 2 times by $ec87, $ec99
 sub_cfbc9:
+    ; On Entry:
+    ;     tape_timing is an input
     ; On Exit:
     ;     Y is preserved
     jsr cfd91                                                         ; fbc9: 20 91 fd     ..
@@ -4511,6 +4625,7 @@ cfbff:
 sub_cfc03:
     ; On Entry:
     ;     A is an input
+    ;     basic_current_line+1 is an input
     ldx basic_current_line+1                                          ; fc03: a6 3a       .:
     inx                                                               ; fc05: e8          .
     bne cfc12                                                         ; fc06: d0 0a       P.
@@ -4651,6 +4766,7 @@ lfc8a = cfc89+1
 sub_cfc91:
     ; On Entry:
     ;     Y is an input
+    ;     cpu_port, load_address_temp and load_address_temp+1 are inputs
     lda cpu_port                                                      ; fc91: a5 01       ..
     pha                                                               ; fc93: 48          h
     and #$fe                                                          ; fc94: 29 fe       ).
@@ -4668,6 +4784,7 @@ cfc9a:
 sub_cfca0:
     ; On Entry:
     ;     Y is an input
+    ;     cpu_port, filename_ptr and filename_ptr+1 are inputs
     ; On Exit:
     ;     Y is preserved
     lda cpu_port                                                      ; fca0: a5 01       ..
@@ -4681,6 +4798,7 @@ sub_cfca0:
 sub_cfcac:
     ; On Entry:
     ;     Y: 0
+    ;     cpu_port, io_end_ptr and io_end_ptr+1 are inputs
     lda cpu_port                                                      ; fcac: a5 01       ..
     pha                                                               ; fcae: 48          h
     and #$fe                                                          ; fcaf: 29 fe       ).
@@ -4760,6 +4878,8 @@ cfd1a:
 
 ; $fd1d referenced 3 times by $f14e, $f69a, $f6e7
 sub_cfd1d:
+    ; On Entry:
+    ;     keyboard_buffer_length is an input
     ldy #1                                                            ; fd1d: a0 01       ..
     sei                                                               ; fd1f: 78          .
 ; $fd20 referenced 1 time by $fd2a
@@ -4838,6 +4958,8 @@ cfd8c:
 
 ; $fd91 referenced 10 times by $ed49, $ed6f, $ed72, $f9f4, $f9fb, $f9fe, $fb25, $fbc9, $fbce, $fbda
 cfd91:
+    ; On Entry:
+    ;     tape_timing is an input
     ; On Exit:
     ;     Y is preserved
     lda #$10                                                          ; fd91: a9 10       ..
@@ -5030,6 +5152,7 @@ cfe94:
 sub_cfe99:
     ; On Entry:
     ;     A is an input
+    ;     cpu_port, load_verify_flag, io_end_ptr and io_end_ptr+1 are inputs
     ldy load_verify_flag                                              ; fe99: a4 93       ..
     bne cfea3                                                         ; fe9b: d0 06       P.
     ldy #0                                                            ; fe9d: a0 00       ..
@@ -5051,6 +5174,8 @@ cfea3:
 
 ; $feb0 referenced 5 times by $e652, $eff3, $f018, $f035, $f098
 sub_cfeb0:
+    ; On Entry:
+    ;     io_start_ptr and io_start_ptr+1 are inputs
     lda io_start_ptr                                                  ; feb0: a5 c1       .A
     sta load_address_temp                                             ; feb2: 85 c3       .C
     lda io_start_ptr+1                                                ; feb4: a5 c2       .B
@@ -5059,6 +5184,8 @@ sub_cfeb0:
 
 ; $feb9 referenced 4 times by $e9e6, $ee72, $eef9, $f0a6
 sub_cfeb9:
+    ; On Entry:
+    ;     load_address_temp and load_address_temp+1 are inputs
     ; On Exit:
     ;     Y is preserved
     inc load_address_temp                                             ; feb9: e6 c3       .C
@@ -5070,6 +5197,9 @@ return_22:
 
 ; $fec0 referenced 3 times by $e9e9, $f02d, $f0a9
 sub_cfec0:
+    ; On Entry:
+    ;     io_end_ptr, io_end_ptr+1, load_address_temp and load_address_temp+1
+    ;     are inputs
     ; On Exit:
     ;     Y is preserved
     lda load_address_temp+1                                           ; fec0: a5 c4       .D
@@ -5083,6 +5213,8 @@ return_23:
 
 ; $fecb referenced 1 time by $e756
 sub_cfecb:
+    ; On Entry:
+    ;     cpu_port and kernal_message_flags are inputs
     lda kernal_message_flags                                          ; fecb: a5 9d       ..
     bpl return_24                                                     ; fecd: 10 15       ..
     ldx #0                                                            ; fecf: a2 00       ..
@@ -5103,6 +5235,8 @@ return_24:
 
 ; $fee5 referenced 2 times by $e655, $e79a
 sub_cfee5:
+    ; On Entry:
+    ;     load_verify_flag and kernal_message_flags are inputs
     lda kernal_message_flags                                          ; fee5: a5 9d       ..
     bpl return_24                                                     ; fee7: 10 fb       ..
     ldx #$0f                                                          ; fee9: a2 0f       ..
@@ -5135,6 +5269,8 @@ cff0d:
 
 ; $ff17 referenced 2 times by $e6aa, $e7da
 sub_cff17:
+    ; On Entry:
+    ;     kernal_message_flags is an input
     lda kernal_message_flags                                          ; ff17: a5 9d       ..
     bpl return_24                                                     ; ff19: 10 c9       .I
     ldx #$30 ; '0'                                                    ; ff1b: a2 30       .0
@@ -5143,6 +5279,8 @@ sub_cff17:
 
 ; $ff23 referenced 1 time by $f05f
 sub_cff23:
+    ; On Entry:
+    ;     kernal_message_flags is an input
     lda kernal_message_flags                                          ; ff23: a5 9d       ..
     bpl return_24                                                     ; ff25: 10 bd       ..
     ldx #$21 ; '!'                                                    ; ff27: a2 21       .!
@@ -5327,6 +5465,8 @@ MEMBOT:
 ; ***************************************************************************************
 ; $ff9f referenced 1 time by $ea34
 SCNKEY:
+    ; On Entry:
+    ;     last_key_pressed and keyboard_buffer_length are inputs
     jmp ce7fd                                                         ; ff9f: 4c fd e7    l..
 
 ; ***************************************************************************************
@@ -5582,6 +5722,8 @@ CLALL:
 ; ***************************************************************************************
 ; $ffea referenced 1 time by $ea37
 UDTIM:
+    ; On Entry:
+    ;     jiffy_clock, jiffy_clock+1 and jiffy_clock+2 are inputs
     jmp ce4d3                                                         ; ffea: 4c d3 e4    lS.
 
 ; ***************************************************************************************

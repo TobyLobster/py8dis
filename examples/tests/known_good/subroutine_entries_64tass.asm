@@ -121,9 +121,11 @@ sub_c2069
 in_table
     ; On Entry:
     ;     C is an input
+    ;     l0079 is an input
     ; 
     ; Used on entry:
     ;     C: $206f bcc
+    ;     l0079: $2071 inc
     bcc return_1                                                      ; 206f: 90 02       ..  A:-- X:-- Y:-- -----C
     inc l0079                                                         ; 2071: e6 79       .y  A:-- X:-- Y:-- -----C
 ; $2073 referenced 1 time by $206f
@@ -144,9 +146,11 @@ declared
 sub_c2077
     ; On Entry:
     ;     X: 1
+    ;     l007b is an input
     ; 
     ; Used on entry:
     ;     X: $207b stx
+    ;     l007b: $2079 bvc
     bit l007b                                                         ; 2077: 24 7b       ${  A:02 X:01 Y:00 -----c [76]:00
     bvc return_2                                                      ; 2079: 50 02       P.  A:02 X:01 Y:00 -V---c [76]:00
     stx l007c                                                         ; 207b: 86 7c       .|  A:02 X:01 Y:00 -V---c [76]:00 [7c]:01 ; X=1
@@ -172,9 +176,11 @@ sub_c207e
 sub_c2080
     ; On Entry:
     ;     Y: 5
+    ;     l007d is an input
     ; 
     ; Used on entry:
     ;     Y: $2087 sty
+    ;     l007d: $2083 ora
     pha                                                               ; 2080: 48          H   A:04 X:03 Y:05 n---zc [71]:03 [76]:00
     lda l007d                                                         ; 2081: a5 7d       .}  A:-- X:03 Y:05 -----c [71]:03 [76]:00
     ora #1                                                            ; 2083: 09 01       ..  A:-- X:03 Y:05 ----zc [71]:03 [76]:00
@@ -185,9 +191,13 @@ sub_c2080
 
 ; $208b referenced 1 time by $2039
 sub_c208b
+    ; On Entry:
+    ;     l007f is an input
     ; On Exit:
     ;     X and Y are preserved
     ; 
+    ; Used on entry:
+    ;     l007f: $208d rts -> $2041 beq
     ; Used after the calls (call -> use):
     ;     X: $2039 -> $203f stx
     ;     Y: $2039 -> $2047 sty

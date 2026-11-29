@@ -586,6 +586,11 @@ c129a:
 
 ; $12a3 referenced 2 times by $10a0, $1282
 sub_c12a3:
+    ; On Entry:
+    ;     fruittimer, fruitflag, ppillflag, chewing, frame, fruitlevel, dots,
+    ;     penalty, $4c, $4d, basic_fn_ptr, $4f, $50,
+    ;     basic_string_descriptor_ptr+1, basic_string_descriptor_ptr+2,
+    ;     fleeingscore and jiffy_clock+2 are inputs
     lda fruitflag                                                     ; 12a3: a5 3a       .:
     bne c12cb                                                         ; 12a5: d0 24       P$
     lda dots                                                          ; 12a7: a5 4a       .j
@@ -947,6 +952,8 @@ c14df:
 
 ; $14e8 referenced 1 time by $14a3
 sub_c14e8:
+    ; On Entry:
+    ;     usr_jmp and usr_address are inputs
     ldx usr_address                                                   ; 14e8: a6 01       ..
     lda basic_string_descriptor_ptr+1,x                               ; 14ea: b5 51       .q
     sec                                                               ; 14ec: 38          8
@@ -1050,6 +1057,8 @@ loop_c1566:
 
 ; $1577 referenced 2 times by $1029, $10d0
 sub_c1577:
+    ; On Entry:
+    ;     lives and fruitlevel are inputs
     inc fruitlevel                                                    ; 1577: e6 49       .i
     lda #0                                                            ; 1579: a9 00       ..
     sta sprite                                                        ; 157b: 8d a1 02    ...
@@ -1158,6 +1167,8 @@ c161b:
 
 ; $161f referenced 3 times by $118e, $119e, $14c6
 sub_c161f:
+    ; On Entry:
+    ;     usr_address, olddir, newdir and colour_ram_line_ptr+1 are inputs
     ldy usr_address                                                   ; 161f: a4 01       ..
     lda olddir                                                        ; 1621: a5 40       .@
     and #1                                                            ; 1623: 29 01       ).
@@ -1235,6 +1246,8 @@ c1671:
 
 ; $168d referenced 5 times by $10a3, $1257, $129d, $1448, $19eb
 sub_c168d:
+    ; On Entry:
+    ;     colour_ram_line_ptr+1 is an input
     lda #0                                                            ; 168d: a9 00       ..
     sta usr_jmp                                                       ; 168f: 85 00       ..
 ; $1691 referenced 1 time by $16cd
@@ -1285,6 +1298,8 @@ loop_c16d1:
 
 ; $16dd referenced 2 times by $16aa, $16c4
 sub_c16dd:
+    ; On Entry:
+    ;     usr_address and colour_ram_line_ptr+1 are inputs
     jsr sub_c16e7                                                     ; 16dd: 20 e7 16     ..
     jsr sub_c1758                                                     ; 16e0: 20 58 17     x.
     jsr sub_c1790                                                     ; 16e3: 20 90 17     ..
@@ -1292,12 +1307,16 @@ sub_c16dd:
 
 ; $16e7 referenced 1 time by $16dd
 sub_c16e7:
+    ; On Entry:
+    ;     usr_address and colour_ram_line_ptr+1 are inputs
     lda usr_address                                                   ; 16e7: a5 01       ..
     clc                                                               ; 16e9: 18          .
     adc #$cc ; 'L'                                                    ; 16ea: 69 cc       .L
     bne c16f3                                                         ; 16ec: d0 05       P.
 ; $16ee referenced 2 times by $163d, $16ad
 sub_c16ee:
+    ; On Entry:
+    ;     usr_address and colour_ram_line_ptr+1 are inputs
     lda usr_address                                                   ; 16ee: a5 01       ..
     clc                                                               ; 16f0: 18          .
     adc #$a1                                                          ; 16f1: 69 a1       ..
@@ -1380,6 +1399,8 @@ c174f:
 sub_c1758:
     ; On Entry:
     ;     X is an input
+    ;     usr_address, rs232_input_buffer_ptr, rs232_input_buffer_ptr+1,
+    ;     rs232_output_buffer_ptr and rs232_output_buffer_ptr+1 are inputs
     ldy #0                                                            ; 1758: a0 00       ..
     lda (rs232_input_buffer_ptr),y                                    ; 175a: b1 f7       ..
     pha                                                               ; 175c: 48          h
@@ -1425,6 +1446,11 @@ c1787:
 
 ; $1790 referenced 1 time by $16e3
 sub_c1790:
+    ; On Entry:
+    ;     usr_address, rs232_input_buffer_ptr, rs232_input_buffer_ptr+1,
+    ;     rs232_output_buffer_ptr, rs232_output_buffer_ptr+1, free_zero_page+1,
+    ;     free_zero_page+2, free_zero_page+3 and basic_float_to_ascii_temp are
+    ;     inputs
     ldx usr_address                                                   ; 1790: a6 01       ..
     lda saveback,x                                                    ; 1792: bd dd 02    ...
     ldy #0                                                            ; 1795: a0 00       ..
@@ -1449,6 +1475,8 @@ return_3:
 
 ; $17b5 referenced 1 time by $16b3
 sub_c17b5:
+    ; On Entry:
+    ;     usr_jmp, usr_address and usr_address+1 are inputs
     ldx usr_jmp                                                       ; 17b5: a6 00       ..
     lda spriteimg1,x                                                  ; 17b7: bd ba 02    ...
     sta basic_int_to_float_vector                                     ; 17ba: 85 05       ..
@@ -1563,6 +1591,11 @@ loop_c184b:
 
 ; $185b referenced 1 time by $16b6
 sub_c185b:
+    ; On Entry:
+    ;     usr_jmp, usr_address, rs232_input_buffer_ptr,
+    ;     rs232_input_buffer_ptr+1, rs232_output_buffer_ptr,
+    ;     rs232_output_buffer_ptr+1, free_zero_page+1, free_zero_page+2,
+    ;     free_zero_page+3 and basic_float_to_ascii_temp are inputs
     lda usr_address                                                   ; 185b: a5 01       ..
     ldy #0                                                            ; 185d: a0 00       ..
     sta (rs232_input_buffer_ptr),y                                    ; 185f: 91 f7       ..

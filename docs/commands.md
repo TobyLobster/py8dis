@@ -234,6 +234,8 @@ hook_subroutine(0x2040, "print_inline", stringz_hook)
 
 A hook is given runtime addresses, so it reads memory with `get_u8_runtime()` etc.
 
+On the 6502, py8dis finds many of these subroutines itself, without a hook (see [cpus.md](cpus.md#data-after-a-jsr-on-the-6502)): a hook is needed only for one that it can't follow, or to mark the data differently (e.g. an error number before a message), and a hook takes the place of what py8dis finds.
+
 ### subroutine
 
 `subroutine(runtime_addr, name=None, title=None, description=None, on_entry=None, on_exit=None, hook=None, move_id=None, is_entry_point=True, zero_page_written=None)`

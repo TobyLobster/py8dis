@@ -79,10 +79,14 @@ l0101   = &0101
 
 ; &2056 referenced 2 times by &2004, &206a
 .c2056
+    ; On Entry:
+    ;     l0073 is an input
     ; On Exit:
     ;     C: clear
     ;     X is preserved
     ; 
+    ; Used on entry:
+    ;     l0073: &2058 beq
     ; Used after the calls (call -> use):
     ;     C: &2004 -> &2009 bcc
     ;     X: &2004 -> &2007 stx
@@ -98,6 +102,11 @@ l0101   = &0101
 
 ; &205e referenced 1 time by &200b
 .sub_c205e
+    ; On Entry:
+    ;     l0074 is an input
+    ; 
+    ; Used on entry:
+    ;     l0074: &2060 bmi
     lda l0074                                                         ; 205e: a5 74       .t  A:-- X:04 Y:06 -----c [70]:04
     bmi c2065                                                         ; 2060: 30 03       0.  A:-- X:04 Y:06 n----c [70]:04
     lda #0                                                            ; 2062: a9 00       ..  A:00 X:04 Y:06 n---Zc [70]:04
@@ -110,9 +119,13 @@ l0101   = &0101
 
 ; &2068 referenced 1 time by &2012
 .sub_c2068
+    ; On Entry:
+    ;     l0073 is an input
     ; On Exit:
     ;     C: clear
     ; 
+    ; Used on entry:
+    ;     l0073: &2058 beq
     ; Used after the calls (call -> use):
     ;     C: &2012 -> &2015 bcc
     ldy #1                                                            ; 2068: a0 01       ..  A:00 X:04 Y:01 n---zc [70]:04 [71]:00

@@ -43,6 +43,8 @@ start
 
 // $201f referenced 1 time by $2000
 sub_c201f
+    // On Entry:
+    //     l0070 is an input
     lda l0070                                                         // 201f: a5 70       .p
     ora #$80                                                          // 2021: 09 80       ..
     sta l0071                                                         // 2023: 85 71       .q
@@ -79,6 +81,8 @@ return_2
 
 // $2044 referenced 1 time by $2006
 sub_c2044
+    // On Entry:
+    //     l0070 is an input
     ldx #2                                                            // 2044: a2 02       ..
     lda #5                                                            // 2046: a9 05       ..
     sta l0090,x                                                       // 2048: 95 90       ..
@@ -103,6 +107,8 @@ return_3
 
 // $2061 referenced 1 time by $2009
 sub_c2061
+    // On Entry:
+    //     l0070 is an input
     lda #$0f                                                          // 2061: a9 0f       ..
     sta l0075                                                         // 2063: 85 75       .u
     lda #0                                                            // 2065: a9 00       ..
@@ -123,6 +129,8 @@ l2074
 
 // $2085 referenced 1 time by $200c
 sub_c2085
+    // On Entry:
+    //     l0070 is an input
     lda #<l2095                                                       // 2085: a9 95       ..
     sta l0076                                                         // 2087: 85 76       .v
     lda #>l2095                                                       // 2089: a9 20       .
@@ -166,6 +174,8 @@ loop_c20b1
 
 // $20b6 referenced 1 time by $2015
 sub_c20b6
+    // On Entry:
+    //     l0070 is an input
     lda #3                                                            // 20b6: a9 03       ..
     sta l007b                                                         // 20b8: 85 7b       .{
     jsr sub_c20cf                                                     // 20ba: 20 cf 20     .
@@ -192,6 +202,8 @@ sub_c20cf
 
 // $20d2 referenced 2 times by $20c4, $20ec
 sub_c20d2
+    // On Entry:
+    //     l0070 is an input
     lda l0070                                                         // 20d2: a5 70       .p
     sta l007b                                                         // 20d4: 85 7b       .{
     rts                                                               // 20d6: 60          `
@@ -209,6 +221,8 @@ return_5
 
 // $20e1 referenced 1 time by $201b
 sub_c20e1
+    // On Entry:
+    //     l0070 is an input
     lda #<buffer2                                                     // 20e1: a9 00       ..
     sta l007c                                                         // 20e3: 85 7c       .|
     lda #>buffer2                                                     // 20e5: a9 05       ..

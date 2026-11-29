@@ -90,6 +90,9 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
 
 ; &c753 referenced 2 times by &c724, &c73d
 .Driver
+    ; On Entry:
+    ;     driver_command, driver_unit, driver_buffer, driver_buffer_high,
+    ;     driver_block and driver_block_high are inputs
     ldx driver_unit                                                   ; c753: a6 43       &.
     lda driver_command                                                ; c755: a5 42       %.
     beq GetStatus                                                     ; c757: f0 0c       p.
@@ -132,6 +135,7 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
 .read256
     ; On Entry:
     ;     Y is an input
+    ;     driver_buffer and driver_buffer_high are inputs
     ; On Exit:
     ;     Y: 0
     jsr GetByte                                                       ; c790: 20 dd c7    .]G
@@ -163,6 +167,7 @@ section pydis, org = &c700, filename = "apple2_io_rpi_baron"
 .write256
     ; On Entry:
     ;     Y is an input
+    ;     driver_buffer and driver_buffer_high are inputs
     ; On Exit:
     ;     Y: 0
     lda (driver_buffer),y                                             ; c7bc: b1 44       1.

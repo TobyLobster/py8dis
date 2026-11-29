@@ -1010,12 +1010,16 @@ def electron():
     and the Electron's hardware."""
     mos_labels()
     hardware_electron()
+    # (BRK raises an error, which doesn't return)
+    config.set_machine_brk_returns(False)
 
 def bbc():
     """Set up for a program for the BBC Micro: the MOS (see mos_labels())
     and the BBC Micro's hardware."""
     mos_labels()
     hardware_bbc()
+    # (BRK raises an error, which doesn't return)
+    config.set_machine_brk_returns(False)
 
 def b_plus():
     """Set up for a program for the B+: the MOS (see mos_labels()), with
@@ -1023,6 +1027,8 @@ def b_plus():
     mos_labels()
     add_oswrsc()
     hardware_b_plus()
+    # (BRK raises an error, which doesn't return)
+    config.set_machine_brk_returns(False)
 
 def master():
     """Set up for a program for the Master: the MOS (see mos_labels()), with
@@ -1030,6 +1036,8 @@ def master():
     mos_labels()
     add_oswrsc()
     hardware_master()
+    # (BRK raises an error, which doesn't return)
+    config.set_machine_brk_returns(False)
 
 def atom():
     """Set up for a program for the Acorn Atom: its OS calls, vectors,

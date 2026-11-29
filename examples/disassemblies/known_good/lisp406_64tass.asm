@@ -311,6 +311,7 @@ LOOP3
 COPY
     ; On Entry:
     ;     X is an input
+    ;     ROMBS, ROMBS+1, RAMBS and RAMBS+1 are inputs
     ldy #0                                         ; 8100: a0 00       ..
 LOOP1
     lda (ROMBS),y                                  ; 8102: b1 7a       .z
@@ -328,6 +329,8 @@ LOOP1
 CHADD
     ; On Entry:
     ;     A: $57
+    ;     ROMBS: 0
+    ;     ROMBS+1: $b8
     sta RELOFF                                     ; 8111: 8d 33 04    .3. ; A=$57
     ldx #0                                         ; 8114: a2 00       ..
     ldy #0                                         ; 8116: a0 00       ..
@@ -717,6 +720,9 @@ TVG
     ;     on the LISP stack
     ; ******************************
 STACK
+    ; On Entry:
+    ;     Y is an input
+    ;     ARG, ARG+1, TVSEXT, SP and SP+1 are inputs
     lda SP                                         ; 8393: a5 7e       .~
     clc                                            ; 8395: 18          .
     sbc TVSEXT                                     ; 8396: e5 33       .3  ; -1 because carry is clear
@@ -787,6 +793,7 @@ PILE
 BIND
     ; On Entry:
     ;     X is an input
+    ;     SP, SP+1, WSD and WSD+1 are inputs
     lda SP                                         ; 83ea: a5 7e       .~
     sec                                            ; 83ec: 38          8
     sbc #4                                         ; 83ed: e9 04       ..
@@ -844,6 +851,8 @@ XROOM
     ; 256 bytes of initialized store
     ; ******************************
 ALNUM
+    ; On Entry:
+    ;     SP and SP+1 are inputs
     lda #4                                         ; 843d: a9 04       ..
 ALVEC
     ldx #NUMF                                      ; 843f: a2 04       ..
@@ -852,6 +861,7 @@ ALVEC
 ALCHAR
     ; On Entry:
     ;     A is an input
+    ;     SP and SP+1 are inputs
     ldx #CHARF                                     ; 8443: a2 00       ..
     beq SPACE                                      ; 8445: f0 10       ..  ; ALWAYS branch
 
@@ -866,6 +876,8 @@ ALSUBR
     bne SPACE                                      ; 8451: d0 04       ..  ; ALWAYS branch
 
 ALPAIR
+    ; On Entry:
+    ;     SP and SP+1 are inputs
     lda #5                                         ; 8453: a9 05       ..
     ldx #$80                                       ; 8455: a2 80       ..  ; Pointer space
 SPACE
@@ -979,6 +991,7 @@ MESSAI
 MESSAG
     ; On Entry:
     ;     X is an input
+    ;     HANDLE is an input
     lda TEXT,x                                     ; 8500: bd 98 81    ... ; Print message
     php                                            ; 8503: 08          .
     and #$7f                                       ; 8504: 29 7f       ).  ; Remove flag bit
@@ -991,6 +1004,7 @@ MESSAG
 OUT
     ; On Entry:
     ;     A is an input
+    ;     HANDLE is an input
     ldy HANDLE                                     ; 850e: a4 13       ..  ; to screen? ; Y=file handle
     beq OUTSCR                                     ; 8510: f0 03       ..
     jmp OSBPUT                                     ; 8512: 4c d4 ff    L.. ; Write a single byte A to an open file Y
@@ -1013,6 +1027,8 @@ NCR
     ;    list          -> eval fn
     ; ******************************
 NXEVAL
+    ; On Entry:
+    ;     WSA and WSA+1 are inputs
     lda WSA+1                                      ; 851e: a5 35       .5
     bne NXEVAM                                     ; 8520: d0 14       ..
 FSARG
@@ -1023,6 +1039,8 @@ FSARG
     .byte 0                                        ; 8535: 00          .
 
 NXEVAM
+    ; On Entry:
+    ;     WSA and WSA+1 are inputs
     jsr NXTARH                                     ; 8536: 20 f5 88     ..
 
     ; **** Main evaluator
@@ -1091,6 +1109,8 @@ EVARTS
     rts                                            ; 85ab: 60          `
 
 FUN
+    ; On Entry:
+    ;     ARG, ARG+1, WSA+1, SP and SP+1 are inputs
     lda ARG+1                                      ; 85ac: a5 31       .1
     beq FUNERR                                     ; 85ae: f0 e7       ..
     ldy #0                                         ; 85b0: a0 00       ..
@@ -1369,6 +1389,7 @@ EVPOP
 GTCHAR
     ; On Entry:
     ;     X is an input
+    ;     HANDLE, LEVEL, DEPTH and LSBUFF are inputs
     ldy HANDLE                                     ; 876c: a4 13       ..
     beq KEYCH                                      ; 876e: f0 10       ..
     lda LSCHAR                                     ; 8770: ad 30 04    .0. ; From file
@@ -1613,12 +1634,16 @@ TERRTS
 
     ; **** Next arg from WSA's list
 NXTARG
+    ; On Entry:
+    ;     WSA and WSA+1 are inputs
     lda WSA+1                                      ; 88ee: a5 35       .5
     bne NXTARH                                     ; 88f0: d0 03       ..
 ARGERR
     jmp FSARG                                      ; 88f2: 4c 22 85    L".
 
 NXTARH
+    ; On Entry:
+    ;     WSA and WSA+1 are inputs
     ldy #0                                         ; 88f5: a0 00       ..
     lda (WSA),y                                    ; 88f7: b1 34       .4
     bpl ARGERR                                     ; 88f9: 10 f7       ..
@@ -1638,6 +1663,9 @@ NXTARH
     rts                                            ; 8910: 60          `
 
 LCHAR
+    ; On Entry:
+    ;     X is an input
+    ;     HANDLE, LEVEL, DEPTH and LSBUFF are inputs
     jsr GTCHAR                                     ; 8911: 20 6c 87     l.
     cmp #' '                                       ; 8914: c9 20       .
     beq LCHAR                                      ; 8916: f0 f9       ..
@@ -1646,6 +1674,8 @@ LCHAR
     cmp #')'                                       ; 891c: c9 29       .)
     beq LISTND                                     ; 891e: f0 1f       ..
 PUTBCK
+    ; On Entry:
+    ;     HANDLE and LSBUFF are inputs
     ; On Exit:
     ;     X is preserved
     pha                                            ; 8920: 48          H
@@ -1682,6 +1712,8 @@ LISTND
 
     ; **** Make number in POINT
 MAKNUM
+    ; On Entry:
+    ;     END, AUXL, AUXL+1, SP and SP+1 are inputs
     ldx #0                                         ; 894e: a2 00       ..  ; Text from IMBUF
     stx SIGN                                       ; 8950: 86 78       .x
     stx ACL                                        ; 8952: 86 72       .r
@@ -1763,7 +1795,7 @@ NTOVFL
     dey                                            ; 89cc: 88          .   ; Y=2
     lda ACL                                        ; 89cd: a5 72       .r
     sta (POINT),y                                  ; 89cf: 91 7a       .z
-    clc                                            ; 89d1: 18          .
+    clc                                            ; 89d1: 18          .   ; Redundant instruction?
 MKRTS
     rts                                            ; 89d2: 60          `
 
@@ -1772,6 +1804,8 @@ NEXTAD
     bne NEXTAA                                     ; 89d5: d0 02       ..
     inc AD+1                                       ; 89d7: e6 88       ..
 NEXTAA
+    ; On Entry:
+    ;     AA, AA+1, AB and AB+1 are inputs
     ; On Exit:
     ;     X is preserved
     inc AA                                         ; 89d9: e6 1e       ..
@@ -1794,10 +1828,13 @@ NAAB
 LETTER
     ; On Entry:
     ;     A is an input
+    ;     SP and SP+1 are inputs
     sta OSWBUF                                     ; 89e8: 8d 00 06    ...
     ldy #0                                         ; 89eb: a0 00       ..
     sty END                                        ; 89ed: 84 1d       ..
 MATCH
+    ; On Entry:
+    ;     END, SP and SP+1 are inputs
     jsr SETCEL                                     ; 89ef: 20 be 9a     ..
     inc END                                        ; 89f2: e6 1d       ..
     lda END                                        ; 89f4: a5 1d       ..
@@ -1855,7 +1892,7 @@ NXTCLL
     lda ACL+1                                      ; 8a50: a5 73       .s
     jsr ALCHAR                                     ; 8a52: 20 43 84     C.
     lda POINT                                      ; 8a55: a5 7a       .z
-    clc                                            ; 8a57: 18          .
+    clc                                            ; 8a57: 18          .   ; Redundant instruction?
     adc #6                                         ; 8a58: 69 06       i.
     sta AD                                         ; 8a5a: 85 87       ..
     lda POINT+1                                    ; 8a5c: a5 7b       .{
@@ -1873,6 +1910,8 @@ TOSTIG
     rts                                            ; 8a6f: 60          `   ; New cell made
 
 NXCELL
+    ; On Entry:
+    ;     RAMBS and RAMBS+1 are inputs
     ; On Exit:
     ;     Y: 0
     ldy #0                                         ; 8a70: a0 00       ..  ; Given pointer
@@ -1900,11 +1939,15 @@ HCOK
     rts                                            ; 8a93: 60          `
 
 FILGB
+    ; On Entry:
+    ;     TVSEXT, ARGA and ARGA+1 are inputs
     ldx TVSEXT                                     ; 8a94: a6 33       .3
     cpx #$0c                                       ; 8a96: e0 0c       ..
     lda #0                                         ; 8a98: a9 00       ..
     bcc ZIP                                        ; 8a9a: 90 07       ..
 FILGC
+    ; On Entry:
+    ;     TVSEXT, ARGA and ARGA+1 are inputs
     jsr ALLNUM                                     ; 8a9c: 20 87 94     ..
     ldy #2                                         ; 8a9f: a0 02       ..
     lda (ARGA),y                                   ; 8aa1: b1 3a       .:
@@ -1932,6 +1975,8 @@ MOLIN
     ; ******************************
     ; **** Intercept return addr
 GETSSP
+    ; On Entry:
+    ;     SP and SP+1 are inputs
     lda SP                                         ; 8abc: a5 7e       .~  ; Find SSP ret addr
     sta POINT                                      ; 8abe: 85 7a       .z
     lda SP+1                                       ; 8ac0: a5 7f       ..
@@ -2054,6 +2099,8 @@ NILFR
 
     ; **** Get file handle
 FILG
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
     lda ARGA+1                                     ; 8b59: a5 3b       .;
     beq FILGER                                     ; 8b5b: f0 0f       ..
     ldy #0                                         ; 8b5d: a0 00       ..
@@ -2069,6 +2116,8 @@ FILGER
     jmp NUER                                       ; 8b6c: 4c 9c 94    L..
 
 SAVAR
+    ; On Entry:
+    ;     ARG and ARG+1 are inputs
     lda ARG                                        ; 8b6f: a5 30       .0  ; Saves ARG in WEB
     sta WSB                                        ; 8b71: 85 36       .6
     lda ARG+1                                      ; 8b73: a5 31       .1
@@ -2144,6 +2193,8 @@ BADAT
 
     ; **** Print atom
 PATOM
+    ; On Entry:
+    ;     HANDLE, NIND, ARG and ARG+1 are inputs
     ldy #0                                         ; 8be9: a0 00       ..
     lda (ARG),y                                    ; 8beb: b1 30       .0
 PATOMB
@@ -2215,6 +2266,8 @@ PNUM
 
     ; **** Actual number printer
 PINT
+    ; On Entry:
+    ;     HANDLE, NIND, ACL and ACL+1 are inputs
     ldx #5                                         ; 8c57: a2 05       ..
     lda #0                                         ; 8c59: a9 00       ..
     ; Clear 6 bytes of memory from NBUFF onwards
@@ -2251,6 +2304,8 @@ NDP
 
     ; **** Finds end of char atom
 GENDS
+    ; On Entry:
+    ;     ARG and ARG+1 are inputs
     lda ARG                                        ; 8c8c: a5 30       .0
     ldy #1                                         ; 8c8e: a0 01       ..  ; Char atom
     clc                                            ; 8c90: 18          .
@@ -2736,6 +2791,8 @@ MINUSP
     ; Set up DCB for file I/O
     ; ******************************
 SETDCB
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
     jsr MKNAM                                      ; 8f1f: 20 52 90     R. ; Pointer to name
     lda #osbyte_read_high_order_address            ; 8f22: a9 82       ..  ; m/c higher order addr
     jsr OSBYTE                                     ; 8f24: 20 f4 ff     .. ; Read the filing system 'machine high order address'
@@ -2788,6 +2845,11 @@ DUMP
     jmp POP                                        ; 8f89: 4c 3a 83    L:.
 
 CHARQ
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
+    ; On Exit:
+    ;     Y: 0
+    ;     C is preserved
     lda ARGA+1                                     ; 8f8c: a5 3b       .;
     beq FILERR                                     ; 8f8e: f0 07       ..
 CHARQR
@@ -2804,6 +2866,8 @@ FILERR
     .byte 0                                        ; 8fb0: 00          .
 
 ATOA
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
     lda ARGA                                       ; 8fb1: a5 3a       .:
     sta ARG                                        ; 8fb3: 85 30       .0
     lda ARGA+1                                     ; 8fb5: a5 3b       .;
@@ -2811,6 +2875,10 @@ ATOA
     rts                                            ; 8fb9: 60          `
 
 ANUM
+    ; On Entry:
+    ;     TVSEXT, ARGA and ARGA+1 are inputs
+    ; On Exit:
+    ;     Y: 2
     jsr ALLNUM                                     ; 8fba: 20 87 94     ..
     ldy #3                                         ; 8fbd: a0 03       ..
     lda (ARGA),y                                   ; 8fbf: b1 3a       .:
@@ -2828,7 +2896,7 @@ CALL
     pha                                            ; 8fce: 48          H   ; Set up return
     lda #<(BACALL+1)                               ; 8fcf: a9 dd       ..  ; address
     pha                                            ; 8fd1: 48          H
-    lda (ARGB),y                                   ; 8fd2: b1 3c       .<  ; Get A
+    lda (ARGB),y                                   ; 8fd2: b1 3c       .<  ; Get A ; Offset Y=2
     jmp (ACL)                                      ; 8fd4: 6c 72 00    lr. ; and call
 
 
@@ -2848,7 +2916,7 @@ BECALM
     ; **** POKE
 POKE
     jsr ANUM                                       ; 8fe7: 20 ba 8f     ..
-    lda (ARGB),y                                   ; 8fea: b1 3c       .<
+    lda (ARGB),y                                   ; 8fea: b1 3c       .<  ; Offset Y=2
     ldy #0                                         ; 8fec: a0 00       ..
     sta (ACL),y                                    ; 8fee: 91 72       .r
     lda ARGB                                       ; 8ff0: a5 3c       .<
@@ -2896,6 +2964,8 @@ NEXOS
     jmp POP                                        ; 903a: 4c 3a 83    L:.
 
 USEFUL
+    ; On Entry:
+    ;     RAMBS and RAMBS+1 are inputs
     ; On Exit:
     ;     X is preserved
     ldy #2                                         ; 903d: a0 02       ..  ; Checks for
@@ -2914,6 +2984,8 @@ USABLE
 
     ; **** Make DOS name
 MKNAM
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
     jsr CHARQ                                      ; 9052: 20 8c 8f     .. ; FOR DOS
     lda #<NAMBUF                                   ; 9055: a9 00       ..
     sta OSINFO                                     ; 9057: 8d 38 04    .8.
@@ -2990,6 +3062,9 @@ FNERR
 
     ; **** Unrelativise
 UNREL
+    ; On Entry:
+    ;     ROMBS: 0
+    ;     ROMBS+1 is an input
     ldy #5                                         ; 90cf: a0 05       ..
     lda (RELBS),y                                  ; 90d1: b1 7a       .z  ; Get old IMBOT value from UNDEFINED
     sec                                            ; 90d3: 38          8
@@ -3042,12 +3117,15 @@ URF
     bpl NXITU                                      ; 9126: 10 12       ..  ; ALWAYS branch
 
 TWOADD
+    ; On Entry:
+    ;     ROMBS and ROMBS+1 are inputs
     ldy #3                                         ; 9128: a0 03       ..
     jsr ALTADU                                     ; 912a: 20 2f 91     /.
     ldy #5                                         ; 912d: a0 05       ..
 ALTADU
     ; On Entry:
     ;     Y: 2, 3, 4 or 5
+    ;     ROMBS and ROMBS+1 are inputs
     lda (RELBS),y                                  ; 912f: b1 7a       .z  ; Adjust addr
     beq NOTU                                       ; 9131: f0 06       ..  ; NIL - needn't alter
     sec                                            ; 9133: 38          8
@@ -3064,6 +3142,7 @@ NXITU
 NXIT
     ; On Entry:
     ;     A is an input
+    ;     ROMBS and ROMBS+1 are inputs
     clc                                            ; 9140: 18          .   ; Step to next item
     adc RELBS                                      ; 9141: 65 7a       ez
     sta RELBS                                      ; 9143: 85 7a       .z
@@ -3188,7 +3267,7 @@ SUBA
     jsr ALLNUM                                     ; 91f2: 20 87 94     ..
     jsr ALNUM                                      ; 91f5: 20 3d 84     =.
     lda #$ff                                       ; 91f8: a9 ff       ..
-    clc                                            ; 91fa: 18          .
+    clc                                            ; 91fa: 18          .   ; Redundant instruction?
     bcc WONE                                       ; 91fb: 90 09       ..  ; ALWAYS branch
 
 
@@ -3405,6 +3484,8 @@ SMALLR
     jmp NO                                         ; 9352: 4c 2d 83    L-.
 
 SOCK
+    ; On Entry:
+    ;     ARGA, ARGA+1, ARGB and ARGB+1 are inputs
     ldy #4                                         ; 9355: a0 04       ..
     lda (ARGA),y                                   ; 9357: b1 3a       .:
     sta WSB                                        ; 9359: 85 36       .6
@@ -3414,6 +3495,7 @@ SOCK
 SOCKA
     ; On Entry:
     ;     Z is an input
+    ;     WSB, WSB+1, ARGB and ARGB+1 are inputs
     bne LKG                                        ; 9360: d0 10       ..  ; routine
     rts                                            ; 9362: 60          `
 
@@ -3597,6 +3679,8 @@ HOUSE
 
     ; **** Check all numeric args
 ALLNUM
+    ; On Entry:
+    ;     TVSEXT is an input
     lda #NUMF                                      ; 9487: a9 04       ..
     ldx TVSEXT                                     ; 9489: a6 33       .3
     bne COMPX                                      ; 948b: d0 08       ..
@@ -3629,6 +3713,8 @@ EVAL
     ; APPLY/MAP complex
     ; ******************************
 APFUN
+    ; On Entry:
+    ;     ARGA and ARGA+1 are inputs
     lda ARGA+1                                     ; 94bc: a5 3b       .;
     beq APFERR                                     ; 94be: f0 0c       ..
     ldy #0                                         ; 94c0: a0 00       ..
@@ -3740,6 +3826,8 @@ SUBAP
     jmp INSUBR                                     ; 9575: 4c fc 85    L.. ; Subr entry
 
 MAPSTR
+    ; On Entry:
+    ;     TVSEXT, ARGA and ARGA+1 are inputs
     jsr APFUN                                      ; 9578: 20 bc 94     .. ; Prelims for
     ldx #$0c                                       ; 957b: a2 0c       ..  ; MAP functions
 MAPMOV
@@ -3904,6 +3992,8 @@ MAPERR
     .byte 0                                        ; 9683: 00          .
 
 CDRALL
+    ; On Entry:
+    ;     TVSEXT is an input
     ldx TVSEXT                                     ; 9684: a6 33       .3
     bne CDRAWL                                     ; 9686: d0 1d       ..
 CDRAVA
@@ -3933,8 +4023,8 @@ CDREND
     ; **** EXPLODE
 EXPLOD
     jsr CHARQ                                      ; 96aa: 20 8c 8f     ..
-    sty ARG+1                                      ; 96ad: 84 31       .1
-    iny                                            ; 96af: c8          .
+    sty ARG+1                                      ; 96ad: 84 31       .1  ; Y=0
+    iny                                            ; 96af: c8          .   ; Y=1
     lda (ARGA),y                                   ; 96b0: b1 3a       .:
     bne BANG                                       ; 96b2: d0 2d       .-
 THUMP
@@ -4133,6 +4223,8 @@ USR
     jmp OUTL                                       ; 97f3: 4c f9 97    L..
 
 JUMPAD
+    ; On Entry:
+    ;     ROMBS and ROMBS+1 are inputs
     jmp (POINT)                                    ; 97f6: 6c 7a 00    lz. ; Enter routine
 
 OUTL
@@ -4162,10 +4254,16 @@ OUTL
 
     ; **** Put A on list in WSA
 BUILD1
+    ; On Entry:
+    ;     A is an input
+    ;     SP and SP+1 are inputs
     ldx #0                                         ; 981e: a2 00       ..
 
     ; **** Put A & X (msb) on WSA
 BUILD2
+    ; On Entry:
+    ;     A and X are inputs
+    ;     SP and SP+1 are inputs
     jsr SETNUM                                     ; 9820: 20 44 98     D. ; WSB has val
     jsr ALPAIR                                     ; 9823: 20 53 84     S.
     ldy #1                                         ; 9826: a0 01       ..
@@ -4189,6 +4287,7 @@ BUILD2
 SETNUM
     ; On Entry:
     ;     A and X are inputs
+    ;     SP and SP+1 are inputs
     ; push A,X onto the stack
     pha                                            ; 9844: 48          H   ; Num atom in WSB
     txa                                            ; 9845: 8a          .
@@ -4610,6 +4709,7 @@ MBOR
     ; **** Set CELL to image start
 SETCEL
     ; On Exit:
+    ;     RAMBS: 2
     ;     C is preserved
     lda #WSBOT                                     ; 9abe: a9 02       ..
     sta CELL                                       ; 9ac0: 85 7c       .|
@@ -4640,6 +4740,7 @@ REGCDR
 REGPIN
     ; On Entry:
     ;     A, X and C are inputs
+    ;     GCA, GCA+1, l0009 and ARETOP are inputs
     ror a                                          ; 9adb: 6a          j
     bcs REGRTS                                     ; 9adc: b0 2d       .-
     ror a                                          ; 9ade: 6a          j   ; Rotate in a clear bit
@@ -4676,6 +4777,8 @@ REGRTS
     rts                                            ; 9b0b: 60          `
 
 REGIST
+    ; On Entry:
+    ;     GCA, GCA+1, l0009 and ARETOP are inputs
     lda GCA+1                                      ; 9b0c: a5 05       ..  ; This code added by RMT
     cmp ARETOP                                     ; 9b0e: c5 79       .y  ; 12/9/83 to prevent bug
     bcc REGIS1                                     ; 9b10: 90 e5       ..  ; probably caused by ARG
@@ -5141,6 +5244,8 @@ MORTIM
 AJCELL
     ; On Entry:
     ;     Y is an input
+    ;     GCA, l0009, l000a, AB, AB+1, ARETOP, RAMBS, RAMBS+1 and AD+1 are
+    ;     inputs
     lda (CELL),y                                   ; 9df5: b1 7c       .|
     dey                                            ; 9df7: 88          .
     cmp AD+1                                       ; 9df8: c5 88       ..
@@ -5233,6 +5338,7 @@ NXPR
 SPREG
     ; On Entry:
     ;     Y is an input
+    ;     l0009, ARETOP, RAMBS and RAMBS+1 are inputs
     lda (CELL),y                                   ; 9e72: b1 7c       .|  ; Stack register
     beq NULBOW                                     ; 9e74: f0 0e       ..
     sta GCA+1                                      ; 9e76: 85 05       ..
@@ -5432,6 +5538,8 @@ ERCND
     jmp ACLRET                                     ; 9fa2: 4c a4 92    L..
 
 PSTRNG
+    ; On Entry:
+    ;     HANDLE is an input
     ldx #0                                         ; 9fa5: a2 00       ..  ; Print err mess
     lda #$0d                                       ; 9fa7: a9 0d       ..
 NXOUT
@@ -5444,6 +5552,8 @@ NXOUT
     jmp CROUT                                      ; 9fb3: 4c 19 85    L..
 
 PARG
+    ; On Entry:
+    ;     ARG+1 is an input
     ldx ARG+1                                      ; 9fb6: a6 31       .1  ; Look for flag
     inx                                            ; 9fb8: e8          .
     beq ARGRTS                                     ; 9fb9: f0 08       ..
@@ -5479,6 +5589,8 @@ STEVAL
     ; ******************************
     ; **** 16 bit multiply
 MULPM
+    ; On Entry:
+    ;     ACL, ACL+1, AUXL and AUXL+1 are inputs
     ; On Exit:
     ;     Y: 0
     jsr MDA                                        ; 9fe1: 20 25 a0     %.
@@ -5509,10 +5621,14 @@ MULE
 
     ; **** 16 bit divide
 DIVPM
+    ; On Entry:
+    ;     ACL, ACL+1, AUXL and AUXL+1 are inputs
     ; On Exit:
     ;     Y: 0
     jsr MDA                                        ; a002: 20 25 a0     %.
 DIV
+    ; On Entry:
+    ;     ACL, ACL+1, XTNDL, XTNDL+1, AUXL and AUXL+1 are inputs
     ; On Exit:
     ;     Y: 0
     ldy #$10                                       ; a005: a0 10       ..
@@ -5539,6 +5655,8 @@ DIVC
 
     ; **** Negation routines
 MDA
+    ; On Entry:
+    ;     ACL, ACL+1, AUXL and AUXL+1 are inputs
     ldy #0                                         ; a025: a0 00       ..
     sty SIGN                                       ; a027: 84 78       .x  ; Abs value of
     ldx #AUXL                                      ; a029: a2 76       .v  ; AUXL with sign in
@@ -5548,6 +5666,7 @@ MDB
     ; On Entry:
     ;     X: $72 or $76
     ;     Y: 0
+    ;     ACL, ACL+1, AUXL, AUXL+1 and SIGN are inputs
     ; On Exit:
     ;     Y is preserved
     lda GCNO+1,x                                   ; a030: b5 01       ..
@@ -5556,6 +5675,7 @@ MD
     ; On Entry:
     ;     X: $72 or $76
     ;     Y: 0
+    ;     ACL, ACL+1, AUXL, AUXL+1 and SIGN are inputs
     sec                                            ; a034: 38          8
     tya                                            ; a035: 98          .   ; A=0
     sbc GCNO,x                                     ; a036: f5 00       ..

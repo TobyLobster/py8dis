@@ -256,6 +256,7 @@ return_1
 sub_ce068
     ; On Entry:
     ;     X is an input
+    ;     l009a and l009b are inputs
     ldy #0                                                            ; e068: a0 00       ..
 ; $e06a referenced 1 time by $e073
 loop_ce06a
@@ -267,6 +268,8 @@ loop_ce06a
     bcc loop_ce06a                                                    ; e073: 90 f5       ..
 ; $e075 referenced 1 time by $e961
 sub_ce075
+    ; On Entry:
+    ;     l009a and l009b are inputs
     lda #$20 ; ' '                                                    ; e075: a9 20       .
     ldy #6                                                            ; e077: a0 06       ..
     ; Set 7 bytes of memory from l00a5 onwards to 32
@@ -359,6 +362,8 @@ ce0e9
 
 ; $e0ec referenced 6 times by $e0f3, $e1c7, $e1e0, $e1f6, $e1f9, $e211
 sub_ce0ec
+    ; On Exit:
+    ;     Y is preserved
     lda #$20 ; ' '                                                    ; e0ec: a9 20       .
     jmp OSWRCH                                                        ; e0ee: 4c f4 ff    L..            ; Write character 32
 
@@ -367,6 +372,11 @@ sub_ce0f1
     ldy #6                                                            ; e0f1: a0 06       ..
 ; $e0f3 referenced 2 times by $e0f7, $e312
 ce0f3
+    ; On Entry:
+    ;     Y: 1 to 6
+    ; On Exit:
+    ;     Y: 0
+    ;     Z: set
     jsr sub_ce0ec                                                     ; e0f3: 20 ec e0     ..
     dey                                                               ; e0f6: 88          .
     bne ce0f3                                                         ; e0f7: d0 fa       ..
@@ -433,6 +443,8 @@ sub_ce109
 
 ; $e112 referenced 1 time by $e4aa
 sub_ce112
+    ; On Entry:
+    ;     l009c, l009d, l00a0, l00a1, l00a2 and l00a3 are inputs
     lda l009c                                                         ; e112: a5 9c       ..
     sec                                                               ; e114: 38          8
     sbc #1                                                            ; e115: e9 01       ..
@@ -475,6 +487,9 @@ sub_ce149
     jsr sub_ce5c9                                                     ; e149: 20 c9 e5     ..
 ; $e14c referenced 1 time by $e484
 sub_ce14c
+    ; On Entry:
+    ;     X is an input
+    ;     l009a and l009b are inputs
     jsr sub_ce068                                                     ; e14c: 20 68 e0     h.
     jsr sub_ce15d                                                     ; e14f: 20 5d e1     ].
     bcs return_2                                                      ; e152: b0 f4       ..
@@ -559,6 +574,7 @@ star_info
 sub_ce1bb
     ; On Entry:
     ;     Y is an input
+    ;     l00ef is an input
     lda l00ef                                                         ; e1bb: a5 ef       ..
     bne return_3                                                      ; e1bd: d0 71       .q
 ; $e1bf referenced 1 time by $e1b5
@@ -769,12 +785,14 @@ ce2f1
     jsr OSWRCH                                                        ; e30d: 20 f4 ff     ..            ; Write character 58
     ldy #4                                                            ; e310: a0 04       ..
     jsr ce0f3                                                         ; e312: 20 f3 e0     ..
-    sty l00b8                                                         ; e315: 84 b8       ..
-    beq ce2a2                                                         ; e317: f0 89       ..
+    sty l00b8                                                         ; e315: 84 b8       ..             ; Y=0
+    beq ce2a2                                                         ; e317: f0 89       ..             ; ALWAYS branch
+
 ; $e319 referenced 1 time by $e652
 sub_ce319
     ; On Entry:
     ;     Y is an input
+    ;     l00a0 and l00a1 are inputs
     ; On Exit:
     ;     Y is preserved
     lda l210e,y                                                       ; e319: b9 0e 21    ..!
@@ -794,6 +812,7 @@ sub_ce319
 sub_ce338
     ; On Entry:
     ;     Y is an input
+    ;     l00a0, l00a1, l00a2 and l00a3 are inputs
     ; On Exit:
     ;     Y is preserved
     sec                                                               ; e338: 38          8
@@ -972,6 +991,7 @@ star_drive
 ce43f
     ; On Entry:
     ;     A is an input
+    ;     l00ee is an input
     ; On Exit:
     ;     Y is preserved
     and #3                                                            ; e43f: 29 03       ).
@@ -1011,7 +1031,7 @@ star_load
 ; $e46f referenced 1 time by $e50d
 sub_ce46f
     ; On Entry:
-    ;     A is an input
+    ;     A: 1, $0d or $ff
     sta l009e                                                         ; e46f: 85 9e       ..
 ; $e471 referenced 1 time by $e46b
 ce471
@@ -1038,6 +1058,7 @@ sub_ce484
 sub_ce487
     ; On Entry:
     ;     Y is an input
+    ;     l009e is an input
     sty l009a                                                         ; e487: 84 9a       ..
     ldx #0                                                            ; e489: a2 00       ..
     lda l009e                                                         ; e48b: a5 9e       ..
@@ -1112,6 +1133,8 @@ ce4f4
 
 ; $e500 referenced 6 times by $e4e5, $e4fa, $e903, $eb26, $ec0b, $ec9a
 sub_ce500
+    ; On Entry:
+    ;     l00c7, l00c8 and l00ee are inputs
     ; On Exit:
     ;     Y is preserved
     lda l00c7                                                         ; e500: a5 c7       ..
@@ -1315,6 +1338,9 @@ dos_save
 
 ; $e61a referenced 2 times by $e6ad, $e980
 sub_ce61a
+    ; On Entry:
+    ;     X is an input
+    ;     l009a and l009b are inputs
     jsr sub_ce068                                                     ; e61a: 20 68 e0     h.
     jsr sub_ce15d                                                     ; e61d: 20 5d e1     ].
     bcc ce625                                                         ; e620: 90 03       ..
@@ -1455,6 +1481,7 @@ le6fa = le6f9+1
 seek_catalogue
     ; On Entry:
     ;     C is an input
+    ;     l00ee is an input
     lda #0                                                            ; e6ff: a9 00       ..
     sta l00ec                                                         ; e701: 85 ec       ..
     sta l00ed                                                         ; e703: 85 ed       ..
@@ -1469,6 +1496,7 @@ seek_catalogue
 fdc_send_commands
     ; On Entry:
     ;     Y and C are inputs
+    ;     l00ee is an input
     ; On Exit:
     ;     C: set
     ;     X is preserved
@@ -1499,6 +1527,7 @@ seek_done
 read_catalogue
     ; On Entry:
     ;     C is an input
+    ;     l00ee is an input
     jsr read_drive_status                                             ; e731: 20 7a e7     z.
     bne return_8                                                      ; e734: d0 13       ..
     jsr select_drive                                                  ; e736: 20 5b e7     [.
@@ -1518,6 +1547,7 @@ return_8
 write_catalogue
     ; On Entry:
     ;     C is an input
+    ;     l00ee is an input
     jsr seek_catalogue                                                ; e74a: 20 ff e6     ..
 ; $e74d referenced 1 time by $e758
 loop_ce74d
@@ -1532,6 +1562,7 @@ loop_ce74d
 select_drive
     ; On Entry:
     ;     C is an input
+    ;     l00ee is an input
     lda l00ee                                                         ; e75b: a5 ee       ..
     and #3                                                            ; e75d: 29 03       ).
     tay                                                               ; e75f: a8          .
@@ -1553,6 +1584,7 @@ loop_ce774
 read_drive_status
     ; On Entry:
     ;     C is an input
+    ;     l00ee is an input
     lda l00ee                                                         ; e77a: a5 ee       ..
     bpl ce78b                                                         ; e77c: 10 0d       ..
     lda #$6c ; 'l'                                                    ; e77e: a9 6c       .l
@@ -1593,6 +1625,8 @@ return_9
 
 ; $e7a4 referenced 3 times by $e4ba, $e744, $e755
 check_fdc_result
+    ; On Entry:
+    ;     l00f0 is an input
     jsr fdc_read_result                                               ; e7a4: 20 e4 e7     ..
     beq return_9                                                      ; e7a7: f0 fa       ..
     cmp #$12                                                          ; e7a9: c9 12       ..
@@ -1628,6 +1662,7 @@ ce7be
 fdc_command
     ; On Entry:
     ;     A and C are inputs
+    ;     l00ee is an input
     ; On Exit:
     ;     X and Y are preserved
     pha                                                               ; e7d2: 48          H
@@ -1660,6 +1695,7 @@ fdc_read_result
 fdc_transfer
     ; On Entry:
     ;     A and C are inputs
+    ;     l00ec, l00ed, l00ee and l00f1 are inputs
     ; Send command A, then the track (#EC), the sector (#ED) and the number of sectors
     ; (#F1, of 256 bytes), and return to the caller's caller: the code after the JSR
     ; runs when the command is done (dos_nmi jumps through #D5)
@@ -1695,6 +1731,8 @@ loop_ce80a
 
 ; $e816 referenced 1 time by $e4ad
 sub_ce816
+    ; On Entry:
+    ;     l00cb, l00cc and l00ed are inputs
     lda #$0a                                                          ; e816: a9 0a       ..
     sta l00f0                                                         ; e818: 85 f0       ..
     sec                                                               ; e81a: 38          8
@@ -1723,6 +1761,7 @@ ce836
 sub_ce839
     ; On Entry:
     ;     A is an input
+    ;     l00ec, nmi_buffer_address and l00f7 are inputs
     sta l00ed                                                         ; e839: 85 ed       ..
     lda nmi_buffer_address                                            ; e83b: a5 f6       ..
     sta l00c9                                                         ; e83d: 85 c9       ..
@@ -1733,6 +1772,8 @@ sub_ce839
 
 ; $e846 referenced 1 time by $e4b2
 sub_ce846
+    ; On Entry:
+    ;     l00c9 and l00ca are inputs
     lda l00c9                                                         ; e846: a5 c9       ..
     sta nmi_buffer_address                                            ; e848: 85 f6       ..
     lda l00ca                                                         ; e84a: a5 ca       ..
@@ -1813,6 +1854,8 @@ ce88b
 
 ; $e899 referenced 1 time by $e890
 sub_ce899
+    ; On Entry:
+    ;     l00d5 and l00d6 are inputs
     jmp (l00d5)                                                       ; e899: 6c d5 00    l..
 
 star_shut
@@ -1821,6 +1864,7 @@ star_shut
 dos_shut
     ; On Entry:
     ;     A, X and Y are inputs
+    ;     l00b9, l00ba and l00c0 are inputs
     pha                                                               ; e89e: 48          H
     cld                                                               ; e89f: d8          .
     tya                                                               ; e8a0: 98          .
@@ -1897,6 +1941,7 @@ ce906
 sub_ce912
     ; On Entry:
     ;     Y is an input
+    ;     l00ac and l00ee are inputs
     jsr sub_ce93e                                                     ; e912: 20 3e e9     >.
 ; $e915 referenced 1 time by $ebda
 sub_ce915
@@ -1929,6 +1974,7 @@ loop_ce917
 sub_ce93e
     ; On Entry:
     ;     Y is an input
+    ;     l00ac and l00ee are inputs
     ; On Exit:
     ;     Y is preserved
     lda l00ee                                                         ; e93e: a5 ee       ..
@@ -2138,6 +2184,7 @@ dos_rdar
 sub_cea7c
     ; On Entry:
     ;     X and Y are inputs
+    ;     l00c0 is an input
     pha                                                               ; ea7c: 48          H
     stx l00c6                                                         ; ea7d: 86 c6       ..
     tya                                                               ; ea7f: 98          .
@@ -2174,6 +2221,7 @@ return_10
 sub_cea9d
     ; On Entry:
     ;     Y is an input
+    ;     l00c2 is an input
     ldx #$20 ; ' '                                                    ; ea9d: a2 20       .
     txa                                                               ; ea9f: 8a          .              ; A=$20
     clc                                                               ; eaa0: 18          .
@@ -2191,6 +2239,7 @@ loop_ceaa1
 sub_ceaad
     ; On Entry:
     ;     Y is an input
+    ;     l00c2 is an input
     jsr sub_cea9d                                                     ; eaad: 20 9d ea     ..
     cmp #$ff                                                          ; eab0: c9 ff       ..
     beq return_10                                                     ; eab2: f0 e8       ..
@@ -2200,6 +2249,7 @@ sub_ceaad
 sub_ceab5
     ; On Entry:
     ;     Y is an input
+    ;     l00c2 is an input
     clc                                                               ; eab5: 18          .
     lda l220f,y                                                       ; eab6: b9 0f 22    .."
     adc l2211,y                                                       ; eab9: 79 11 22    y."
@@ -2215,6 +2265,7 @@ sub_ceab5
 sub_cead1
     ; On Entry:
     ;     Y is an input
+    ;     l00c2 is an input
     lda #$ff                                                          ; ead1: a9 ff       ..
     sta l221f,y                                                       ; ead3: 99 1f 22    .."
     jsr sub_cea9d                                                     ; ead6: 20 9d ea     ..
@@ -2362,6 +2413,7 @@ ceb71
 sub_ceb76
     ; On Entry:
     ;     Y is an input
+    ;     l00c2 and l00ee are inputs
     lda l2217,y                                                       ; eb76: b9 17 22    .."
     and #$40 ; '@'                                                    ; eb79: 29 40       )@
     beq return_11                                                     ; eb7b: f0 3a       .:
@@ -2370,6 +2422,7 @@ sub_ceb76
 sub_ceb7e
     ; On Entry:
     ;     C is an input
+    ;     l00c2 and l00ee are inputs
     php                                                               ; eb7e: 08          .
     jsr select_drive                                                  ; eb7f: 20 5b e7     [.
     ldy l00c2                                                         ; eb82: a4 c2       ..
@@ -2419,6 +2472,7 @@ loop_cebb8
 dos_bput
     ; On Entry:
     ;     A, X and Y are inputs
+    ;     l00ac, l00c0 and l00ee are inputs
     cld                                                               ; ebbc: d8          .
     pha                                                               ; ebbd: 48          H
     tya                                                               ; ebbe: 98          .
@@ -2744,11 +2798,14 @@ loop_ceda4
 sub_ceda7
     ; On Entry:
     ;     Y is an input
+    ;     l00ce, l00cf and l00d0 are inputs
     dey                                                               ; eda7: 88          .
     bpl return_13                                                     ; eda8: 10 14       ..
     ldy #$27 ; '''                                                    ; edaa: a0 27       .'
 ; $edac referenced 1 time by $eea4
 sub_cedac
+    ; On Entry:
+    ;     l00ce, l00cf and l00d0 are inputs
     lda l00ce                                                         ; edac: a5 ce       ..
     cmp #$18                                                          ; edae: c9 18       ..
     bcs loop_ceda4                                                    ; edb0: b0 f2       ..
@@ -2757,6 +2814,7 @@ sub_cedac
 sub_cedb4
     ; On Entry:
     ;     C: clear
+    ;     l00cf and l00d0 are inputs
     ; On Exit:
     ;     Y is preserved
     lda l00cf                                                         ; edb4: a5 cf       ..
@@ -2775,6 +2833,8 @@ loop_cedbf
 
 ; $edc2 referenced 2 times by $ee3b, $ee8b
 sub_cedc2
+    ; On Entry:
+    ;     l00ce, l00cf and l00d0 are inputs
     ldy #$28 ; '('                                                    ; edc2: a0 28       .(
     jsr sub_cedf6                                                     ; edc4: 20 f6 ed     ..
     lda l00d2                                                         ; edc7: a5 d2       ..
@@ -2807,6 +2867,7 @@ loop_cedef
 sub_cedf6
     ; On Entry:
     ;     Y is an input
+    ;     l00cf and l00d0 are inputs
     ; On Exit:
     ;     A, X and Y are preserved
     pha                                                               ; edf6: 48          H
@@ -2827,6 +2888,7 @@ sub_cedf6
 sub_cee0b
     ; On Entry:
     ;     A and Y are inputs
+    ;     l00cf and l00d0 are inputs
     ; On Exit:
     ;     A and X are preserved
     jsr sub_cedf6                                                     ; ee0b: 20 f6 ed     ..
@@ -2851,6 +2913,7 @@ loop_cee18
 sub_cee1f
     ; On Entry:
     ;     A and X are inputs
+    ;     l00ce, l00cf, l00d0 and l00d1 are inputs
     cmp #6                                                            ; ee1f: c9 06       ..
     beq loop_cee17                                                    ; ee21: f0 f4       ..
     cmp #$15                                                          ; ee23: c9 15       ..
