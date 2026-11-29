@@ -28,10 +28,16 @@ import classification
 import config
 import cpuz80state
 import memorymanager
+import valuesets
 import movemanager
 import session
 import utils
 from memorymanager import BinaryAddr, RuntimeAddr
+from valuesets import FULL
+
+# The 8 bit registers, which can be known as sets of values
+REG8_SET = frozenset(cpuz80state.REG8)
+
 
 
 # The registers and flags whose values a subroutine's summary follows (see
@@ -78,15 +84,15 @@ def met(state, c, is_met=True):
     condition is NZ, and Z is known to be set)."""
     cond = condition(c)
     if cond == "djnz":
-        b = state["b"]
-        if b is not None and (((b - 1) & 0xff) != 0) != is_met:
+        b = state.get_possible("b")
+        # (Taken: B wasn't 1, and is one less, so not 0; not taken: it was 1,
+        # and is 0)
+        after = valuesets.rotate(b, -1) & (FULL ^ 1) if is_met else 1
+        if is_met and not after or not is_met and not b & 2:
             return None
         result = state.copy()
         result.block_end = False
-        if is_met:
-            result["b"] = None if b is None else (b - 1) & 0xff
-        else:
-            result["b"] = 0
+        result.set_possible("b", after)
         return result
     result = state.copy()
     result.block_end = False
@@ -95,25 +101,43 @@ def met(state, c, is_met=True):
         wanted = value if is_met else not value
         if state[flag] is not None and state[flag] != wanted:
             return None
-        result[flag] = wanted
+        result.assume(flag, wanted)
     return result
 
 
 def join(a, b):
-    """What two CpuStates agree on: each value that's the same in both."""
+    """What two CpuStates agree on: each value that's the same in both, and
+    for an 8 bit register, the set of values it could have in either (see
+    cpuz80state.CpuState.get_possible())."""
     result = a.copy()
     result.block_end = False
     values = result.values
     other = b.values
+    a_possible, b_possible = a.possible, b.possible
+    possible = {}
+    for name in (cpuz80state.REG8 if a_possible or b_possible or values != other else ()):
+        x, y = values[name], other[name]
+        if x is not None and x == y:
+            continue
+        sx = a_possible.get(name, FULL) if x is None else valuesets.exact(x)
+        if sx == FULL:
+            continue
+        sy = b_possible.get(name, FULL) if y is None else valuesets.exact(y)
+        union = sx | sy
+        if union != FULL:
+            possible[name] = union
     for name, value in values.items():
         if value is not None and other[name] != value:
             values[name] = None
+    result.possible = possible
+    if a.flag_source != b.flag_source:
+        result.flag_source = None
     return result
 
 
 def same(a, b):
     """Whether two CpuStates know the same."""
-    return a.values == b.values
+    return a.values == b.values and a.possible == b.possible and a.flag_source == b.flag_source
 
 
 class Z80Summary:
@@ -158,6 +182,11 @@ class Z80Summary:
 class Z80Analysis:
     """The Z80's analysis across the code (see the module docstring), for
     CpuZ80 to inherit."""
+
+    # How many times what's known before an instruction can change, while
+    # what's known at labels is worked out, before the sets of values that
+    # keep changing there are given up on (see join_states_at_labels())
+    _SET_CHANGES = 4
 
     def init_analysis(self):
         """Set up what the analysis keeps (called by CpuZ80.__init__())."""
@@ -776,7 +805,10 @@ class Z80Analysis:
             result.block_end = False
             for name, src in zip(HOLD_NAMES, summary.exit_holds):
                 if src is not None:
-                    result[name] = before[src]
+                    if name in REG8_SET and src in REG8_SET:
+                        result.set_possible(name, before.get_possible(src))
+                    else:
+                        result[name] = before[src]
             result["sp"] = before["sp"]
             return result
 
@@ -847,6 +879,11 @@ class Z80Analysis:
         worklist = list(nodes)
         heapq.heapify(worklist)
         queued = set(nodes)
+        # (How many times what's known before each instruction has changed,
+        # and the registers whose sets of values are no longer followed
+        # there)
+        changes = {}
+        widen = {}
         first = set(nodes)
         limit = 200 * len(nodes) + 1000
         unreached = iter(nodes)
@@ -877,10 +914,31 @@ class Z80Analysis:
             if new is None:
                 continue
             old = state_in.get(b)
+
+            def widened(state):
+                """The state without the sets of values given up on at b."""
+                names = widen.get(b)
+                if names and any(name in state.possible for name in names):
+                    state = state.copy()
+                    for name in names:
+                        state.possible.pop(name, None)
+                return state
+
+            new = widened(new)
             if b in first:
                 first.discard(b)
             elif old is not None and same(old, new):
                 continue
+            elif old is not None:
+                # (A set of values that keeps changing, e.g. a loop's
+                # counter, is given up on after a few times, so that this
+                # settles)
+                changes[b] = changes.get(b, 0) + 1
+                if changes[b] > self._SET_CHANGES:
+                    widen.setdefault(b, set()).update(name for name in set(new.possible) | set(old.possible) if old.possible.get(name) != new.possible.get(name))
+                    new = widened(new)
+                    if same(old, new):
+                        continue
             state_in[b] = new
             update(b)
             successors = ways_out[b]
@@ -1388,11 +1446,21 @@ class Z80Analysis:
                 hi, lo = state[names[0]], state[names[1]]
                 return None if hi is None or lo is None else value_text(hi << 8 | lo, 16)
             value = state[names[0]]
-            if value is None:
-                return None
             if names[0].rstrip("'") in self._FLAG_WORDS:
-                return "set" if value else "clear"
-            return value_text(value)
+                return None if value is None else "set" if value else "clear"
+            if value is not None:
+                return value_text(value)
+            # (One of a set of values, as the 6502's notes give it: e.g. '1
+            # or 2', or '0 to 9', if that's short)
+            possible = state.possible.get(names[0], FULL)
+            if possible == FULL:
+                return None
+            values = valuesets.values(possible)
+            if len(values) <= 4:
+                return ", ".join(value_text(v) for v in values[:-1]) + " or " + value_text(values[-1])
+            if possible == valuesets.from_range(values[0], values[-1]):
+                return value_text(values[0]) + " to " + value_text(values[-1])
+            return None
 
         def names_line(texts, singular, plural):
             text = texts[0] if len(texts) == 1 else ", ".join(texts[:-1]) + " and " + texts[-1]

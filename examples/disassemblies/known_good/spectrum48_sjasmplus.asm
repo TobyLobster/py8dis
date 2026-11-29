@@ -1941,7 +1941,8 @@ po_f_pr:
 ; $0b24 referenced 1 time by $0ad9
 po_any:
     ; On Entry:
-    ;     A, BC and HL are inputs
+    ;     A: $20 to $ff
+    ;     BC and HL are inputs
     cp $80                                                            ; 0b24: fe 80       ..  7 cycles
     jr c,po_char                                                      ; 0b26: 38 3d       8=  7/12 cycles
     cp $90                                                            ; 0b28: fe 90       ..  7 cycles
@@ -1955,8 +1956,9 @@ po_any:
 ; $0b38 referenced 1 time by $0b2d
 po_gr_1:
     ; On Entry:
+    ;     A: $80 to $8f
+    ;     B: $80 to $8f
     ;     carry: set
-    ;     A and B are inputs
     ld hl,$5c92                                                       ; 0b38: 21 92 5c    !.\ 10 cycles
     call po_gr_2                                                      ; 0b3b: cd 3e 0b    .>. 17 cycles
 ; $0b3e referenced 1 time by $0b3b
@@ -1999,7 +2001,8 @@ po_t:
 ; $0b65 referenced 2 times by $0a47, $0b26
 po_char:
     ; On Entry:
-    ;     A, BC and HL are inputs
+    ;     A: $20 to $7f
+    ;     BC and HL are inputs
     push bc                                                           ; 0b65: c5          .   11 cycles
     ld bc,(chars)                                                     ; 0b66: ed 4b 36... .K6 20 cycles
 ; $0b6a referenced 1 time by $0b5d
@@ -2150,8 +2153,9 @@ po_msg:
 po_tokens:
     ; On Entry:
     ;     carry: clear
+    ;     parity/overflow: clear
     ;     subtract: set
-    ;     A, zero, sign, parity/overflow and half carry are inputs
+    ;     A, zero, sign and half carry are inputs
     ld de,$95                                                         ; 0c10: 11 95 00    ... 10 cycles
     push af                                                           ; 0c13: f5          .   11 cycles
 ; $0c14 referenced 1 time by $0c0e
@@ -2719,7 +2723,8 @@ prb_bytes:
 ; $0ef4 referenced 2 times by $0eb4, $0ed4
 copy_line:
     ; On Entry:
-    ;     B and HL are inputs
+    ;     B: 1 to $ff
+    ;     HL is an input
     ld a,b                                                            ; 0ef4: 78          x   4 cycles
     cp 3                                                              ; 0ef5: fe 03       ..  7 cycles
     sbc a,a                                                           ; 0ef7: 9f          .   4 cycles
@@ -4147,7 +4152,7 @@ out_line1:
     ld a,d                                                            ; 1878: 7a          z   4 cycles
     and a                                                             ; 1879: a7          .   4 cycles
     jr z,out_line3                                                    ; 187a: 28 05       (.  7/12 cycles
-    rst $10                                                           ; 187c: d7          .   11 cycles    ; Print a character
+    rst $10                                                           ; 187c: d7          .   11 cycles    ; Print '>'
 ; $187d referenced 1 time by $1141
 out_line2:
     ; On Entry:
@@ -6386,6 +6391,8 @@ stk_to_bc:
 
 ; $2314 referenced 2 times by $2307, $230c
 stk_to_a:
+    ; On Exit:
+    ;     C: 1 or $ff
     call fp_to_a                                                      ; 2314: cd d5 2d    ..- 17 cycles    ; Get a number from the calculator stack
     jp c,report_bc                                                    ; 2317: da f9 24    ..$ 10 cycles
     ld c,1                                                            ; 231a: 0e 01       ..  7 cycles
@@ -7545,6 +7552,7 @@ fn_skpovr:
     ; On Entry:
     ;     HL is an input
     ; On Exit:
+    ;     A: $21 to $ff
     ;     BC and E are preserved
     inc hl                                                            ; 28ab: 23          #   6 cycles
     ld a,(hl)                                                         ; 28ac: 7e          ~   7 cycles

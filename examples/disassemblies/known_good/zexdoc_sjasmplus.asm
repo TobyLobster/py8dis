@@ -1297,6 +1297,7 @@ setup:
     ; On Entry:
     ;     B, DE and HL are inputs
     ; On Exit:
+    ;     B: 0
     ;     C is preserved
     call subyte                                                       ; 1ba4: cd ad 1b    ...
     inc hl                                                            ; 1ba7: 23          #
@@ -1373,6 +1374,7 @@ cntbyt:
 ; $1bf3 referenced 1 time by $1bc1
 nxtcbit:
     ; On Exit:
+    ;     A: 0 or 1
     ;     C is preserved
     push bc                                                           ; 1bf3: c5          .
     push hl                                                           ; 1bf4: e5          .
@@ -1408,6 +1410,7 @@ shfbyt:
 ; $1c17 referenced 1 time by $1bde
 nxtsbit:
     ; On Exit:
+    ;     A: 0 or 1
     ;     C is preserved
     push bc                                                           ; 1c17: c5          .
     push hl                                                           ; 1c18: e5          .

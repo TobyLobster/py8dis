@@ -68,8 +68,8 @@ c805b:
     ;     A: $8009 -> $800c ld
     ;     BC: $803c -> $803f ld
     ;     carry: $8009 -> $800f jr
-    xor a                                                             ; 805b: af          .   A:00 BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- sZhPnc
-    ret                                                               ; 805c: c9          .   A:00 BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- sZhPnc
+    xor a                                                             ; 805b: af          .   A:00 BC:0--- DE:---- HL:---- IX:---- IY:---- SP:---- sZhPnc
+    ret                                                               ; 805c: c9          .   A:00 BC:0--- DE:---- HL:---- IX:---- IY:---- SP:---- sZhPnc
 
 ; $805d referenced 2 times by $8015, $801b
 sub_c805d:

@@ -79,10 +79,17 @@ class _SymbolicRun:
     and whose high byte is at high_address plus the same index; or None."""
 
     def __init__(self, state):
+        import valuesets
         self.regs = {}
         for name in _REG8:
             value = state[name]
-            self.regs[name] = ("c", value) if value is not None else ("i", None, name)
+            if value is not None:
+                self.regs[name] = ("c", value)
+            else:
+                # (A set of values known for it, e.g. 0 to 9 after 'cp 10 :
+                # jr nc,big', can be an index's)
+                possible = state.possible.get(name, valuesets.FULL)
+                self.regs[name] = ("i", None if possible == valuesets.FULL else tuple(valuesets.values(possible)), name)
         self.stack = []
         # The value of the last 'cp n' on an index in A (until the flags
         # change), for a conditional jump on the carry after it

@@ -145,7 +145,7 @@ def make_routine(rng, prog, name, index, count, depth_budget):
         return "%s_%d" % (name, uid[0])
 
     def body_item(allow_flow=True):
-        kind = rng.randrange(14)
+        kind = rng.randrange(16)
         if kind < 6 or not allow_flow:
             prog.emit(*simple_instruction(rng))
         elif kind == 6:
@@ -167,6 +167,18 @@ def make_routine(rng, prog, name, index, count, depth_budget):
                 prog.emit(0xc1 | p << 4)
         elif kind == 8 and pushed:
             prog.emit(0xe3)                             # ex (sp),hl
+        elif kind in (14, 15):
+            # a compare (or AND, or a decrement), then a conditional jump
+            # forwards on the carry or zero: so what's known about a
+            # register is a set of values on each way (see valuesets.py)
+            skip = new_label()
+            prog.emit(*rng.choice([[0xfe, rng.randrange(256)], [0xfe, rng.randrange(16)], [0xe6, rng.randrange(256)],
+                                   [0xd6, rng.randrange(16)], [0x3d], [0x05], [0xcb, 0x3f], [0xb7]]))
+            prog.emit_rel(0x20 | rng.randrange(4) << 3, skip)
+            for _ in range(rng.randrange(1, 4)):
+                prog.emit(*rng.choice([simple_instruction(rng), [0x87], [0xcb, 0x3f], [0x3c], [0xe6, rng.randrange(256)],
+                                       [0xfe, rng.randrange(256)], [0x2f], [0xed, 0x44], [0xcb, 0x27], [0x47], [0x4f], [0x78]]))
+            prog.label(skip)
         elif kind == 9:
             # a conditional jump forwards over a few instructions
             skip = new_label()
@@ -319,6 +331,14 @@ def run(cpu, program, rng, checks):
                 checks[0] += 1
                 if actual != value:
                     fail("program %s: at $%04x, py8dis says %s is %s, but it's %s" % (program.hex(), b, name, value, actual))
+                    return
+            # (And a register known to be one of a set of values is one of
+            # them)
+            import valuesets
+            for name, possible in known.possible.items():
+                checks[0] += 1
+                if not possible >> state[name] & 1:
+                    fail("program %s: at $%04x, py8dis says %s is %s, but it's %s" % (program.hex(), b, name, valuesets.describe(possible), state[name]))
                     return
         c = classification.get_classification(b)
         if not isinstance(c, cpuz80.CpuZ80.Opcode):

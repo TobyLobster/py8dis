@@ -9,7 +9,11 @@ by a subroutine's hook, which is given the state before a call to it), and
 shown with config.set_show_cpu_state(True) (see docs/cpus.md).
 
 A register is an 8 bit number (SP a 16 bit one), or None if it's not known;
-a flag is True or False, or None. The register pairs are kept as their two
+a flag is True or False, or None. What's known about an 8 bit register that
+isn't known exactly can be the set of values it could have (see
+valuesets.py, and CpuState.get_possible()): e.g. after 'and $0f', A is 0 to
+15, and after 'cp 10 : jr nc,big', A is 0 to 9 if the jump isn't taken (see
+CpuState.assume(), which knows which register the flags were set from). The register pairs are kept as their two
 halves, so e.g. B can be known when C isn't, and BC is known when both are.
 Memory isn't tracked, so a value read from memory (or an I/O port) isn't
 known. Undocumented flag bits 3 and 5, R, the interrupt mode and the
@@ -32,6 +36,8 @@ and writes, to find redundant instructions.
 """
 
 import utils
+import valuesets
+from valuesets import FULL
 
 
 # The registers: the main set, the index registers' halves, SP (16 bits), I,
@@ -49,16 +55,27 @@ ALTERNATE_FLAGS = tuple(f + "'" for f in FLAGS)
 # CpuState.values)
 ALL = REGISTERS + FLAGS + ALTERNATE_REGISTERS + ALTERNATE_FLAGS
 
+# The 8 bit registers, which can be known as sets of values (see
+# CpuState.get_possible())
+REG8 = tuple(r for r in REGISTERS + ALTERNATE_REGISTERS if r != "sp")
+
 
 class CpuState:
     """What's known for certain about the registers and flags (see the module
     docs): CpuState()["a"] is A's value, or None if it's not known.
 
-    'values' holds them all, by name (see ALL). 'block_end' is True after an
-    instruction the code can't continue from (see clear()). REGISTERS and
-    FLAGS name the registers and flags, with the alternate set (e.g.
-    jsonoutput.py writes the flags as True or False). There's only one
-    state, unlike the 6502's optimistic and pessimistic ones."""
+    'values' holds them all, by name (see ALL). 'possible' holds, for an 8
+    bit register that isn't known exactly but is known to be one of a set of
+    values, that set (see valuesets.py and get_possible()). 'flag_source'
+    says what the flags were set from, so that a condition that's met (or
+    not) says something about a register (see assume()): ('cp', register,
+    n) after 'cp n' (or 'cp r' with r known), or ('result', register) after
+    an instruction that sets S and Z from the register's new value (e.g.
+    'and n', 'dec b'); or None. 'block_end' is True after an instruction the
+    code can't continue from (see clear()). REGISTERS and FLAGS name the
+    registers and flags, with the alternate set (e.g. jsonoutput.py writes
+    the flags as True or False). There's only one state, unlike the 6502's
+    optimistic and pessimistic ones."""
 
     REGISTERS = REGISTERS + ALTERNATE_REGISTERS
     FLAGS     = FLAGS + ALTERNATE_FLAGS
@@ -70,6 +87,8 @@ class CpuState:
         """Forget everything. (There's only one state for the Z80, so
         'pessimistic_only' makes no difference.)"""
         self.values = dict.fromkeys(ALL)
+        self.possible = {}
+        self.flag_source = None
 
         # True after an instruction the following instruction can't be
         # reached from (e.g. JP or RET), so that it starts with nothing known
@@ -80,6 +99,8 @@ class CpuState:
         cpu.Cpu.calculate_cpu_states() would use otherwise)."""
         result = type(self).__new__(type(self))
         result.values = dict(self.values)
+        result.possible = dict(self.possible)
+        result.flag_source = self.flag_source
         result.block_end = self.block_end
         return result
 
@@ -87,9 +108,59 @@ class CpuState:
         return self.values[key]
 
     def __setitem__(self, key, value):
-        # (Only the registers and flags that are tracked can be set)
+        # (Only the registers and flags that are tracked can be set.
+        # Setting one forgets any set of values known for it, and what the
+        # flags were set from, if it's a flag or that register.)
         assert key in self.values
         self.values[key] = value
+        if self.possible:
+            self.possible.pop(key, None)
+        source = self.flag_source
+        if source is not None and (key in FLAGS or key == source[1]):
+            self.flag_source = None
+
+    def get_possible(self, name):
+        """The set of values an 8 bit register could have (see valuesets.py):
+        just its value, if it's known, or FULL if nothing is."""
+        value = self[name]
+        if value is not None:
+            return valuesets.exact(value)
+        return self.possible.get(name, FULL)
+
+    def set_possible(self, name, s):
+        """Set an 8 bit register to be one of the set of values s (its value,
+        if s has just one)."""
+        value = valuesets.value(s)
+        self[name] = value
+        if value is None and s != FULL:
+            self.possible[name] = s
+
+    def assume(self, flag, value):
+        """Record that a flag is True or False (e.g. because a conditional
+        jump is taken), and what that says about the register the flags were
+        set from (see flag_source): after 'cp n', the carry set means the
+        register is less than n, and Z set that it's n; after a result, Z
+        set means it's 0, and S set that it's $80 or more. (A set that would
+        be empty, which can't be, is left as it was.)"""
+        source = self.flag_source
+        self[flag] = value
+        if source is None:
+            return
+        register = source[1]
+        s = self.get_possible(register)
+        if source[0] == "cp":
+            n = source[2]
+            if flag == "cy":
+                s &= valuesets.from_range(0, n - 1) if value else valuesets.from_range(n, 0xff)
+            elif flag == "z":
+                s &= valuesets.exact(n) if value else FULL ^ valuesets.exact(n)
+        elif flag == "z":
+            s &= 1 if value else FULL ^ 1
+        elif flag == "s":
+            s &= valuesets.HIGH_HALF if value else valuesets.LOW_HALF
+        if s:
+            self.set_possible(register, s)
+        self.flag_source = source
 
     def show(self):
         """The CPU state, for config.set_show_cpu_state(True), e.g.
@@ -99,9 +170,13 @@ class CpuState:
         case if clear, or '-' if not known. (The alternate set and I aren't
         shown, but are in the JSON.)"""
         def byte(name):
-            """A register's two hex digits, or '--'."""
+            """A register's two hex digits, or '--' (or, for a set of
+            values, e.g. '0-', with the digits they agree on: see
+            valuesets.show())."""
             v = self.values[name]
-            return "--" if v is None else utils.plainhex2(v)
+            if v is None:
+                return valuesets.show(self.possible[name]) if name in self.possible else "--"
+            return utils.plainhex2(v)
         def flag(name, letter):
             """A flag's letter, or '-'."""
             v = self.values[name]
@@ -117,6 +192,9 @@ class CpuState:
 def _parity(value):
     """True if an 8 bit value has an even number of bits set."""
     return bin(value).count("1") % 2 == 0
+
+# The odd values (bit 0 set), as a set
+_ODD = sum(1 << v for v in range(1, 256, 2))
 
 # The 8 bit registers as the opcodes number them (6 is (HL), in memory)
 R = ("b", "c", "d", "e", "h", "l", None, "a")
@@ -159,6 +237,29 @@ class _Machine:
         name = self.reg_name(i, halves)
         if name is not None:
             self.state[name] = None if value is None else value & 0xff
+
+    def possible8(self, i, halves=True):
+        """The set of values 8 bit register i could have (see
+        CpuState.get_possible()): FULL for (HL) or (IX+d)."""
+        name = self.reg_name(i, halves)
+        return FULL if name is None else self.state.get_possible(name)
+
+    def set_possible8(self, i, s, halves=True):
+        """Set 8 bit register i to be one of the set of values s (nothing is
+        done for (HL) or (IX+d))."""
+        name = self.reg_name(i, halves)
+        if name is not None:
+            self.state.set_possible(name, s)
+
+    def narrow(self, name):
+        """The set of values the 8 bit register could have, if it isn't known
+        exactly but something is known (a set narrower than FULL), else
+        None."""
+        state = self.state
+        s = state.get_possible(name)
+        if state[name] is None and s != FULL:
+            return s
+        return None
 
     def pair_names(self, p, af=False):
         """The names of register pair p's high and low bytes: BC, DE, HL (or
@@ -222,7 +323,56 @@ class _Machine:
         """ADD, ADC, SUB, SBC, AND, XOR, OR or CP (op 0 to 7, as y numbers
         them) of A with 'value' (None if not known; 'value_is_a' if it's A
         itself, so that e.g. XOR A is known to give 0 even if A isn't
-        known), setting A (except for CP) and the flags."""
+        known), setting A (except for CP) and the flags, and what the flags
+        were set from (see CpuState.flag_source). If A is one of a set of
+        values (see CpuState.get_possible()), A and the flags are worked out
+        from the set (see valuesets.py)."""
+        state = self.state
+        s = self.narrow("a")
+        if s is not None and value is not None and not value_is_a:
+            self.alu_set(op, s, value)
+        elif s is not None and value_is_a and op in (4, 6):
+            # (AND A and OR A leave A as it was)
+            self.set_flags(cy=False, n=False, hc=op == 4, s=valuesets.n_flag(s), z=valuesets.z_flag(s), pv=None)
+        else:
+            self.alu_exact(op, value, value_is_a)
+        if op != 7:
+            state.flag_source = ("result", "a")
+        elif value is not None and not value_is_a:
+            state.flag_source = ("cp", "a", value)
+
+    def alu_set(self, op, s, n):
+        """alu() for A one of the set of values s, with the value n known."""
+        state = self.state
+        if op in (4, 5, 6):
+            result = (valuesets.and_, valuesets.eor, valuesets.or_)[op - 4](s, n)
+            state.set_possible("a", result)
+            self.set_flags(cy=False, n=False, hc=op == 4, s=valuesets.n_flag(result), z=valuesets.z_flag(result), pv=None)
+            return
+        if op == 7:
+            # (CP: the Z80's carry is a borrow, the 6502's carry's opposite)
+            sign, zero, no_borrow = valuesets.compare(s, n)
+            self.set_flags(s=sign, z=zero, cy=None if no_borrow is None else not no_borrow, n=True, hc=None,
+                           pv=valuesets.overflow(s, n, True, subtracting=True))
+            return
+        carry = False
+        if op in (1, 3):
+            carry = state["cy"]
+        if op in (0, 1):
+            result, carry_out = valuesets.add(s, n, carry)
+            overflow = valuesets.overflow(s, n, carry)
+        else:
+            # (SUB and SBC: the 6502's carry in and out are the opposite of
+            # the Z80's borrow)
+            no_borrow = None if carry is None else not carry
+            result, carry_out = valuesets.subtract(s, n, no_borrow)
+            carry_out = None if carry_out is None else not carry_out
+            overflow = valuesets.overflow(s, n, no_borrow, subtracting=True)
+        state.set_possible("a", result)
+        self.set_flags(s=valuesets.n_flag(result), z=valuesets.z_flag(result), cy=carry_out, pv=overflow, n=op >= 2, hc=None)
+
+    def alu_exact(self, op, value, value_is_a=False):
+        """alu() for A known, or nothing known about it."""
         state = self.state
         a = state["a"]
         if op in (4, 5, 6):
@@ -287,6 +437,63 @@ class _Machine:
             self.set_flags(hc=(result & 0xf) == 0, pv=result == 0x80)
         return result
 
+    def inc_dec8(self, i, dec):
+        """INC or DEC of 8 bit register i (see reg_name(); for (HL) or (IX+d),
+        only the flags), with a set of values if that's what's known about
+        it, and what the flags were set from."""
+        name = self.reg_name(i)
+        s = None if name is None else self.narrow(name)
+        if s is not None:
+            result = valuesets.rotate(s, -1 if dec else 1)
+            edge = valuesets.exact(0x7f if dec else 0x80)
+            self.set_flags(n=dec, hc=None, s=valuesets.n_flag(result), z=valuesets.z_flag(result),
+                           pv=True if result == edge else False if not result & edge else None)
+            self.state.set_possible(name, result)
+        else:
+            self.set8(i, self.inc_dec(self.get8(i), dec))
+        if name is not None:
+            self.state.flag_source = ("result", name)
+
+    def rotate_set(self, op, s):
+        """A rotate or shift (op as for rotate()) of each of the set of values
+        s: (the set of results, the carry out), or None if it can't be worked
+        out (RL or RR with the carry not known)."""
+        low, high = s & valuesets.LOW_HALF, s & valuesets.HIGH_HALF
+        cy_in = self.state["cy"]
+        if op == 0:                                     # RLC
+            return valuesets.asl(low)[0] | (valuesets.asl(high)[0] << 1 if high else 0), valuesets.bit(s, 7)
+        if op == 1:                                     # RRC
+            odd = s & _ODD
+            return valuesets.lsr(s & ~_ODD & FULL)[0] | (valuesets.lsr(odd)[0] << 128 if odd else 0), valuesets.bit(s, 0)
+        if op == 2:                                     # RL
+            return valuesets.rol(s, cy_in)
+        if op == 3:                                     # RR
+            return valuesets.ror(s, cy_in)
+        if op == 4:                                     # SLA
+            return valuesets.asl(s)
+        if op == 5:                                     # SRA (bit 7 kept)
+            return (valuesets.lsr(low)[0] if low else 0) | (valuesets.lsr(high)[0] << 128 if high else 0), valuesets.bit(s, 0)
+        if op == 6:                                     # SLL (bit 0 set)
+            return valuesets.asl(s)[0] << 1, valuesets.bit(s, 7)
+        return valuesets.lsr(s)                         # SRL
+
+    def rotate8(self, op, i):
+        """A rotate or shift (op as for rotate()) of 8 bit register i (for
+        (HL) or (IX+d), in memory, only the flags), with a set of values if
+        that's what's known about it, and what the flags were set from."""
+        name = self.reg_name(i)
+        s = None if name is None else self.narrow(name)
+        if s is not None:
+            result, cy = self.rotate_set(op, s)
+            self.set_flags(hc=False, n=False, s=valuesets.n_flag(result), z=valuesets.z_flag(result), pv=None, cy=cy)
+            self.state.set_possible(name, result)
+        elif name is None:
+            self.rotate(op, None)
+        else:
+            self.set8(i, self.rotate(op, self.get8(i)))
+        if name is not None:
+            self.state.flag_source = ("result", name)
+
     def rotate(self, op, value):
         """RLC, RRC, RL, RR, SLA, SRA, SLL or SRL (op 0 to 7, as CB
         numbers them) of a value (None if not known), setting the flags.
@@ -326,6 +533,12 @@ class _Machine:
         self.set_flags(hc=True, n=False)
         if value is None:
             self.set_flags(z=None, pv=None, s=None if b == 7 else False)
+            return
+        if not isinstance(value, int):
+            # (A set of values: what bit b is, if they all agree)
+            known = valuesets.bit(value[0], b)
+            zero = None if known is None else not known
+            self.set_flags(z=zero, pv=zero, s=known if b == 7 else False)
             return
         result = value & (1 << b)
         self.set_flags(z=result == 0, pv=result == 0, s=result & 0x80)
@@ -393,15 +606,24 @@ class _Machine:
 
     def condition(self, y, met):
         """Record that condition y (see CONDITIONS) is (if 'met') or isn't
-        met, e.g. Z is set if NZ isn't met."""
+        met, e.g. Z is set if NZ isn't met, and what that says about the
+        register the flags were set from (see CpuState.assume())."""
         flag, value = CONDITIONS[y]
-        self.state[flag] = value if met else not value
+        self.state.assume(flag, value if met else not value)
 
     def swap(self, names):
         """Swap each register or flag named with its alternate (e.g. "a"
-        with "a'"), for EX AF,AF' and EXX."""
+        with "a'"), for EX AF,AF' and EXX (with the sets of values known for
+        the registers)."""
+        state = self.state
         for name in names:
-            self.state[name], self.state[name + "'"] = self.state[name + "'"], self.state[name]
+            other = name + "'"
+            if name in FLAGS:
+                state[name], state[other] = state[other], state[name]
+            else:
+                mine, theirs = state.get_possible(name), state.get_possible(other)
+                state.set_possible(name, theirs)
+                state.set_possible(other, mine)
 
 
 def update_state(state, key, operands, next_addr=None):
@@ -481,21 +703,24 @@ def _main(m, op, operands, next_addr):
             v = m.get16(p)
             m.set16(p, None if v is None else v + (1 if q == 0 else -1))
         elif z in (4, 5):                               # INC r, DEC r
-            if y == 6:
-                m.inc_dec(None, z == 5)
-            else:
-                m.set8(y, m.inc_dec(m.get8(y), z == 5))
+            m.inc_dec8(y, z == 5)
         elif z == 6:                                    # LD r,n
             m.set8(y, imm8)
         elif y < 4:                                     # RLCA, RRCA, RLA, RRA
             # (As the CB rotates of A, but S, Z and P/V are kept)
             flags = {k: state[k] for k in ("s", "z", "pv")}
-            state["a"] = m.rotate(y, state["a"])
+            narrow = m.narrow("a")
+            if narrow is not None:
+                result, cy = m.rotate_set(y, narrow)
+                state.set_possible("a", result)
+                m.set_flags(hc=False, n=False, cy=cy)
+            else:
+                state["a"] = m.rotate(y, state["a"])
             m.set_flags(**flags)
         elif y == 4:
             m.daa()
         elif y == 5:                                    # CPL
-            state["a"] = None if state["a"] is None else state["a"] ^ 0xff
+            state.set_possible("a", valuesets.eor(state.get_possible("a"), 0xff))
             m.set_flags(hc=True, n=True)
         elif y == 6:                                    # SCF
             m.set_flags(cy=True, hc=False, n=False)
@@ -511,7 +736,7 @@ def _main(m, op, operands, next_addr):
         elif z == 6:                                    # LD r,(HL): (H and L stay H and L)
             m.set8(y, None, halves=False)
         else:                                           # LD r,r'
-            m.set8(y, m.get8(z))
+            m.set_possible8(y, m.possible8(z))
 
     elif x == 2:                                        # ADD ... CP
         if z == 6:
@@ -552,7 +777,9 @@ def _main(m, op, operands, next_addr):
             m.set16(2, None)
         elif y == 5:                                    # EX DE,HL (never IX or IY)
             for a, b in (("d", "h"), ("e", "l")):
-                state[a], state[b] = state[b], state[a]
+                sa, sb = state.get_possible(a), state.get_possible(b)
+                state.set_possible(a, sb)
+                state.set_possible(b, sa)
         # (OUT (n),A, DI, EI change nothing tracked)
     elif z == 4 or (z == 5 and q == 1) or z == 7:
         # CALL cc,nn, CALL nn, RST: the subroutine could change anything
@@ -570,15 +797,20 @@ def _cb(m, op, memory):
     only changes the flags, and RES and SET of it change nothing."""
     x, y, z = op >> 6, (op >> 3) & 7, op & 7
     value = None if memory else m.get8(z)
+    narrow = None if memory else m.narrow(R[z])
     if x == 0:
-        result = m.rotate(y, value)
-        if not memory:
-            m.set8(z, result)
+        if memory:
+            m.rotate(y, None)
+        else:
+            m.rotate8(y, z)
     elif x == 1:
-        m.bit(y, value)
+        m.bit(y, (narrow,) if narrow is not None else value)
     elif not memory:                                    # RES, SET
         mask = 1 << y
-        m.set8(z, None if value is None else (value & ~mask if x == 2 else value | mask))
+        if narrow is not None:
+            m.set_possible8(z, valuesets.and_(narrow, ~mask & 0xff) if x == 2 else valuesets.or_(narrow, mask))
+        else:
+            m.set8(z, None if value is None else (value & ~mask if x == 2 else value | mask))
 
 
 def _ed(m, op):
@@ -599,9 +831,21 @@ def _ed(m, op):
         elif z == 3 and q == 1:                         # LD rp,(nn)
             m.set16(p, None)
         elif z == 4:                                    # NEG
-            a = state["a"]
-            state["a"] = 0
-            m.alu(2, a)
+            narrow = m.narrow("a")
+            if narrow is not None:
+                # (0 - A, as the complement of A, plus 1: the carry is set
+                # unless A is 0, and P/V if A is $80)
+                result = valuesets.rotate(valuesets.eor(narrow, 0xff), 1)
+                state.set_possible("a", result)
+                edge = valuesets.exact(0x80)
+                m.set_flags(s=valuesets.n_flag(result), z=valuesets.z_flag(result), hc=None, n=True,
+                            cy=False if narrow == 1 else True if not narrow & 1 else None,
+                            pv=True if narrow == edge else False if not narrow & edge else None)
+                state.flag_source = ("result", "a")
+            else:
+                a = state["a"]
+                state["a"] = 0
+                m.alu(2, a)
         elif z == 5:                                    # RETN, RETI
             state.block_end = True
         elif z == 7:
