@@ -1195,8 +1195,8 @@ l8004 = service_entry+1
     lda #0                                                            ; 8589: a9 00       ..
     rts                                                               ; 858b: 60          `
 
-; &858c referenced 2 times by &98d6, &a89a
-.sub_c858c
+; &858c referenced 3 times by &98d6, &a5be, &a89a
+.c858c
     ; On Entry:
     ;     X is an input
     ;     l0099, l00a0 and l00a1 are inputs
@@ -3725,6 +3725,8 @@ l8e54 = c8e52+2
     lda #&90                                                          ; 9465: a9 90       ..
 ; &9467 referenced 1 time by &9ae0
 .sub_c9467
+    ; On Entry:
+    ;     A is an input
     jsr c9473                                                         ; 9467: 20 73 94     s.
     sta l00c1                                                         ; 946a: 85 c1       ..
     lda #3                                                            ; 946c: a9 03       ..
@@ -3736,7 +3738,7 @@ l8e54 = c8e52+2
 .c9473
     ; On Exit:
     ;     Y: &ff
-    ;     X is preserved
+    ;     A and X are preserved
     pha                                                               ; 9473: 48          H
     ldy #&0b                                                          ; 9474: a0 0b       ..
 ; &9476 referenced 1 time by &9487
@@ -3768,6 +3770,7 @@ l8e54 = c8e52+2
     ; On Entry:
     ;     X: 8
     ;     Y: &0a or &0b
+    ;     A is an input
     pha                                                               ; 9497: 48          H
     sec                                                               ; 9498: 38          8
     bcs c94b5                                                         ; 9499: b0 1a       ..             ; ALWAYS branch
@@ -3787,7 +3790,7 @@ l8e54 = c8e52+2
     jsr OSBYTE                                                        ; 94a5: 20 f4 ff     ..            ; Close any *SPOOL and *EXEC files
     jsr sub_cb559                                                     ; 94a8: 20 59 b5     Y.
     ldy #&17                                                          ; 94ab: a0 17       ..
-; &94ad referenced 24 times by &8e24, &9423, &9446, &9459, &9b5d, &9c42, &9c52, &9ca0, &9d37, &9db0, &9de4, &9e7c, &9e9f, &9f6f, &a02a, &a1d6, &a1fe, &ad41, &adb8, &adf6, &ae65, &b381, &b418, &b917
+; &94ad referenced 25 times by &8e24, &9423, &9446, &9459, &9b5d, &9c42, &9c52, &9ca0, &9d37, &9db0, &9de4, &9e7c, &9e9f, &9f6f, &a02a, &a1d6, &a1fe, &a543, &ad41, &adb8, &adf6, &ae65, &b381, &b418, &b917
 .c94ad
     ; On Entry:
     ;     X and Y are inputs
@@ -3830,7 +3833,7 @@ l8e54 = c8e52+2
 ; &94da referenced 1 time by &9fc8
 .sub_c94da
     ; On Entry:
-    ;     X is an input
+    ;     X and C are inputs
     php                                                               ; 94da: 08          .
     lda #&90                                                          ; 94db: a9 90       ..
     sta l0f00                                                         ; 94dd: 8d 00 0f    ...
@@ -4534,7 +4537,7 @@ error_template_minus_1 = c96b3+1
     sta l00a0                                                         ; 98d0: 85 a0       ..
     lda l009b                                                         ; 98d2: a5 9b       ..
     sta l00a1                                                         ; 98d4: 85 a1       ..
-    jsr sub_c858c                                                     ; 98d6: 20 8c 85     ..
+    jsr c858c                                                         ; 98d6: 20 8c 85     ..
 ; &98d9 referenced 1 time by &98db
 .loop_c98d9
     lda (l009a,x)                                                     ; 98d9: a1 9a       ..
@@ -5989,7 +5992,7 @@ error_template_minus_1 = c96b3+1
     ; On Entry:
     ;     l00f0 is an input
     lda l00f0                                                         ; a0cc: a5 f0       ..
-; &a0ce referenced 2 times by &8f30, &b108
+; &a0ce referenced 4 times by &8f30, &a5d1, &a5ea, &b108
 .sub_ca0ce
     ; On Entry:
     ;     A is an input
@@ -6709,26 +6712,73 @@ la3f2 = la3f0+2
 .return_22
     rts                                                               ; a522: 60          `
 
-; A table of 7 bytes, indexed by X (0 to 6), read at &a51a
+; The low bytes of a jump table of 7 entries (each the address minus 1, for the RTS at &a522)
 ; &a523 referenced 1 time by &a51a
 .la523
-    equb &30, &21, &a3, &c0, &18, &2d, &c4                            ; a523: 30 21 a3... 0!.
-; A table of 7 bytes, indexed by X (0 to 6), read at &a516
+    equb <(sub_ca531 - 1)                                             ; a523: 30          0
+    equb <(return_22 - 1)                                             ; a524: 21          !
+    equb <(sub_ca5a4 - 1)                                             ; a525: a3          .
+    equb <(sub_ca5c1 - 1)                                             ; a526: c0          .
+    equb <(sub_ca619 - 1)                                             ; a527: 18          .
+    equb <(sub_ca62e - 1)                                             ; a528: 2d          -
+    equb <(sub_ca8c5 - 1)                                             ; a529: c4          .
+; The high bytes of the jump table
 ; &a52a referenced 1 time by &a516
 .la52a
-    equb &a5, &a5, &a5, &a5, &a6, &a6, &a8                            ; a52a: a5 a5 a5... ...
-    equb &2c, &6c, &0d, &10,   8, &c9,   4, &f0,   5, &a9,   8, &85   ; a531: 2c 6c 0d... ,l.
-    equb &a9, &60, &a2,   0, &a0, &10, &20, &ad, &94, &ad,   9, &0f   ; a53d: a9 60 a2... .`.
-    equb &20, &95, &a5, &8d, &0b, &0f, &ad,   8, &0f, &20, &95, &a5   ; a549: 20 95 a5...  ..
-    equb &8d, &0a, &0f, &ad,   7, &0f, &20, &95, &a5, &8d,   9, &0f   ; a555: 8d 0a 0f... ...
-    equb &a9,   0, &8d,   8, &0f, &ad,   6, &0f, &48, &ad,   5, &0f   ; a561: a9 00 8d... ...
-    equb &20, &95, &a5, &8d,   7, &0f                                 ; a56d: 20 95 a5...  ..
-    equs "hH)"                                                        ; a573: 68 48 29    hH)
-    equb &0f, &20, &95, &a5, &8d, 6, &0f                              ; a576: 0f 20 95... . .
-    equs "hJJJJiQ "                                                   ; a57d: 68 4a 4a... hJJ
-    equb &95, &a5, &8d, 5, &0f                                        ; a585: 95 a5 8d... ...
+    equb >(sub_ca531 - 1)                                             ; a52a: a5          .
+    equb >(return_22 - 1)                                             ; a52b: a5          .
+    equb >(sub_ca5a4 - 1)                                             ; a52c: a5          .
+    equb >(sub_ca5c1 - 1)                                             ; a52d: a5          .
+    equb >(sub_ca619 - 1)                                             ; a52e: a6          .
+    equb >(sub_ca62e - 1)                                             ; a52f: a6          .
+    equb >(sub_ca8c5 - 1)                                             ; a530: a8          .
 
-; Copy 7 bytes of memory from l0f05
+.sub_ca531
+    bit l0d6c                                                         ; a531: 2c 6c 0d    ,l.
+    bpl return_23                                                     ; a534: 10 08       ..
+    cmp #4                                                            ; a536: c9 04       ..
+    beq ca53f                                                         ; a538: f0 05       ..
+    lda #8                                                            ; a53a: a9 08       ..
+    sta l00a9                                                         ; a53c: 85 a9       ..
+; &a53e referenced 1 time by &a534
+.return_23
+    rts                                                               ; a53e: 60          `
+
+; &a53f referenced 1 time by &a538
+.ca53f
+    ldx #0                                                            ; a53f: a2 00       ..
+    ldy #&10                                                          ; a541: a0 10       ..
+    jsr c94ad                                                         ; a543: 20 ad 94     ..
+    lda l0f09                                                         ; a546: ad 09 0f    ...
+    jsr sub_ca595                                                     ; a549: 20 95 a5     ..
+    sta l0f0b                                                         ; a54c: 8d 0b 0f    ...
+    lda l0f08                                                         ; a54f: ad 08 0f    ...
+    jsr sub_ca595                                                     ; a552: 20 95 a5     ..
+    sta l0f0a                                                         ; a555: 8d 0a 0f    ...
+    lda l0f07                                                         ; a558: ad 07 0f    ...
+    jsr sub_ca595                                                     ; a55b: 20 95 a5     ..
+    sta l0f09                                                         ; a55e: 8d 09 0f    ...
+    lda #0                                                            ; a561: a9 00       ..
+    sta l0f08                                                         ; a563: 8d 08 0f    ...
+    lda l0f06                                                         ; a566: ad 06 0f    ...
+    pha                                                               ; a569: 48          H
+    lda l0f05                                                         ; a56a: ad 05 0f    ...
+    jsr sub_ca595                                                     ; a56d: 20 95 a5     ..
+    sta l0f07                                                         ; a570: 8d 07 0f    ...
+    pla                                                               ; a573: 68          h
+    pha                                                               ; a574: 48          H
+    and #&0f                                                          ; a575: 29 0f       ).
+    jsr sub_ca595                                                     ; a577: 20 95 a5     ..
+    sta l0f06                                                         ; a57a: 8d 06 0f    ...
+    pla                                                               ; a57d: 68          h
+    lsr a                                                             ; a57e: 4a          J
+    lsr a                                                             ; a57f: 4a          J
+    lsr a                                                             ; a580: 4a          J
+    lsr a                                                             ; a581: 4a          J
+    adc #&51 ; 'Q'                                                    ; a582: 69 51       iQ
+    jsr sub_ca595                                                     ; a584: 20 95 a5     ..
+    sta l0f05                                                         ; a587: 8d 05 0f    ...
+    ; Copy 7 bytes of memory from l0f05
     ldy #6                                                            ; a58a: a0 06       ..
 ; &a58c referenced 1 time by &a592
 .loop_ca58c
@@ -6738,28 +6788,147 @@ la3f2 = la3f0+2
     bpl loop_ca58c                                                    ; a592: 10 f8       ..
     rts                                                               ; a594: 60          `
 
-    equb   8, &aa, &f0,   9, &f8, &a9,   0, &18, &69,   1, &ca, &d0   ; a595: 08 aa f0... ...
-    equb &fa, &28, &60, &0e, &60, &0d, &98, &b0,   3, &91, &ac, &60   ; a5a1: fa 28 60... .(`
-    equb &a5, &9d, &85, &ab, &85, &a1, &a9, &6f, &85, &aa, &85, &a0   ; a5ad: a5 9d 85... ...
-    equb &a2, &0f, &20, &f8, &a6, &4c, &8c, &85, &a6, &9f, &86, &ab   ; a5b9: a2 0f 20... ..
-    equb &84, &aa, &6e, &61, &0d, &a8, &85, &ae, &d0, &1b, &a9,   3   ; a5c5: 84 aa 6e... ..n
-    equb &20, &ce, &a0, &b0                                           ; a5d1: 20 ce a0...  ..
-    equs "=JJ"                                                        ; a5d5: 3d 4a 4a    =JJ
-    equb &aa, &b1, &aa, &f0, &36, &c9, &3f, &f0,   4, &e8, &8a, &d0   ; a5d8: aa b1 aa... ...
-    equb &ec, &8a, &a2,   0, &81, &ac, &20, &ce, &a0, &b0, &24, &88   ; a5e4: ec 8a a2... ...
-    equb &84, &aa, &a9, &c0, &a0,   1, &a2, &0b, &c4, &ae, &71, &aa   ; a5f0: 84 aa a9... ...
-    equb &f0,   3, &30, &0e, &18, &20, &f8, &a6, &b0, &0f, &a9, &3f   ; a5fc: f0 03 30... ..0
-    equb &a0,   1, &91, &aa, &d0,   7, &69,   1, &d0, &ee, &88, &91   ; a608: a0 01 91... ...
-    equb &ac, &2e, &61, &0d, &60, &a5, &9d, &85, &ab, &a0, &7f, &b1   ; a614: ac 2e 61... ..a
-    equb &9c, &c8, &84, &aa, &aa, &ca, &a0,   0, &20, &f8, &a6, &4c   ; a620: 9c c8 84... ...
-    equb &dd, &ac, &aa, &c9, &13, &b0,   8, &bd, &4e, &a6, &48, &bd   ; a62c: dd ac aa... ...
-    equb &3c, &a6                                                     ; a638: 3c a6       <.
-    equs "H`_r"                                                       ; a63a: 48 60 5f... H`_
-    equb 6, &12                                                       ; a63e: 06 12       ..
+; &a595 referenced 6 times by &a549, &a552, &a55b, &a56d, &a577, &a584
+.sub_ca595
+    ; On Entry:
+    ;     A is an input
+    php                                                               ; a595: 08          .
+    tax                                                               ; a596: aa          .
+    beq ca5a2                                                         ; a597: f0 09       ..
+    sed                                                               ; a599: f8          .
+    lda #0                                                            ; a59a: a9 00       ..
+; &a59c referenced 1 time by &a5a0
+.loop_ca59c
+    clc                                                               ; a59c: 18          .
+    adc #1                                                            ; a59d: 69 01       i.
+    dex                                                               ; a59f: ca          .
+    bne loop_ca59c                                                    ; a5a0: d0 fa       ..
+; &a5a2 referenced 1 time by &a597
+.ca5a2
+    plp                                                               ; a5a2: 28          (
+    rts                                                               ; a5a3: 60          `
+
+.sub_ca5a4
+    asl l0d60                                                         ; a5a4: 0e 60 0d    .`.
+    tya                                                               ; a5a7: 98          .
+    bcs ca5ad                                                         ; a5a8: b0 03       ..
+    sta (l00ac),y                                                     ; a5aa: 91 ac       ..
+    rts                                                               ; a5ac: 60          `
+
+; &a5ad referenced 1 time by &a5a8
+.ca5ad
+    lda l009d                                                         ; a5ad: a5 9d       ..
+    sta l00ab                                                         ; a5af: 85 ab       ..
+    sta l00a1                                                         ; a5b1: 85 a1       ..
+    lda #&6f ; 'o'                                                    ; a5b3: a9 6f       .o
+    sta l00aa                                                         ; a5b5: 85 aa       ..
+    sta l00a0                                                         ; a5b7: 85 a0       ..
+    ldx #&0f                                                          ; a5b9: a2 0f       ..
+    jsr ca6f8                                                         ; a5bb: 20 f8 a6     ..
+    jmp c858c                                                         ; a5be: 4c 8c 85    L..
+
+.sub_ca5c1
+    ldx l009f                                                         ; a5c1: a6 9f       ..
+    stx l00ab                                                         ; a5c3: 86 ab       ..
+    sty l00aa                                                         ; a5c5: 84 aa       ..
+    ror l0d61                                                         ; a5c7: 6e 61 0d    na.
+    tay                                                               ; a5ca: a8          .
+    sta l00ae                                                         ; a5cb: 85 ae       ..
+    bne ca5ea                                                         ; a5cd: d0 1b       ..
+    lda #3                                                            ; a5cf: a9 03       ..
+; &a5d1 referenced 1 time by &a5e3
+.loop_ca5d1
+    jsr sub_ca0ce                                                     ; a5d1: 20 ce a0     ..
+    bcs ca613                                                         ; a5d4: b0 3d       .=
+    lsr a                                                             ; a5d6: 4a          J
+    lsr a                                                             ; a5d7: 4a          J
+    tax                                                               ; a5d8: aa          .
+    lda (l00aa),y                                                     ; a5d9: b1 aa       ..
+    beq ca613                                                         ; a5db: f0 36       .6
+    cmp #&3f ; '?'                                                    ; a5dd: c9 3f       .?
+    beq ca5e5                                                         ; a5df: f0 04       ..
+    inx                                                               ; a5e1: e8          .
+    txa                                                               ; a5e2: 8a          .
+    bne loop_ca5d1                                                    ; a5e3: d0 ec       ..             ; ALWAYS branch
+
+; &a5e5 referenced 1 time by &a5df
+.ca5e5
+    txa                                                               ; a5e5: 8a          .
+    ldx #0                                                            ; a5e6: a2 00       ..
+    sta (l00ac,x)                                                     ; a5e8: 81 ac       ..
+; &a5ea referenced 1 time by &a5cd
+.ca5ea
+    jsr sub_ca0ce                                                     ; a5ea: 20 ce a0     ..
+    bcs ca613                                                         ; a5ed: b0 24       .$
+    dey                                                               ; a5ef: 88          .
+    sty l00aa                                                         ; a5f0: 84 aa       ..
+    lda #&c0                                                          ; a5f2: a9 c0       ..
+    ldy #1                                                            ; a5f4: a0 01       ..
+    ldx #&0b                                                          ; a5f6: a2 0b       ..
+    cpy l00ae                                                         ; a5f8: c4 ae       ..
+    adc (l00aa),y                                                     ; a5fa: 71 aa       q.
+    beq ca601                                                         ; a5fc: f0 03       ..
+    bmi ca60e                                                         ; a5fe: 30 0e       0.
+; &a600 referenced 1 time by &a610
+.loop_ca600
+    clc                                                               ; a600: 18          .
+; &a601 referenced 1 time by &a5fc
+.ca601
+    jsr ca6f8                                                         ; a601: 20 f8 a6     ..
+    bcs ca615                                                         ; a604: b0 0f       ..
+    lda #&3f ; '?'                                                    ; a606: a9 3f       .?
+    ldy #1                                                            ; a608: a0 01       ..
+    sta (l00aa),y                                                     ; a60a: 91 aa       ..
+    bne ca615                                                         ; a60c: d0 07       ..             ; ALWAYS branch
+
+; &a60e referenced 1 time by &a5fe
+.ca60e
+    adc #1                                                            ; a60e: 69 01       i.
+    bne loop_ca600                                                    ; a610: d0 ee       ..
+    dey                                                               ; a612: 88          .              ; Y=0
+; &a613 referenced 3 times by &a5d4, &a5db, &a5ed
+.ca613
+    sta (l00ac),y                                                     ; a613: 91 ac       ..
+; &a615 referenced 2 times by &a604, &a60c
+.ca615
+    rol l0d61                                                         ; a615: 2e 61 0d    .a.
+    rts                                                               ; a618: 60          `
+
+.sub_ca619
+    lda l009d                                                         ; a619: a5 9d       ..
+    sta l00ab                                                         ; a61b: 85 ab       ..
+    ldy #&7f                                                          ; a61d: a0 7f       ..
+    lda (l009c),y                                                     ; a61f: b1 9c       ..
+    iny                                                               ; a621: c8          .              ; Y=&80
+    sty l00aa                                                         ; a622: 84 aa       ..
+    tax                                                               ; a624: aa          .
+    dex                                                               ; a625: ca          .
+    ldy #0                                                            ; a626: a0 00       ..
+    jsr ca6f8                                                         ; a628: 20 f8 a6     ..
+    jmp cacdd                                                         ; a62b: 4c dd ac    L..
+
+.sub_ca62e
+    tax                                                               ; a62e: aa          .
+    cmp #&13                                                          ; a62f: c9 13       ..
+    bcs return_24                                                     ; a631: b0 08       ..
+    lda la64e,x                                                       ; a633: bd 4e a6    .N.
+    pha                                                               ; a636: 48          H
+    lda la63c,x                                                       ; a637: bd 3c a6    .<.
+    pha                                                               ; a63a: 48          H
+; &a63b referenced 1 time by &a631
+.return_24
+    rts                                                               ; a63b: 60          `
+
+; &a63c referenced 1 time by &a637
+.la63c
+    equb &5f, &72, 6, &12                                             ; a63c: 5f 72 06... _r.
     equs "'-3C"                                                       ; a640: 27 2d 33... '-3
-    equb &e3, &ec, &fa,   1, &e7, &ea,   6, &0e, &19, &24, &a6, &a6   ; a644: e3 ec fa... ...
-    equb &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a8, &a6, &a6   ; a650: a7 a7 a7... ...
-    equb &a8, &a8, &a8, &a8, &2c, &6c, &0d, &30,   3, &4c, &49, &a7   ; a65c: a8 a8 a8... ...
+    equb &e3, &ec, &fa, 1, &e7, &ea, 6, &0e, &19, &24                 ; a644: e3 ec fa... ...
+; &a64e referenced 1 time by &a633
+.la64e
+    equb &a6, &a6, &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a7, &a8   ; a64e: a6 a6 a7... ...
+    equb &a6, &a6, &a8, &a8, &a8, &a8, &2c, &6c, &0d, &30,   3, &4c   ; a65a: a6 a6 a8... ...
+    equb &49, &a7                                                     ; a666: 49 a7       I.
 
 ; Copy 2 bytes of memory from l0e00
     ldy #2                                                            ; a668: a0 02       ..
@@ -6855,8 +7024,13 @@ la3f2 = la3f0+2
     sta l00ab                                                         ; a6f2: 85 ab       ..
     ldy #1                                                            ; a6f4: a0 01       ..
     ldx #5                                                            ; a6f6: a2 05       ..
-; &a6f8 referenced 2 times by &a704, &a711
+; &a6f8 referenced 5 times by &a5bb, &a601, &a628, &a704, &a711
 .ca6f8
+    ; On Entry:
+    ;     X, Y and C are inputs
+    ;     l00aa, l00ab, l00ac and l00ad are inputs
+    ; On Exit:
+    ;     C is preserved
     bcc ca6fe                                                         ; a6f8: 90 04       ..
     lda (l00ac),y                                                     ; a6fa: b1 ac       ..
     sta (l00aa),y                                                     ; a6fc: 91 aa       ..
@@ -6887,10 +7061,10 @@ la3f2 = la3f0+2
     sta (l009e),y                                                     ; a71c: 91 9e       ..
     jsr sub_ca865                                                     ; a71e: 20 65 a8     e.
     eor (l009e),y                                                     ; a721: 51 9e       Q.
-    bne return_23                                                     ; a723: d0 02       ..
+    bne return_25                                                     ; a723: d0 02       ..
     sta (l009e),y                                                     ; a725: 91 9e       ..             ; A=0
 ; &a727 referenced 1 time by &a723
-.return_23
+.return_25
     rts                                                               ; a727: 60          `
 
     lda l0d68                                                         ; a728: ad 68 0d    .h.
@@ -7104,7 +7278,7 @@ la3f2 = la3f0+2
 la841 = ca840+1
     eor l0d71                                                         ; a840: 4d 71 0d    Mq.
 ; &a841 referenced 1 time by &a875
-    bne return_24                                                     ; a843: d0 07       ..
+    bne return_26                                                     ; a843: d0 07       ..
     beq ca84a                                                         ; a845: f0 03       ..             ; ALWAYS branch
 
 ; &a847 referenced 1 time by &a83e
@@ -7114,7 +7288,7 @@ la841 = ca840+1
 .ca84a
     sta (l00ac),y                                                     ; a84a: 91 ac       ..
 ; &a84c referenced 1 time by &a843
-.return_24
+.return_26
     rts                                                               ; a84c: 60          `
 
 ; A table of 12 bytes, indexed by X (0 to 11), read at &a87a
@@ -7132,7 +7306,7 @@ la841 = ca840+1
     ;     l009e and l009f are inputs
     lda l0d71                                                         ; a865: ad 71 0d    .q.
     cmp #&ff                                                          ; a868: c9 ff       ..
-    bne return_25                                                     ; a86a: d0 58       .X
+    bne return_27                                                     ; a86a: d0 58       .X
     tya                                                               ; a86c: 98          .
     pha                                                               ; a86d: 48          H
     ldy #&18                                                          ; a86e: a0 18       ..
@@ -7159,7 +7333,7 @@ la841 = ca840+1
     sta l00a0                                                         ; a894: 85 a0       ..
     lda #0                                                            ; a896: a9 00       ..
     sta l00a1                                                         ; a898: 85 a1       ..
-    jsr sub_c858c                                                     ; a89a: 20 8c 85     ..
+    jsr c858c                                                         ; a89a: 20 8c 85     ..
 ; &a89d referenced 1 time by &a89f
 .loop_ca89d
     bit l00c0                                                         ; a89d: 24 c0       $.
@@ -7184,16 +7358,17 @@ la841 = ca840+1
     lda l0d71                                                         ; a8bb: ad 71 0d    .q.
     tax                                                               ; a8be: aa          .
     eor #&ff                                                          ; a8bf: 49 ff       I.
-    beq return_25                                                     ; a8c1: f0 01       ..
+    beq return_27                                                     ; a8c1: f0 01       ..
     txa                                                               ; a8c3: 8a          .
 ; &a8c4 referenced 3 times by &a86a, &a8c1, &a8cc
-.return_25
+.return_27
     rts                                                               ; a8c4: 60          `
 
+.sub_ca8c5
     cmp #1                                                            ; a8c5: c9 01       ..
     bcs ca935                                                         ; a8c7: b0 6c       .l
     bit l0d6c                                                         ; a8c9: 2c 6c 0d    ,l.
-    bpl return_25                                                     ; a8cc: 10 f6       ..
+    bpl return_27                                                     ; a8cc: 10 f6       ..
     ldy #&23 ; '#'                                                    ; a8ce: a0 23       .#
     jsr sub_caf32                                                     ; a8d0: 20 32 af     2.
 ; &a8d3 referenced 1 time by &a8e0
@@ -7282,7 +7457,7 @@ la841 = ca840+1
     ldy l00aa                                                         ; a94c: a4 aa       ..
     inc l00aa                                                         ; a94e: e6 aa       ..
     lda (l00ac),y                                                     ; a950: b1 ac       ..
-    beq return_26                                                     ; a952: f0 16       ..
+    beq return_28                                                     ; a952: f0 16       ..
     ldy #&7d ; '}'                                                    ; a954: a0 7d       .}
     sta (l009c),y                                                     ; a956: 91 9c       ..
     pha                                                               ; a958: 48          H
@@ -7298,7 +7473,7 @@ la841 = ca840+1
     eor #&0d                                                          ; a966: 49 0d       I.
     bne loop_ca94c                                                    ; a968: d0 e2       ..
 ; &a96a referenced 1 time by &a952
-.return_26
+.return_28
     rts                                                               ; a96a: 60          `
 
 ; &a96b referenced 1 time by &a94a
@@ -7426,7 +7601,7 @@ la841 = ca840+1
 .ca9fb
     ldx #2                                                            ; a9fb: a2 02       ..
     tya                                                               ; a9fd: 98          .
-    beq return_27                                                     ; a9fe: f0 35       .5
+    beq return_29                                                     ; a9fe: f0 35       .5
     php                                                               ; aa00: 08          .
     bpl caa04                                                         ; aa01: 10 01       ..
     inx                                                               ; aa03: e8          .              ; X=3
@@ -7443,7 +7618,7 @@ la841 = ca840+1
     txa                                                               ; aa10: 8a          .
     jsr sub_ca9be                                                     ; aa11: 20 be a9     ..
     plp                                                               ; aa14: 28          (
-    bpl return_27                                                     ; aa15: 10 1e       ..
+    bpl return_29                                                     ; aa15: 10 1e       ..
     lda #&7f                                                          ; aa17: a9 7f       ..
     ldy #&0c                                                          ; aa19: a0 0c       ..
     sta (l009e),y                                                     ; aa1b: 91 9e       ..
@@ -7468,7 +7643,7 @@ la841 = ca840+1
     cpy #&da                                                          ; aa31: c0 da       ..
     bne loop_caa2a                                                    ; aa33: d0 f5       ..
 ; &aa35 referenced 2 times by &a9fe, &aa15
-.return_27
+.return_29
     rts                                                               ; aa35: 60          `
 
 ; &aa36 referenced 3 times by &a9ec, &a9f5, &aa3c
@@ -7479,11 +7654,11 @@ la841 = ca840+1
     ; On Exit:
     ;     A, Y and V are preserved
     cmp laa3f,x                                                       ; aa36: dd 3f aa    .?.
-    beq return_28                                                     ; aa39: f0 03       ..
+    beq return_30                                                     ; aa39: f0 03       ..
     dex                                                               ; aa3b: ca          .
     bpl caa36                                                         ; aa3c: 10 f8       ..
 ; &aa3e referenced 2 times by &aa39, &aa59
-.return_28
+.return_30
     rts                                                               ; aa3e: 60          `
 
 ; A table of 18 bytes, indexed by X (0 to 17), read at &aa36
@@ -7497,7 +7672,7 @@ la841 = ca840+1
     cmp #7                                                            ; aa53: c9 07       ..
     beq caa5b                                                         ; aa55: f0 04       ..
     cmp #8                                                            ; aa57: c9 08       ..
-    bne return_28                                                     ; aa59: d0 e3       ..
+    bne return_30                                                     ; aa59: d0 e3       ..
 ; &aa5b referenced 1 time by &aa55
 .caa5b
     ldx #&db                                                          ; aa5b: a2 db       ..
@@ -7587,10 +7762,10 @@ la841 = ca840+1
 .sub_caad8
     dex                                                               ; aad8: ca          .
     cpx l00f0                                                         ; aad9: e4 f0       ..
-    bne return_29                                                     ; aadb: d0 0f       ..
+    bne return_31                                                     ; aadb: d0 0f       ..
     lda l00d0                                                         ; aadd: a5 d0       ..
     ror a                                                             ; aadf: 6a          j              ; Rotate in a set bit
-    bcs return_29                                                     ; aae0: b0 0a       ..
+    bcs return_31                                                     ; aae0: b0 0a       ..
 ; &aae2 referenced 2 times by &8f27, &ab33
 .caae2
     ; On Exit:
@@ -7600,12 +7775,12 @@ la841 = ca840+1
     lda #&41 ; 'A'                                                    ; aae7: a9 41       .A
     sta l0d6a                                                         ; aae9: 8d 6a 0d    .j.
 ; &aaec referenced 4 times by &aadb, &aae0, &aaef, &ab03
-.return_29
+.return_31
     rts                                                               ; aaec: 60          `
 
 .sub_caaed
     cpy #4                                                            ; aaed: c0 04       ..
-    bne return_29                                                     ; aaef: d0 fb       ..
+    bne return_31                                                     ; aaef: d0 fb       ..
     txa                                                               ; aaf1: 8a          .
     dex                                                               ; aaf2: ca          .
     bne cab1b                                                         ; aaf3: d0 26       .&
@@ -7617,7 +7792,7 @@ la841 = ca840+1
     lda #osbyte_read_buffer                                           ; aafc: a9 91       ..
     ldx #buffer_printer                                               ; aafe: a2 03       ..             ; X=buffer number
     jsr OSBYTE                                                        ; ab00: 20 f4 ff     ..            ; Get character from input buffer (C is set if the buffer is empty, otherwise Y=extracted character)
-    bcs return_29                                                     ; ab03: b0 e7       ..
+    bcs return_31                                                     ; ab03: b0 e7       ..
     tya                                                               ; ab05: 98          .              ; Y is the character extracted from the buffer
     jsr sub_cab12                                                     ; ab06: 20 12 ab     ..
     cpy #&6e ; 'n'                                                    ; ab09: c0 6e       .n
@@ -7915,7 +8090,7 @@ la841 = ca840+1
     inc l009e                                                         ; acd8: e6 9e       ..
     pla                                                               ; acda: 68          h
     sta l00aa                                                         ; acdb: 85 aa       ..
-; &acdd referenced 3 times by &9586, &95ae, &95d5
+; &acdd referenced 4 times by &9586, &95ae, &95d5, &a62b
 .cacdd
     lda l0d69                                                         ; acdd: ad 69 0d    .i.
     sta l0d68                                                         ; ace0: 8d 68 0d    .h.
@@ -8224,13 +8399,13 @@ lad43 = cad41+2
     pla                                                               ; aed8: 68          h
     tax                                                               ; aed9: aa          .
 ; &aeda referenced 3 times by &aedd, &aee4, &aeef
-.return_30
+.return_32
     rts                                                               ; aeda: 60          `
 
 ; &aedb referenced 1 time by &aeae
 .caedb
     eor #&23 ; '#'                                                    ; aedb: 49 23       I#
-    beq return_30                                                     ; aedd: f0 fb       ..
+    beq return_32                                                     ; aedd: f0 fb       ..
 ; &aedf referenced 2 times by &aeb5, &af12
 .caedf
     jmp c92fa                                                         ; aedf: 4c fa 92    L..
@@ -8238,12 +8413,12 @@ lad43 = cad41+2
 ; &aee2 referenced 1 time by &ae9c
 .caee2
     eor #&1c                                                          ; aee2: 49 1c       I.
-    bne return_30                                                     ; aee4: d0 f4       ..
+    bne return_32                                                     ; aee4: d0 f4       ..
     lda l0e32                                                         ; aee6: ad 32 0e    .2.
     eor #&2e ; '.'                                                    ; aee9: 49 2e       I.
     beq caef1                                                         ; aeeb: f0 04       ..
     eor #&23 ; '#'                                                    ; aeed: 49 23       I#
-    bne return_30                                                     ; aeef: d0 e9       ..
+    bne return_32                                                     ; aeef: d0 e9       ..
 ; &aef1 referenced 1 time by &aeeb
 .caef1
     lda l1071                                                         ; aef1: ad 71 10    .q.
@@ -8305,7 +8480,7 @@ lad43 = cad41+2
 .caf2b
     lda #0                                                            ; af2b: a9 00       ..
 ; &af2d referenced 1 time by &af43
-.return_31
+.return_33
     rts                                                               ; af2d: 60          `
 
     equs "Load"                                                       ; af2e: 4c 6f 61... Loa
@@ -8326,7 +8501,7 @@ lad43 = cad41+2
 ; &af40 referenced 1 time by &af60
 .caf40
     lda l0f05,x                                                       ; af40: bd 05 0f    ...
-    bmi return_31                                                     ; af43: 30 e8       0.
+    bmi return_33                                                     ; af43: 30 e8       0.
     bne caf5c                                                         ; af45: d0 15       ..
 ; &af47 referenced 1 time by &ae78
 .sub_caf47
@@ -8412,14 +8587,14 @@ lad43 = cad41+2
     plp                                                               ; afa6: 28          (
     bvc cafad                                                         ; afa7: 50 04       P.
     cmp #&30 ; '0'                                                    ; afa9: c9 30       .0
-    beq return_32                                                     ; afab: f0 07       ..
+    beq return_34                                                     ; afab: f0 07       ..
 ; &afad referenced 1 time by &afa7
 .cafad
     ldx l00b8                                                         ; afad: a6 b8       ..
     jsr OSASCI                                                        ; afaf: 20 e3 ff     ..            ; Write character A
     stx l00b8                                                         ; afb2: 86 b8       ..
 ; &afb4 referenced 1 time by &afab
-.return_32
+.return_34
     rts                                                               ; afb4: 60          `
 
 ; &afb5 referenced 8 times by &9d5b, &a1c1, &ad34, &ad96, &af74, &b038, &b216, &b360
@@ -8448,7 +8623,7 @@ lad43 = cad41+2
     cmp #&20 ; ' '                                                    ; afc3: c9 20       .
     beq cafcd                                                         ; afc5: f0 06       ..
     cmp #&0d                                                          ; afc7: c9 0d       ..
-    beq return_33                                                     ; afc9: f0 09       ..
+    beq return_35                                                     ; afc9: f0 09       ..
     bne loop_cafc0                                                    ; afcb: d0 f3       ..             ; ALWAYS branch
 
 ; &afcd referenced 2 times by &afc5, &afd2
@@ -8458,7 +8633,7 @@ lad43 = cad41+2
     cmp #&20 ; ' '                                                    ; afd0: c9 20       .
     beq cafcd                                                         ; afd2: f0 f9       ..
 ; &afd4 referenced 1 time by &afc9
-.return_33
+.return_35
     rts                                                               ; afd4: 60          `
 
 ; &afd5 referenced 2 times by &affb, &b1d2
@@ -8946,7 +9121,7 @@ lb13f = cb13e+1
 ; &b267 referenced 1 time by &b2dd
 .cb267
     pla                                                               ; b267: 68          h
-    beq return_34                                                     ; b268: f0 75       .u
+    beq return_36                                                     ; b268: f0 75       .u
     pha                                                               ; b26a: 48          H
     tay                                                               ; b26b: a8          .
     lda (l009e),y                                                     ; b26c: b1 9e       ..
@@ -9018,7 +9193,7 @@ lb13f = cb13e+1
     bne cb267                                                         ; b2dd: d0 88       ..             ; ALWAYS branch
 
 ; &b2df referenced 1 time by &b268
-.return_34
+.return_36
     rts                                                               ; b2df: 60          `
 
 ; &b2e0 referenced 1 time by &b1cd
@@ -9264,11 +9439,11 @@ lb13f = cb13e+1
     ldx #1                                                            ; b43b: a2 01       ..
     jsr OSBYTE                                                        ; b43d: 20 f4 ff     ..            ; Flush input buffers (X non-zero)
     jsr OSRDCH                                                        ; b440: 20 e0 ff     ..            ; Read a character from the current input stream
-    bcc return_35                                                     ; b443: 90 03       ..
+    bcc return_37                                                     ; b443: 90 03       ..
     jmp c9576                                                         ; b445: 4c 76 95    Lv.
 
 ; &b448 referenced 1 time by &b443
-.return_35
+.return_37
     rts                                                               ; b448: 60          `
 
 ; &b449 referenced 1 time by &8b75
@@ -9398,13 +9573,13 @@ lb487 = cb485+2
     ;     A is an input
     jsr sub_cb47a                                                     ; b4f2: 20 7a b4     z.
     and #2                                                            ; b4f5: 29 02       ).
-    beq return_36                                                     ; b4f7: f0 0f       ..
+    beq return_38                                                     ; b4f7: f0 0f       ..
     lda #&a8                                                          ; b4f9: a9 a8       ..
     jsr generate_error_inline3                                        ; b4fb: 20 d1 96     ..
     equs "Is a dir.", 0                                               ; b4fe: 49 73 20... Is
 
 ; &b508 referenced 1 time by &b4f7
-.return_36
+.return_38
     rts                                                               ; b508: 60          `
 
 ; &b509 referenced 7 times by &9d49, &9d7e, &a280, &a31f, &a34a, &a381, &b540
@@ -9513,11 +9688,11 @@ lb487 = cb485+2
     ;     X, Y, C and V are preserved
     lda l1040,x                                                       ; b586: bd 40 10    .@.
     eor l0e00                                                         ; b589: 4d 00 0e    M..
-    bne return_37                                                     ; b58c: d0 06       ..
+    bne return_39                                                     ; b58c: d0 06       ..
     lda l1050,x                                                       ; b58e: bd 50 10    .P.
     eor l0e01                                                         ; b591: 4d 01 0e    M..
 ; &b594 referenced 1 time by &b58c
-.return_37
+.return_39
     rts                                                               ; b594: 60          `
 
 ; &b595 referenced 2 times by &b694, &b782
@@ -9829,12 +10004,12 @@ lb487 = cb485+2
     ; On Entry:
     ;     X is an input
     inc l1000,x                                                       ; b78b: fe 00 10    ...
-    bne return_38                                                     ; b78e: d0 08       ..
+    bne return_40                                                     ; b78e: d0 08       ..
     inc l1010,x                                                       ; b790: fe 10 10    ...
-    bne return_38                                                     ; b793: d0 03       ..
+    bne return_40                                                     ; b793: d0 03       ..
     inc l1020,x                                                       ; b795: fe 20 10    . .
 ; &b798 referenced 2 times by &b78e, &b793
-.return_38
+.return_40
     rts                                                               ; b798: 60          `
 
 ; &b799 referenced 8 times by &8d87, &8fa0, &94a0, &9bdc, &9c21, &9cc4, &9d8a, &9e58
@@ -10035,7 +10210,7 @@ lb487 = cb485+2
 ; &b92b referenced 2 times by &b882, &b91f
 .sub_cb92b
     ; On Entry:
-    ;     A and Y are inputs
+    ;     A, X and Y are inputs
     sty l0fde                                                         ; b92b: 8c de 0f    ...
     sta l0fdf                                                         ; b92e: 8d df 0f    ...
     ; push Y,X onto the stack
@@ -11004,10 +11179,10 @@ lbd94 = cbd93+1
     ; On Entry:
     ;     A and Y are inputs
     cmp #&fe                                                          ; be62: c9 fe       ..
-    bcc return_39                                                     ; be64: 90 5c       .\
+    bcc return_41                                                     ; be64: 90 5c       .\
     bne cbe83                                                         ; be66: d0 1b       ..
     cpy #0                                                            ; be68: c0 00       ..
-    beq return_39                                                     ; be6a: f0 56       .V
+    beq return_41                                                     ; be6a: f0 56       .V
     ldx #6                                                            ; be6c: a2 06       ..
     lda #osbyte_explode_chars                                         ; be6e: a9 14       ..
     jsr OSBYTE                                                        ; be70: 20 f4 ff     ..            ; Explode character definition RAM (six extra pages), can redefine all characters 32-255 (X=6)
@@ -11060,7 +11235,7 @@ lbd94 = cbd93+1
 .cbec0
     lda #0                                                            ; bec0: a9 00       ..
 ; &bec2 referenced 2 times by &be64, &be6a
-.return_39
+.return_41
     rts                                                               ; bec2: 60          `
 
 ; &bec3 referenced 1 time by &beb8
@@ -11119,7 +11294,7 @@ lbd94 = cbd93+1
     bcs c0428                                                         ; bf10: b0 1a       ..  :040c[1]
     ora #&40 ; '@'                                                    ; bf12: 09 40       .@  :040e[1]
     cmp l0015                                                         ; bf14: c5 15       ..  :0410[1]
-    bne return_40                                                     ; bf16: d0 20       .   :0412[1]
+    bne return_42                                                     ; bf16: d0 20       .   :0412[1]
 ; &bf18 referenced 1 time by &0471[1]
 .sub_c0414
     php                                                               ; bf18: 08          .   :0414[1]
@@ -11141,7 +11316,7 @@ lbd94 = cbd93+1
     asl l0014                                                         ; bf2c: 06 14       ..  :0428[1]
     bcs c0432                                                         ; bf2e: b0 06       ..  :042a[1]
     cmp l0015                                                         ; bf30: c5 15       ..  :042c[1]
-    beq return_40                                                     ; bf32: f0 04       ..  :042e[1]
+    beq return_42                                                     ; bf32: f0 04       ..  :042e[1]
     clc                                                               ; bf34: 18          .   :0430[1]
     rts                                                               ; bf35: 60          `   :0431[1]
 
@@ -11149,7 +11324,7 @@ lbd94 = cbd93+1
 .c0432
     sta l0015                                                         ; bf36: 85 15       ..  :0432[1]
 ; &bf38 referenced 2 times by &0412[1], &042e[1]
-.return_40
+.return_42
     rts                                                               ; bf38: 60          `   :0434[1]
 
 ; &bf39 referenced 1 time by &0408[1]
@@ -11284,6 +11459,7 @@ lbd94 = cbd93+1
     assert (<(immediate_op_poke - 1)) = &90
     assert (<(immediate_op_procedure_call - 1)) = &d2
     assert (<(just_rts - 1)) = &57
+    assert (<(return_22 - 1)) = &21
     assert (<(service_handler_claim_absolute_workspace - 1)) = &a4
     assert (<(service_handler_claim_private_workspace - 1)) = &b7
     assert (<(sub_c8028 - 1)) = &27
@@ -11309,6 +11485,12 @@ lbd94 = cbd93+1
     assert (<(sub_ca391 - 1)) = &90
     assert (<(sub_ca39b - 1)) = &9a
     assert (<(sub_ca4ee - 1)) = &ed
+    assert (<(sub_ca531 - 1)) = &30
+    assert (<(sub_ca5a4 - 1)) = &a3
+    assert (<(sub_ca5c1 - 1)) = &c0
+    assert (<(sub_ca619 - 1)) = &18
+    assert (<(sub_ca62e - 1)) = &2d
+    assert (<(sub_ca8c5 - 1)) = &c4
     assert (<(sub_ca9b0 - 1)) = &af
     assert (<(sub_ca9e2 - 1)) = &e1
     assert (<(sub_caa51 - 1)) = &50
@@ -11325,6 +11507,7 @@ lbd94 = cbd93+1
     assert (>(ca1c1 - 1)) = &a1
     assert (>(ca2f4 - 1)) = &a2
     assert (>(just_rts - 1)) = &8e
+    assert (>(return_22 - 1)) = &a5
     assert (>(service_handler_claim_absolute_workspace - 1)) = &8e
     assert (>(service_handler_claim_private_workspace - 1)) = &8e
     assert (>(sub_c8028 - 1)) = &80
@@ -11350,6 +11533,12 @@ lbd94 = cbd93+1
     assert (>(sub_ca391 - 1)) = &a3
     assert (>(sub_ca39b - 1)) = &a3
     assert (>(sub_ca4ee - 1)) = &a4
+    assert (>(sub_ca531 - 1)) = &a5
+    assert (>(sub_ca5a4 - 1)) = &a5
+    assert (>(sub_ca5c1 - 1)) = &a5
+    assert (>(sub_ca619 - 1)) = &a6
+    assert (>(sub_ca62e - 1)) = &a6
+    assert (>(sub_ca8c5 - 1)) = &a8
     assert (>(sub_ca9b0 - 1)) = &a9
     assert (>(sub_ca9e2 - 1)) = &a9
     assert (>(sub_caa51 - 1)) = &aa
@@ -11411,26 +11600,26 @@ endsection
 
 ; Label references by decreasing frequency:
 ;     l009e:                                   88
-;     l0f05:                                   67
+;     l0f05:                                   69
 ;     l00bb:                                   55
-;     l009c:                                   52
-;     l00ac:                                   47
+;     l009c:                                   53
+;     l00ac:                                   50
 ;     econet_control23_or_status2:             46
-;     l00ae:                                   38
+;     l00ae:                                   40
 ;     econet_data_continue_frame:              37
 ;     l009a:                                   37
 ;     l00b2:                                   36
 ;     print_inline_top_bit_clear:              35
 ;     l00a6:                                   34
+;     l00aa:                                   34
 ;     l00be:                                   34
 ;     econet_control1_or_status1:              32
 ;     l1071:                                   32
+;     l0f06:                                   29
 ;     OSBYTE:                                  27
-;     l00aa:                                   27
 ;     l0d3e:                                   27
-;     l0f06:                                   27
+;     c94ad:                                   25
 ;     l00b4:                                   25
-;     c94ad:                                   24
 ;     l00a2:                                   23
 ;     OSASCI:                                  22
 ;     l00b0:                                   22
@@ -11441,7 +11630,7 @@ endsection
 ;     l00a8:                                   20
 ;     l0101:                                   20
 ;     l06c5:                                   20
-;     l0d6c:                                   19
+;     l0d6c:                                   20
 ;     OSNEWL:                                  18
 ;     l1030:                                   18
 ;     l0e30:                                   17
@@ -11449,33 +11638,35 @@ endsection
 ;     l00b5:                                   16
 ;     l1000:                                   16
 ;     os_text_ptr:                             16
+;     l00a0:                                   15
+;     l00a9:                                   15
 ;     l00bc:                                   15
 ;     l1010:                                   15
 ;     station_id_disable_net_nmis:             15
 ;     l0098:                                   14
 ;     l009b:                                   14
-;     l00a0:                                   14
 ;     l00a3:                                   14
 ;     l00a4:                                   14
-;     l00a9:                                   14
 ;     l0d0e:                                   14
+;     l0d61:                                   14
 ;     l1040:                                   14
 ;     l00bd:                                   13
 ;     l0695:                                   13
+;     l0f07:                                   13
 ;     l10c8:                                   13
 ;     sub_caf32:                               13
 ;     c8236:                                   12
 ;     c9cc7:                                   12
-;     l0d61:                                   12
 ;     la3f0:                                   12
 ;     c88d4:                                   11
 ;     generate_error_inline:                   11
+;     l009d:                                   11
 ;     l00ad:                                   11
 ;     l00b6:                                   11
 ;     l0100:                                   11
-;     l0f07:                                   11
 ;     tube_data_register_2:                    11
 ;     c0406:                                   10
+;     l009f:                                   10
 ;     l00b3:                                   10
 ;     l0d6a:                                   10
 ;     l0f03:                                   10
@@ -11483,8 +11674,6 @@ endsection
 ;     tube_data_register_3:                    10
 ;     tube_status_register_2:                  10
 ;     generate_error_inline3:                   9
-;     l009d:                                    9
-;     l009f:                                    9
 ;     l00c8:                                    9
 ;     l0d2e:                                    9
 ;     l0d68:                                    9
@@ -11494,6 +11683,8 @@ endsection
 ;     l0001:                                    8
 ;     l00af:                                    8
 ;     l0d11:                                    8
+;     l0d60:                                    8
+;     l0f08:                                    8
 ;     l10c9:                                    8
 ;     l97b9:                                    8
 ;     romsel_copy:                              8
@@ -11504,6 +11695,7 @@ endsection
 ;     c8776:                                    7
 ;     l0015:                                    7
 ;     l00a7:                                    7
+;     l00ab:                                    7
 ;     l00b1:                                    7
 ;     l00c0:                                    7
 ;     l00c4:                                    7
@@ -11511,7 +11703,6 @@ endsection
 ;     l00f0:                                    7
 ;     l069e:                                    7
 ;     l0d20:                                    7
-;     l0d60:                                    7
 ;     l0df0:                                    7
 ;     l0f02:                                    7
 ;     sub_cb509:                                7
@@ -11531,15 +11722,17 @@ endsection
 ;     l0e00:                                    6
 ;     l0e03:                                    6
 ;     l0e05:                                    6
-;     l0f08:                                    6
+;     l0f09:                                    6
 ;     l1098:                                    6
 ;     l10d8:                                    6
 ;     sta_e09_if_d6c_b7_set:                    6
+;     sub_ca595:                                6
 ;     sub_caf02:                                6
 ;     OSWRCH:                                   5
 ;     c80fd:                                    5
 ;     c881d:                                    5
 ;     c9473:                                    5
+;     ca6f8:                                    5
 ;     caeb7:                                    5
 ;     jump_table_dispatch_x_plus_y:             5
 ;     l0003:                                    5
@@ -11578,12 +11771,13 @@ endsection
 ;     c96f0:                                    4
 ;     ca7fe:                                    4
 ;     cab36:                                    4
+;     cacdd:                                    4
 ;     cb236:                                    4
 ;     cb55f:                                    4
 ;     cb59b:                                    4
 ;     generate_error_inline2:                   4
 ;     l0002:                                    4
-;     l00ab:                                    4
+;     l00a1:                                    4
 ;     l00b7:                                    4
 ;     l00c1:                                    4
 ;     l00ef:                                    4
@@ -11594,11 +11788,11 @@ endsection
 ;     l0d62:                                    4
 ;     l0e09:                                    4
 ;     l0e0a:                                    4
-;     l0f09:                                    4
 ;     l10a8:                                    4
-;     return_29:                                4
+;     return_31:                                4
 ;     sub_c8cb9:                                4
 ;     sub_c912f:                                4
+;     sub_ca0ce:                                4
 ;     sub_ca865:                                4
 ;     sub_cae94:                                4
 ;     sub_cae97:                                4
@@ -11614,6 +11808,7 @@ endsection
 ;     c828f:                                    3
 ;     c83a5:                                    3
 ;     c83f8:                                    3
+;     c858c:                                    3
 ;     c85fb:                                    3
 ;     c862f:                                    3
 ;     c8852:                                    3
@@ -11633,11 +11828,11 @@ endsection
 ;     ca073:                                    3
 ;     ca25d:                                    3
 ;     ca38e:                                    3
+;     ca613:                                    3
 ;     ca761:                                    3
 ;     ca78e:                                    3
 ;     ca9fb:                                    3
 ;     caa36:                                    3
-;     cacdd:                                    3
 ;     caf88:                                    3
 ;     cb058:                                    3
 ;     cb153:                                    3
@@ -11648,7 +11843,6 @@ endsection
 ;     cbc1f:                                    3
 ;     just_rts:                                 3
 ;     l0054:                                    3
-;     l00a1:                                    3
 ;     l00fd:                                    3
 ;     l0355:                                    3
 ;     l0582:                                    3
@@ -11674,8 +11868,8 @@ endsection
 ;     l10f3:                                    3
 ;     la3f1:                                    3
 ;     la3f2:                                    3
-;     return_25:                                3
-;     return_30:                                3
+;     return_27:                                3
+;     return_32:                                3
 ;     return_4:                                 3
 ;     sub_c852f:                                3
 ;     sub_c88f2:                                3
@@ -11770,8 +11964,8 @@ endsection
 ;     ca365:                                    2
 ;     ca38b:                                    2
 ;     ca3e3:                                    2
+;     ca615:                                    2
 ;     ca6e4:                                    2
-;     ca6f8:                                    2
 ;     ca84a:                                    2
 ;     ca889:                                    2
 ;     caa8a:                                    2
@@ -11837,6 +12031,8 @@ endsection
 ;     l0e2f:                                    2
 ;     l0e38:                                    2
 ;     l0f01:                                    2
+;     l0f0a:                                    2
+;     l0f0b:                                    2
 ;     l0f10:                                    2
 ;     l0f11:                                    2
 ;     l0f12:                                    2
@@ -11857,11 +12053,11 @@ endsection
 ;     return_12:                                2
 ;     return_15:                                2
 ;     return_22:                                2
-;     return_27:                                2
-;     return_28:                                2
-;     return_38:                                2
-;     return_39:                                2
+;     return_29:                                2
+;     return_30:                                2
 ;     return_40:                                2
+;     return_41:                                2
+;     return_42:                                2
 ;     return_5:                                 2
 ;     return_6:                                 2
 ;     return_8:                                 2
@@ -11870,7 +12066,6 @@ endsection
 ;     sub_c834f:                                2
 ;     sub_c8402:                                2
 ;     sub_c8449:                                2
-;     sub_c858c:                                2
 ;     sub_c8c33:                                2
 ;     sub_c8c9f:                                2
 ;     sub_c8cc0:                                2
@@ -11903,7 +12098,6 @@ endsection
 ;     sub_c9e17:                                2
 ;     sub_c9ed2:                                2
 ;     sub_ca0cc:                                2
-;     sub_ca0ce:                                2
 ;     sub_ca362:                                2
 ;     sub_ca92b:                                2
 ;     sub_ca976:                                2
@@ -12236,6 +12430,13 @@ endsection
 ;     ca389:                                    1
 ;     ca3b4:                                    1
 ;     ca3e8:                                    1
+;     ca53f:                                    1
+;     ca5a2:                                    1
+;     ca5ad:                                    1
+;     ca5e5:                                    1
+;     ca5ea:                                    1
+;     ca601:                                    1
+;     ca60e:                                    1
 ;     ca68c:                                    1
 ;     ca6b6:                                    1
 ;     ca6cb:                                    1
@@ -12438,8 +12639,6 @@ endsection
 ;     l0e14:                                    1
 ;     l0e32:                                    1
 ;     l0ef7:                                    1
-;     l0f0a:                                    1
-;     l0f0b:                                    1
 ;     l0f0c:                                    1
 ;     l0f0d:                                    1
 ;     l0f0e:                                    1
@@ -12472,6 +12671,8 @@ endsection
 ;     la477:                                    1
 ;     la523:                                    1
 ;     la52a:                                    1
+;     la63c:                                    1
+;     la64e:                                    1
 ;     la841:                                    1
 ;     la84d:                                    1
 ;     la99e:                                    1
@@ -12615,6 +12816,9 @@ endsection
 ;     loop_ca4fc:                               1
 ;     loop_ca50e:                               1
 ;     loop_ca58c:                               1
+;     loop_ca59c:                               1
+;     loop_ca5d1:                               1
+;     loop_ca600:                               1
 ;     loop_ca66a:                               1
 ;     loop_ca67f:                               1
 ;     loop_ca73b:                               1
@@ -12743,15 +12947,17 @@ endsection
 ;     return_21:                                1
 ;     return_23:                                1
 ;     return_24:                                1
+;     return_25:                                1
 ;     return_26:                                1
+;     return_28:                                1
 ;     return_3:                                 1
-;     return_31:                                1
-;     return_32:                                1
 ;     return_33:                                1
 ;     return_34:                                1
 ;     return_35:                                1
 ;     return_36:                                1
 ;     return_37:                                1
+;     return_38:                                1
+;     return_39:                                1
 ;     return_7:                                 1
 ;     return_9:                                 1
 ;     rom_header:                               1
@@ -12896,6 +13102,7 @@ endsection
 ;     c850f
 ;     c852c
 ;     c8585
+;     c858c
 ;     c85a4
 ;     c85cf
 ;     c85e3
@@ -13234,6 +13441,15 @@ endsection
 ;     ca3b4
 ;     ca3e3
 ;     ca3e8
+;     ca53f
+;     ca5a2
+;     ca5ad
+;     ca5e5
+;     ca5ea
+;     ca601
+;     ca60e
+;     ca613
+;     ca615
 ;     ca68c
 ;     ca6b6
 ;     ca6cb
@@ -13716,6 +13932,8 @@ endsection
 ;     la477
 ;     la523
 ;     la52a
+;     la63c
+;     la64e
 ;     la841
 ;     la84d
 ;     la99e
@@ -13860,6 +14078,9 @@ endsection
 ;     loop_ca4fc
 ;     loop_ca50e
 ;     loop_ca58c
+;     loop_ca59c
+;     loop_ca5d1
+;     loop_ca600
 ;     loop_ca66a
 ;     loop_ca67f
 ;     loop_ca73b
@@ -14008,6 +14229,8 @@ endsection
 ;     return_39
 ;     return_4
 ;     return_40
+;     return_41
+;     return_42
 ;     return_5
 ;     return_6
 ;     return_7
@@ -14023,7 +14246,6 @@ endsection
 ;     sub_c8402
 ;     sub_c8449
 ;     sub_c852f
-;     sub_c858c
 ;     sub_c88f2
 ;     sub_c8969
 ;     sub_c8983
@@ -14135,8 +14357,15 @@ endsection
 ;     sub_ca39b
 ;     sub_ca4ee
 ;     sub_ca516
+;     sub_ca531
+;     sub_ca595
+;     sub_ca5a4
+;     sub_ca5c1
+;     sub_ca619
+;     sub_ca62e
 ;     sub_ca7bf
 ;     sub_ca865
+;     sub_ca8c5
 ;     sub_ca92b
 ;     sub_ca976
 ;     sub_ca993
@@ -14236,11 +14465,11 @@ endsection
 ; Stats:
 ;
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 14151 bytes (86%)
-;     Data                     = 2233 bytes (14%)
+;     Code                     = 14407 bytes (88%)
+;     Data                     = 1977 bytes (12%)
 ;
-;     Number of instructions   = 6944
-;     Number of data bytes     = 995 bytes
+;     Number of instructions   = 7074
+;     Number of data bytes     = 757 bytes
 ;     Number of data words     = 60 bytes
-;     Number of string bytes   = 1178 bytes
-;     Number of strings        = 151
+;     Number of string bytes   = 1160 bytes
+;     Number of strings        = 147

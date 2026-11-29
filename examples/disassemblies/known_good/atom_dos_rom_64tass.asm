@@ -1078,6 +1078,8 @@ ce493
     jsr sub_ce1bb                                                     ; e4a0: 20 bb e1     ..
 ; $e4a3 referenced 1 time by $ebaf
 sub_ce4a3
+    ; On Entry:
+    ;     l009c, l009d, l00a0, l00a1, l00a2 and l00a3 are inputs
     jsr copy_nmi_read_byte                                            ; e4a3: 20 92 e7     ..
     lda #$53 ; 'S'                                                    ; e4a6: a9 53       .S
 ; $e4a8 referenced 1 time by $e6b5
@@ -1434,6 +1436,8 @@ sub_ce6ad
     jsr sub_ce61a                                                     ; e6ad: 20 1a e6     ..
 ; $e6b0 referenced 1 time by $eba0
 sub_ce6b0
+    ; On Entry:
+    ;     l009c, l009d, l00a0, l00a1, l00a2 and l00a3 are inputs
     jsr copy_nmi_write_byte                                           ; e6b0: 20 96 e7     ..
     lda #$4b ; 'K'                                                    ; e6b3: a9 4b       .K
     jmp ce4a8                                                         ; e6b5: 4c a8 e4    L..

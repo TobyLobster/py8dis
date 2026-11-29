@@ -9994,7 +9994,7 @@ is_collision_map_empty_here
     ; On Entry:
     ;     cell_x, cell_y, delta_x and delta_y are inputs
     ldx cell_y                                                        ; 3cf4: a6 01       ..
-    clc                                                               ; 3cf6: 18          .   ; Redundant instruction?
+    clc                                                               ; 3cf6: 18          .   ; Technically not needed, given the existing callers
     lda cell_x                                                        ; 3cf7: a5 00       ..
     adc collision_map_addr_low - 5,x                                  ; 3cf9: 7d dd 40    }.@
     sta temp_addr_low                                                 ; 3cfc: 85 1d       ..
@@ -12163,7 +12163,8 @@ update_arrow
     ;     offset_to_start_of_computers, offset_to_start_of_collectibles,
     ;     number_of_dying_items, number_of_arrows_in_flight, score_digits_0,
     ;     score_digits_1, score_digits_2, score_digits_3, score_digits_4,
-    ;     score_digits_5 and score_digits_6 are inputs
+    ;     score_digits_5, score_digits_6, energy_bar_level, stack_ptr and
+    ;     computer_bar_level are inputs
     sty temp_loop_counter                                             ; 49b9: 84 21       .!
     ldx arrow_slots + 2,y                                             ; 49bb: be 82 05    ...
     lda arrow_slots + 1,y                                             ; 49be: b9 81 05    ...

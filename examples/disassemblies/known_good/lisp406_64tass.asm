@@ -3267,7 +3267,7 @@ SUBA
     jsr ALLNUM                                     ; 91f2: 20 87 94     ..
     jsr ALNUM                                      ; 91f5: 20 3d 84     =.
     lda #$ff                                       ; 91f8: a9 ff       ..
-    clc                                            ; 91fa: 18          .   ; Redundant instruction?
+    clc                                            ; 91fa: 18          .   ; Technically not needed, given the existing callers
     bcc WONE                                       ; 91fb: 90 09       ..  ; ALWAYS branch
 
 
@@ -5184,7 +5184,7 @@ CLUP
     sta AREVAL+1                                   ; 9d7c: 8d 2e 04    ...
 CLUPB
     jsr CLEARF                                     ; 9d7f: 20 c8 9a     ..
-    sec                                            ; 9d82: 38          8   ; Redundant instruction?
+    sec                                            ; 9d82: 38          8   ; Technically not needed, given the existing callers
     lda OLDEXT                                     ; 9d83: a5 1b       ..
     sbc AREVAL                                     ; 9d85: ed 2d 04    .-.
     sta ACL                                        ; 9d88: 85 72       .r

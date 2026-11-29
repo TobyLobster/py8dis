@@ -992,6 +992,10 @@ class SubroutineSummary:
         self.touches_stack = False
         self.zp_written = set()
         self.valid = True
+        # (How many bytes it pushes, at most, and how many it has pushed at
+        # each of its JSRs, by binary address: see Cpu6502.stack_use())
+        self.pushes = 0
+        self.call_depths = {}
 
     def __repr__(self):
         return "SubroutineSummary(%s, valid=%s, written=%s, returns=%s, tail_calls=%s)" % (
@@ -3480,24 +3484,44 @@ class Cpu6502(cpu.Cpu):
         and flags (e.g. not a store, or a read of I/O, which can have side
         effects) can be redundant, and not one that code jumps into the
         middle of (the BIT trick). The end of a run, a JSR or a branch counts
-        as reading everything. (See config.set_redundant_instruction_comments().)"""
+        as reading everything. (See config.set_redundant_instruction_comments().)
+
+        One that would be redundant only because of what all the calls to
+        its subroutine happen to agree on (see _changed_by()), e.g. 'tay'
+        at the start of a subroutine with A just set to 0, when every call
+        has Y 0 already, is commented 'Technically not needed, given the
+        existing callers', and still counts as reading what it reads, since
+        another call might need it."""
         if not config.get_redundant_instruction_comments():
             return
         # Go backwards through each run, keeping the registers and flags
         # that something after the instruction might read ('live')
+        labels = session.current().labels.labels
         for run in self.straight_runs():
             live = set(self._ALL_RESOURCES)
-            for binary_addr in reversed(run):
+            # (Whether the run starts where a JSR, JMP or BRA goes: what's
+            # known there may only be what the calls to it happen to agree
+            # on, see _changed_by())
+            label = labels.get(movemanager.b2r(BinaryAddr(run[0])))
+            jumped_to = label is not None and any(isinstance(classification.get_classification(ref.binary_addr), (self.OpcodeJsr, self.OpcodeJmpAbs)) or classification.get_classification(ref.binary_addr).mnemonic.lower() == "bra"
+                                                  for ref in label.references if isinstance(classification.get_classification(ref.binary_addr), self.Opcode))
+            for i in range(len(run) - 1, -1, -1):
+                binary_addr = run[i]
                 c = classification.get_classification(binary_addr)
                 reads, writes, candidate = self._instruction_effects(c, binary_addr)
                 # (What it writes that it changes: not a register or flag
                 # that's known to be the value already, e.g. 'tay' with A and
                 # Y both 0)
-                changed = self._changed_by(c, binary_addr, writes) if candidate else writes
-                if candidate and writes and not (changed & live) and not self.is_entered_inside(binary_addr, c.length()):
-                    disassembly.comment_binary(BinaryAddr(binary_addr), "Redundant instruction?", align=Align.INLINE, word_wrap=False, auto_generated=True)
-                    # (Its reads don't count, since it could be removed)
-                    continue
+                changed = self._changed_by(c, binary_addr, writes, run[:i] if jumped_to else None) if candidate else writes
+                if candidate and writes and not self.is_entered_inside(binary_addr, c.length()):
+                    if not (changed & live):
+                        disassembly.comment_binary(BinaryAddr(binary_addr), "Redundant instruction?", align=Align.INLINE, word_wrap=False, auto_generated=True)
+                        # (Its reads don't count, since it could be removed)
+                        continue
+                    if jumped_to and not (self._changed_by(c, binary_addr, writes) & live):
+                        # (Only because of what the calls agree on: it stays,
+                        # so its reads count)
+                        disassembly.comment_binary(BinaryAddr(binary_addr), "Technically not needed, given the existing callers", align=Align.INLINE, word_wrap=False, auto_generated=True)
                 live = (live - writes) | reads
 
     def brk_returns(self, binary_addr):
@@ -4179,6 +4203,43 @@ class Cpu6502(cpu.Cpu):
         reads = {str(name).lower(): () for name in on_entry if str(name).lower() in "axy"}
         return reads, set(self._ALL_RESOURCES) - preserved
 
+    def stack_use(self, entry, visiting=frozenset()):
+        """How many bytes of the stack the subroutine at binary address
+        'entry' (one whose summary is known, see subroutine_summaries())
+        uses after its return address, at most, with the subroutines it
+        calls (two bytes for each JSR's return address, and what the
+        subroutine uses) and those it jumps into: as (bytes, whether that's
+        all), where it isn't all if it calls code whose use isn't known
+        (outside the binary, with a hook, or calling itself), when it's what
+        it uses itself."""
+        cache = self._stack_use_cache
+        if entry in cache:
+            return cache[entry]
+        summary, _ = self.subroutine_exits[entry]
+        used = summary.pushes
+        complete = True
+        for jsr, callee in summary.calls:
+            depth = summary.call_depths.get(jsr, 0)
+            if callee is None or jsr in self._hooked_calls or callee not in self.subroutine_exits or callee in visiting:
+                used = max(used, depth + 2)
+                complete = False
+            else:
+                callee_used, callee_complete = self.stack_use(callee, visiting | {entry})
+                used = max(used, depth + 2 + callee_used)
+                complete = complete and callee_complete
+        for t in summary.tail_calls:
+            if t not in self.subroutine_exits or t in visiting:
+                complete = False
+            else:
+                t_used, t_complete = self.stack_use(t, visiting | {entry})
+                used = max(used, t_used)
+                complete = complete and t_complete
+        if summary.external_exits:
+            complete = False
+        if not visiting:
+            cache[entry] = (used, complete)
+        return used, complete
+
     def comment_subroutine_notes(self):
         """Note, after each subroutine's label (indented, before the other
         comments there), what it relies on at its start and what it leaves
@@ -4204,8 +4265,11 @@ class Cpu6502(cpu.Cpu):
         (or e.g. 'X, Y and C are preserved'). A byte of zero page it writes
         is noted if it's known at all its returns and a caller reads it,
         e.g. 'count: 0' (one it doesn't write is as it was, which isn't
-        noted). Something it leaves that no caller uses isn't noted. Not for
-        a subroutine whose 'On Exit' notes are given with subroutine().
+        noted). Something it leaves that no caller uses isn't noted, unless
+        config.get_subroutine_notes_all(), when everything it leaves is
+        noted, and how much of the stack it uses (see stack_use()), e.g.
+        'Stack: 6 bytes'. Not for a subroutine whose 'On Exit' notes are
+        given with subroutine().
 
         With config.set_subroutine_exit_uses(True), the notes also say where
         each thing noted is read: for 'On Entry', the instruction that
@@ -4228,6 +4292,8 @@ class Cpu6502(cpu.Cpu):
         self._callee_reads_cache = {}
         self._routines_at = None
         self._return_sites_cache = {}
+        self._stack_use_cache = {}
+        notes_all = config.get_subroutine_notes_all()
         # (Where each byte of zero page is used, to name it by, see
         # zp_name(): an instruction whose operand is its address, or else
         # one that uses the byte before it as a pointer, e.g. 'lda
@@ -4378,6 +4444,11 @@ class Cpu6502(cpu.Cpu):
                     relied_on |= set(read)
                 lines = []
                 preserved = []
+                if notes_all:
+                    # (Everything it leaves, whether or not a caller reads it)
+                    relied_on = set(relied_on) | set("axyczvn")
+                    if at_exit is not None:
+                        relied_on |= {addr for addr in at_exit.zp if summary.zp_written is None or addr in summary.zp_written}
                 zp_relied_on = sorted(name for name in relied_on if isinstance(name, int))
                 for name in list("axyczvn") + zp_relied_on:
                     if name not in relied_on:
@@ -4400,11 +4471,17 @@ class Cpu6502(cpu.Cpu):
                             lines.append((name, value_text(value)))
                     elif at_exit[name] in (True, False, 0, 1):
                         lines.append((name, "set" if at_exit[name] else "clear"))
-                if lines or preserved:
+                stack_line = None
+                if notes_all:
+                    used, complete = self.stack_use(entry)
+                    stack_line = "Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses")
+                if lines or preserved or stack_line:
                     text_lines = [joined([zp_name(name) if isinstance(name, int) else name.upper(), ": " + value]) for name, value in lines]
                     if preserved:
                         # (On one line after the others, e.g. 'X and C are preserved')
                         text_lines.append(names_line(preserved, "is preserved", "are preserved"))
+                    if stack_line:
+                        text_lines.append(WrappedText([stack_line], indent))
                     sections.append(joined(["On Exit:\n", joined([joined([indent, line]) for line in text_lines], "\n")]))
                     # Where each is used: e.g. 'X: &2005 -> &2009 txa' (the
                     # call, then the instruction after it that reads X), or
@@ -4415,7 +4492,8 @@ class Cpu6502(cpu.Cpu):
                         for jsr, read in uses:
                             if name in read:
                                 use_lines.append(joined([zp_name(name) if isinstance(name, int) else name.upper(), ": {0} -> {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name]))]))
-                    use_sections.append(joined(["Used after the calls (call -> use):\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
+                    if use_lines:
+                        use_sections.append(joined(["Used after the calls (call -> use):\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
 
             if not sections:
                 continue
@@ -4427,13 +4505,20 @@ class Cpu6502(cpu.Cpu):
             binary_loc = movemanager.BinaryLocation(BinaryAddr(entry), move_id)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-1)
 
-    def _changed_by(self, c, binary_addr, writes):
+    def _changed_by(self, c, binary_addr, writes, run_before=None):
         """Which of 'writes' (the registers and flags the instruction c at
         binary_addr writes, as 'axynvdizc') it can change: those not known
         for certain to have the same value before and after it (e.g. not Y
         for 'tay' when A and Y are both 0, nor C for 'clc' when the carry is
         known to be clear), for find_redundant_instructions(). Only for an
-        instruction without an operand: for others, all of 'writes'."""
+        instruction without an operand: for others, all of 'writes'.
+
+        'run_before' is the instructions before it in its straight run, if
+        the run starts where a JSR, JMP or BRA goes: then one that none of
+        them writes counts as changed, since what's known about it is only
+        what the calls happen to agree on (see join_states_at_labels()),
+        e.g. 'clc' at the start of a subroutine that every caller calls
+        with the carry clear, which another caller might not."""
         after_state = self.cpu_states[binary_addr]
         if after_state is None or c.addr_mode != self.mode_implied:
             # (Only an instruction without an operand, e.g. TAY or CLC, is a
@@ -4446,6 +4531,9 @@ class Cpu6502(cpu.Cpu):
         after = after_state.pessimistic
         result = set()
         for w in writes:
+            if run_before is not None and not any(w in self._instruction_effects(classification.get_classification(b), b)[1] for b in run_before):
+                result.add(w)
+                continue
             if w in "axy":
                 same = before[w].value is not None and before[w].value == after[w].value
             else:
@@ -5384,6 +5472,8 @@ class Cpu6502(cpu.Cpu):
             # (A write through a pointer could go to the stack only if the
             # subroutine has found out where the stack is)
             summary.touches_stack = stack_writes or (tsx and unknown_writes)
+            summary.pushes = max(depth.values())
+            summary.call_depths = {b: depth[b] for b, _ in summary.calls if b in depth}
 
         # Which are valid (a call to an invalid one, or a tail call to one,
         # makes the caller invalid), and which may write to the stack, with
@@ -5466,10 +5556,61 @@ class Cpu6502(cpu.Cpu):
     def _memory_written(self, c, binary_addr):
         """The runtime addresses the instruction may write (first, last), or
         'unknown' for an indirect operand, or None if it doesn't write
-        memory."""
+        memory. Once what's known before each instruction has been worked
+        out (see join_states_at_labels()), an index or a pointer that's known
+        narrows it (see _narrowed_operand_range()): e.g. 'sta $c0,y' writes
+        $c0 to $cb if Y is 0 to $0b."""
         mnemonic = c.mnemonic.lower()
         if mnemonic in ("sta", "stx", "sty", "stz", "sax") or (mnemonic.upper() in self._READ_MODIFY_WRITE_MNEMONICS and c.addr_mode not in (self.mode_accumulator, self.mode_implied)):
-            return self._memory_operand_range(c, binary_addr)
+            result = self._memory_operand_range(c, binary_addr)
+            if self.states_before is not None:
+                narrowed = self._narrowed_operand_range(c, binary_addr)
+                if narrowed is not None:
+                    result = narrowed
+            return result
+        return None
+
+    def _narrowed_operand_range(self, c, binary_addr):
+        """The runtime addresses the instruction may use (first, last), from
+        what's known before it (see state_before()), for an indexed or
+        indirect operand: with an index whose possible values are known
+        (e.g. 'sta $c0,y' with Y 0 to $0b uses $c0 to $cb; with zero page
+        indexing, if it doesn't wrap round), or through a pointer in zero
+        page whose value is known (e.g. 'sta ($70),y' with $70 and $71
+        holding $0400 uses $0400 to $04ff, or less if Y is known); or None if
+        that's no narrower than _memory_operand_range()."""
+        mode = c.addr_mode
+        before = self.state_before(binary_addr)
+        memory_binary = session.current().memory.binary
+
+        def index_range(register):
+            possible = before[register].possible
+            if possible == valuesets.FULL:
+                return 0, 0xff
+            values = valuesets.values(possible)
+            return values[0], values[-1]
+
+        if mode in (self.mode_zp_indexed_x, self.mode_zp_indexed_y):
+            lo, hi = index_range("x" if mode == self.mode_zp_indexed_x else "y")
+            base = memory_binary[binary_addr + 1]
+            if (lo, hi) == (0, 0xff) or base + hi > 0xff:
+                return None
+            return (base + lo, base + hi)
+        if mode in (self.mode_abs_indexed_x, self.mode_abs_indexed_y):
+            lo, hi = index_range("x" if mode == self.mode_abs_indexed_x else "y")
+            if (lo, hi) == (0, 0xff):
+                return None
+            base = memorymanager.get_u16_binary(binary_addr + 1)
+            return (base + lo, base + hi)
+        if mode == self.mode_indirect_indexed:
+            ptr = before.pointer(memory_binary[binary_addr + 1])
+            if ptr is None:
+                return None
+            lo, hi = index_range("y")
+            return (ptr + lo, ptr + hi)
+        if mode == self.mode_indirect_zp:
+            ptr = before.pointer(memory_binary[binary_addr + 1])
+            return None if ptr is None else (ptr, ptr)
         return None
 
     def _written_by_subroutine(self, summary, edges, entries, callee_of):
@@ -5668,6 +5809,28 @@ class Cpu6502(cpu.Cpu):
         return result
 
     def join_states_at_labels(self):
+        """Work out what's known for certain after each instruction, joining
+        what's known at labels (see _join_states_once()). Then, with
+        subroutine summaries, work out again what each subroutine may write
+        (see subroutine_summaries()), now that indexes and pointers are known
+        (see _memory_written()): e.g. that 'sta $c0,y' in a loop with Y 0 to
+        $0b doesn't write to the stack, so that what a caller saved there
+        is still there after the call. If that's narrower for any of them,
+        work out what's known again, with that."""
+        self.states_before = None
+        nodes, node_set, summaries = self._join_states_once()
+        if not config.get_subroutine_summaries():
+            return
+
+        def memory_effects(summaries):
+            return {entry: (summary.valid, summary.touches_stack, None if summary.zp_written is None else frozenset(summary.zp_written))
+                    for entry, summary in summaries.items()}
+
+        narrowed = self.subroutine_summaries(nodes, node_set)
+        if memory_effects(narrowed) != memory_effects(summaries):
+            self._join_states_once(narrowed)
+
+    def _join_states_once(self, summaries=None):
         """Work out what's known for certain (the pessimistic state) after
         each instruction again, so that at a label it's what all the ways in
         agree on, rather than nothing.
@@ -5701,7 +5864,12 @@ class Cpu6502(cpu.Cpu):
         The states are worked out until they don't change (loops go round
         until the states at their labels settle), with growing sets of values
         widened after they've grown JOIN_WIDEN_AFTER times. The optimistic state isn't
-        changed."""
+        changed.
+
+        'summaries' is what subroutines leave behind, if it's been worked
+        out already (see subroutine_summaries()). Returns the instructions
+        (binary addresses, in address order, and as a set) and the
+        summaries."""
         labels = session.current().labels.labels
         move_ids = session.current().moves.move_id_for_binary_addr
         expression_addrs = self.expression_addrs
@@ -5773,7 +5941,8 @@ class Cpu6502(cpu.Cpu):
         # What subroutines leave behind (see subroutine_summaries()), and
         # for each RTS, the JSRs whose way on it affects: those to the
         # subroutines it returns from, and to those that tail call them
-        summaries = self.subroutine_summaries(nodes, node_set) if config.get_subroutine_summaries() else {}
+        if summaries is None:
+            summaries = self.subroutine_summaries(nodes, node_set) if config.get_subroutine_summaries() else {}
         loop_zp = self._loop_zero_page(nodes, ways_in, summaries)
         self._note_call_zero_page(summaries)
         jsrs_to = collections.defaultdict(list)
@@ -6019,6 +6188,7 @@ class Cpu6502(cpu.Cpu):
                     returned = after_call(b)
                     if returned is not None and returned != "unknown":
                         self.cpu_states[b].pessimistic = returned
+        return nodes, node_set, summaries
 
     # ********************************************************************************************
     # Jump tables
@@ -6050,7 +6220,9 @@ class Cpu6502(cpu.Cpu):
 
         The low and high bytes can be in tables of their own, or together
         as words (the high table one byte after the low one). Only code in
-        one straight run counts (see straight_runs()). A table isn't marked
+        one straight run counts (see straight_runs()), or for the RTS trick,
+        the run before it too, if the code runs on from it (e.g. into an RTS
+        that a branch also goes to, to return). A table isn't marked
         if any of its bytes is already classified, or has an expression
         (e.g. the control file marked it), if its entries overlap, if any
         entry points into the table, or inside an instruction or data, or if
@@ -6059,7 +6231,14 @@ class Cpu6502(cpu.Cpu):
         config.set_find_jump_tables(False)."""
         if not config.get_find_jump_tables():
             return
+        previous_run = None
         for run in self.straight_runs():
+            # (The run before it, if the code runs on from it into this one,
+            # past a label: e.g. into an RTS that's also a branch's target)
+            previous_c = None if previous_run is None else classification.get_classification(previous_run[-1])
+            runs_on = previous_c is not None and previous_run[-1] + previous_c.length() == run[0] and not previous_c.is_block_end()
+            before = previous_run if runs_on else []
+            previous_run = run
             for i, binary_addr in enumerate(run):
                 c = classification.get_classification(binary_addr)
                 if binary_addr in self.jump_tables_marked or not isinstance(c, self.Opcode):
@@ -6068,6 +6247,12 @@ class Cpu6502(cpu.Cpu):
                 table = None
                 if mnemonic == "rts":
                     table = self._rts_jump_table(run, i)
+                    if table is None and before and self.states_before is not None:
+                        # (The pushes can be in the run before, which runs on
+                        # into this one: what's known before each
+                        # instruction there is from all the ways in, so the
+                        # index is as well known as in one run)
+                        table = self._rts_jump_table(before + run, len(before) + i)
                 elif mnemonic == "jmp" and c.addr_mode == self.mode_indirect_addr and not self.is_operand_modified(binary_addr, 2):
                     table = self._stored_jump_table(run, i, memorymanager.get_u16_binary(binary_addr + 1))
                 elif mnemonic in ("jmp", "jsr") and c.addr_mode == self.mode_addr:

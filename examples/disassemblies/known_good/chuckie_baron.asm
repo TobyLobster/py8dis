@@ -1807,7 +1807,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     lda (mapdataptr),y                                                ; 1b60: b1 51       .Q
     sta numbirds                                                      ; 1b62: 85 57       .W
     lda #0                                                            ; 1b64: a9 00       ..
-    tax                                                               ; 1b66: aa          .              ; X=0 ; Redundant instruction?
+    tax                                                               ; 1b66: aa          .              ; X=0 ; Technically not needed, given the existing callers
     ; Clear 512 bytes of memory from mapdata onwards
 .clearmaploop
     sta mapdata,x                                                     ; 1b67: 9d 00 06    ...            ; A=0

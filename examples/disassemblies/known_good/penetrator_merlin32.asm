@@ -3878,7 +3878,7 @@ editInit
     sta bufferInsert                                                  ; 6f3f: 85 86       ..
     sta dangerTickIdx                                                 ; 6f41: 85 8a       ..
     sta pause                                                         ; 6f43: 85 93       ..
-    tax                                                               ; 6f45: aa          *   ; X=0 ; Redundant instruction?
+    tax                                                               ; 6f45: aa          *   ; X=0 ; Technically not needed, given the existing callers
 ; $6f46 referenced 1 time by $6f59
 loop_c6f46
     sta lb422,x                                                       ; 6f46: 9d 22 b4    ..4 ; A=0
@@ -7535,7 +7535,7 @@ setWorldFileName
     ;     Y is an input
     ;     zWorldPtr, zWorldPtr+1 and pathPos are inputs
     tya                                                               ; 85da: 98          .
-    clc                                                               ; 85db: 18          .   ; Redundant instruction?
+    clc                                                               ; 85db: 18          .   ; Technically not needed, given the existing callers
     adc pathPos                                                       ; 85dc: 65 95       ..
     tax                                                               ; 85de: aa          *
     stx pathname                                                      ; 85df: 8e 80 02    ...

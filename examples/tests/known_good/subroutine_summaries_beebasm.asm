@@ -191,7 +191,7 @@ l0101   = &0101
     ; Used after the calls (call -> use):
     ;     C: &203b -> &203e bcc
     ;     X: &203b -> &2042 stx
-    clc                                                               ; 2091: 18          .   A:-- X:05 Y:07 n---zc [75]:01 [76]:02 [77]:03 ; Redundant instruction?
+    clc                                                               ; 2091: 18          .   A:-- X:05 Y:07 n---zc [75]:01 [76]:02 [77]:03 ; Technically not needed, given the existing callers
     rts                                                               ; 2092: 60          `   A:-- X:-- Y:-- ------
 
 ; &2093 referenced 1 time by &2044

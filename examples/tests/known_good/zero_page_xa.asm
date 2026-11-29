@@ -230,7 +230,7 @@ sub_c20e1
     jsr sub_c20cf                                                     // 20e9: 20 cf 20     .
     jsr sub_c20d2                                                     // 20ec: 20 d2 20     .
     lda #0                                                            // 20ef: a9 00       ..
-    tay                                                               // 20f1: a8          .   // Y=0 // Redundant instruction?
+    tay                                                               // 20f1: a8          .   // Y=0 // Technically not needed, given the existing callers
     // Clear 256 bytes of memory from buffer2 onwards
 // $20f2 referenced 1 time by $20f5
 loop_c20f2

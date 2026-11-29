@@ -2997,6 +2997,8 @@ rdch_key_handlers
 ; ***************************************************************************************
 ; $fefb referenced 1 time by $fe52
 send_to_printer
+    ; On Exit:
+    ;     A, X and Y are preserved
     pha                                                               ; fefb: 48          H
     cmp #2                                                            ; fefc: c9 02       ..
     beq cff27                                                         ; fefe: f0 27       .'

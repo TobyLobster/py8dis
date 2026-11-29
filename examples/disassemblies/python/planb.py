@@ -1633,7 +1633,7 @@ stringhi(0x3ab6, include_terminator_fn)
 stringhi(0x3b0f, include_terminator_fn)
 stringhi(0x3b65, include_terminator_fn)
 string(0x3eb5)
-string(0x3ea5)
+string(0x3ea3)
 string(0x3eab)
 string(0x3eb8)
 

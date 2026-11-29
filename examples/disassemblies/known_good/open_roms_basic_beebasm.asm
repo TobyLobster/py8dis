@@ -3528,7 +3528,7 @@ lb6d5 = cb6d4+1
     bcs cba84                                                         ; ba54: b0 2e       ..
     jsr sub_cba7f                                                     ; ba56: 20 7f ba     ..
     bcs cba84                                                         ; ba59: b0 29       .)
-    clc                                                               ; ba5b: 18          .   ; Redundant instruction?
+    clc                                                               ; ba5b: 18          .   ; Technically not needed, given the existing callers
     pla                                                               ; ba5c: 68          .
     adc basic_line_number                                             ; ba5d: 65 14       ..
     sta basic_line_number                                             ; ba5f: 85 14       ..

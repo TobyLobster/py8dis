@@ -686,6 +686,7 @@ sub_c828a:
     ;     and l0035 are inputs
     ; On Exit:
     ;     l002f: 0
+    ;     X is preserved
     jsr sub_ca3ed                                                     ; 828a: 20 ed a3     ..
 ; $828d referenced 8 times by $97a6, $9f9a, $9fa7, $a09c, $a1ac, $a37e, $a99d, $b39b
 c828d:
@@ -801,6 +802,8 @@ c8306:
     ;     A: 0 to $7f
     ;     Z is an input
     ;     l002f, l0030, l0032, l0033, l0034 and l0035 are inputs
+    ; On Exit:
+    ;     X is preserved
     bne c832f                                                         ; 8306: d0 27       .'
     ora l0032                                                         ; 8308: 05 32       .2
     ora l0033                                                         ; 830a: 05 33       .3
@@ -3794,7 +3797,7 @@ c95be:
 ; $95c6 referenced 1 time by $966d
 sub_c95c6:
     ; On Entry:
-    ;     l0004 and l0005 are inputs
+    ;     l0004, l0005, l002a and l002b are inputs
     ldx #$3f ; '?'                                                    ; 95c6: a2 3f       .?
     jsr sub_cbd48                                                     ; 95c8: 20 48 bd     H.
 ; $95cb referenced 2 times by $9680, $9b1b
@@ -5517,7 +5520,8 @@ sub_c9e3f:
     ; On Entry:
     ;     X: $82 or $84
     ;     A is an input
-    ;     l002e, l0030, l0031, l0032, l0033 and l0034 are inputs
+    ;     l0002, l0003, l0004, l0005, l002e, l0030, l0031, l0032, l0033 and
+    ;     l0034 are inputs
     jsr sub_c9783                                                     ; 9e3f: 20 83 97     ..
     jsr cbc66                                                         ; 9e42: 20 66 bc     f.
 ; $9e45 referenced 1 time by $9dff
@@ -6862,6 +6866,8 @@ sub_ca50b:
     ; On Entry:
     ;     C is an input
     ;     l002f, l0030, l0031, l0032, l0033, l0034 and l0035 are inputs
+    ; On Exit:
+    ;     X is preserved
     inc l0032                                                         ; a50b: e6 32       .2
     bne return_25                                                     ; a50d: d0 04       ..
     inc l0031                                                         ; a50f: e6 31       .1
@@ -7302,11 +7308,15 @@ ca6c4:
 sub_ca6cb:
     ; On Entry:
     ;     l002e, l0030, l0031, l0032, l0033 and l0034 are inputs
+    ; On Exit:
+    ;     X is preserved
     jsr sub_ca545                                                     ; a6cb: 20 45 a5     E.
 ; $a6ce referenced 2 times by $a612, $a9ef
 ca6ce:
     ; On Entry:
     ;     l002e, l002f, l0030, l0031, l0032, l0033, l0034 and l0035 are inputs
+    ; On Exit:
+    ;     X is preserved
     jsr sub_ca3ed                                                     ; a6ce: 20 ed a3     ..
     lda l0030                                                         ; a6d1: a5 30       .0
     beq ca72b                                                         ; a6d3: f0 56       .V
@@ -7323,6 +7333,8 @@ ca6e4:
     ; On Entry:
     ;     l002e, l002f, l0030, l0031, l0032, l0033, l0034, l004a and l004b are
     ;     inputs
+    ; On Exit:
+    ;     X is preserved
     lda l0031                                                         ; a6e4: a5 31       .1
     beq ca73b                                                         ; a6e6: f0 53       .S
     jsr sub_ca514                                                     ; a6e8: 20 14 a5     ..
@@ -7332,6 +7344,8 @@ sub_ca6eb:
     ;     Z is an input
     ;     l002e, l002f, l0030, l0031, l0032, l0033, l0034, l003b, l003c, l003d,
     ;     l003e, l003f, l0040 and l0041 are inputs
+    ; On Exit:
+    ;     X is preserved
     beq ca72b                                                         ; a6eb: f0 3e       .>
 ; $a6ed referenced 3 times by $a6d9, $a6dd, $a6e2
 ca6ed:
@@ -7427,6 +7441,8 @@ sub_ca73e:
     ; On Entry:
     ;     l002e, l002f, l0030, l0031, l0032, l0033, l0034, l003b, l003c, l003d,
     ;     l003e, l003f, l0040 and l0041 are inputs
+    ; On Exit:
+    ;     X is preserved
     clc                                                               ; a73e: 18          .
     lda l0030                                                         ; a73f: a5 30       .0
     adc l003c                                                         ; a741: 65 3c       e<
@@ -7692,6 +7708,7 @@ ca8b0:
 ; $a8b3 referenced 2 times by $a9e6, $aa3e
 sub_ca8b3:
     ; On Entry:
+    ;     C is an input
     ;     l002e, l0030, l0031, l0032, l0033 and l0034 are inputs
     ldx #$ca                                                          ; a8b3: a2 ca       ..
     dec l0030                                                         ; a8b5: c6 30       .0
@@ -7700,6 +7717,7 @@ sub_ca8b3:
 ; $a8b9 referenced 2 times by $a7ea, $a938
 sub_ca8b9:
     ; On Entry:
+    ;     C is an input
     ;     l002e, l0030, l0031, l0032, l0033 and l0034 are inputs
     ldx #$e7                                                          ; a8b9: a2 e7       ..
 ; $a8bb referenced 1 time by $a8b7
@@ -7885,6 +7903,8 @@ ca9c1:
     ; On Entry:
     ;     A is an input
     ;     l002e, l002f, l0030, l0031, l0032, l0033 and l0034 are inputs
+    ; On Exit:
+    ;     X is preserved
     ldy #$bf                                                          ; a9c1: a0 bf       ..
 ; $a9c3 referenced 1 time by $a0e0
 sub_ca9c3:

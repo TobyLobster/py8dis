@@ -7207,7 +7207,7 @@ sub_ce3a8
     php                                                               ; e3a8: 08          .
     sei                                                               ; e3a9: 78          x
     lda l0b10                                                         ; e3aa: ad 10 0b    ...
-    sec                                                               ; e3ad: 38          8   ; Redundant instruction?
+    sec                                                               ; e3ad: 38          8   ; Technically not needed, given the existing callers
     sbc l0b00,y                                                       ; e3ae: f9 00 0b    ...
     sta l00fb                                                         ; e3b1: 85 fb       ..
     txa                                                               ; e3b3: 8a          .

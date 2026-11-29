@@ -1358,6 +1358,7 @@ c8481
 return_10
     rts                                                               ; 2482: 60          `   :8482[1]
 
+sub_c8483
     jsr sub_c8745                                                     ; 2483: 20 45 87     E. :8483[1]
     jsr sub_c8b86                                                     ; 2486: 20 86 8b     .. :8486[1]
     jsr c940c                                                         ; 2489: 20 0c 94     .. :8489[1]
@@ -1706,10 +1707,11 @@ command_table
     .text "UTILS"                                                     ; 26f4: 55 54 49... UTI :86f4[1]
     .byte >(sub_ca137 - 1)                                            ; 26f9: a1          .   :86f9[1]
     .byte <(sub_ca137 - 1)                                            ; 26fa: 36          6   :86fa[1]
-    .byte 0, $a1                                                      ; 26fb: 00 a1       ..  :86fb[1]
-    .text "= E"                                                       ; 26fd: 3d 20 45    = E :86fd[1]
-    .byte $87, $a2, $fd                                               ; 2700: 87 a2 fd    ... :8700[1]
+    .byte 0, $a1, $3d                                                 ; 26fb: 00 a1 3d    ..= :86fb[1]
 
+sub_c86fe
+    jsr sub_c8745                                                     ; 26fe: 20 45 87     E. :86fe[1]
+    ldx #$fd                                                          ; 2701: a2 fd       ..  :8701[1]
 ; $2703 referenced 2 times by $96f2[1], $a134[1]
 c8703
     tya                                                               ; 2703: 98          .   :8703[1]
@@ -1763,7 +1765,7 @@ c873b
     pha                                                               ; 2743: 48          H   :8743[1]
     rts                                                               ; 2744: 60          `   :8744[1]
 
-; $2745 referenced 2 times by $8483[1], $8870[1]
+; $2745 referenced 3 times by $8483[1], $86fe[1], $8870[1]
 sub_c8745
     ; On Entry:
     ;     X and Y are inputs
@@ -1917,6 +1919,7 @@ c8816
     sta l00cd                                                         ; 2818: 85 cd       ..  :8818[1]
     rts                                                               ; 281a: 60          `   :881a[1]
 
+sub_c881b
     jsr sub_c8222                                                     ; 281b: 20 22 82     ". :881b[1]
     jsr sub_c9a82                                                     ; 281e: 20 82 9a     .. :881e[1]
     jsr sub_c8386                                                     ; 2821: 20 86 83     .. :8821[1]
@@ -1962,6 +1965,7 @@ sub_c8855
     lda #$80                                                          ; 2855: a9 80       ..  :8855[1]
     bne c8864                                                         ; 2857: d0 0b       ..  :8857[1]   ; ALWAYS branch
 
+sub_c8859
     jsr sub_c8a77                                                     ; 2859: 20 77 8a     w. :8859[1]
     jsr sub_c9a82                                                     ; 285c: 20 82 9a     .. :885c[1]
     jsr sub_c8386                                                     ; 285f: 20 86 83     .. :885f[1]
@@ -1980,6 +1984,7 @@ c8867
     lda #1                                                            ; 286d: a9 01       ..  :886d[1]
     rts                                                               ; 286f: 60          `   :886f[1]
 
+sub_c8870
     jsr sub_c8745                                                     ; 2870: 20 45 87     E. :8870[1]
     jsr sub_c8932                                                     ; 2873: 20 32 89     2. :8873[1]
     sty l10da                                                         ; 2876: 8c da 10    ... :8876[1]   ; Y=0
@@ -2252,6 +2257,7 @@ c8a19
     .text "attribute"                                                 ; 2a28: 61 74 74... att :8a28[1]
     .byte 0                                                           ; 2a31: 00          .   :8a31[1]
 
+sub_c8a32
     jsr sub_c83e3                                                     ; 2a32: 20 e3 83     .. :8a32[1]
     txa                                                               ; 2a35: 8a          .   :8a35[1]
     cmp #4                                                            ; 2a36: c9 04       ..  :8a36[1]
@@ -2552,7 +2558,7 @@ sub_c8bf6
     ;     X: $90
     ;     Y: $10
     ;     l00b2 is an input
-    clc                                                               ; 2bf6: 18          .   :8bf6[1]   ; Redundant instruction?
+    clc                                                               ; 2bf6: 18          .   :8bf6[1]   ; Technically not needed, given the existing callers
     bcc c8bfb                                                         ; 2bf7: 90 02       ..  :8bf7[1]   ; ALWAYS branch
 
 ; $2bf9 referenced 1 time by $9211[1]
@@ -5097,6 +5103,7 @@ c9993
     lda (l00b8,x)                                                     ; 3996: a1 b8       ..  :9996[1]   ; Offset X=0
     jmp c993b                                                         ; 3998: 4c 3b 99    L;. :9998[1]
 
+sub_c999b
     bit l10c7                                                         ; 399b: 2c c7 10    ,.. :999b[1]
     bmi c99a3                                                         ; 399e: 30 03       0.  :999e[1]
     dec l10c7                                                         ; 39a0: ce c7 10    ... :99a0[1]
@@ -5118,25 +5125,31 @@ sub_c99ac
     lda #$23 ; '#'                                                    ; 39b1: a9 23       .#  :99b1[1]
     bne loop_c99a8                                                    ; 39b3: d0 f3       ..  :99b3[1]   ; ALWAYS branch
 
+sub_c99b5
     jsr sub_c9a6e                                                     ; 39b5: 20 6e 9a     n. :99b5[1]
     jsr sub_c8386                                                     ; 39b8: 20 86 83     .. :99b8[1]
     lda #1                                                            ; 39bb: a9 01       ..  :99bb[1]
     rts                                                               ; 39bd: 60          `   :99bd[1]
 
+sub_c99be
     jsr sub_c9a4b                                                     ; 39be: 20 4b 9a     K. :99be[1]
     jsr sub_c8386                                                     ; 39c1: 20 86 83     .. :99c1[1]
     jsr sub_c830a                                                     ; 39c4: 20 0a 83     .. :99c4[1]
     bcc c99ed                                                         ; 39c7: 90 24       .$  :99c7[1]
+sub_c99c9
     jsr sub_c9a6e                                                     ; 39c9: 20 6e 9a     n. :99c9[1]
     jsr sub_c99f3                                                     ; 39cc: 20 f3 99     .. :99cc[1]
     jsr sub_c9a0f                                                     ; 39cf: 20 0f 9a     .. :99cf[1]
     bvc c99ea                                                         ; 39d2: 50 16       P.  :99d2[1]
+sub_c99d4
     jsr sub_c9a6e                                                     ; 39d4: 20 6e 9a     n. :99d4[1]
     jsr sub_c9a0f                                                     ; 39d7: 20 0f 9a     .. :99d7[1]
     bvc c99ed                                                         ; 39da: 50 11       P.  :99da[1]
+sub_c99dc
     jsr sub_c9a6e                                                     ; 39dc: 20 6e 9a     n. :99dc[1]
     jsr sub_c99f3                                                     ; 39df: 20 f3 99     .. :99df[1]
     bvc c99ed                                                         ; 39e2: 50 09       P.  :99e2[1]
+sub_c99e4
     jsr sub_c9a6e                                                     ; 39e4: 20 6e 9a     n. :99e4[1]
     jsr sub_c9a63                                                     ; 39e7: 20 63 9a     c. :99e7[1]
 ; $39ea referenced 1 time by $99d2[1]
@@ -5366,22 +5379,52 @@ l9aec
     .byte 0                                                           ; 3b0b: 00          .   :9b0b[1]
     .word sub_c97b6                                                   ; 3b0c: b6 97       ..  :9b0c[1]
     .byte 0                                                           ; 3b0e: 00          .   :9b0e[1]
-; A table of 9 bytes, indexed by X (0 to 8), read at $97c1
+; The low bytes of a jump table of 9 entries (each the address minus 1, for the RTS at $97c8)
 ; $3b0f referenced 1 time by $97c1[1]
 l9b0f
-    .byte $31, $5c, $6f, $fd, $6f, $82, $50, $4b, $9a                 ; 3b0f: 31 5c 6f... 1\o :9b0f[1]
-; A table of 9 bytes, indexed by X (0 to 8), read at $97bd
+    .byte <(sub_c8a32 - 1)                                            ; 3b0f: 31          1   :9b0f[1]
+    .byte <(sub_c9e5d - 1)                                            ; 3b10: 5c          \   :9b10[1]
+    .byte <(sub_c8870 - 1)                                            ; 3b11: 6f          o   :9b11[1]
+    .byte <(sub_c86fe - 1)                                            ; 3b12: fd          .   :9b12[1]
+    .byte <(sub_c8870 - 1)                                            ; 3b13: 6f          o   :9b13[1]
+    .byte <(sub_c8483 - 1)                                            ; 3b14: 82          .   :9b14[1]
+    .byte <(sub_c9b51 - 1)                                            ; 3b15: 50          P   :9b15[1]
+    .byte <(sub_c9b4c - 1)                                            ; 3b16: 4b          K   :9b16[1]
+    .byte <(sub_c999b - 1)                                            ; 3b17: 9a          .   :9b17[1]
+; The high bytes of the jump table
 ; $3b18 referenced 1 time by $97bd[1]
 l9b18
-    .byte $8a, $9e, $88, $86, $88, $84, $9b, $9b, $99                 ; 3b18: 8a 9e 88... ... :9b18[1]
-; A table of 8 bytes, indexed by X (0 to 7), read at $97af
+    .byte >(sub_c8a32 - 1)                                            ; 3b18: 8a          .   :9b18[1]
+    .byte >(sub_c9e5d - 1)                                            ; 3b19: 9e          .   :9b19[1]
+    .byte >(sub_c8870 - 1)                                            ; 3b1a: 88          .   :9b1a[1]
+    .byte >(sub_c86fe - 1)                                            ; 3b1b: 86          .   :9b1b[1]
+    .byte >(sub_c8870 - 1)                                            ; 3b1c: 88          .   :9b1c[1]
+    .byte >(sub_c8483 - 1)                                            ; 3b1d: 84          .   :9b1d[1]
+    .byte >(sub_c9b51 - 1)                                            ; 3b1e: 9b          .   :9b1e[1]
+    .byte >(sub_c9b4c - 1)                                            ; 3b1f: 9b          .   :9b1f[1]
+    .byte >(sub_c999b - 1)                                            ; 3b20: 99          .   :9b20[1]
+; The low bytes of a jump table of 8 entries (each the address minus 1, for the RTS at $97b5)
 ; $3b21 referenced 1 time by $97af[1]
 l9b21
-    .byte $1a, $58, $c8, $db, $d3, $e3, $b4, $bd                      ; 3b21: 1a 58 c8... .X. :9b21[1]
-; A table of 8 bytes, indexed by X (0 to 7), read at $97ab
+    .byte <(sub_c881b - 1)                                            ; 3b21: 1a          .   :9b21[1]
+    .byte <(sub_c8859 - 1)                                            ; 3b22: 58          X   :9b22[1]
+    .byte <(sub_c99c9 - 1)                                            ; 3b23: c8          .   :9b23[1]
+    .byte <(sub_c99dc - 1)                                            ; 3b24: db          .   :9b24[1]
+    .byte <(sub_c99d4 - 1)                                            ; 3b25: d3          .   :9b25[1]
+    .byte <(sub_c99e4 - 1)                                            ; 3b26: e3          .   :9b26[1]
+    .byte <(sub_c99b5 - 1)                                            ; 3b27: b4          .   :9b27[1]
+    .byte <(sub_c99be - 1)                                            ; 3b28: bd          .   :9b28[1]
+; The high bytes of the jump table
 ; $3b29 referenced 1 time by $97ab[1]
 l9b29
-    .byte $88, $88, $99, $99, $99, $99, $99, $99                      ; 3b29: 88 88 99... ... :9b29[1]
+    .byte >(sub_c881b - 1)                                            ; 3b29: 88          .   :9b29[1]
+    .byte >(sub_c8859 - 1)                                            ; 3b2a: 88          .   :9b2a[1]
+    .byte >(sub_c99c9 - 1)                                            ; 3b2b: 99          .   :9b2b[1]
+    .byte >(sub_c99dc - 1)                                            ; 3b2c: 99          .   :9b2c[1]
+    .byte >(sub_c99d4 - 1)                                            ; 3b2d: 99          .   :9b2d[1]
+    .byte >(sub_c99e4 - 1)                                            ; 3b2e: 99          .   :9b2e[1]
+    .byte >(sub_c99b5 - 1)                                            ; 3b2f: 99          .   :9b2f[1]
+    .byte >(sub_c99be - 1)                                            ; 3b30: 99          .   :9b30[1]
 ; $3b31 referenced 1 time by $97e8[1]
 l9b31
     .byte $1b, $80, $80, $69, $69, $d7, 6, $19, $8b                   ; 3b31: 1b 80 80... ... :9b31[1]
@@ -5390,8 +5433,11 @@ l9b3a
     .byte $86, $99, $99, $99, $99, $98, $99, $99, $98                 ; 3b3a: 86 99 99... ... :9b3a[1]
 ; $3b43 referenced 1 time by $97f4[1]
 l9b43
-    .byte 4, 2, 3, 6, 7, 4, 4, 4, 4, $a2, $11, $a0, $15               ; 3b43: 04 02 03... ... :9b43[1]
+    .byte 4, 2, 3, 6, 7, 4, 4, 4, 4                                   ; 3b43: 04 02 03... ... :9b43[1]
 
+sub_c9b4c
+    ldx #$11                                                          ; 3b4c: a2 11       ..  :9b4c[1]
+    ldy #$15                                                          ; 3b4e: a0 15       ..  :9b4e[1]
 ; $3b50 referenced 1 time by $9b66[1]
 return_36
     rts                                                               ; 3b50: 60          `   :9b50[1]
@@ -5941,6 +5987,7 @@ sub_c9e54
 return_40
     rts                                                               ; 3e5c: 60          `   :9e5c[1]
 
+sub_c9e5d
     ; push A,Y onto the stack
     pha                                                               ; 3e5d: 48          H   :9e5d[1]
     tya                                                               ; 3e5e: 98          .   :9e5e[1]
@@ -11593,17 +11640,33 @@ pydis_end
 .cerror (<(c956d - 1)) != $6c, "Assertion failed: <(c956d - 1) == $6c"
 .cerror (<(sub_c8238 - 1)) != $37, "Assertion failed: <(sub_c8238 - 1) == $37"
 .cerror (<(sub_c8254 - 1)) != $53, "Assertion failed: <(sub_c8254 - 1) == $53"
+.cerror (<(sub_c8483 - 1)) != $82, "Assertion failed: <(sub_c8483 - 1) == $82"
+.cerror (<(sub_c86fe - 1)) != $fd, "Assertion failed: <(sub_c86fe - 1) == $fd"
 .cerror (<(sub_c8750 - 1)) != $4f, "Assertion failed: <(sub_c8750 - 1) == $4f"
 .cerror (<(sub_c8782 - 1)) != $81, "Assertion failed: <(sub_c8782 - 1) == $81"
 .cerror (<(sub_c8794 - 1)) != $93, "Assertion failed: <(sub_c8794 - 1) == $93"
 .cerror (<(sub_c87ee - 1)) != $ed, "Assertion failed: <(sub_c87ee - 1) == $ed"
+.cerror (<(sub_c881b - 1)) != $1a, "Assertion failed: <(sub_c881b - 1) == $1a"
+.cerror (<(sub_c8859 - 1)) != $58, "Assertion failed: <(sub_c8859 - 1) == $58"
+.cerror (<(sub_c8870 - 1)) != $6f, "Assertion failed: <(sub_c8870 - 1) == $6f"
 .cerror (<(sub_c893f - 1)) != $3e, "Assertion failed: <(sub_c893f - 1) == $3e"
 .cerror (<(sub_c8943 - 1)) != $42, "Assertion failed: <(sub_c8943 - 1) == $42"
 .cerror (<(sub_c89b7 - 1)) != $b6, "Assertion failed: <(sub_c89b7 - 1) == $b6"
 .cerror (<(sub_c89e6 - 1)) != $e5, "Assertion failed: <(sub_c89e6 - 1) == $e5"
+.cerror (<(sub_c8a32 - 1)) != $31, "Assertion failed: <(sub_c8a32 - 1) == $31"
 .cerror (<(sub_c8b47 - 1)) != $46, "Assertion failed: <(sub_c8b47 - 1) == $46"
 .cerror (<(sub_c8bac - 1)) != $ab, "Assertion failed: <(sub_c8bac - 1) == $ab"
+.cerror (<(sub_c999b - 1)) != $9a, "Assertion failed: <(sub_c999b - 1) == $9a"
+.cerror (<(sub_c99b5 - 1)) != $b4, "Assertion failed: <(sub_c99b5 - 1) == $b4"
+.cerror (<(sub_c99be - 1)) != $bd, "Assertion failed: <(sub_c99be - 1) == $bd"
+.cerror (<(sub_c99c9 - 1)) != $c8, "Assertion failed: <(sub_c99c9 - 1) == $c8"
+.cerror (<(sub_c99d4 - 1)) != $d3, "Assertion failed: <(sub_c99d4 - 1) == $d3"
+.cerror (<(sub_c99dc - 1)) != $db, "Assertion failed: <(sub_c99dc - 1) == $db"
+.cerror (<(sub_c99e4 - 1)) != $e3, "Assertion failed: <(sub_c99e4 - 1) == $e3"
+.cerror (<(sub_c9b4c - 1)) != $4b, "Assertion failed: <(sub_c9b4c - 1) == $4b"
+.cerror (<(sub_c9b51 - 1)) != $50, "Assertion failed: <(sub_c9b51 - 1) == $50"
 .cerror (<(sub_c9b59 - 1)) != $58, "Assertion failed: <(sub_c9b59 - 1) == $58"
+.cerror (<(sub_c9e5d - 1)) != $5c, "Assertion failed: <(sub_c9e5d - 1) == $5c"
 .cerror (<(sub_ca106 - 1)) != $05, "Assertion failed: <(sub_ca106 - 1) == $05"
 .cerror (<(sub_ca137 - 1)) != $36, "Assertion failed: <(sub_ca137 - 1) == $36"
 .cerror (<(sub_ca244 - 1)) != $43, "Assertion failed: <(sub_ca244 - 1) == $43"
@@ -11633,17 +11696,33 @@ pydis_end
 .cerror (>(c956d - 1)) != $95, "Assertion failed: >(c956d - 1) == $95"
 .cerror (>(sub_c8238 - 1)) != $82, "Assertion failed: >(sub_c8238 - 1) == $82"
 .cerror (>(sub_c8254 - 1)) != $82, "Assertion failed: >(sub_c8254 - 1) == $82"
+.cerror (>(sub_c8483 - 1)) != $84, "Assertion failed: >(sub_c8483 - 1) == $84"
+.cerror (>(sub_c86fe - 1)) != $86, "Assertion failed: >(sub_c86fe - 1) == $86"
 .cerror (>(sub_c8750 - 1)) != $87, "Assertion failed: >(sub_c8750 - 1) == $87"
 .cerror (>(sub_c8782 - 1)) != $87, "Assertion failed: >(sub_c8782 - 1) == $87"
 .cerror (>(sub_c8794 - 1)) != $87, "Assertion failed: >(sub_c8794 - 1) == $87"
 .cerror (>(sub_c87ee - 1)) != $87, "Assertion failed: >(sub_c87ee - 1) == $87"
+.cerror (>(sub_c881b - 1)) != $88, "Assertion failed: >(sub_c881b - 1) == $88"
+.cerror (>(sub_c8859 - 1)) != $88, "Assertion failed: >(sub_c8859 - 1) == $88"
+.cerror (>(sub_c8870 - 1)) != $88, "Assertion failed: >(sub_c8870 - 1) == $88"
 .cerror (>(sub_c893f - 1)) != $89, "Assertion failed: >(sub_c893f - 1) == $89"
 .cerror (>(sub_c8943 - 1)) != $89, "Assertion failed: >(sub_c8943 - 1) == $89"
 .cerror (>(sub_c89b7 - 1)) != $89, "Assertion failed: >(sub_c89b7 - 1) == $89"
 .cerror (>(sub_c89e6 - 1)) != $89, "Assertion failed: >(sub_c89e6 - 1) == $89"
+.cerror (>(sub_c8a32 - 1)) != $8a, "Assertion failed: >(sub_c8a32 - 1) == $8a"
 .cerror (>(sub_c8b47 - 1)) != $8b, "Assertion failed: >(sub_c8b47 - 1) == $8b"
 .cerror (>(sub_c8bac - 1)) != $8b, "Assertion failed: >(sub_c8bac - 1) == $8b"
+.cerror (>(sub_c999b - 1)) != $99, "Assertion failed: >(sub_c999b - 1) == $99"
+.cerror (>(sub_c99b5 - 1)) != $99, "Assertion failed: >(sub_c99b5 - 1) == $99"
+.cerror (>(sub_c99be - 1)) != $99, "Assertion failed: >(sub_c99be - 1) == $99"
+.cerror (>(sub_c99c9 - 1)) != $99, "Assertion failed: >(sub_c99c9 - 1) == $99"
+.cerror (>(sub_c99d4 - 1)) != $99, "Assertion failed: >(sub_c99d4 - 1) == $99"
+.cerror (>(sub_c99dc - 1)) != $99, "Assertion failed: >(sub_c99dc - 1) == $99"
+.cerror (>(sub_c99e4 - 1)) != $99, "Assertion failed: >(sub_c99e4 - 1) == $99"
+.cerror (>(sub_c9b4c - 1)) != $9b, "Assertion failed: >(sub_c9b4c - 1) == $9b"
+.cerror (>(sub_c9b51 - 1)) != $9b, "Assertion failed: >(sub_c9b51 - 1) == $9b"
 .cerror (>(sub_c9b59 - 1)) != $9b, "Assertion failed: >(sub_c9b59 - 1) == $9b"
+.cerror (>(sub_c9e5d - 1)) != $9e, "Assertion failed: >(sub_c9e5d - 1) == $9e"
 .cerror (>(sub_ca106 - 1)) != $a1, "Assertion failed: >(sub_ca106 - 1) == $a1"
 .cerror (>(sub_ca137 - 1)) != $a1, "Assertion failed: >(sub_ca137 - 1) == $a1"
 .cerror (>(sub_ca244 - 1)) != $a2, "Assertion failed: >(sub_ca244 - 1) == $a2"
@@ -12039,6 +12118,7 @@ pydis_end
 ;     sub_c833a:                                          3
 ;     sub_c836e:                                          3
 ;     sub_c8456:                                          3
+;     sub_c8745:                                          3
 ;     sub_c8b86:                                          3
 ;     sub_c8f7a:                                          3
 ;     sub_c93fd:                                          3
@@ -12239,7 +12319,6 @@ pydis_end
 ;     sub_c841b:                                          2
 ;     sub_c8439:                                          2
 ;     sub_c8555:                                          2
-;     sub_c8745:                                          2
 ;     sub_c87db:                                          2
 ;     sub_c87e3:                                          2
 ;     sub_c8855:                                          2
@@ -14302,9 +14381,11 @@ pydis_end
 ;     sub_c842c
 ;     sub_c8439
 ;     sub_c8456
+;     sub_c8483
 ;     sub_c8555
 ;     sub_c85e3
 ;     sub_c8602
+;     sub_c86fe
 ;     sub_c8745
 ;     sub_c8750
 ;     sub_c8782
@@ -14313,9 +14394,12 @@ pydis_end
 ;     sub_c87db
 ;     sub_c87e3
 ;     sub_c87ee
+;     sub_c881b
 ;     sub_c8826
 ;     sub_c8855
+;     sub_c8859
 ;     sub_c8862
+;     sub_c8870
 ;     sub_c8932
 ;     sub_c893f
 ;     sub_c8943
@@ -14324,6 +14408,7 @@ pydis_end
 ;     sub_c89b7
 ;     sub_c89da
 ;     sub_c89e6
+;     sub_c8a32
 ;     sub_c8a77
 ;     sub_c8ab3
 ;     sub_c8b25
@@ -14380,7 +14465,14 @@ pydis_end
 ;     sub_c995a
 ;     sub_c9965
 ;     sub_c9988
+;     sub_c999b
 ;     sub_c99ac
+;     sub_c99b5
+;     sub_c99be
+;     sub_c99c9
+;     sub_c99d4
+;     sub_c99dc
+;     sub_c99e4
 ;     sub_c99f3
 ;     sub_c9a0f
 ;     sub_c9a32
@@ -14397,6 +14489,7 @@ pydis_end
 ;     sub_c9ac8
 ;     sub_c9ad3
 ;     sub_c9ad8
+;     sub_c9b4c
 ;     sub_c9b51
 ;     sub_c9b59
 ;     sub_c9b61
@@ -14414,6 +14507,7 @@ pydis_end
 ;     sub_c9e1e
 ;     sub_c9e30
 ;     sub_c9e54
+;     sub_c9e5d
 ;     sub_c9e75
 ;     sub_c9e94
 ;     sub_c9ef4
@@ -14538,12 +14632,12 @@ pydis_end
 ; Stats:
 ;
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 14446 bytes (88%)
-;     Data                     = 1938 bytes (12%)
+;     Code                     = 14455 bytes (88%)
+;     Data                     = 1929 bytes (12%)
 ;
-;     Number of instructions   = 6996
-;     Number of data bytes     = 646 bytes
+;     Number of instructions   = 7000
+;     Number of data bytes     = 640 bytes
 ;     Number of data words     = 42 bytes
-;     Number of string bytes   = 1250 bytes
-;     Number of strings        = 141
+;     Number of string bytes   = 1247 bytes
+;     Number of strings        = 140
 
