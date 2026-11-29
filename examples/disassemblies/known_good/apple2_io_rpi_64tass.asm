@@ -124,14 +124,12 @@ ReadBlock
     clc                                                               ; c78e: 18          .
     rts                                                               ; c78f: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 ; $c790 referenced 3 times by $c782, $c787, $c796
 read256
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y: 0
     jsr GetByte                                                       ; c790: 20 dd c7    .]G
     sta (driver_buffer),y                                             ; c793: 91 44       ..
     iny                                                               ; c795: c8          H
@@ -157,28 +155,24 @@ WriteBlock
     clc                                                               ; c7ba: 18          .
     rts                                                               ; c7bb: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 ; $c7bc referenced 3 times by $c7ae, $c7b3, $c7c2
 write256
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y: 0
     lda (driver_buffer),y                                             ; c7bc: b1 44       1.
     jsr SendByte                                                      ; c7be: 20 c5 c7    .EG
     iny                                                               ; c7c1: c8          H
     bne write256                                                      ; c7c2: d0 f8       Px
     rts                                                               ; c7c4: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; $c7c5 referenced 11 times by $c749, $c76f, $c774, $c779, $c77d, $c79b, $c7a0, $c7a5, $c7a9, $c7be, $c7c8
 SendByte
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     bit slot_7_io+11                                                  ; c7c5: 2c fb c0    .{@
     bvs SendByte                                                      ; c7c8: 70 fb       .{
     sta slot_7_io+13                                                  ; c7ca: 8d fd c0    .}@
@@ -192,12 +186,10 @@ loop_cc7d2
     sta slot_7_io+7                                                   ; c7d9: 8d f7 c0    .w@
     rts                                                               ; c7dc: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $c7dd referenced 2 times by $c743, $c790
 GetByte
+    ; On Exit:
+    ;     Y is preserved
     lda #$0d                                                          ; c7dd: a9 0d       ).
     sta slot_7_io+7                                                   ; c7df: 8d f7 c0    .w@
 ; $c7e2 referenced 1 time by $c7e5

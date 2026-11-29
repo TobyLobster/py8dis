@@ -350,12 +350,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta jiffy_clock                                                   ; e4eb: 85 a0       ..
     sta jiffy_clock+1                                                 ; e4ed: 85 a1       ..
     sta jiffy_clock+2                                                 ; e4ef: 85 a2       ..
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &e4f1 referenced 4 times by &e4e1, &e4e7, &e68c, &e7c9
 .ce4f1
+    ; On Exit:
+    ;     Y is preserved
     lda #&80                                                          ; e4f1: a9 80       ..
     sta cia1_port_a                                                   ; e4f3: 8d 00 dc    ...
     lda cia1_port_b                                                   ; e4f6: ad 01 dc    ...
@@ -445,12 +443,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     jsr cebee                                                         ; e56c: 20 ee eb     ..
     jmp ceb95                                                         ; e56f: 4c 95 eb    l..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &e572 referenced 3 times by &e762, &f06b, &fbbb
 .sub_ce572
+    ; On Entry:
+    ;     A is an input
     jsr sub_ce594                                                     ; e572: 20 94 e5     ..
     bcc ce57a                                                         ; e575: 90 03       ..
     jmp lfc7e                                                         ; e577: 4c 7e fc    l..
@@ -475,14 +471,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .return_1
     rts                                                               ; e593: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; &e594 referenced 1 time by &e572
 .sub_ce594
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     cmp #&10                                                          ; e594: c9 10       I.
     bcc ce59e                                                         ; e596: 90 06       ..
     cmp #&60                                                          ; e598: c9 60       I.
@@ -692,12 +686,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
     equb &60                                                          ; e6b6: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &e6b7 referenced 2 times by &e539, &ff93
 .ce6b7
+    ; On Entry:
+    ;     A is an input
     jmp ce589                                                         ; e6b7: 4c 89 e5    l..
 
 ; &e6ba referenced 1 time by &e7ae
@@ -744,12 +736,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
     equb &60                                                          ; e701: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &e702 referenced 2 times by &f17e, &f2eb
 .sub_ce702
+    ; On Exit:
+    ;     X is preserved
     lda vic_raster_line                                               ; e702: ad 12 d0    ..P
     cmp #&2e ; '.'                                                    ; e705: c9 2e       I.
     bcc return_2                                                      ; e707: 90 0c       ..
@@ -766,22 +756,18 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
     equb &60                                                          ; e716: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X, Y and C are preserved
-; ***************************************************************************************
 ; &e717 referenced 6 times by &e71a, &ef2f, &ef4d, &ef8b, &f175, &fa40
 .ce717
+    ; On Exit:
+    ;     X, Y and C are preserved
     bit cia2_port_a                                                   ; e717: 2c 00 dd    ,..
     bvc ce717                                                         ; e71a: 50 fb       p.
     rts                                                               ; e71c: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &e71d referenced 1 time by &edf0
 .sub_ce71d
+    ; On Entry:
+    ;     A is an input
     cmp #&e0                                                          ; e71d: c9 e0       I.
     bcs ce728                                                         ; e71f: b0 07       ..
     cmp #&c0                                                          ; e721: c9 c0       I.
@@ -1148,12 +1134,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bpl ce8ea                                                         ; e955: 10 93       ..
     jmp cebee                                                         ; e957: 4c ee eb    l..
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &e95a referenced 7 times by &e99c, &e9a6, &e9dc, &e9ee, &ecfa, &ed10, &ed1d
 .sub_ce95a
+    ; On Exit:
+    ;     X and Y are preserved
     txa                                                               ; e95a: 8a          .
     pha                                                               ; e95b: 48          h
     lda #1                                                            ; e95c: a9 01       ..
@@ -1174,12 +1158,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .loop_ce96d
     jsr CHROUT                                                        ; e96d: 20 d2 ff     R. ; Output a character
     inx                                                               ; e970: e8          .
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &e971 referenced 8 times by &e5dc, &e5f0, &e5fe, &fed1, &fef1, &fef6, &ff1d, &ff29
 .sub_ce971
+    ; On Entry:
+    ;     X is an input
     lda lead1,x                                                       ; e971: bd d1 ea    .Q.
     bpl loop_ce96d                                                    ; e974: 10 f7       ..
     and #&7f                                                          ; e976: 29 7f       ).  ; A=character to output
@@ -1268,14 +1250,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .ce9fc
     jmp ce6b0                                                         ; e9fc: 4c b0 e6    l..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &e9ff referenced 3 times by &e550, &e94e, &f498
 .sub_ce9ff
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     txa                                                               ; e9ff: 8a          .
     pha                                                               ; ea00: 48          h
     jsr sub_cebf0                                                     ; ea01: 20 f0 eb     ..
@@ -1292,12 +1272,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bpl loop_cea08                                                    ; ea12: 10 f4       ..
     rts                                                               ; ea14: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &ea15 referenced 3 times by &ea2b, &ee35, &eed0
 .cea15
+    ; On Entry:
+    ;     Y is an input
     lda #colour_blue                                                  ; ea15: a9 06       ..
     sta vic_border_colour                                             ; ea17: 8d 20 d0    . P
     jsr cf9fe                                                         ; ea1a: 20 fe f9     ..
@@ -1529,12 +1507,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 ; &ebee referenced 5 times by &e56c, &e957, &f3eb, &f40f, &fb70
 .cebee
     ldx cursor_row                                                    ; ebee: a6 d6       .V
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &ebf0 referenced 1 time by &ea01
 .sub_cebf0
+    ; On Entry:
+    ;     X is an input
     lda screen_memory_page                                            ; ebf0: ad 88 02    ...
     sta screen_line_ptr+1                                             ; ebf3: 85 d2       .R
     lda #0                                                            ; ebf5: a9 00       ..
@@ -1565,12 +1541,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta colour_ram_line_ptr+1                                         ; ec18: 85 f4       ..
     rts                                                               ; ec1a: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &ec1b referenced 1 time by &f684
 .sub_cec1b
+    ; On Entry:
+    ;     A is an input
     cmp #&20 ; ' '                                                    ; ec1b: c9 20       I
     bcc cec3e                                                         ; ec1d: 90 1f       ..
     cmp #&40 ; '@'                                                    ; ec1f: c9 40       I@
@@ -1658,12 +1632,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     equb >(sub_cfb5b - 1)                                             ; ec7d: fb          .
     equb >(sub_cfb5b - 1)                                             ; ec7e: fb          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &ec7f referenced 3 times by &ea1f, &ee3d, &eed8
 .sub_cec7f
+    ; On Exit:
+    ;     Y is preserved
     lda #1                                                            ; ec7f: a9 01       ..
     sta tape_parity                                                   ; ec81: 85 9b       ..
     lda #&7f                                                          ; ec83: a9 7f       ..
@@ -2051,55 +2023,45 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     and #&df                                                          ; ee8c: 29 df       ).
     bne ceeca                                                         ; ee8e: d0 3a       P:  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &ee90 referenced 3 times by &f0f8, &f0fe, &f122
 .sub_cee90
+    ; On Exit:
+    ;     X is preserved
     lda cia2_port_a                                                   ; ee90: ad 00 dd    ...
     ora #&10                                                          ; ee93: 09 10       ..
     bne loop_cee8c                                                    ; ee95: d0 f5       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 ; &ee97 referenced 1 time by &f0d9
 .sub_cee97
+    ; On Exit:
+    ;     C is preserved
     lda cia2_port_a                                                   ; ee97: ad 00 dd    ...
     and #&f7                                                          ; ee9a: 29 f7       ).
     sta cia2_port_a                                                   ; ee9c: 8d 00 dd    ...
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &ee9f referenced 5 times by &ef32, &f11c, &fa3d, &fa8a, &fad0
 .sub_cee9f
+    ; On Exit:
+    ;     X and Y are preserved
     lda cia2_port_a                                                   ; ee9f: ad 00 dd    ...
     and #&df                                                          ; eea2: 29 df       ).
     sta cia2_port_a                                                   ; eea4: 8d 00 dd    ...
     and #&ef                                                          ; eea7: 29 ef       ).
     jmp ceeca                                                         ; eea9: 4c ca ee    lJ.
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &eeac referenced 3 times by &ef6e, &f116, &fa84
 .sub_ceeac
+    ; On Exit:
+    ;     X and Y are preserved
     lda cia2_port_a                                                   ; eeac: ad 00 dd    ...
     ora #&20 ; ' '                                                    ; eeaf: 09 20       .
     sta cia2_port_a                                                   ; eeb1: 8d 00 dd    ...
     and #&ef                                                          ; eeb4: 29 ef       ).
     bne ceeca                                                         ; eeb6: d0 12       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 ; &eeb8 referenced 1 time by &fb97
 .sub_ceeb8
+    ; On Exit:
+    ;     C is preserved
     lda cia2_port_a                                                   ; eeb8: ad 00 dd    ...
     ora #&20 ; ' '                                                    ; eebb: 09 20       .
     sta cia2_port_a                                                   ; eebd: 8d 00 dd    ...
@@ -2176,12 +2138,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .return_11
     rts                                                               ; ef20: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &ef21 referenced 3 times by &e7b1, &e7e5, &f890
 .cef21
+    ; On Entry:
+    ;     X and Y are inputs
     lda io_temp_1                                                     ; ef21: a5 a3       ..
     cmp #1                                                            ; ef23: c9 01       I.
     bne cef2a                                                         ; ef25: d0 03       P.
@@ -2452,12 +2412,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     clc                                                               ; f0c7: 18          .
     rts                                                               ; f0c8: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     X and C are inputs
-; ***************************************************************************************
 ; &f0c9 referenced 5 times by &f08d, &f095, &f0a3, &fa16, &fb55
 .sub_cf0c9
+    ; On Entry:
+    ;     X and C are inputs
     php                                                               ; f0c9: 08          .
     lda io_temp_1                                                     ; f0ca: a5 a3       ..
     cmp #1                                                            ; f0cc: c9 01       I.
@@ -2468,12 +2426,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 ; &f0d4 referenced 1 time by &f0ce
 .cf0d4
     plp                                                               ; f0d4: 28          (
-; ***************************************************************************************
-; On Entry:
-;     X and C are inputs
-; ***************************************************************************************
 ; &f0d5 referenced 1 time by &f8af
 .sub_cf0d5
+    ; On Entry:
+    ;     X and C are inputs
     ; push X,Y onto the stack
     txa                                                               ; f0d5: 8a          .
     pha                                                               ; f0d6: 48          h
@@ -2651,12 +2607,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .cf1c5
     jsr lfc8a                                                         ; f1c5: 20 8a fc     ..
     bcs cf1b6                                                         ; f1c8: b0 ec       ..
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &f1ca referenced 2 times by &f6e4, &fc1d
 .default_chrout_handler
+    ; On Entry:
+    ;     A, X and Y are inputs
     sta last_char_printed                                             ; f1ca: 85 d7       .W
     ; push X,Y onto the stack
     txa                                                               ; f1cc: 8a          .
@@ -2999,12 +2953,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     clc                                                               ; f386: 18          .
     rts                                                               ; f387: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &f388 referenced 2 times by &fc61, &ff96
 .cf388
+    ; On Entry:
+    ;     A is an input
     ora #&90                                                          ; f388: 09 90       ..
     jmp cf9bf                                                         ; f38a: 4c bf f9    l..
 
@@ -3050,12 +3002,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .cf3c9
     jmp cee22                                                         ; f3c9: 4c 22 ee    l".
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &f3cc referenced 3 times by &f3ae, &f3c4, &f3da
 .cf3cc
+    ; On Entry:
+    ;     X and Y are inputs
     iny                                                               ; f3cc: c8          H
     lda (colour_ram_line_ptr),y                                       ; f3cd: b1 f3       ..
     dey                                                               ; f3cf: 88          .
@@ -3325,12 +3275,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta (screen_line_ptr),y                                           ; f62e: 91 d1       .Q
     bne cf61f                                                         ; f630: d0 ed       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &f632 referenced 3 times by &f610, &f629, &f641
 .cf632
+    ; On Entry:
+    ;     Y is an input
     dey                                                               ; f632: 88          .
     lda (colour_ram_line_ptr),y                                       ; f633: b1 f3       ..
     iny                                                               ; f635: c8          H
@@ -3347,14 +3295,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
     equb &60                                                          ; f646: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f647 referenced 5 times by &e586, &e590, &f0bf, &fa2d, &ff7a
 .cf647
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     Y is preserved
     ; push X,Y onto the stack
     txa                                                               ; f647: 8a          .
     pha                                                               ; f648: 48          h
@@ -3520,23 +3466,19 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     equb &20, &4c, &d2 ; petscii " lR"                                ; f7c7: 20 4c d2     lR
     equb &ff                                                          ; f7ca: ff          .
 
-; ***************************************************************************************
-; On Exit:
-;     X: &ff
-;     Y is preserved
-; ***************************************************************************************
 ; &f7cb referenced 2 times by &e83d, &e87d
 .sub_cf7cb
+    ; On Exit:
+    ;     X: &ff
+    ;     Y is preserved
     ldx #&ff                                                          ; f7cb: a2 ff       ..
     stx cia1_port_a                                                   ; f7cd: 8e 00 dc    ...
     rts                                                               ; f7d0: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X and C are preserved
-; ***************************************************************************************
 ; &f7d1 referenced 6 times by &ef35, &f0dd, &f0e5, &f2e8, &f7d4, &fae9
 .cf7d1
+    ; On Exit:
+    ;     X and C are preserved
     lda cia2_port_a                                                   ; f7d1: ad 00 dd    ...
     bpl cf7d1                                                         ; f7d4: 10 fb       ..
     rts                                                               ; f7d6: 60          .
@@ -3547,12 +3489,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bmi cf7d7                                                         ; f7da: 30 fb       0.
     rts                                                               ; f7dc: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f7dd referenced 2 times by &f101, &fa87
 .sub_cf7dd
+    ; On Exit:
+    ;     Y is preserved
     ldx #&0a                                                          ; f7dd: a2 0a       ..
 ; &f7df referenced 1 time by &f7e0
 .loop_cf7df
@@ -3568,14 +3508,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     jsr ce544                                                         ; f7e9: 20 44 e5     d.
     jmp cee22                                                         ; f7ec: 4c 22 ee    l".
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &f7ef referenced 5 times by &f11f, &f125, &f327, &f64b, &f651
 .sub_cf7ef
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     ora l03ff                                                         ; f7ef: 0d ff 03    ...
     ora l03ff                                                         ; f7f2: 0d ff 03    ...
     rts                                                               ; f7f5: 60          .
@@ -3677,15 +3615,13 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta reverse_flag                                                  ; f865: 85 c7       .G
     jmp cee25                                                         ; f867: 4c 25 ee    l%.
 
-; ***************************************************************************************
-; On Entry:
-;     C: set
-;     Y is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &f86a referenced 2 times by &e6e5, &efce
 .sub_cf86a
+    ; On Entry:
+    ;     C: set
+    ;     Y is an input
+    ; On Exit:
+    ;     X is preserved
     tya                                                               ; f86a: 98          .
     adc io_end_ptr                                                    ; f86b: 65 ae       ..  ; +1 because carry is set
     sta io_end_ptr                                                    ; f86d: 85 ae       ..
@@ -3745,12 +3681,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta cia2_port_a                                                   ; f8a5: 8d 00 dd    ...
     rts                                                               ; f8a8: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &f8a9 referenced 5 times by &f3f7, &f4cd, &f9b6, &fd09, &ff61
 .sub_cf8a9
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; f8a9: 48          h
     lda serial_char_buffered_flag                                     ; f8aa: a5 94       ..
     beq cf8b2                                                         ; f8ac: f0 04       ..
@@ -3761,12 +3695,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     pla                                                               ; f8b2: 68          .
     rts                                                               ; f8b3: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &f8b4 referenced 3 times by &e97e, &e9bb, &e9f2
 .sub_cf8b4
+    ; On Exit:
+    ;     X is preserved
     lda #0                                                            ; f8b4: a9 00       ..
     ldy #&1c                                                          ; f8b6: a0 1c       ..
     ; Clear 29 bytes of memory from sid_voice1_frequency_low onwards
@@ -3826,12 +3758,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta cpu_port                                                      ; f8ed: 85 01       ..
     rts                                                               ; f8ef: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &f8f0 referenced 7 times by &eb9b, &ecca, &ecd9, &eda6, &edcd, &edf4, &f3b4
 .sub_cf8f0
+    ; On Exit:
+    ;     X is preserved
     ldy cursor_column                                                 ; f8f0: a4 d3       .S
     cpy #&28 ; '('                                                    ; f8f2: c0 28       .(
     bcc cf8fa                                                         ; f8f4: 90 04       ..
@@ -3843,14 +3773,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     cpy #0                                                            ; f8fa: c0 00       ..
     rts                                                               ; f8fc: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f8fd referenced 2 times by &ee03, &f67a
 .sub_cf8fd
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     cmp #&22 ; '"'                                                    ; f8fd: c9 22       I"
     bne return_15                                                     ; f8ff: d0 08       P.
     lda quote_mode_flag                                               ; f901: a5 d4       .T
@@ -3861,22 +3789,18 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .return_15
     rts                                                               ; f909: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &f90a referenced 2 times by &f4c2, &f5f2
 .sub_cf90a
+    ; On Entry:
+    ;     A is an input
     cmp #8                                                            ; f90a: c9 08       I.
     bcc cf915                                                         ; f90c: 90 07       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; &f90e referenced 10 times by &f15e, &f1da, &f222, &f264, &f299, &f37e, &f3fa, &f4d0, &f9cc, &f9d6
 .sub_cf90e
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, X and Y are preserved
     cmp #4                                                            ; f90e: c9 04       I.
     bcc cf915                                                         ; f910: 90 03       ..
     cmp #&1f                                                          ; f912: c9 1f       I.
@@ -3913,12 +3837,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .return_16
     rts                                                               ; f931: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &f932 referenced 3 times by &f215, &f257, &f291
 .sub_cf932
+    ; On Entry:
+    ;     A is an input
     ldy open_files_count                                              ; f932: a4 98       ..
 ; &f934 referenced 1 time by &f93a
 .loop_cf934
@@ -3974,14 +3896,12 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 ; &f970 referenced 1 time by &fac5
 .sub_cf970
     ldx #&12                                                          ; f970: a2 12       ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f972 referenced 3 times by &e699, &e69d, &e8f5
 .sub_cf972
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     Y is preserved
     lda vic_raster_line                                               ; f972: ad 12 d0    ..P
 ; &f975 referenced 2 times by &f978, &f97e
 .cf975
@@ -3990,29 +3910,23 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     lda vic_raster_line                                               ; f97a: ad 12 d0    ..P
     dex                                                               ; f97d: ca          J
     bne cf975                                                         ; f97e: d0 f5       P.
-; ***************************************************************************************
-; On Exit:
-;     A and Y are preserved
-; ***************************************************************************************
 ; &f980 referenced 1 time by &ef94
 .return_12
+    ; On Exit:
+    ;     A and Y are preserved
     rts                                                               ; f980: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &f981 referenced 6 times by &f211, &f253, &f34a, &f4af, &f5ed, &faa3
 .cf981
+    ; On Exit:
+    ;     X is preserved
     lda #0                                                            ; f981: a9 00       ..
     beq cf98f                                                         ; f983: f0 0a       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f985 referenced 3 times by &ef64, &f1b3, &fa81
 .sub_cf985
+    ; On Exit:
+    ;     Y is preserved
     lda io_status                                                     ; f985: a5 90       ..
     ora #&40 ; '@'                                                    ; f987: 09 40       .@
     bne cf98f                                                         ; f989: d0 04       P.  ; ALWAYS branch
@@ -4119,12 +4033,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .loop_cf9fb
     jmp cfd91                                                         ; f9fb: 4c 91 fd    l..
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &f9fe referenced 3 times by &ea1a, &fa01, &fa05
 .cf9fe
+    ; On Exit:
+    ;     Y is preserved
     jsr cfd91                                                         ; f9fe: 20 91 fd     ..
     bcs cf9fe                                                         ; fa01: b0 fb       ..
     cmp tape_sync_number                                              ; fa03: c5 96       E.
@@ -4151,12 +4063,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     inc serial_char_buffered_flag                                     ; fa19: e6 94       ..
     jmp loop_cfa11                                                    ; fa1b: 4c 11 fa    l..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &fa1e referenced 5 times by &e740, &e749, &e7df, &e7f7, &ff6b
 .sub_cfa1e
+    ; On Entry:
+    ;     A is an input
     tax                                                               ; fa1e: aa          .
     jsr cf9b6                                                         ; fa1f: 20 b6 f9     ..
     txa                                                               ; fa22: 8a          .
@@ -4221,12 +4131,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bvc return_20                                                     ; fa7c: 50 0f       p.
     dex                                                               ; fa7e: ca          J
     bne loop_cfa79                                                    ; fa7f: d0 f8       P.
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fa81 referenced 1 time by &e6dc
 .sub_cfa81
+    ; On Exit:
+    ;     Y is preserved
     jsr sub_cf985                                                     ; fa81: 20 85 f9     ..
     jsr sub_ceeac                                                     ; fa84: 20 ac ee     ..
     jsr sub_cf7dd                                                     ; fa87: 20 dd f7     ..
@@ -4279,12 +4187,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     tax                                                               ; faba: aa          .
     jmp cfc7b                                                         ; fabb: 4c 7b fc    l..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &fabe referenced 9 times by &e57e, &e58b, &e777, &f080, &f0bc, &f40a, &f9c1, &fa2a, &ff75
 .cfabe
+    ; On Entry:
+    ;     X is an input
     ; push X,Y onto the stack
     txa                                                               ; fabe: 8a          .
     pha                                                               ; fabf: 48          h
@@ -4302,12 +4208,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     clc                                                               ; fad3: 18          .
     jmp cf0dc                                                         ; fad4: 4c dc f0    l..
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &fad7 referenced 1 time by &f10c
 .sub_cfad7
+    ; On Exit:
+    ;     X is preserved
     ldy #&25 ; '%'                                                    ; fad7: a0 25       .%
 ; &fad9 referenced 1 time by &fadf
 .loop_cfad9
@@ -4331,12 +4235,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .return_21
     rts                                                               ; faf0: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &faf1 referenced 4 times by &ff05, &ff0a, &ff0f, &ff14
 .cfaf1
+    ; On Entry:
+    ;     A is an input
     sed                                                               ; faf1: f8          .
     pha                                                               ; faf2: 48          h
     lsr a                                                             ; faf3: 4a          j
@@ -4381,12 +4283,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sec                                                               ; fb23: 38          8   ; Redundant instruction?
     rts                                                               ; fb24: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fb25 referenced 2 times by &e960, &fb0d
 .sub_cfb25
+    ; On Exit:
+    ;     Y is preserved
     jsr cfd91                                                         ; fb25: 20 91 fd     ..
     bcs cfb36                                                         ; fb28: b0 0c       ..
     lda #1                                                            ; fb2a: a9 01       ..
@@ -4460,12 +4360,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     jsr sub_cf1fb                                                     ; fb8b: 20 fb f1     ..
     jmp cf8e9                                                         ; fb8e: 4c e9 f8    l..
 
-; ***************************************************************************************
-; On Entry:
-;     X and C are inputs
-; ***************************************************************************************
 ; &fb91 referenced 2 times by &e77f, &f9c6
 .cfb91
+    ; On Entry:
+    ;     X and C are inputs
     ; push X,Y onto the stack
     txa                                                               ; fb91: 8a          .
     pha                                                               ; fb92: 48          h
@@ -4512,12 +4410,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 .cfbc6
     jmp cf386                                                         ; fbc6: 4c 86 f3    l..
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fbc9 referenced 2 times by &ec87, &ec99
 .sub_cfbc9
+    ; On Exit:
+    ;     Y is preserved
     jsr cfd91                                                         ; fbc9: 20 91 fd     ..
     bcc cfbda                                                         ; fbcc: 90 0c       ..
     jsr cfd91                                                         ; fbce: 20 91 fd     ..
@@ -4565,12 +4461,10 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bpl cfbfa                                                         ; fc00: 10 f8       ..
     rts                                                               ; fc02: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &fc03 referenced 1 time by &f6df
 .sub_cfc03
+    ; On Entry:
+    ;     A is an input
     ldx basic_current_line+1                                          ; fc03: a6 3a       .:
     inx                                                               ; fc05: e8          .
     bne cfc12                                                         ; fc06: d0 0a       P.
@@ -4707,12 +4601,10 @@ lfc8a = cfc89+1
     sec                                                               ; fc8f: 38          8
     rts                                                               ; fc90: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &fc91 referenced 1 time by &f09d
 .sub_cfc91
+    ; On Entry:
+    ;     Y is an input
     lda cpu_port                                                      ; fc91: a5 01       ..
     pha                                                               ; fc93: 48          h
     and #&fe                                                          ; fc94: 29 fe       ).
@@ -4726,14 +4618,12 @@ lfc8a = cfc89+1
     txa                                                               ; fc9e: 8a          .
     rts                                                               ; fc9f: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fca0 referenced 2 times by &fb49, &feda
 .sub_cfca0
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     lda cpu_port                                                      ; fca0: a5 01       ..
     pha                                                               ; fca2: 48          h
     and #&fe                                                          ; fca3: 29 fe       ).
@@ -4741,12 +4631,10 @@ lfc8a = cfc89+1
     lda (filename_ptr),y                                              ; fca7: b1 bb       ..
     jmp cfc9a                                                         ; fca9: 4c 9a fc    l..
 
-; ***************************************************************************************
-; On Entry:
-;     Y: 0
-; ***************************************************************************************
 ; &fcac referenced 1 time by &fea7
 .sub_cfcac
+    ; On Entry:
+    ;     Y: 0
     lda cpu_port                                                      ; fcac: a5 01       ..
     pha                                                               ; fcae: 48          h
     and #&fe                                                          ; fcaf: 29 fe       ).
@@ -4902,12 +4790,10 @@ lfc8a = cfc89+1
 
     equb &60                                                          ; fd90: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fd91 referenced 10 times by &ed49, &ed6f, &ed72, &f9f4, &f9fb, &f9fe, &fb25, &fbc9, &fbce, &fbda
 .cfd91
+    ; On Exit:
+    ;     Y is preserved
     lda #&10                                                          ; fd91: a9 10       ..
 ; &fd93 referenced 1 time by &fd96
 .loop_cfd93
@@ -5069,12 +4955,10 @@ lfc8a = cfc89+1
     cli                                                               ; fe76: 58          x
     jmp (la002)                                                       ; fe77: 6c 02 a0    ...
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fe7a referenced 3 times by &e583, &e77c, &f085
 .sub_cfe7a
+    ; On Exit:
+    ;     Y is preserved
     lda #&7f                                                          ; fe7a: a9 7f       ..
     sta cia2_interrupt_control                                        ; fe7c: 8d 0d dd    ...
     lda #0                                                            ; fe7f: a9 00       ..
@@ -5096,12 +4980,10 @@ lfc8a = cfc89+1
     sta io_temp_1                                                     ; fe96: 85 a3       ..
     rts                                                               ; fe98: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &fe99 referenced 1 time by &e7b6
 .sub_cfe99
+    ; On Entry:
+    ;     A is an input
     ldy load_verify_flag                                              ; fe99: a4 93       ..
     bne cfea3                                                         ; fe9b: d0 06       P.
     ldy #0                                                            ; fe9d: a0 00       ..
@@ -5129,12 +5011,10 @@ lfc8a = cfc89+1
     sta load_address_temp+1                                           ; feb6: 85 c4       .D
     rts                                                               ; feb8: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &feb9 referenced 4 times by &e9e6, &ee72, &eef9, &f0a6
 .sub_cfeb9
+    ; On Exit:
+    ;     Y is preserved
     inc load_address_temp                                             ; feb9: e6 c3       .C
     bne return_22                                                     ; febb: d0 02       P.
     inc load_address_temp+1                                           ; febd: e6 c4       .D
@@ -5142,12 +5022,10 @@ lfc8a = cfc89+1
 .return_22
     rts                                                               ; febf: 60          .
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &fec0 referenced 3 times by &e9e9, &f02d, &f0a9
 .sub_cfec0
+    ; On Exit:
+    ;     Y is preserved
     lda load_address_temp+1                                           ; fec0: a5 c4       .D
     cmp io_end_ptr+1                                                  ; fec2: c5 af       E.
     bne return_23                                                     ; fec4: d0 04       P.

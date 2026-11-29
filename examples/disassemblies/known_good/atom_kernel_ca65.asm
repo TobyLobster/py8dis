@@ -281,20 +281,16 @@ assign_array_variable:
     jsr sub_cf08b                                                     ; f085: 20 8b f0     ..
     jmp lc3f1                                                         ; f088: 4c f1 c3    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A, Y and C are inputs
-; ***************************************************************************************
 ; $f08b referenced 2 times by $f03f, $f085
 sub_cf08b:
+    ; On Entry:
+    ;     A, Y and C are inputs
     iny                                                               ; f08b: c8          .
     sty parsing_ptr_offset                                            ; f08c: 84 03       ..
-; ***************************************************************************************
-; On Entry:
-;     A and C are inputs
-; ***************************************************************************************
 ; $f08e referenced 1 time by $f343
 sub_cf08e:
+    ; On Entry:
+    ;     A and C are inputs
     sbc #$40 ; '@'                                                    ; f08e: e9 40       .@
     pha                                                               ; f090: 48          H
     jsr lc8bc                                                         ; f091: 20 bc c8     ..
@@ -472,12 +468,10 @@ assembler_base_opcodes:
     .byte   7,   7,   7,   7,   5,   9,   3,   3,   1,   1,   1,   1  ; f281: 07 07 07... ...
     .byte   2,   1,   1,   1                                          ; f28d: 02 01 01... ...
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; $f291 referenced 13 times by $f299, $f32e, $f333, $f360, $f396, $f3f2, $f408, $f40f, $f465, $f470, $f477, $f48c, $f493
 cf291:
+    ; On Exit:
+    ;     X is preserved
     ldy parsing_ptr_offset                                            ; f291: a4 03       ..
     lda (parsing_ptr_low),y                                           ; f293: b1 05       ..
     inc parsing_ptr_offset                                            ; f295: e6 03       ..
@@ -606,12 +600,10 @@ cf34a:
     iny                                                               ; f35b: c8          .
     sta (l0052),y                                                     ; f35c: 91 52       .R
     bne cf396                                                         ; f35e: d0 36       .6
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; $f360 referenced 3 times by $f369, $f3a7, $f49b
 cf360:
+    ; On Exit:
+    ;     X is preserved
     jsr cf291                                                         ; f360: 20 91 f2     ..
     cmp #$3b ; ';'                                                    ; f363: c9 3b       .;
     beq cf36b                                                         ; f365: f0 04       ..
@@ -633,12 +625,10 @@ sub_cf379:
     lda #$20 ; ' '                                                    ; f379: a9 20       .
     jmp lca4c                                                         ; f37b: 4c 4c ca    LL.
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $f37e referenced 2 times by $f2d9, $f376
 sub_cf37e:
+    ; On Entry:
+    ;     A is an input
     ldx #$ff                                                          ; f37e: a2 ff       ..
     pha                                                               ; f380: 48          H
     lsr                                                               ; f381: 4a          J
@@ -1485,12 +1475,10 @@ cf813:
     adc #$30 ; '0'                                                    ; f813: 69 30       i0
     jmp OSWRCH                                                        ; f815: 4c f4 ff    L.. ; Write character
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $f818 referenced 2 times by $f958, $fabb
 sub_cf818:
+    ; On Entry:
+    ;     Y is an input
     jsr skip_input_buffer_spaces                                      ; f818: 20 76 f8     v. ; Skip spaces in the input buffer from #0100+Y (A is the next character)
     ldx #0                                                            ; f81b: a2 00       ..
     cmp #$22 ; '"'                                                    ; f81d: c9 22       ."
@@ -1527,12 +1515,10 @@ cf83f:
     ldx #$c9                                                          ; f84c: a2 c9       ..
     rts                                                               ; f84e: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $f84f referenced 2 times by $f970, $fae7
 sub_cf84f:
+    ; On Entry:
+    ;     X is an input
     ldy #0                                                            ; f84f: a0 00       ..
 ; $f851 referenced 1 time by $f85a
 loop_cf851:
@@ -1571,24 +1557,21 @@ loop_cf875:
 ; On Entry:
 ;     Y: offset in the input buffer
 ; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; $f876 referenced 4 times by $f818, $f89b, $f8f6, $fa76
 skip_input_buffer_spaces:
+    ; On Exit:
+    ;     X is preserved
     lda input_buffer,y                                                ; f876: b9 00 01    ...
     cmp #$20 ; ' '                                                    ; f879: c9 20       .
     beq loop_cf875                                                    ; f87b: f0 f8       ..
     rts                                                               ; f87d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; $f87e referenced 1 time by $f8a1
 sub_cf87e:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     cmp #$30 ; '0'                                                    ; f87e: c9 30       .0
     bcc cf891                                                         ; f880: 90 0f       ..
     cmp #$3a ; ':'                                                    ; f882: c9 3a       .:
@@ -1609,13 +1592,11 @@ cf891:
     sec                                                               ; f891: 38          8
     rts                                                               ; f892: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: $cb, $cd or $d1
-;     Y is an input
-; ***************************************************************************************
 ; $f893 referenced 3 times by $f95d, $fa65, $faca
 sub_cf893:
+    ; On Entry:
+    ;     X: $cb, $cd or $d1
+    ;     Y is an input
     lda #0                                                            ; f893: a9 00       ..
     sta basic_error_number,x                                          ; f895: 95 00       ..
     sta basic_line_number,x                                           ; f897: 95 01       ..
@@ -1805,21 +1786,17 @@ loop_cf980:
 loop_cf98e:
     jsr OSWRCH                                                        ; f98e: 20 f4 ff     .. ; Write character
     iny                                                               ; f991: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $f992 referenced 2 times by $f9bf, $fa4a
 sub_cf992:
+    ; On Entry:
+    ;     Y is an input
     lda l00ed,y                                                       ; f992: b9 ed 00    ...
     cmp #$0d                                                          ; f995: c9 0d       ..
     bne loop_cf98e                                                    ; f997: d0 f5       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $f999 referenced 2 times by $f99f, $fa3c
 cf999:
+    ; On Entry:
+    ;     Y is an input
     iny                                                               ; f999: c8          .
     jsr print_space                                                   ; f99a: 20 fd f7     .. ; Print a space
     cpy #$0e                                                          ; f99d: c0 0e       ..
@@ -1898,14 +1875,12 @@ cfa05:
     rol l00db                                                         ; fa05: 26 db       &.  ; Rotate in a set bit
     rts                                                               ; fa07: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: $cb or $d4
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $fa08 referenced 2 times by $f948, $fab4
 sub_cfa08:
+    ; On Entry:
+    ;     X: $cb or $d4
+    ; On Exit:
+    ;     Y is preserved
     inc basic_error_number,x                                          ; fa08: f6 00       ..
     bne cfa0e                                                         ; fa0a: d0 02       ..
     inc basic_line_number,x                                           ; fa0c: f6 01       ..
@@ -1972,13 +1947,11 @@ cfa5d:
 
     jmp OSCRLF                                                        ; fa62: 4c ed ff    L.. ; Write newline (characters 10 and 13)
 
-; ***************************************************************************************
-; On Entry:
-;     X: $cb or $d1
-;     Y is an input
-; ***************************************************************************************
 ; $fa65 referenced 3 times by $fa6d, $fac0, $fac5
 sub_cfa65:
+    ; On Entry:
+    ;     X: $cb or $d1
+    ;     Y is an input
     jsr sub_cf893                                                     ; fa65: 20 93 f8     ..
     beq cfa7d                                                         ; fa68: f0 13       ..
     rts                                                               ; fa6a: 60          `
@@ -1991,12 +1964,10 @@ jump_to_hex_address:
 cfa73:
     jmp (l00cb)                                                       ; fa73: 6c cb 00    l..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $fa76 referenced 5 times by $f966, $fa1a, $fa2b, $fa70, $fadd
 sub_cfa76:
+    ; On Entry:
+    ;     Y is an input
     jsr skip_input_buffer_spaces                                      ; fa76: 20 76 f8     v. ; Skip spaces in the input buffer from #0100+Y (A is the next character)
     cmp #$0d                                                          ; fa79: c9 0d       ..
     beq return_6                                                      ; fa7b: f0 a2       ..
@@ -2172,24 +2143,20 @@ cfb73:
     lda l00dc                                                         ; fb73: a5 dc       ..
     jsr OSBPUT                                                        ; fb75: 20 d1 ff     .. ; Write byte A to file Y
     ldx #4                                                            ; fb78: a2 04       ..
-; ***************************************************************************************
-; On Entry:
-;     X: 4 or 7
-; On Exit:
-;     X: 0
-; ***************************************************************************************
 ; $fb7a referenced 2 times by $faf2, $fb3d
 sub_cfb7a:
+    ; On Entry:
+    ;     X: 4 or 7
+    ; On Exit:
+    ;     X: 0
     stx ppi_port_c                                                    ; fb7a: 8e 02 b0    ...
     ldx #$78 ; 'x'                                                    ; fb7d: a2 78       .x
     bne cfb83                                                         ; fb7f: d0 02       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $fb81 referenced 1 time by $fb61
 sub_cfb81:
+    ; On Exit:
+    ;     Y is preserved
     ldx #$1e                                                          ; fb81: a2 1e       ..
 ; $fb83 referenced 3 times by $fb7f, $fb87, $fb8c
 cfb83:
@@ -2206,12 +2173,10 @@ wait_tenth_second:
     ldx #6                                                            ; fb8a: a2 06       ..
     bne cfb83                                                         ; fb8c: d0 f5       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     A and C are inputs
-; ***************************************************************************************
 ; $fb8e referenced 5 times by $f92f, $f9a6, $fa31, $fb91, $fb93
 cfb8e:
+    ; On Entry:
+    ;     A and C are inputs
     bit ppi_port_b                                                    ; fb8e: 2c 01 b0    ,.. ; Test the SHIFT key and the CTRL key
     bpl cfb8e                                                         ; fb91: 10 fb       ..
     bvc cfb8e                                                         ; fb93: 50 f9       P.
@@ -2259,12 +2224,10 @@ return_7:
 ; $fbc8 referenced 1 time by $fbd1
 loop_cfbc8:
     iny                                                               ; fbc8: c8          .   ; Y=file handle
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $fbc9 referenced 2 times by $f9ad, $fa44
 sub_cfbc9:
+    ; On Entry:
+    ;     Y is an input
     jsr OSBGET                                                        ; fbc9: 20 d4 ff     .. ; Read a byte from file Y
     sta l00ed,y                                                       ; fbcc: 99 ed 00    ... ; A=byte read
     cmp #$0d                                                          ; fbcf: c9 0d       ..
@@ -2283,12 +2246,10 @@ loop_cfbd5:
 ; $fbe2 referenced 2 times by $f9b1, $fa47
 sub_cfbe2:
     ldy #8                                                            ; fbe2: a0 08       ..  ; Y=file handle
-; ***************************************************************************************
-; On Entry:
-;     Y: 1 to 8
-; ***************************************************************************************
 ; $fbe4 referenced 2 times by $fbb7, $fbeb
 cfbe4:
+    ; On Entry:
+    ;     Y: 1 to 8
     jsr OSBGET                                                        ; fbe4: 20 d4 ff     .. ; Read a byte from file Y
     sta l00d3,y                                                       ; fbe7: 99 d3 00    ... ; A=byte read
     dey                                                               ; fbea: 88          .
@@ -2338,14 +2299,12 @@ cfc12:
     plp                                                               ; fc1e: 28          (
     ldy l00c3                                                         ; fc1f: a4 c3       ..
     ldx l00ec                                                         ; fc21: a6 ec       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; $fc23 referenced 1 time by $fc83
 sub_cfc23:
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     pha                                                               ; fc23: 48          H
     clc                                                               ; fc24: 18          .
     adc l00dc                                                         ; fc25: 65 dc       e.
@@ -2353,12 +2312,10 @@ sub_cfc23:
     pla                                                               ; fc29: 68          h
     rts                                                               ; fc2a: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $fc2b referenced 2 times by $f936, $f9e0
 sub_cfc2b:
+    ; On Exit:
+    ;     Y is preserved
     lda l00cd                                                         ; fc2b: a5 cd       ..
     bmi return_8                                                      ; fc2d: 30 08       0.
     lda l00d4                                                         ; fc2f: a5 d4       ..
@@ -2380,12 +2337,10 @@ kernel_find:
 ; $fc3e referenced 4 times by $f974, $f9d8, $fa2e, $fc38
 cfc3e:
     lda #4                                                            ; fc3e: a9 04       ..
-; ***************************************************************************************
-; On Entry:
-;     A: 4, 5 or 6
-; ***************************************************************************************
 ; $fc40 referenced 3 times by $f9d5, $faed, $fc3c
 cfc40:
+    ; On Entry:
+    ;     A: 4, 5 or 6
     ldx #7                                                            ; fc40: a2 07       ..
     stx ppi_port_c                                                    ; fc42: 8e 02 b0    ... ; Tape output high, turn the 2.4 kHz tape tone on, speaker high, select colour set 0
     bit nomon_flag                                                    ; fc45: 24 ea       $.
@@ -2467,12 +2422,10 @@ cfcaf:
     plp                                                               ; fcbb: 28          (
     rts                                                               ; fcbc: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     V is preserved
-; ***************************************************************************************
 ; $fcbd referenced 2 times by $fba4, $fbf8
 sub_cfcbd:
+    ; On Exit:
+    ;     V is preserved
     ldx #0                                                            ; fcbd: a2 00       ..
     ldy ppi_port_c                                                    ; fcbf: ac 02 b0    ...
 ; $fcc2 referenced 1 time by $fcc8
@@ -2486,14 +2439,12 @@ loop_cfcc2:
 return_9:
     rts                                                               ; fccc: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X, C and V are preserved
-; ***************************************************************************************
 ; $fccd referenced 2 times by $fc0a, $fcc5
 sub_cfccd:
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X, C and V are preserved
     sty l00c5                                                         ; fccd: 84 c5       ..
     lda ppi_port_c                                                    ; fccf: ad 02 b0    ...
     tay                                                               ; fcd2: a8          .
@@ -2501,21 +2452,17 @@ sub_cfccd:
     and #$20 ; ' '                                                    ; fcd5: 29 20       )
     rts                                                               ; fcd7: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $fcd8 referenced 3 times by $fc88, $fca3, $fca9
 sub_cfcd8:
+    ; On Exit:
+    ;     Y is preserved
     ldx #0                                                            ; fcd8: a2 00       ..
-; ***************************************************************************************
-; On Entry:
-;     X: 0 or 7
-; On Exit:
-;     N: set
-; ***************************************************************************************
 ; $fcda referenced 1 time by $fc97
 sub_cfcda:
+    ; On Entry:
+    ;     X: 0 or 7
+    ; On Exit:
+    ;     N: set
     lda #$10                                                          ; fcda: a9 10       ..
 ; $fcdc referenced 2 times by $fcdf, $fce7
 cfcdc:
@@ -2529,12 +2476,10 @@ loop_cfce1:
     bpl cfcdc                                                         ; fce7: 10 f3       ..
     rts                                                               ; fce9: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; $fcea referenced 2 times by $fda8, $fe5c
 sub_cfcea:
+    ; On Entry:
+    ;     A and X are inputs
     cmp #6                                                            ; fcea: c9 06       ..
     beq cfd0b                                                         ; fcec: f0 1d       ..
     cmp #$15                                                          ; fcee: c9 15       ..
@@ -2559,15 +2504,13 @@ cfd0b:
 ; $fd11 referenced 1 time by $fcf0
 cfd11:
     ldx #2                                                            ; fd11: a2 02       ..
-; ***************************************************************************************
-; On Entry:
-;     X: 2 or 8
-;     C is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $fd13 referenced 1 time by $fd94
 sub_cfd13:
+    ; On Entry:
+    ;     X: 2 or 8
+    ;     C is an input
+    ; On Exit:
+    ;     Y is preserved
     php                                                               ; fd13: 08          .
     asl screen_line_address,x                                         ; fd14: 16 de       ..
     plp                                                               ; fd16: 28          (
@@ -2616,14 +2559,12 @@ wrch_return:
 ; $fd42 referenced 6 times by $fd3b, $fd5a, $fd5f, $fd67, $fd85, $fd8a
 cfd42:
     sty cursor_column                                                 ; fd42: 84 e0       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     A and Y are preserved
-; ***************************************************************************************
 ; $fd44 referenced 3 times by $fcfe, $fd2b, $fd97
 wrch_invert_cursor:
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     A and Y are preserved
     pha                                                               ; fd44: 48          H
     jsr wait_for_flyback_or_now                                       ; fd45: 20 6b fe     k. ; Wait for the field flyback, unless it's under way
     lda (screen_line_address),y                                       ; fd48: b1 de       ..
@@ -2802,21 +2743,17 @@ cfe2c:
 return_11:
     rts                                                               ; fe34: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y and C are inputs
-; ***************************************************************************************
 ; $fe35 referenced 2 times by $fd50, $fd5c
 sub_cfe35:
+    ; On Entry:
+    ;     Y and C are inputs
     dey                                                               ; fe35: 88          .
     bpl return_12                                                     ; fe36: 10 19       ..
     ldy #$1f                                                          ; fe38: a0 1f       ..
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 ; $fe3a referenced 1 time by $fd87
 sub_cfe3a:
+    ; On Entry:
+    ;     C is an input
     lda screen_line_address                                           ; fe3a: a5 de       ..
     bne cfe49                                                         ; fe3c: d0 0b       ..
     ldx screen_line_address+1                                         ; fe3e: a6 df       ..
@@ -2862,22 +2799,20 @@ restore_xy_and_return:
 ; ***************************************************************************************
 ; Wait for the start of the next field flyback
 ; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; $fe66 referenced 4 times by $f14f, $fb83, $fe0a, $fe69
 wait_for_flyback:
+    ; On Exit:
+    ;     X and Y are preserved
     bit ppi_port_c                                                    ; fe66: 2c 02 b0    ,.. ; Test the field sync
     bpl wait_for_flyback                                              ; fe69: 10 fb       ..  ; Wait for the start of the next field flyback
 ; ***************************************************************************************
 ; Wait for the field flyback, unless it's under way
 ; ***************************************************************************************
-; On Exit:
-;     N: clear
-;     A, Y and C are preserved
-; ***************************************************************************************
 ; $fe6b referenced 6 times by $fd33, $fd45, $fd55, $fdb0, $fe16, $fe6e
 wait_for_flyback_or_now:
+    ; On Exit:
+    ;     N: clear
+    ;     A, Y and C are preserved
     bit ppi_port_c                                                    ; fe6b: 2c 02 b0    ,.. ; Test the field sync
     bmi wait_for_flyback_or_now                                       ; fe6e: 30 fb       0.  ; Wait for the field flyback, unless it's under way
     rts                                                               ; fe70: 60          `
@@ -2961,11 +2896,10 @@ loop_cfec4:
 ;     X: index to search down from (#0A for OSWRCH's control codes, #17 for OSRDCH's
 ;        keys)
 ; ***************************************************************************************
-; On Exit:
-;     A and Y are preserved
-; ***************************************************************************************
 ; $fec5 referenced 2 times by $fd03, $feb4
 find_control_code:
+    ; On Exit:
+    ;     A and Y are preserved
     cmp wrch_control_codes,x                                          ; fec5: dd cb fe    ...
     bcc loop_cfec4                                                    ; fec8: 90 fa       ..
     rts                                                               ; feca: 60          `

@@ -318,11 +318,9 @@ return
     rts                                                               ; 2099: 60          `   :0f99[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 multiply_torpedo_position_by_starship_rotation_sine_magnitude
+    ; On Entry:
+    ;     Y is an input
     lda starship_rotation_sine_magnitude                              ; 209a: ad 05 0f    ... :0f9a[1]
     sta temp11                                                        ; 209d: 85 7c       .|  :0f9d[1]
     lda (temp0_low),y                                                 ; 209f: b1 80       ..  :0f9f[1]
@@ -347,11 +345,9 @@ input_bit_unset
     rts                                                               ; 20bd: 60          `   :0fbd[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 multiply_torpedo_position_by_starship_rotation_cosine
+    ; On Entry:
+    ;     Y is an input
     lda starship_rotation_cosine                                      ; 20be: ad 04 0f    ... :0fbe[1]
     sta temp8                                                         ; 20c1: 85 75       .u  :0fc1[1]
     lda #0                                                            ; 20c3: a9 00       ..  :0fc3[1]
@@ -381,11 +377,9 @@ return1
     rts                                                               ; 20e5: 60          `   :0fe5[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     Y: 0, 1 or 5
-; ***************************************************************************************
 update_object_position_for_starship_rotation_and_speed
+    ; On Entry:
+    ;     Y: 0, 1 or 5
     iny                                                               ; 20e6: c8          .   :0fe6[1]
     lda (temp0_low),y                                                 ; 20e7: b1 80       ..  :0fe7[1]
     sta x_pixels                                                      ; 20e9: 85 7a       .z  :0fe9[1]
@@ -477,13 +471,11 @@ add_starship_velocity_to_position
     rts                                                               ; 2180: 60          `   :1080[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 multiply_enemy_position_by_starship_rotation_sine_magnitude
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda starship_rotation_sine_magnitude                              ; 2181: ad 05 0f    ... :1081[1]
     sta segment_length                                                ; 2184: 85 74       .t  :1084[1]
     lda enemy_ships_x_fraction,x                                      ; 2186: bd 81 04    ... :1086[1]
@@ -511,13 +503,11 @@ input_bit_unset1
     rts                                                               ; 21ae: 60          `   :10ae[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 multiply_enemy_position_by_starship_rotation_cosine
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda starship_rotation_cosine                                      ; 21af: ad 04 0f    ... :10af[1]
     sta segment_angle                                                 ; 21b2: 85 78       .x  :10b2[1]
     lda enemy_ships_x_pixels,x                                        ; 21b4: bd 82 04    ... :10b4[1]
@@ -561,11 +551,9 @@ input_bit_unset2
     rts                                                               ; 21fa: 60          `   :10fa[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 apply_starship_rotation_and_velocity_to_enemy_ships
+    ; On Entry:
+    ;     X is an input
     lda starship_rotation_sine_magnitude                              ; 21fb: ad 05 0f    ... :10fb[1]
     bne starship_is_rotating                                          ; 21fe: d0 06       ..  :10fe[1]
     jsr brief_delay_40                                                ; 2200: 20 11 12     .. :1100[1]
@@ -695,19 +683,15 @@ apply_starship_velocity_to_enemy_ship
     rts                                                               ; 230c: 60          `   :120c[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 brief_delay_80
+    ; On Exit:
+    ;     Y is preserved
     lda #$80                                                          ; 230d: a9 80       ..  :120d[1]
     bne brief_delay_loop                                              ; 230f: d0 02       ..  :120f[1]   ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 brief_delay_40
+    ; On Exit:
+    ;     X is preserved
     lda #$c0                                                          ; 2311: a9 c0       ..  :1211[1]
 brief_delay_loop
     clc                                                               ; 2313: 18          .   :1213[1]
@@ -1986,11 +1970,9 @@ return10
 unused20
     dfb $ea                                                           ; 2ba2: ea          .   :1aa2[1]
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 incur_damage
+    ; On Entry:
+    ;     A and X are inputs
     stx value_of_x_when_incur_damage_called                           ; 2ba3: 8e 25 19    .%. :1aa3[1]
     ldx starship_shields_active                                       ; 2ba6: ae 56 0e    .V. :1aa6[1]
     beq shields_are_active                                            ; 2ba9: f0 0c       ..  :1aa9[1]
@@ -2003,11 +1985,9 @@ skip13
     inc damage_high                                                   ; 2bb4: ee 1e 19    ... :1ab4[1]
 shields_are_active
     ldx value_of_x_when_incur_damage_called                           ; 2bb7: ae 25 19    .%. :1ab7[1]
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 incur_low_damage
+    ; On Entry:
+    ;     A is an input
     clc                                                               ; 2bba: 18          .   :1aba[1]
     adc damage_low                                                    ; 2bbb: 6d 1f 19    m.. :1abb[1]
     sta damage_low                                                    ; 2bbe: 8d 1f 19    ... :1abe[1]
@@ -2167,11 +2147,9 @@ return13
 unused22
     dfb $ea, $ea, $ea, $ea, $ea, $ea                                  ; 2cc9: ea ea ea... ... :1bc9[1]
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 plot_vertical_line
+    ; On Entry:
+    ;     A is an input
     sta temp3                                                         ; 2ccf: 85 84       ..  :1bcf[1]
 plot_vertical_line_loop
     jsr eor_pixel                                                     ; 2cd1: 20 64 0f     d. :1bd1[1]
@@ -2180,11 +2158,9 @@ plot_vertical_line_loop
     bne plot_vertical_line_loop                                       ; 2cd8: d0 f7       ..  :1bd8[1]
     rts                                                               ; 2cda: 60          `   :1bda[1]
 
-; ***************************************************************************************
-; On Entry:
-;     A: $2b, $2c, $32 or $3f
-; ***************************************************************************************
 plot_horizontal_line
+    ; On Entry:
+    ;     A: $2b, $2c, $32 or $3f
     sta temp3                                                         ; 2cdb: 85 84       ..  :1bdb[1]
 plot_horizontal_line_loop
     jsr eor_pixel                                                     ; 2cdd: 20 64 0f     d. :1bdd[1]
@@ -2193,11 +2169,9 @@ plot_horizontal_line_loop
     bne plot_horizontal_line_loop                                     ; 2ce4: d0 f7       ..  :1be4[1]
     rts                                                               ; 2ce6: 60          `   :1be6[1]
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 damage_enemy_ship
+    ; On Entry:
+    ;     A and X are inputs
     sta temp8                                                         ; 2ce7: 85 75       .u  :1be7[1]
     lda enemy_ships_energy,x                                          ; 2ce9: bd 89 04    ... :1be9[1]
     sec                                                               ; 2cec: 38          8   :1bec[1]
@@ -2211,11 +2185,9 @@ skip16
 return14
     rts                                                               ; 2cfb: 60          `   :1bfb[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 plot_enemy_ship
+    ; On Entry:
+    ;     X is an input
     stx temp8                                                         ; 2cfc: 86 75       .u  :1bfc[1]
     lda enemy_ships_type,x                                            ; 2cfe: bd 0a 04    ... :1bfe[1]
     sta enemy_ship_type                                               ; 2d01: 8d 35 19    .5. :1c01[1]
@@ -2747,11 +2719,9 @@ not_a_segment
 
     dfb $ea, $ea, $ea, $ea                                            ; 3059: ea ea ea... ... :1f59[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 explode_enemy_ship
+    ; On Entry:
+    ;     X is an input
     lda enemy_ships_previous_on_screen,x                              ; 305d: bd 00 04    ... :1f5d[1]
     bne skip_unplotting                                               ; 3060: d0 03       ..  :1f60[1]
     jsr plot_enemy_ship                                               ; 3062: 20 fc 1b     .. :1f62[1]
@@ -2799,11 +2769,9 @@ enemy_explosion_initialisation_loop
 unused33
     dfb $ea, $ea                                                      ; 30b2: ea ea       ..  :1fb2[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 update_enemy_explosion_pieces
+    ; On Entry:
+    ;     X is an input
     lda enemy_ships_flags_or_explosion_timer,x                        ; 30b4: bd 09 04    ... :1fb4[1]
     cmp frame_of_enemy_ship_explosion_after_which_no_collisions       ; 30b7: cd 37 0e    .7. :1fb7[1]
     lda #1                                                            ; 30ba: a9 01       ..  :1fba[1]
@@ -2862,11 +2830,9 @@ sound_0
 unused34
     dfb $ea, $ea, $ea, $ea                                            ; 3108: ea ea ea... ... :2008[1]   ; Channel (2 bytes) ; Amplitude (2 bytes)
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 plot_enemy_ship_explosion
+    ; On Entry:
+    ;     X is an input
     jsr plot_enemy_ship_or_explosion_segments                         ; 310c: 20 a4 20     .  :200c[1]   ; Pitch (2 bytes) ; Duration (2 bytes)
     ldy number_of_bytes_per_enemy_explosion                           ; 310f: ac cf 1c    ... :200f[1]
 plot_enemy_ship_explosion_loop
@@ -2884,11 +2850,9 @@ move_to_next_explosion_piece
 unused35
     dfb $ea, $ea, $ea, $ea                                            ; 3121: ea ea ea... ... :2021[1]
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 plot_enemy_explosion_fragment
+    ; On Entry:
+    ;     Y is an input
     lda (temp5),y                                                     ; 3125: b1 86       ..  :2025[1]
     and #$c0                                                          ; 3127: 29 c0       ).  :2027[1]
     sta segment_angle                                                 ; 3129: 85 78       .x  :2029[1]
@@ -2969,11 +2933,9 @@ leave_after_restoring_y
 unused36
     dfb $ea, $ea, $ea, $ea                                            ; 31a0: ea ea ea... ... :20a0[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 plot_enemy_ship_or_explosion_segments
+    ; On Entry:
+    ;     X is an input
     stx temp7                                                         ; 31a4: 86 88       ..  :20a4[1]
     lda enemy_ships_previous_x_pixels,x                               ; 31a6: bd 02 04    ... :20a6[1]
     sta temp10                                                        ; 31a9: 85 77       .w  :20a9[1]
@@ -3033,11 +2995,9 @@ plot_enemy_explosion_segments
 unused38
     dfb $ea, $ea, $ea, $ea                                            ; 320f: ea ea ea... ... :210f[1]
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 random_number_generator
+    ; On Exit:
+    ;     X and Y are preserved
     lda rnd_1                                                         ; 3213: ad d1 1c    ... :2113[1]
     sta y_pixels                                                      ; 3216: 85 7b       .{  :2116[1]
     lda rnd_2                                                         ; 3218: ad d2 1c    ... :2118[1]
@@ -3846,11 +3806,9 @@ return21
 unused53
     dfb $ea, $ea                                                      ; 37ca: ea ea       ..  :26ca[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 fire_enemy_torpedo
+    ; On Entry:
+    ;     X is an input
     lda torpedoes_still_to_consider                                   ; 37cc: ad 55 0e    .U. :26cc[1]
     beq leave_after_clearing_carry                                    ; 37cf: f0 1d       ..  :26cf[1]
     lda enemy_ships_firing_cooldown,x                                 ; 37d1: bd 8a 04    ... :26d1[1]
@@ -3930,11 +3888,9 @@ skip27
     sec                                                               ; 3856: 38          8   :2756[1]
     rts                                                               ; 3857: 60          `   :2757[1]
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 calculate_enemy_ship_angle_to_starship
+    ; On Exit:
+    ;     X is preserved
     lda temp9                                                         ; 3858: a5 76       .v  :2758[1]
     sec                                                               ; 385a: 38          8   :275a[1]
     bmi skip_inversion_y3                                             ; 385b: 30 05       0.  :275b[1]
@@ -4330,11 +4286,9 @@ fire_enemy_torpedo_cluster
     sec                                                               ; 3b11: 38          8   :2a11[1]
     rts                                                               ; 3b12: 60          `   :2a12[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 add_single_torpedo_to_enemy_torpedo_cluster
+    ; On Entry:
+    ;     X is an input
     ldy #0                                                            ; 3b13: a0 00       ..  :2a13[1]
     lda value_used_for_enemy_torpedo_ttl                              ; 3b15: ad 36 0e    .6. :2a15[1]
     sta (temp0_low),y                                                 ; 3b18: 91 80       ..  :2a18[1]
@@ -4426,13 +4380,11 @@ desired_velocity_for_intact_enemy_ships
 unused64
     dfb $ea, $ea, $ea, $ea, $ea, $ea, $ea                             ; 3b84: ea ea ea... ... :2a84[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 enemy_ship_defensive_behaviour_handling
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ships_on_screen,x                                       ; 3b8b: bd 80 04    ... :2a8b[1]
     bne unset_retreating_flags                                        ; 3b8e: d0 5f       ._  :2a8e[1]
     lda enemy_ships_x_pixels,x                                        ; 3b90: bd 82 04    ... :2a90[1]
@@ -4500,13 +4452,11 @@ leave_after_clearing_carry1
 unused65
     dfb $ea, $ea, $ea, $ea, $ea, $ea, $ea, $ea                        ; 3bf9: ea ea ea... ... :2af9[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 get_rectilinear_distance_from_centre_of_screen_accounting_for_starship_velocity
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ships_x_pixels,x                                        ; 3c01: bd 82 04    ... :2b01[1]
     bmi skip_inversion7                                               ; 3c04: 30 02       0.  :2b04[1]
     eor #$ff                                                          ; 3c06: 49 ff       I.  :2b06[1]
@@ -4529,13 +4479,11 @@ skip_inversion8
     adc x_pixels                                                      ; 3c23: 65 7a       ez  :2b23[1]
     rts                                                               ; 3c25: 60          `   :2b25[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 get_rectilinear_distance_from_centre_of_screen
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X and Y are preserved
     lda enemy_ships_x_pixels,x                                        ; 3c26: bd 82 04    ... :2b26[1]
     bmi skip_inversion_x4                                             ; 3c29: 30 02       0.  :2b29[1]
     eor #$ff                                                          ; 3c2b: 49 ff       I.  :2b2b[1]
@@ -4554,13 +4502,11 @@ unused66
 turn_enemy_ship_towards_starship_using_pixels_or_screens_unused
     dfb $bd, $80, 4, $f0, $0d                                         ; 3c42: bd 80 04... ... :2b42[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 turn_enemy_ship_towards_starship_using_screens
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ships_x_screens,x                                       ; 3c47: bd 83 04    ... :2b47[1]
     sta temp10                                                        ; 3c4a: 85 77       .w  :2b4a[1]
     lda enemy_ships_x_screens1,x                                      ; 3c4c: bd 86 04    ... :2b4c[1]
@@ -4570,21 +4516,17 @@ turn_enemy_ship_towards_starship_using_screens
 turn_enemy_ship_towards_starship_using_pixels_unused
     dfb $bd, $82, 4, $85, $77, $bd, $85, 4, $85, $76                  ; 3c54: bd 82 04... ... :2b54[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 turn_enemy_ship_towards_starship
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     jsr calculate_enemy_ship_angle_to_starship                        ; 3c5e: 20 58 27     X' :2b5e[1]
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 turn_enemy_ship_towards_desired_angle_accounting_for_starship_velocity
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ship_desired_angle_divided_by_eight                     ; 3c61: ad 55 26    .U& :2b61[1]
     clc                                                               ; 3c64: 18          .   :2b64[1]
     adc #$10                                                          ; 3c65: 69 10       i.  :2b65[1]
@@ -4650,13 +4592,11 @@ skip_uninversion3
     sbc y_pixels                                                      ; 3cc8: e5 7b       .{  :2bc8[1]
     and #$1f                                                          ; 3cca: 29 1f       ).  :2bca[1]
     sta enemy_ship_desired_angle_divided_by_eight                     ; 3ccc: 8d 55 26    .U& :2bcc[1]
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 turn_enemy_ship_towards_desired_angle
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ships_angle,x                                           ; 3ccf: bd 87 04    ... :2bcf[1]
     lsr                                                               ; 3cd2: 4a          J   :2bd2[1]
     lsr                                                               ; 3cd3: 4a          J   :2bd3[1]
@@ -4707,13 +4647,11 @@ unused_routine_to_turn_enemy_ship_on_screen_towards_starship
     jsr calculate_enemy_ship_angle_to_starship                        ; 3d23: 20 58 27     X' :2c23[1]
     jmp turn_enemy_ship_towards_desired_angle                         ; 3d26: 4c cf 2b    L.+ :2c26[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 decrease_enemy_ship_velocity
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ships_velocity,x                                        ; 3d29: bd 08 04    ... :2c29[1]
     beq return23                                                      ; 3d2c: f0 06       ..  :2c2c[1]
     sec                                                               ; 3d2e: 38          8   :2c2e[1]
@@ -4725,13 +4663,11 @@ return23
 unused68
     dfb $ea, $ea, $ea, $ea, $ea                                       ; 3d35: ea ea ea... ... :2c35[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 increase_or_decrease_enemy_ship_velocity_towards_desired_velocity
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda enemy_ship_desired_velocity                                   ; 3d3a: ad 81 2a    ..* :2c3a[1]
     cmp enemy_ships_velocity,x                                        ; 3d3d: dd 08 04    ... :2c3d[1]
     beq return24                                                      ; 3d40: f0 0e       ..  :2c40[1]
@@ -5922,13 +5858,11 @@ unused84
     dfb 0, 0                                                          ; 44d0: 00 00       ..  :33d0[1]
 
 ; ----------------------------------------------------------------------------------
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 initialise_enemy_ship
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda #$ff                                                          ; 44d2: a9 ff       ..  :33d2[1]
     sta enemy_ships_energy,x                                          ; 44d4: 9d 89 04    ... :33d4[1]
     ldy enemy_ships_still_to_consider                                 ; 44d7: ac 54 0e    .T. :33d7[1]
@@ -6929,12 +6863,10 @@ tab_to_x_y
     jsr OSWRCH                                                        ; 4e3a: 20 ee ff     .. :3d3a[1]   ; Write character A
     rts                                                               ; 4e3d: 60          `   :3d3d[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0 or 1
-;     A is an input
-; ***************************************************************************************
 plot_bcd_number_as_two_digits
+    ; On Entry:
+    ;     X: 0 or 1
+    ;     A is an input
     tay                                                               ; 4e3e: a8          .   :3d3e[1]
     lsr                                                               ; 4e3f: 4a          J   :3d3f[1]
     lsr                                                               ; 4e40: 4a          J   :3d40[1]
@@ -7407,14 +7339,12 @@ leave_after_plotting_underscores
     jsr wait_for_return                                               ; 5575: 20 bb 41     .A :4475[1]
     rts                                                               ; 5578: 60          `   :4478[1]
 
-; ***************************************************************************************
-; On Entry:
-;     Y: $20 or $30
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 plot_two_digit_high_score
+    ; On Entry:
+    ;     Y: $20 or $30
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     sta temp7                                                         ; 5579: 85 88       ..  :4479[1]
     lsr                                                               ; 557b: 4a          J   :447b[1]
     lsr                                                               ; 557c: 4a          J   :447c[1]
@@ -7423,15 +7353,13 @@ plot_two_digit_high_score
     jsr plot_one_digit_high_score                                     ; 557f: 20 86 44     .D :447f[1]
     lda temp7                                                         ; 5582: a5 88       ..  :4482[1]
     and #$0f                                                          ; 5584: 29 0f       ).  :4484[1]
-; ***************************************************************************************
-; On Entry:
-;     A: 0 to $0f
-;     Y: $20 or $30
-;     Z is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 plot_one_digit_high_score
+    ; On Entry:
+    ;     A: 0 to $0f
+    ;     Y: $20 or $30
+    ;     Z is an input
+    ; On Exit:
+    ;     X is preserved
     bne not_zero                                                      ; 5586: d0 03       ..  :4486[1]
     tya                                                               ; 5588: 98          .   :4488[1]
     bne leading_zero2                                                 ; 5589: d0 05       ..  :4489[1]   ; ALWAYS branch
@@ -7561,11 +7489,9 @@ finished_padding_name
     jsr starfleet_records_screen                                      ; 5699: 20 d7 43     .C :4599[1]
     rts                                                               ; 569c: 60          `   :459c[1]
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0 or 7
-; ***************************************************************************************
 plot_shields_string_and_something
+    ; On Entry:
+    ;     X: 0 or 7
     txa                                                               ; 569d: 8a          .   :459d[1]
     and #1                                                            ; 569e: 29 01       ).  :459e[1]
     sta starship_shields_active_before_failure                        ; 56a0: 8d 5a 26    .Z& :45a0[1]
@@ -7582,11 +7508,9 @@ plot_auto_shields_string
     cmp starship_automatic_shields                                    ; 56b1: cd 24 19    .$. :45b1[1]
     bpl return30                                                      ; 56b4: 10 0e       ..  :45b4[1]
     ldx #$0e                                                          ; 56b6: a2 0e       ..  :45b6[1]
-; ***************************************************************************************
-; On Entry:
-;     X: 0, 7 or $0e
-; ***************************************************************************************
 plot_shields_string
+    ; On Entry:
+    ;     X: 0, 7 or $0e
     ldy #7                                                            ; 56b8: a0 07       ..  :45b8[1]
 plot_shields_string_loop
     lda shield_state_strings,x                                        ; 56ba: bd b2 17    ... :45ba[1]

@@ -301,11 +301,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     jsr OSCLI                                      ; 80fd: 20 f7 ff     ..
 
     ; General copy routine
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 .COPY
+    ; On Entry:
+    ;     X is an input
     ldy #0                                         ; 8100: a0 00       ..
 .LOOP1
     lda (ROMBS),y                                  ; 8102: b1 7a       .z
@@ -320,11 +318,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 
     ; Address change routine
-; ***************************************************************************************
-; On Entry:
-;     A: &57
-; ***************************************************************************************
 .CHADD
+    ; On Entry:
+    ;     A: &57
     sta RELOFF                                     ; 8111: 8d 33 04    .3. ; A=&57
     ldx #0                                         ; 8114: a2 00       ..
     ldy #0                                         ; 8116: a0 00       ..
@@ -781,11 +777,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ;   WSD     - Pointer to atom
     ;   TVS + X - New value
     ; ******************************
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 .BIND
+    ; On Entry:
+    ;     X is an input
     lda SP                                         ; 83ea: a5 7e       .~
     sec                                            ; 83ec: 38          8
     sbc #4                                         ; 83ed: e9 04       ..
@@ -848,11 +842,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ldx #NUMF                                      ; 843f: a2 04       ..
     bne SPACE                                      ; 8441: d0 14       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .ALCHAR
+    ; On Entry:
+    ;     A is an input
     ldx #CHARF                                     ; 8443: a2 00       ..
     beq SPACE                                      ; 8445: f0 10       ..  ; ALWAYS branch
 
@@ -971,19 +963,15 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 
     ; **** Message handler
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 .MESSAH
+    ; On Entry:
+    ;     X is an input
     ldy #0                                         ; 84fc: a0 00       ..
 .MESSAI
     sty HANDLE                                     ; 84fe: 84 13       ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 .MESSAG
+    ; On Entry:
+    ;     X is an input
     lda TEXT,x                                     ; 8500: bd 98 81    ... ; Print message
     php                                            ; 8503: 08          .
     and #&7f                                       ; 8504: 29 7f       ).  ; Remove flag bit
@@ -993,11 +981,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bpl MESSAG                                     ; 850b: 10 f3       ..  ; Bit 7 not set
     rts                                            ; 850d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .OUT
+    ; On Entry:
+    ;     A is an input
     ldy HANDLE                                     ; 850e: a4 13       ..  ; to screen? ; Y=file handle
     beq OUTSCR                                     ; 8510: f0 03       ..
     jmp OSBPUT                                     ; 8512: 4c d4 ff    L.. ; Write a single byte A to an open file Y
@@ -1373,11 +1359,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 
     ; **** Get a character
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 .GTCHAR
+    ; On Entry:
+    ;     X is an input
     ldy HANDLE                                     ; 876c: a4 13       ..
     beq KEYCH                                      ; 876e: f0 10       ..
     lda LSCHAR                                     ; 8770: ad 30 04    .0. ; From file
@@ -1606,14 +1590,12 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 
     ; **** Look for terminators
-; ***************************************************************************************
-; On Entry:
-;     Y: 0 to 6
-;     A is an input
-; On Exit:
-;     A and X are preserved
-; ***************************************************************************************
 .TERMQ
+    ; On Entry:
+    ;     Y: 0 to 6
+    ;     A is an input
+    ; On Exit:
+    ;     A and X are preserved
     cmp TERMS,y                                    ; 88e5: d9 43 82    .C.
     beq TERRTS                                     ; 88e8: f0 03       ..
     dey                                            ; 88ea: 88          .
@@ -1656,11 +1638,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     beq LCHAR                                      ; 891a: f0 f5       ..
     cmp #')'                                       ; 891c: c9 29       .)
     beq LISTND                                     ; 891e: f0 1f       ..
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 .PUTBCK
+    ; On Exit:
+    ;     X is preserved
     pha                                            ; 8920: 48          H
     ldy HANDLE                                     ; 8921: a4 13       ..
     bne EXFILE                                     ; 8923: d0 10       ..  ; Reverse file pointer
@@ -1784,11 +1764,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     inc AD                                         ; 89d3: e6 87       ..
     bne NEXTAA                                     ; 89d5: d0 02       ..
     inc AD+1                                       ; 89d7: e6 88       ..
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 .NEXTAA
+    ; On Exit:
+    ;     X is preserved
     inc AA                                         ; 89d9: e6 1e       ..
     bne NAAB                                       ; 89db: d0 02       ..
     inc AA+1                                       ; 89dd: e6 1f       ..
@@ -1806,11 +1784,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; If it cannot it makes up a
     ; new atom.
     ; ******************************
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .LETTER
+    ; On Entry:
+    ;     A is an input
     sta OSWBUF                                     ; 89e8: 8d 00 06    ...
     ldy #0                                         ; 89eb: a0 00       ..
     sty END                                        ; 89ed: 84 1d       ..
@@ -1889,11 +1865,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bne MCAP                                       ; 8a6d: d0 f7       ..
     rts                                            ; 8a6f: 60          `   ; New cell made
 
-; ***************************************************************************************
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 .NXCELL
+    ; On Exit:
+    ;     Y: 0
     ldy #0                                         ; 8a70: a0 00       ..  ; Given pointer
     lda (CELL),y                                   ; 8a72: b1 7c       .|  ; in CELL, finds next
     clc                                            ; 8a74: 18          .   ; CELL
@@ -2914,11 +2888,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bcc BOOM                                       ; 9038: 90 c6       ..
     jmp POP                                        ; 903a: 4c 3a 83    L:.
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 .USEFUL
+    ; On Exit:
+    ;     X is preserved
     ldy #2                                         ; 903d: a0 02       ..  ; Checks for
     lda (CELL),y                                   ; 903f: b1 7c       .|  ; string rather than
     cmp #<ZA                                       ; 9041: c9 02       ..  ; OBLIST atoms
@@ -3066,11 +3038,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ldy #3                                         ; 9128: a0 03       ..
     jsr ALTADU                                     ; 912a: 20 2f 91     /.
     ldy #5                                         ; 912d: a0 05       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: 2, 3, 4 or 5
-; ***************************************************************************************
 .ALTADU
+    ; On Entry:
+    ;     Y: 2, 3, 4 or 5
     lda (RELBS),y                                  ; 912f: b1 7a       .z  ; Adjust addr
     beq NOTU                                       ; 9131: f0 06       ..  ; NIL - needn't alter
     sec                                            ; 9133: 38          8
@@ -3084,11 +3054,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bcc NEXTU                                      ; 913d: 90 b2       ..
     rts                                            ; 913f: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .NXIT
+    ; On Entry:
+    ;     A is an input
     clc                                            ; 9140: 18          .   ; Step to next item
     adc RELBS                                      ; 9141: 65 7a       ez
     sta RELBS                                      ; 9143: 85 7a       .z
@@ -3436,11 +3404,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     iny                                            ; 935b: c8          .   ; Y=5
     lda (ARGA),y                                   ; 935c: b1 3a       .:
     sta WSB+1                                      ; 935e: 85 37       .7  ; A-list search
-; ***************************************************************************************
-; On Entry:
-;     Z is an input
-; ***************************************************************************************
 .SOCKA
+    ; On Entry:
+    ;     Z is an input
     bne LKG                                        ; 9360: d0 10       ..  ; routine
     rts                                            ; 9362: 60          `
 
@@ -4213,11 +4179,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     sta WSA+1                                      ; 9841: 85 35       .5
     rts                                            ; 9843: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 .SETNUM
+    ; On Entry:
+    ;     A and X are inputs
     ; push A,X onto the stack
     pha                                            ; 9844: 48          H   ; Num atom in WSB
     txa                                            ; 9845: 8a          .
@@ -4339,12 +4303,10 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bpl MGCTIM                                     ; 98de: 10 fa       ..
 
     ; **** Read the clock
-; ***************************************************************************************
-; On Exit:
-;     X: &25
-;     Y: 4
-; ***************************************************************************************
 .TIMER
+    ; On Exit:
+    ;     X: &25
+    ;     Y: 4
     lda #osword_read_clock                         ; 98e0: a9 01       ..
     ldx #<TIMEW                                    ; 98e2: a2 25       .%
     ldy #>TIMEW                                    ; 98e4: a0 04       ..
@@ -4639,11 +4601,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; Garbage collector file.
     ; ******************************
     ; **** Set CELL to image start
-; ***************************************************************************************
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 .SETCEL
+    ; On Exit:
+    ;     C is preserved
     lda #WSBOT                                     ; 9abe: a9 02       ..
     sta CELL                                       ; 9ac0: 85 7c       .|
     lda IMBOT                                      ; 9ac2: ad 2c 04    .,.
@@ -4670,11 +4630,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; ******************************
 .REGCDR
     lda (GCA,x)                                    ; 9ad9: a1 04       ..
-; ***************************************************************************************
-; On Entry:
-;     A, X and C are inputs
-; ***************************************************************************************
 .REGPIN
+    ; On Entry:
+    ;     A, X and C are inputs
     ror a                                          ; 9adb: 6a          j
     bcs REGRTS                                     ; 9adc: b0 2d       .-
     ror a                                          ; 9ade: 6a          j   ; Rotate in a clear bit
@@ -4752,11 +4710,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 
     ; **** Garbage Collector entry
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 .RUBBSH
+    ; On Entry:
+    ;     X and Y are inputs
     stx GARX                                       ; 9b46: 86 02       ..
     sty GARRY                                      ; 9b48: 84 03       ..
     lda #&ff                                       ; 9b4a: a9 ff       ..  ; Mark memory invalid
@@ -5175,11 +5131,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ora SA+1                                       ; 9df2: 05 08       ..
     rts                                            ; 9df4: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .AJCELL
+    ; On Entry:
+    ;     Y is an input
     lda (CELL),y                                   ; 9df5: b1 7c       .|
     dey                                            ; 9df7: 88          .
     cmp AD+1                                       ; 9df8: c5 88       ..
@@ -5269,11 +5223,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     bcs AJCELL                                     ; 9e6f: b0 84       ..
     rts                                            ; 9e71: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .SPREG
+    ; On Entry:
+    ;     Y is an input
     lda (CELL),y                                   ; 9e72: b1 7c       .|  ; Stack register
     beq NULBOW                                     ; 9e74: f0 0e       ..
     sta GCA+1                                      ; 9e76: 85 05       ..
@@ -5519,11 +5471,9 @@ DWARF=NERRC-1
     ; Useful arithmetic routines
     ; ******************************
     ; **** 16 bit multiply
-; ***************************************************************************************
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 .MULPM
+    ; On Exit:
+    ;     Y: 0
     jsr MDA                                        ; 9fe1: 20 25 a0     %.
 .MUL
     ldy #&10                                       ; 9fe4: a0 10       ..  ; Index for 16 bits
@@ -5551,17 +5501,13 @@ DWARF=NERRC-1
 
 
     ; **** 16 bit divide
-; ***************************************************************************************
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 .DIVPM
+    ; On Exit:
+    ;     Y: 0
     jsr MDA                                        ; a002: 20 25 a0     %.
-; ***************************************************************************************
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 .DIV
+    ; On Exit:
+    ;     Y: 0
     ldy #&10                                       ; a005: a0 10       ..
 .DIVB
     asl ACL                                        ; a007: 06 72       .r
@@ -5591,22 +5537,18 @@ DWARF=NERRC-1
     ldx #AUXL                                      ; a029: a2 76       .v  ; AUXL with sign in
     jsr MDB                                        ; a02b: 20 30 a0     0.
     ldx #ACL                                       ; a02e: a2 72       .r  ; ls bit of SIGN
-; ***************************************************************************************
-; On Entry:
-;     X: &72 or &76
-;     Y: 0
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 .MDB
+    ; On Entry:
+    ;     X: &72 or &76
+    ;     Y: 0
+    ; On Exit:
+    ;     Y is preserved
     lda GCNO+1,x                                   ; a030: b5 01       ..
     bpl MDRTS                                      ; a032: 10 0d       ..
-; ***************************************************************************************
-; On Entry:
-;     X: &72 or &76
-;     Y: 0
-; ***************************************************************************************
 .MD
+    ; On Entry:
+    ;     X: &72 or &76
+    ;     Y: 0
     sec                                            ; a034: 38          8
     tya                                            ; a035: 98          .   ; A=0
     sbc GCNO,x                                     ; a036: f5 00       ..

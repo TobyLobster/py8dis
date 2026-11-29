@@ -417,8 +417,8 @@ def get_subroutine_exit_uses():
     return session.current().settings.subroutine_exit_uses
 
 def set_subroutine_exit_uses(b):
-    """With the 'On Entry' and 'On Exit' notes py8dis adds before a 6502
-    subroutine (e.g. 'A is an input', 'X is preserved', see
+    """With the 'On Entry' and 'On Exit' notes py8dis adds after a 6502
+    subroutine's label (e.g. 'A is an input', 'X is preserved', see
     Cpu6502.comment_subroutine_notes()), list where each thing noted is
     read: the instruction in the subroutine that reads it (e.g. 'A: &3001
     cmp'), or each call to the subroutine whose code after it reads it, and

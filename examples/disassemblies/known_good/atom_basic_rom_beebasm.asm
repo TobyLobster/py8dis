@@ -869,20 +869,16 @@ OSCLI   = &fff7
 ; &c3c8 referenced 1 time by &c3b2
 .evaluate_expression_to_52
     jsr evaluate_expression                                           ; c3c8: 20 bc c8     ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c3cb referenced 8 times by &c342, &c393, &c9c0, &ce97, &ceb9, &cf4d, &cf84, &cfe9
 .pop_to_52
+    ; On Entry:
+    ;     X is an input
     ldy #&52 ; 'R'                                                    ; c3cb: a0 52       .R
-; ***************************************************************************************
-; On Entry:
-;     Y: &52, &53, &54 or &57
-;     X is an input
-; ***************************************************************************************
 ; &c3cd referenced 4 times by &c66f, &c67b, &ccbb, &cd64
 .sub_cc3cd
+    ; On Entry:
+    ;     Y: &52, &53, &54 or &57
+    ;     X is an input
     dex                                                               ; c3cd: ca          .
     stx workspace_stack_pointer                                       ; c3ce: 86 04       ..
     lda int_workspace_stack_low,x                                     ; c3d0: b5 16       ..
@@ -1097,12 +1093,10 @@ lc46b = sub_cc46a+1
     beq consolidate_text_pointer                                      ; c4f0: f0 04       ..
     cmp #&0d                                                          ; c4f2: c9 0d       ..
     bne lc55c                                                         ; c4f4: d0 66       .f
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &c4f6 referenced 7 times by &c4f0, &c534, &c539, &c54b, &cc38, &ccf7, &cebf
 .consolidate_text_pointer
+    ; On Entry:
+    ;     Y is an input
     clc                                                               ; c4f6: 18          .
 ; &c4f7 referenced 1 time by &c52e
 .cc4f7
@@ -1132,12 +1126,10 @@ lc46b = sub_cc46a+1
     lda parsing_ptr_high                                              ; c516: a5 06       ..
     cmp #1                                                            ; c518: c9 01       ..
     beq lc596                                                         ; c51a: f0 7a       .z
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &c51c referenced 1 time by &c583
 .sub_cc51c
+    ; On Entry:
+    ;     Y is an input
     iny                                                               ; c51c: c8          .
     lda (parsing_ptr_low),y                                           ; c51d: b1 05       ..
     bmi lc55c                                                         ; c51f: 30 3b       0;
@@ -1216,12 +1208,10 @@ lc55c = next_statement_no_check+1
     jsr sub_cc51c                                                     ; c583: 20 1c c5     ..
     jmp if_then                                                       ; c586: 4c 1b c3    L..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c589 referenced 2 times by &c36a, &ca82
 .print_line_number
+    ; On Entry:
+    ;     X is an input
     lda int_workspace_stack_high                                      ; c589: a5 43       .C
     sta int_workspace_stack_mid1+2                                    ; c58b: 85 27       .'
     bpl cc593                                                         ; c58d: 10 04       ..
@@ -1267,12 +1257,10 @@ lc596 = cc595+1
     dex                                                               ; c5c3: ca          .
     bpl cc595                                                         ; c5c4: 10 cf       ..
     ldx #&0a                                                          ; c5c6: a2 0a       ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c5c8 referenced 2 times by &c365, &c5cd
 .cc5c8
+    ; On Entry:
+    ;     X is an input
     dex                                                               ; c5c8: ca          .
     beq cc5cf                                                         ; c5c9: f0 04       ..
     lda int_workspace_stack_high+2,x                                  ; c5cb: b5 45       .E
@@ -1483,12 +1471,10 @@ lc596 = cc595+1
     sta l0056                                                         ; c6ff: 85 56       .V
     lda l0052                                                         ; c701: a5 52       .R
     sbc l0054                                                         ; c703: e5 54       .T
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &c705 referenced 1 time by &c68e
 .sub_cc705
+    ; On Entry:
+    ;     A is an input
     ora l0053                                                         ; c705: 05 53       .S
     ora l0055                                                         ; c707: 05 55       .U
     ora l0056                                                         ; c709: 05 56       .V
@@ -1787,12 +1773,10 @@ lc596 = cc595+1
 
 .sub_cc8c1
     jsr sub_cc8dc                                                     ; c8c1: 20 dc c8     ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c8c4 referenced 3 times by &c590, &c858, &c907
 .cc8c4
+    ; On Entry:
+    ;     X is an input
     sec                                                               ; c8c4: 38          8
     lda #0                                                            ; c8c5: a9 00       ..
     tay                                                               ; c8c7: a8          .   ; Y=0
@@ -1809,20 +1793,16 @@ lc596 = cc595+1
     sta int_workspace_stack_high-1,x                                  ; c8d9: 95 42       .B
     rts                                                               ; c8db: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c8dc referenced 1 time by &c8c1
 .sub_cc8dc
+    ; On Entry:
+    ;     X is an input
     jsr skip_spaces                                                   ; c8dc: 20 34 c4     4.
     bcc cc8f8                                                         ; c8df: 90 17       ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c8e1 referenced 1 time by &cd81
 .sub_cc8e1
+    ; On Entry:
+    ;     X is an input
     ldy int_workspace_stack_low-1,x                                   ; c8e1: b4 15       ..
     lda l0321,y                                                       ; c8e3: b9 21 03    .!.
     sta int_workspace_stack_low-1,x                                   ; c8e6: 95 15       ..
@@ -1845,23 +1825,19 @@ lc596 = cc595+1
 
 .function_abs
     jsr evaluate_expression                                           ; c902: 20 bc c8     ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &c905 referenced 1 time by &c66a
 .sub_cc905
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     lda int_workspace_stack_high-1,x                                  ; c905: b5 42       .B
-; ***************************************************************************************
-; On Entry:
-;     X and N are inputs
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &c907 referenced 1 time by &c676
 .sub_cc907
+    ; On Entry:
+    ;     X and N are inputs
+    ; On Exit:
+    ;     X is preserved
     bmi cc8c4                                                         ; c907: 30 bb       0.
     rts                                                               ; c909: 60          `
 
@@ -1935,12 +1911,10 @@ lc959 = cc958+1
 
 .function_word_fetch
     jsr function_byte_fetch                                           ; c95f: 20 4c c9     L.
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &c962 referenced 1 time by &c8b6
 .sub_cc962
+    ; On Entry:
+    ;     X is an input
     ldy #1                                                            ; c962: a0 01       ..
     lda (l0052),y                                                     ; c964: b1 52       .R
     sta int_workspace_stack_mid1-1,x                                  ; c966: 95 24       .$
@@ -1959,14 +1933,12 @@ lc959 = cc958+1
 
 .function_count
     lda l0007                                                         ; c97a: a5 07       ..
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; On Exit:
-;     A: 0
-; ***************************************************************************************
 ; &c97c referenced 6 times by &c95c, &c9cf, &ca53, &ca58, &cf63, &cfb3
 .cc97c
+    ; On Entry:
+    ;     A and X are inputs
+    ; On Exit:
+    ;     A: 0
     jsr sub_cc9b3                                                     ; c97c: 20 b3 c9     ..
     sta int_workspace_stack_mid1-1,x                                  ; c97f: 95 24       .$  ; A=0
 ; &c981 referenced 1 time by &c978
@@ -1993,24 +1965,20 @@ lc959 = cc958+1
     dey                                                               ; c99a: 88          .
     bne loop_cc988                                                    ; c99b: d0 eb       ..
     ldy #8                                                            ; c99d: a0 08       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: 8, &52, &57 or &5b
-; On Exit:
-;     A: 0
-; ***************************************************************************************
 ; &c99f referenced 3 times by &c4db, &c852, &cf38
 .cc99f
+    ; On Entry:
+    ;     Y: 8, &52, &57 or &5b
+    ; On Exit:
+    ;     A: 0
     ldx workspace_stack_pointer                                       ; c99f: a6 04       ..
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     A: 0
-;     Z: set
-; ***************************************************************************************
 ; &c9a1 referenced 1 time by &c975
 .sub_cc9a1
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     A: 0
+    ;     Z: set
     lda basic_line_number,y                                           ; c9a1: b9 01 00    ...
     sta int_workspace_stack_mid1,x                                    ; c9a4: 95 25       .%
     lda basic_line_number+1,y                                         ; c9a6: b9 02 00    ...
@@ -2018,14 +1986,12 @@ lc959 = cc958+1
     lda parsing_ptr_offset,y                                          ; c9ab: b9 03 00    ...
     sta int_workspace_stack_high,x                                    ; c9ae: 95 43       .C
     lda basic_error_number,y                                          ; c9b0: b9 00 00    ...
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; On Exit:
-;     A: 0
-; ***************************************************************************************
 ; &c9b3 referenced 1 time by &c97c
 .sub_cc9b3
+    ; On Entry:
+    ;     A and X are inputs
+    ; On Exit:
+    ;     A: 0
     sta int_workspace_stack_low,x                                     ; c9b3: 95 16       ..
     inx                                                               ; c9b5: e8          .
     stx workspace_stack_pointer                                       ; c9b6: 86 04       ..
@@ -2388,12 +2354,10 @@ lc959 = cc958+1
 ; &cc1e referenced 1 time by &cc23
 .loop_ccc1e
     iny                                                               ; cc1e: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &cc1f referenced 2 times by &cbd2, &cc05
 .sub_ccc1f
+    ; On Entry:
+    ;     Y is an input
     lda (parsing_ptr_low),y                                           ; cc1f: b1 05       ..
     cmp #&20 ; ' '                                                    ; cc21: c9 20       .
     beq loop_ccc1e                                                    ; cc23: f0 f9       ..
@@ -2649,12 +2613,10 @@ lcd10 = sub_ccd0f+1
     jsr sub_ccd81                                                     ; cd7b: 20 81 cd     ..
     jmp cc409                                                         ; cd7e: 4c 09 c4    L..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &cd81 referenced 2 times by &cd75, &cd7b
 .sub_ccd81
+    ; On Entry:
+    ;     X is an input
     jsr sub_cc8e1                                                     ; cd81: 20 e1 c8     ..
     jsr evaluate_expression                                           ; cd84: 20 bc c8     ..
     dex                                                               ; cd87: ca          .
@@ -2695,23 +2657,19 @@ lcd10 = sub_ccd0f+1
     jsr sub_ccdbc                                                     ; cdb6: 20 bc cd     ..
     jmp cc2cf                                                         ; cdb9: 4c cf c2    L..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y: 1
-; ***************************************************************************************
 ; &cdbc referenced 2 times by &cdab, &cdb6
 .sub_ccdbc
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y: 1
     clc                                                               ; cdbc: 18          .
-; ***************************************************************************************
-; On Entry:
-;     Y and C are inputs
-; On Exit:
-;     Y: 1
-; ***************************************************************************************
 ; &cdbd referenced 2 times by &ce15, &ce32
 .sub_ccdbd
+    ; On Entry:
+    ;     Y and C are inputs
+    ; On Exit:
+    ;     Y: 1
     tya                                                               ; cdbd: 98          .
     adc l000d                                                         ; cdbe: 65 0d       e.
     sta l000d                                                         ; cdc0: 85 0d       ..
@@ -2872,19 +2830,15 @@ lcdf6 = ccdf5+1
     sta (l0052),y                                                     ; ce9e: 91 52       .R
     rts                                                               ; cea0: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &cea1 referenced 4 times by &c642, &c65c, &ca9b, &cc65
 .sub_ccea1
+    ; On Entry:
+    ;     Y is an input
     clc                                                               ; cea1: 18          .
-; ***************************************************************************************
-; On Entry:
-;     Y and C are inputs
-; ***************************************************************************************
 ; &cea2 referenced 2 times by &cc6b, &ce72
 .sub_ccea2
+    ; On Entry:
+    ;     Y and C are inputs
     tya                                                               ; cea2: 98          .
     adc l0058                                                         ; cea3: 65 58       eX
     sta l0058                                                         ; cea5: 85 58       .X
@@ -2996,12 +2950,10 @@ lcec6 = ccec5+1
 ; &cf3e referenced 3 times by &c22c, &cf2d, &cf5b
 .sub_ccf3e
     jsr evaluate_expression                                           ; cf3e: 20 bc c8     ..
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &cf41 referenced 3 times by &cf50, &cf87, &cfbc
 .sub_ccf41
+    ; On Entry:
+    ;     X is an input
     ldy int_workspace_stack_low-1,x                                   ; cf41: b4 15       ..
     dex                                                               ; cf43: ca          .
     stx workspace_stack_pointer                                       ; cf44: 86 04       ..

@@ -37,11 +37,9 @@ section pydis, org = &2000, filename = "move2_legacy_label_maker_baron"
     endsection
 
 .sub_c2022
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &2022 referenced 1 time by &2005
+    ; On Entry:
+    ;     Y is an input
     lda low_a,y                                                       ; 2022: b9 00 09    ...
     sta low_a,y                                                       ; 2025: 99 00 09    ...
     rts                                                               ; 2028: 60          `
@@ -72,11 +70,9 @@ section pydis, org = &2000, filename = "move2_legacy_label_maker_baron"
     endsection
 
 .sub_c2039
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &2039 referenced 1 time by &090c[1]
+    ; On Entry:
+    ;     X is an input
     lda low_b,x                                                       ; 2039: bd 01 09    ...
     sta low_b,x                                                       ; 203c: 9d 01 09    ...
     rts                                                               ; 203f: 60          `

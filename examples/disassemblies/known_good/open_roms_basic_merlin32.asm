@@ -202,12 +202,10 @@ ca15b
 return_2
     rts                                                               ; a166: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $a167 referenced 4 times by $acf8, $ad4f, $ad85, $ad98
 sub_ca167
+    ; On Entry:
+    ;     A is an input
     sta basic_string_descriptor_ptr                                   ; a167: 85 50       .p
     sec                                                               ; a169: 38          8
     lda basic_text_ptr                                                ; a16a: a5 7a       ..
@@ -227,37 +225,31 @@ la175
 la181
     dfb $8f, $ba, $a5, $bb                                            ; a181: 8f ba a5... ...
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; $a185 referenced 2 times by $a75c, $a766
 sub_ca185
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     jsr sub_ca192                                                     ; a185: 20 92 a1     ..
     bcs ca18b                                                         ; a188: b0 01       ..
     rts                                                               ; a18a: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $a18b referenced 2 times by $a188, $a8ad
 ca18b
+    ; On Entry:
+    ;     A is an input
     cmp #$30 ; '0'                                                    ; a18b: c9 30       I0
     bcc ca199                                                         ; a18d: 90 0a       ..
     cmp #$3a ; ':'                                                    ; a18f: c9 3a       I:
     rts                                                               ; a191: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; $a192 referenced 2 times by $a185, $a74d
 sub_ca192
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     cmp #$41 ; 'a'                                                    ; a192: c9 41       Ia
     bcc ca199                                                         ; a194: 90 03       ..
     cmp #$7b                                                          ; a196: c9 7b       I.
@@ -329,12 +321,10 @@ ca20a
     dfb $a5, $b0,   5, $b1, $f0, $0f, $a2,   6, $20, $59, $b9, $a5    ; a20d: a5 b0 05... ...
     dfb $b1, $20, $f1, $fa, $a5, $b0, $20, $f1, $fa, $4c,   3, $ac    ; a219: b1 20 f1... . .
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $a225 referenced 2 times by $b4e1, $b4f6
 sub_ca225
+    ; On Entry:
+    ;     A is an input
     sta basic_string_descriptor_ptr                                   ; a225: 85 50       .p
     sec                                                               ; a227: 38          8
     lda basic_strings_bottom                                          ; a228: a5 33       .3
@@ -359,12 +349,10 @@ ca239
     dfb $4d,   5, $dc, $85, $8f, $a5, $a2, $4d, $1b, $d4, $85, $8d    ; a24a: 4d 05 dc... m..
     dfb $4c, $be, $e0                                                 ; a256: 4c be e0    l..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $a259 referenced 2 times by $b1c2, $bffa
 sub_ca259
+    ; On Entry:
+    ;     Y is an input
     sty basic_multiply_result+4                                       ; a259: 84 2a       .*
     sec                                                               ; a25b: 38          8
     lda basic_index2                                                  ; a25c: a5 24       .$
@@ -507,12 +495,10 @@ ca3db
     bcs ca3e1                                                         ; a3de: b0 01       ..
     rts                                                               ; a3e0: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     Z is an input
-; ***************************************************************************************
 ; $a3e1 referenced 2 times by $a3de, $bc8a
 ca3e1
+    ; On Entry:
+    ;     Z is an input
     bne ca3ed                                                         ; a3e1: d0 0a       P.
     jsr ca15b                                                         ; a3e3: 20 5b a1     [.
     lda #2                                                            ; a3e6: a9 02       ..
@@ -1384,12 +1370,10 @@ ca8ee
     sta device_number                                                 ; a8ef: 85 ba       ..
     jmp cac03                                                         ; a8f1: 4c 03 ac    l..
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; $a8f4 referenced 2 times by $a8c3, $a929
 sub_ca8f4
+    ; On Entry:
+    ;     X and Y are inputs
     lda #0                                                            ; a8f4: a9 00       ..  ; A=filename length
     jsr SETNAM                                                        ; a8f6: 20 bd ff     .. ; Set no filename
     jsr OPEN                                                          ; a8f9: 20 c0 ff     .. ; Open a logical file (set up with SETLFS and SETNAM)
@@ -1578,13 +1562,11 @@ loop_cab10
     jsr sub_cbc65                                                     ; ab18: 20 65 bc     ..
     jmp cae80                                                         ; ab1b: 4c 80 ae    l..
 
-; ***************************************************************************************
-; On Entry:
-;     A: $88
-;     Y: $af
-; ***************************************************************************************
 ; $ab1e referenced 1 time by $abc9
 sub_cab1e
+    ; On Entry:
+    ;     A: $88
+    ;     Y: $af
     sty basic_string_temp_ptr+1                                       ; ab1e: 84 36       .6  ; Y=$af
     sta basic_string_temp_ptr                                         ; ab20: 85 35       .5  ; A=$88
     txa                                                               ; ab22: 8a          .
@@ -1732,12 +1714,10 @@ cabe1
     tay                                                               ; abee: a8          .
     jmp cabae                                                         ; abef: 4c ae ab    l..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; $abf2 referenced 1 time by $abe1
 sub_cabf2
+    ; On Entry:
+    ;     Y is an input
     iny                                                               ; abf2: c8          H
     jsr le195                                                         ; abf3: 20 95 e1     ..
     cmp #0                                                            ; abf6: c9 00       I.
@@ -2400,12 +2380,10 @@ cafc9
     sta basic_index1                                                  ; afcf: 85 22       ."
     jmp cafa3                                                         ; afd1: 4c a3 af    l..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $afd4 referenced 1 time by $b685
 sub_cafd4
+    ; On Entry:
+    ;     X is an input
     lda #0                                                            ; afd4: a9 00       ..
     ldy #$1d                                                          ; afd6: a0 1d       ..
     ; Clear 30 bytes of memory from l0101 onwards
@@ -2710,12 +2688,10 @@ cb405
     ldx #7                                                            ; b409: a2 07       ..  ; X=device number
     jmp SETLFS                                                        ; b40b: 4c ba ff    l.. ; Set the logical file number, device number and secondary address
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; $b40e referenced 3 times by $a2c3, $a711, $ab63
 sub_cb40e
+    ; On Entry:
+    ;     A and X are inputs
     sta fac1_mantissa                                                 ; b40e: 85 62       ..
     stx fac1_exponent                                                 ; b410: 86 61       ..
     ora fac1_exponent                                                 ; b412: 05 61       ..
@@ -3245,12 +3221,10 @@ lb85c
     dfb $a4, $a4, $a4, $0d, $9f, $12, $a4, $a4, $a4, $a4, $92,   5    ; b8f1: a4 a4 a4... ...
     dfb   0, $4c, $1e, $b5                                            ; b8fd: 00 4c 1e... .l.
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $b901 referenced 4 times by $af20, $af2f, $bd37, $bd64
 sub_cb901
+    ; On Entry:
+    ;     X is an input
     txa                                                               ; b901: 8a          .
     pha                                                               ; b902: 48          h
     lda fac1_mantissa                                                 ; b903: a5 62       ..
@@ -3285,12 +3259,10 @@ cb92d
     tax                                                               ; b936: aa          .
     rts                                                               ; b937: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A and Z are inputs
-; ***************************************************************************************
 ; $b938 referenced 2 times by $b916, $b91f
 sub_cb938
+    ; On Entry:
+    ;     A and Z are inputs
     jsr sub_cbccd                                                     ; b938: 20 cd bc     M.
     cpx #0                                                            ; b93b: e0 00       ..
     bne cb92a                                                         ; b93d: d0 eb       P.
@@ -3313,42 +3285,34 @@ sub_cb948
 return_18
     rts                                                               ; b952: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $b953 referenced 2 times by $a2b1, $a6fa
 sub_cb953
+    ; On Entry:
+    ;     X is an input
     lda #$2d ; '-'                                                    ; b953: a9 2d       .-
     ldy #$b2                                                          ; b955: a0 b2       ..
     bne cb969                                                         ; b957: d0 10       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0, 2, 3 or 4
-; ***************************************************************************************
 ; $b959 referenced 5 times by $a2bc, $a6f5, $a6ff, $a70a, $ac05
 sub_cb959
+    ; On Entry:
+    ;     X: 0, 2, 3 or 4
     lda #$d3 ; 'S'                                                    ; b959: a9 d3       .S
     ldy #$b1                                                          ; b95b: a0 b1       ..
     bne cb969                                                         ; b95d: d0 0a       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0, 1 or 2
-; ***************************************************************************************
 ; $b95f referenced 1 time by $abea
 sub_cb95f
+    ; On Entry:
+    ;     X: 0, 1 or 2
     lda #$c0                                                          ; b95f: a9 c0       ..
     ldy #$e3                                                          ; b961: a0 e3       ..
     bne cb969                                                         ; b963: d0 04       P.  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0 to $4b
-; ***************************************************************************************
 ; $b965 referenced 1 time by $aba2
 sub_cb965
+    ; On Entry:
+    ;     X: 0 to $4b
     lda #$8b                                                          ; b965: a9 8b       ..
     ldy #$b0                                                          ; b967: a0 b0       ..
 ; $b969 referenced 3 times by $b957, $b95d, $b963
@@ -3474,12 +3438,10 @@ basic_command_restore
 
     dfb $20, $25, $e4, $4c, $ca, $a9                                  ; ba28: 20 25 e4...  %.
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $ba2e referenced 5 times by $a1e6, $a293, $a647, $a65a, $b5df
 sub_cba2e
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; ba2e: 48          h
     jsr caf7f                                                         ; ba2f: 20 7f af     ..
     jsr sub_cbcf7                                                     ; ba32: 20 f7 bc     ..
@@ -3551,12 +3513,10 @@ cba87
 
     dfb $4c, $25, $e4, $60, $60                                       ; ba8c: 4c 25 e4... l%.
 
-; ***************************************************************************************
-; On Entry:
-;     A: 0
-; ***************************************************************************************
 ; $ba91 referenced 1 time by $baa0
 sub_cba91
+    ; On Entry:
+    ;     A: 0
     sta basic_load_verify_flag                                        ; ba91: 85 0a       ..  ; A=0
     jsr leb8c                                                         ; ba93: 20 8c eb     ..
     ldy #0                                                            ; ba96: a0 00       ..  ; Y=secondary address
@@ -3710,14 +3670,12 @@ cbbc2
     dfb $49, $20, $c9 ; petscii "i I"                                 ; bbd3: 49 20 c9    i I
     dfb $a2, $4c, $ee, $a7                                            ; bbd6: a2 4c ee... .l.
 
-; ***************************************************************************************
-; On Entry:
-;     A: $2d, $8b, $c0 or $d3
-;     Y: $b0, $b1, $b2 or $e3
-;     X is an input
-; ***************************************************************************************
 ; $bbda referenced 1 time by $b969
 sub_cbbda
+    ; On Entry:
+    ;     A: $2d, $8b, $c0 or $d3
+    ;     Y: $b0, $b1, $b2 or $e3
+    ;     X is an input
     sta basic_string_temp_ptr                                         ; bbda: 85 35       .5
     sty basic_string_temp_ptr+1                                       ; bbdc: 84 36       .6
 ; $bbde referenced 1 time by $bbf8
@@ -3747,14 +3705,12 @@ return_21
 
     dfb $4c, $37, $ab                                                 ; bbfc: 4c 37 ab    l7.
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; $bbff referenced 2 times by $b41d, $b427
 sub_cbbff
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X and Y are preserved
     lda fac1_mantissa                                                 ; bbff: a5 62       ..
     cmp laabd,y                                                       ; bc01: d9 bd aa    Y..
     bne return_22                                                     ; bc04: d0 05       P.
@@ -3776,12 +3732,10 @@ sub_cbc12
 
     dfb $4c, $c9, $a2                                                 ; bc1b: 4c c9 a2    lI.
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $bc1e referenced 2 times by $a290, $ae6a
 sub_cbc1e
+    ; On Entry:
+    ;     X is an input
     txa                                                               ; bc1e: 8a          .
     pha                                                               ; bc1f: 48          h
     tsx                                                               ; bc20: ba          .
@@ -3864,13 +3818,11 @@ cbc98
     bne cbc6f                                                         ; bc99: d0 d4       PT
     rts                                                               ; bc9b: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A: $a8
-;     Y: $ae
-; ***************************************************************************************
 ; $bc9c referenced 1 time by $ae07
 sub_cbc9c
+    ; On Entry:
+    ;     A: $a8
+    ;     Y: $ae
     sty basic_index1+1                                                ; bc9c: 84 23       .#  ; Y=$ae
     sta basic_index1                                                  ; bc9e: 85 22       ."  ; A=$a8
     ldy #4                                                            ; bca0: a0 04       ..
@@ -3905,12 +3857,10 @@ cbcbe
 
     dfb $60                                                           ; bccc: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A and Z are inputs
-; ***************************************************************************************
 ; $bccd referenced 2 times by $b909, $b938
 sub_cbccd
+    ; On Entry:
+    ;     A and Z are inputs
     beq cbcee                                                         ; bccd: f0 1f       ..
     sta basic_index2                                                  ; bccf: 85 24       .$
     lda basic_index2+1                                                ; bcd1: a5 25       .%
@@ -3949,14 +3899,12 @@ cbcee
 cbcf4
     jmp ca6b2                                                         ; bcf4: 4c b2 a6    l..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; $bcf7 referenced 3 times by $b815, $ba32, $ba40
 sub_cbcf7
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     sec                                                               ; bcf7: 38          8
     sbc #$30 ; '0'                                                    ; bcf8: e9 30       .0
     bcc cbcff                                                         ; bcfa: 90 03       ..
@@ -4134,12 +4082,10 @@ cbd7b
     dfb >{sub_cbdef - 1}                                              ; bdcc: bd          .
     dfb $4c, $0e, $b4, $4c, $b2, $a6                                  ; bdcd: 4c 0e b4... l..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; $bdd3 referenced 4 times by $a5c8, $a5cf, $bd25, $bd6a
 sub_cbdd3
+    ; On Entry:
+    ;     A is an input
     clc                                                               ; bdd3: 18          .
     adc basic_variable_ptr                                            ; bdd4: 65 47       .g
     sta basic_variable_ptr                                            ; bdd6: 85 47       .g
@@ -4459,12 +4405,10 @@ return_25
     dfb $a5, $61, $f0, 6, $a5, $66, $49, $ff, $85, $66, $60, $81, $38 ; bfb4: a5 61 f0... ...
     dfb $aa, $3b, $29                                                 ; bfc1: aa 3b 29    .;)
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; $bfc4 referenced 1 time by $a317
 sub_cbfc4
+    ; On Entry:
+    ;     X is an input
     lda basic_statement_ptr                                           ; bfc4: a5 3d       .=
     sta basic_multiply_result                                         ; bfc6: 85 26       .&
     lda basic_statement_ptr+1                                         ; bfc8: a5 3e       .>

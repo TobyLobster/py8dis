@@ -402,11 +402,9 @@ open_bracket_function
 evaluate_float_operand
     ; Group 1, the operands: unary plus, minus and close bracket
     clc                                                               ; d0eb: 18          .
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 evaluate_operand_but_flt_is_error_if_carry_set
+    ; On Entry:
+    ;     C is an input
     ror flt_is_an_error_flag                                          ; d0ec: 66 73       fs
     ldx #keyword_table_unary_plus_operator - keyword_table            ; d0ee: a2 ac       ..
     bne operator                                                      ; d0f0: d0 19       ..  ; ALWAYS branch
@@ -748,17 +746,13 @@ cd2fe
     sty output_buffer_offset                                          ; d2fe: 84 54       .T
     jmp cd5b1                                                         ; d300: 4c b1 d5    L..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 cd303
+    ; On Entry:
+    ;     Y is an input
     iny                                                               ; d303: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 skip_spaces_loop3
+    ; On Entry:
+    ;     Y is an input
     lda (output_buffer_low),y                                         ; d304: b1 52       .R
     cmp #' '                                                          ; d306: c9 20       .
     beq cd303                                                         ; d308: f0 f9       ..
@@ -998,13 +992,11 @@ sub_cd494
     jsr basic_evaluate_numeric_expression_without_copy_result         ; d494: 20 bc c8     ..
     jmp basic_verify_comma                                            ; d497: 4c 31 c2    L1.
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 sub_cd49a
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     ldy sneaky_pointer_high,x                                         ; d49a: b4 24       .$
     lda int_workspace_stack_low - 1,x                                 ; d49c: b5 15       ..
     asl a                                                             ; d49e: 0a          .
@@ -1033,13 +1025,11 @@ jump_into_the_e000_rom_or_utility_rom
 jump_into_the_e000_rom
     jmp e000_rom_entry                                                ; d4c0: 4c 05 e0    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 get_digit
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     cmp #'9'+1                                                        ; d4c3: c9 3a       .:
     bcs digit_not_found                                               ; d4c5: b0 07       ..
     cmp #'0'                                                          ; d4c7: c9 30       .0
@@ -1158,24 +1148,18 @@ output_bcd_digit_and_shift_next_digit
     sta float8A_man1                                                  ; d582: 85 5a       .Z
     jmp float8A_mantissa_times_equals_ten                             ; d584: 4c 4e d6    LN.
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 output_accumulator
+    ; On Entry:
+    ;     A is an input
     cmp #10                                                           ; d587: c9 0a       ..
     bcs output_accumulator_ten_or_more                                ; d589: b0 09       ..
-; ***************************************************************************************
-; On Entry:
-;     A: 0 to $7f
-; ***************************************************************************************
 output_ascii_digit
+    ; On Entry:
+    ;     A: 0 to $7f
     ora #$30                                                          ; d58b: 09 30       .0
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 append_character_to_string_buffer
+    ; On Entry:
+    ;     A is an input
     ldy floatptr_low                                                  ; d58d: a4 6f       .o
     sta (output_buffer_low),y                                         ; d58f: 91 52       .R
     inc floatptr_low                                                  ; d591: e6 6f       .o
@@ -1194,22 +1178,18 @@ count_tens_loop
     jsr output_accumulator                                            ; d59f: 20 87 d5     ..
     pla                                                               ; d5a2: 68          h
     bpl output_ascii_digit                                            ; d5a3: 10 e6       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 sub_cd5a5
+    ; On Entry:
+    ;     Y is an input
     lda parsing_ptr_offset                                            ; d5a5: a5 03       ..
     sta output_buffer_offset                                          ; d5a7: 85 54       .T
     lda parsing_ptr_low                                               ; d5a9: a5 05       ..
     sta output_buffer_low                                             ; d5ab: 85 52       .R
     lda parsing_ptr_high                                              ; d5ad: a5 06       ..
     sta output_buffer_high                                            ; d5af: 85 53       .S
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 cd5b1
+    ; On Entry:
+    ;     Y is an input
     jsr zero_float8A                                                  ; d5b1: 20 a4 da     ..
     sta number_of_entries                                             ; d5b4: 85 6c       .l
     sta power_of_ten_count                                            ; d5b6: 85 6d       .m
@@ -1288,13 +1268,11 @@ cd631
 return_5
     rts                                                               ; d635: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A and C are inputs
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 adc_accumulator_to_float8A_mantissa_without_overflow_check
+    ; On Entry:
+    ;     A and C are inputs
+    ; On Exit:
+    ;     Y is preserved
     ldx #5                                                            ; d636: a2 05       ..
 loop_cd638
     adc float8A_man1 - 1,x                                            ; d638: 75 59       uY
@@ -1304,13 +1282,11 @@ loop_cd638
     bne loop_cd638                                                    ; d63f: d0 f7       ..
     rts                                                               ; d641: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 adc_mantissa8B_to_mantissa8A
+    ; On Entry:
+    ;     C is an input
+    ; On Exit:
+    ;     Y is preserved
     ldx #5                                                            ; d642: a2 05       ..
 copy_mantissa_loop3
     lda float8A_man1 - 1,x                                            ; d644: b5 59       .Y
@@ -1320,11 +1296,9 @@ copy_mantissa_loop3
     bne copy_mantissa_loop3                                           ; d64b: d0 f7       ..
     rts                                                               ; d64d: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 float8A_mantissa_times_equals_ten
+    ; On Exit:
+    ;     Y is preserved
     ldx #5                                                            ; d64e: a2 05       ..
     lda #0                                                            ; d650: a9 00       ..
     sta result_man1                                                   ; d652: 85 67       .g
@@ -1355,13 +1329,11 @@ skip3
     bne times_ten_loop                                                ; d678: d0 da       ..
     rts                                                               ; d67a: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 get_next_output_buffer_character
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X is preserved
     sty temp_offset                                                   ; d67b: 84 55       .U
     ldy output_buffer_offset                                          ; d67d: a4 54       .T
     lda (output_buffer_low),y                                         ; d67f: b1 52       .R
@@ -1399,11 +1371,9 @@ skip4
     jsr set_float8B_equal_to_float8A                                  ; d6ab: 20 c3 d6     ..
     jsr halve_float8B_mantissa                                        ; d6ae: 20 fb d6     ..
     jsr halve_float8B_mantissa                                        ; d6b1: 20 fb d6     ..
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 add_mantissa8B_to_mantissa8A_fixing_exponent_and_overflow
+    ; On Entry:
+    ;     C is an input
     jsr adc_mantissa8B_to_mantissa8A                                  ; d6b4: 20 42 d6     B.
 fix_float8A_exponent_and_overflow
     bcc return_7                                                      ; d6b7: 90 09       ..
@@ -1423,11 +1393,9 @@ copy_float_loop
     bne copy_float_loop                                               ; d6ca: d0 f9       ..
     rts                                                               ; d6cc: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 shift_mantissa_up_one_bit
+    ; On Exit:
+    ;     X is preserved
     asl float8A_rounding                                              ; d6cd: 06 5e       .^
     rol float8A_man4                                                  ; d6cf: 26 5d       &]
     rol float8A_man3                                                  ; d6d1: 26 5c       &\
@@ -1435,13 +1403,11 @@ shift_mantissa_up_one_bit
     rol float8A_man1                                                  ; d6d5: 26 5a       &Z
     rts                                                               ; d6d7: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 shift_mantissa_down_one_bit
+    ; On Entry:
+    ;     C is an input
+    ; On Exit:
+    ;     X is preserved
     ror float8A_man1                                                  ; d6d8: 66 5a       fZ
     ror float8A_man2                                                  ; d6da: 66 5b       f[
     ror float8A_man3                                                  ; d6dc: 66 5c       f\
@@ -1464,11 +1430,9 @@ shift_mantissa_down_eight_bits
 
 float8B_equals_half_float8A
     jsr set_float8B_equal_to_float8A                                  ; d6f8: 20 c3 d6     ..
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 halve_float8B_mantissa
+    ; On Exit:
+    ;     X and Y are preserved
     lsr float8B_man1                                                  ; d6fb: 46 62       Fb
     ror float8B_man2                                                  ; d6fd: 66 63       fc
     ror float8B_man3                                                  ; d6ff: 66 64       fd
@@ -1522,19 +1486,15 @@ skip5
     lda float8A_man2                                                  ; d76d: a5 5b       .[
     rol a                                                             ; d76f: 2a          *
     lda float8A_man1                                                  ; d770: a5 5a       .Z
-; ***************************************************************************************
-; On Entry:
-;     A and C are inputs
-; ***************************************************************************************
 adc_accumulator_to_float8A_mantissa
+    ; On Entry:
+    ;     A and C are inputs
     jsr adc_accumulator_to_float8A_mantissa_without_overflow_check    ; d772: 20 36 d6     6.
     jmp fix_float8A_exponent_and_overflow                             ; d775: 4c b7 d6    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 get_two_digits_into_accumulator_as_bcd_byte
+    ; On Entry:
+    ;     A is an input
     ; Get sign in Y $ff for non-negative, $00 for negative
     ldy #$ff                                                          ; d778: a0 ff       ..
     cmp #'+'                                                          ; d77a: c9 2b       .+
@@ -1583,11 +1543,9 @@ no_number_found
 return_8
     rts                                                               ; d7b1: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 set_float8A_to_the_accumulator
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; d7b2: 48          H
     jsr zero_float8A                                                  ; d7b3: 20 a4 da     ..
     pla                                                               ; d7b6: 68          h
@@ -1765,11 +1723,9 @@ set_float8A_mantissa_to_7fffffff_and_clear_float8B
     sta float8A_man4                                                  ; d8c5: 85 5d       .]
     ; Out by one error, it zeroes everything in float8B except the the sign byte, and
     ; mistakenly zeroes result_man1
-; ***************************************************************************************
-; On Exit:
-;     Z: set
-; ***************************************************************************************
 zero_float8B_bugged
+    ; On Exit:
+    ;     Z: set
     ldx #8                                                            ; d8c7: a2 08       ..
     lda #0                                                            ; d8c9: a9 00       ..
     ; Clear 8 bytes of memory from float8B_overflow onwards
@@ -1794,11 +1750,9 @@ negate_float8A_loop
 return_10
     rts                                                               ; d8e1: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 sub_cd8e2
+    ; On Entry:
+    ;     C is an input
     lda float8B_man1                                                  ; d8e2: a5 62       .b
     bpl return_11                                                     ; d8e4: 10 23       .#
     ldx #4                                                            ; d8e6: a2 04       ..
@@ -2086,11 +2040,9 @@ apply_rounding_and_overflow
     lda float8A_overflow                                              ; da9e: a5 58       .X
     beq return_14                                                     ; daa0: f0 0b       ..
     bpl error3                                                        ; daa2: 10 03       ..
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 zero_float8A
+    ; On Exit:
+    ;     Y is preserved
     ldx #8                                                            ; daa4: a2 08       ..
 dummy
 error3 = dummy+1
@@ -2240,27 +2192,21 @@ point_floatptr_at_float4
     lda #<float4                                                      ; db9e: a9 d4       ..
     bne set_floatptr                                                  ; dba0: d0 0a       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     Z: clear
-; ***************************************************************************************
 point_floatptr_at_float2
+    ; On Exit:
+    ;     Z: clear
     lda #<float2                                                      ; dba2: a9 ca       ..
     bne set_floatptr                                                  ; dba4: d0 06       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     Z: clear
-; ***************************************************************************************
 point_floatptr_at_float3
+    ; On Exit:
+    ;     Z: clear
     lda #<float3                                                      ; dba6: a9 cf       ..
     bne set_floatptr                                                  ; dba8: d0 02       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Exit:
-;     Z: clear
-; ***************************************************************************************
 point_floatptr_at_float1
+    ; On Exit:
+    ;     Z: clear
     lda #<float1                                                      ; dbaa: a9 c5       ..
 set_floatptr
     sta floatptr_low                                                  ; dbac: 85 6f       .o
@@ -2319,12 +2265,10 @@ ln_series
     .byte $82, $40, 0, 0, $0c                                         ; dc1d: 82 40 00... .@.
     .byte $7f, $4f, $99, $1f, $65                                     ; dc22: 7f 4f 99... .O.
 
-; ***************************************************************************************
-; On Entry:
-;     Y: $db, $dc, $dd or $de
-;     A is an input
-; ***************************************************************************************
 series_evaluator
+    ; On Entry:
+    ;     Y: $db, $dc, $dd or $de
+    ;     A is an input
     sta series_low                                                    ; dc27: 85 71       .q
     sty series_high                                                   ; dc29: 84 72       .r
     jsr pack_float8A_into_float1_setting_floatptr                     ; dc2b: 20 31 d8     1.
@@ -2580,11 +2524,9 @@ exp_series
     .byte $81, 0, 0, 0, 0                                             ; de47: 81 00 00... ...
     .byte $81, 0, 0, 0, 0                                             ; de4c: 81 00 00... ...
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 exponentiate_to_integer_a
+    ; On Entry:
+    ;     A is an input
     tax                                                               ; de51: aa          .
     bpl exponentiate_to_non_negative_integer_a                        ; de52: 10 09       ..
     dex                                                               ; de54: ca          .
@@ -2624,11 +2566,9 @@ cde83
     bcc cdebc                                                         ; de87: 90 33       .3
     cmp #$85                                                          ; de89: c9 85       ..
     bcc cde98                                                         ; de8b: 90 0b       ..
-; ***************************************************************************************
-; On Exit:
-;     Z: clear
-; ***************************************************************************************
 set_float8A_to_one
+    ; On Exit:
+    ;     Z: clear
     jsr zero_float8A                                                  ; de8d: 20 a4 da     ..
     ldy #$80                                                          ; de90: a0 80       ..
     sty float8A_man1                                                  ; de92: 84 5a       .Z

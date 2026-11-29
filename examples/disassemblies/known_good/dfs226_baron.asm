@@ -384,12 +384,10 @@ l8004 = service_entry+1
     ldx #2                                                            ; 8048: a2 02       ..
     lda #0                                                            ; 804a: a9 00       ..
     sta l0100                                                         ; 804c: 8d 00 01    ...
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; &804f referenced 7 times by &802c, &8036, &94da, &94e9, &94f7, &9507, &9511
 .generate_error2
+    ; On Entry:
+    ;     A and X are inputs
     sta l00b3                                                         ; 804f: 85 b3       ..
     pla                                                               ; 8051: 68          h
     sta l00ae                                                         ; 8052: 85 ae       ..
@@ -416,12 +414,10 @@ l8004 = service_entry+1
 ; Print (XXX: using l809f, which seems to be quite fancy) an inline string terminated
 ; by a top-bit set instruction to execute after printing the string. Carry is always
 ; clear on exit.
-; ***************************************************************************************
-; On Entry:
-;     A and Y are inputs
-; ***************************************************************************************
 ; &8077 referenced 31 times by &84a5, &84b0, &84c8, &84dc, &84f1, &850d, &87ce, &9558, &a10c, &a247, &a298, &a34d, &a364, &a394, &a3a3, &a3ae, &a3bd, &a3e4, &a3ec, &a5f0, &a5fb, &a605, &a667, &a678, &a68a, &a699, &a70a, &a719, &aa5a, &aa65, &aebf
 .print_inline_l809f_top_bit_clear
+    ; On Entry:
+    ;     A and Y are inputs
     sta l00b3                                                         ; 8077: 85 b3       ..
     pla                                                               ; 8079: 68          h
     sta l00ae                                                         ; 807a: 85 ae       ..
@@ -478,32 +474,26 @@ l8004 = service_entry+1
 ; &80b8 referenced 1 time by &aa62
 .sub_c80b8
     jsr sub_c841b                                                     ; 80b8: 20 1b 84     ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &80bb referenced 5 times by &8368, &8373, &84ad, &a295, &a6c6
 .sub_c80bb
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; 80bb: 48          H
     jsr sub_c81bf                                                     ; 80bc: 20 bf 81     ..
     jsr sub_c80c3                                                     ; 80bf: 20 c3 80     ..
     pla                                                               ; 80c2: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &80c3 referenced 10 times by &809a, &80bf, &8362, &84c0, &84d9, &a25c, &a291, &a361, &a36f, &a696
 .sub_c80c3
+    ; On Entry:
+    ;     A is an input
     jsr sub_c80c8                                                     ; 80c3: 20 c8 80     ..
     bne c809f                                                         ; 80c6: d0 d7       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &80c8 referenced 4 times by &80c3, &952e, &a9ca, &ac6a
 .sub_c80c8
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     and #&0f                                                          ; 80c8: 29 0f       ).
     cmp #&0a                                                          ; 80ca: c9 0a       ..
     bcc c80d0                                                         ; 80cc: 90 02       ..
@@ -513,41 +503,33 @@ l8004 = service_entry+1
     adc #'0'                                                          ; 80d0: 69 30       i0
     rts                                                               ; 80d2: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &80d3 referenced 1 time by &979d
 .sub_c80d3
+    ; On Entry:
+    ;     X and Y are inputs
     jsr sub_c80e3                                                     ; 80d3: 20 e3 80     ..
     dex                                                               ; 80d6: ca          .
     dex                                                               ; 80d7: ca          .
     jsr sub_c80db                                                     ; 80d8: 20 db 80     ..
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &80db referenced 1 time by &80d8
 .sub_c80db
+    ; On Entry:
+    ;     X and Y are inputs
     lda (l00b0),y                                                     ; 80db: b1 b0       ..
     sta l1072,x                                                       ; 80dd: 9d 72 10    .r.
     inx                                                               ; 80e0: e8          .
     iny                                                               ; 80e1: c8          .
     rts                                                               ; 80e2: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &80e3 referenced 2 times by &80d3, &979a
 .sub_c80e3
+    ; On Entry:
+    ;     X and Y are inputs
     jsr sub_c80e6                                                     ; 80e3: 20 e6 80     ..
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &80e6 referenced 1 time by &80e3
 .sub_c80e6
+    ; On Entry:
+    ;     X and Y are inputs
     lda (l00b0),y                                                     ; 80e6: b1 b0       ..
     sta l00ba,x                                                       ; 80e8: 95 ba       ..
     inx                                                               ; 80ea: e8          .
@@ -688,37 +670,31 @@ l8004 = service_entry+1
 .c81a2
     jsr c809f                                                         ; 81a2: 20 9f 80     ..
     ldy #1                                                            ; 81a5: a0 01       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: 1 to &0d
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 ; &81a7 referenced 4 times by &81ab, &84c5, &850a, &85c2
 .c81a7
+    ; On Entry:
+    ;     Y: 1 to &0d
+    ; On Exit:
+    ;     Y: 0
     jsr cac0f                                                         ; 81a7: 20 0f ac     ..
     dey                                                               ; 81aa: 88          .
     bne c81a7                                                         ; 81ab: d0 fa       ..
     rts                                                               ; 81ad: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &81ae referenced 2 times by &88a9, &8b6b
 .sub_c81ae
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     lsr a                                                             ; 81ae: 4a          J
     lsr a                                                             ; 81af: 4a          J
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &81b0 referenced 8 times by &81f5, &85e6, &9cdb, &9cfd, &a2c6, &a49f, &a505, &a8e6
 .sub_c81b0
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     lsr a                                                             ; 81b0: 4a          J
     lsr a                                                             ; 81b1: 4a          J
     lsr a                                                             ; 81b2: 4a          J
@@ -726,14 +702,12 @@ l8004 = service_entry+1
     and #3                                                            ; 81b4: 29 03       ).
     rts                                                               ; 81b6: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &81b7 referenced 1 time by &8b54
 .sub_c81b7
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     and #8                                                            ; 81b7: 29 08       ).
     beq return_1                                                      ; 81b9: f0 02       ..
     lda #3                                                            ; 81bb: a9 03       ..
@@ -741,52 +715,42 @@ l8004 = service_entry+1
 .return_1
     rts                                                               ; 81bd: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &81be referenced 3 times by &9cb3, &9d0c, &9e00
 .sub_c81be
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     lsr a                                                             ; 81be: 4a          J
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &81bf referenced 8 times by &80bc, &84d5, &9527, &9644, &98fb, &a18d, &a9c3, &ac63
 .sub_c81bf
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     lsr a                                                             ; 81bf: 4a          J
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &81c0 referenced 1 time by &a90d
 .sub_c81c0
+    ; On Entry:
+    ;     A is an input
     lsr a                                                             ; 81c0: 4a          J
     lsr a                                                             ; 81c1: 4a          J
     lsr a                                                             ; 81c2: 4a          J
     rts                                                               ; 81c3: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &81c4 referenced 1 time by &9e2a
 .sub_c81c4
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     asl a                                                             ; 81c4: 0a          .
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &81c5 referenced 2 times by &8a5d, &9bae
 .sub_c81c5
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     asl a                                                             ; 81c5: 0a          .
     asl a                                                             ; 81c6: 0a          .
     asl a                                                             ; 81c7: 0a          .
@@ -937,12 +901,10 @@ l8004 = service_entry+1
     bne c8290                                                         ; 82ad: d0 e1       ..
     ldy l00b6                                                         ; 82af: a4 b6       ..
     sec                                                               ; 82b1: 38          8
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &82b2 referenced 4 times by &87e8, &8aca, &a27c, &a848
 .sub_c82b2
+    ; On Entry:
+    ;     Y is an input
     dey                                                               ; 82b2: 88          .
     dey                                                               ; 82b3: 88          .
     dey                                                               ; 82b4: 88          .
@@ -993,15 +955,13 @@ l8004 = service_entry+1
 .return_3
     rts                                                               ; 82e7: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y: 0 to 7
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &82e8 referenced 2 times by &82aa, &82dd
 .sub_c82e8
+    ; On Entry:
+    ;     Y: 0 to 7
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     cmp l10ce                                                         ; 82e8: cd ce 10    ...
     beq return_4                                                      ; 82eb: f0 10       ..
     cmp l10cd                                                         ; 82ed: cd cd 10    ...
@@ -1017,14 +977,12 @@ l8004 = service_entry+1
 .return_4
     rts                                                               ; 82fd: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X, Y and C are preserved
-; ***************************************************************************************
 ; &82fe referenced 6 times by &8441, &8567, &857e, &858e, &aa2b, &aa3b
 .sub_c82fe
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X, Y and C are preserved
     php                                                               ; 82fe: 08          .
     jsr sub_c8327                                                     ; 82ff: 20 27 83     '.
     bcs c8306                                                         ; 8302: b0 02       ..
@@ -1055,14 +1013,12 @@ l8004 = service_entry+1
 .return_5
     rts                                                               ; 8326: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; &8327 referenced 4 times by &82f2, &82ff, &8736, &98a8
 .sub_c8327
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, X and Y are preserved
     pha                                                               ; 8327: 48          H
     and #&5f ; '_'                                                    ; 8328: 29 5f       )_
     cmp #&41 ; 'A'                                                    ; 832a: c9 41       .A
@@ -1106,12 +1062,10 @@ l8004 = service_entry+1
     jsr sub_c80bb                                                     ; 8368: 20 bb 80     ..
     jmp ca3dc                                                         ; 836b: 4c dc a3    L..
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &836e referenced 3 times by &8352, &8355, &8358
 .sub_c836e
+    ; On Entry:
+    ;     Y is an input
     ldx #3                                                            ; 836e: a2 03       ..
 ; &8370 referenced 1 time by &8378
 .loop_c8370
@@ -1168,13 +1122,11 @@ l8004 = service_entry+1
     sta (l00b0),y                                                     ; 83ba: 91 b0       ..             ; Offset Y=&0c
     pla                                                               ; 83bc: 68          h
     ldy #8                                                            ; 83bd: a0 08       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: 4 or 8
-;     A is an input
-; ***************************************************************************************
 ; &83bf referenced 1 time by &83b0
 .sub_c83bf
+    ; On Entry:
+    ;     Y: 4 or 8
+    ;     A is an input
     lsr a                                                             ; 83bf: 4a          J
     lsr a                                                             ; 83c0: 4a          J
     pha                                                               ; 83c1: 48          H
@@ -1190,31 +1142,25 @@ l8004 = service_entry+1
     pla                                                               ; 83cf: 68          h
     rts                                                               ; 83d0: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &83d1 referenced 1 time by &8397
 .sub_c83d1
+    ; On Entry:
+    ;     X and Y are inputs
     jsr sub_c83d4                                                     ; 83d1: 20 d4 83     ..
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &83d4 referenced 1 time by &83d1
 .sub_c83d4
+    ; On Entry:
+    ;     X and Y are inputs
     lda l0f08,x                                                       ; 83d4: bd 08 0f    ...
     sta (l00b0),y                                                     ; 83d7: 91 b0       ..
     inx                                                               ; 83d9: e8          .
     iny                                                               ; 83da: c8          .
     rts                                                               ; 83db: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &83dc referenced 4 times by &805b, &8064, &8086, &a9ab
 .inc16_ae
+    ; On Exit:
+    ;     X and Y are preserved
     inc l00ae                                                         ; 83dc: e6 ae       ..
     bne return_6                                                      ; 83de: d0 02       ..
     inc l00af                                                         ; 83e0: e6 af       ..
@@ -1222,12 +1168,10 @@ l8004 = service_entry+1
 .return_6
     rts                                                               ; 83e2: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &83e3 referenced 29 times by &809f, &8174, &82bb, &833a, &8380, &8386, &8951, &8a32, &96c3, &97cd, &993b, &99f3, &9a0f, &9a32, &9a63, &9ac8, &9ad8, &9b51, &9bf2, &9c10, &9d9b, &9f7c, &9f82, &a06c, &a190, &a1b4, &a379, &a384, &ac72
 .sub_c83e3
+    ; On Entry:
+    ;     A, X and Y are inputs
     ; push A,X,Y onto the stack
     pha                                                               ; 83e3: 48          H
     txa                                                               ; 83e4: 8a          .
@@ -1268,12 +1212,10 @@ l8004 = service_entry+1
     pla                                                               ; 840a: 68          h
     rts                                                               ; 840b: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &840c referenced 5 times by &841b, &9785, &9c16, &9e94, &aadd
 .sub_c840c
+    ; On Entry:
+    ;     A, X and Y are inputs
     ; push A,X,Y onto the stack
     pha                                                               ; 840c: 48          H
     txa                                                               ; 840d: 8a          .
@@ -1303,12 +1245,10 @@ l8004 = service_entry+1
 .return_7
     rts                                                               ; 842b: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &842c referenced 1 time by &abb1
 .sub_c842c
+    ; On Entry:
+    ;     A is an input
     and #&7f                                                          ; 842c: 29 7f       ).
     cmp #&7f                                                          ; 842e: c9 7f       ..
     beq c8436                                                         ; 8430: f0 04       ..
@@ -1321,12 +1261,10 @@ l8004 = service_entry+1
 .return_8
     rts                                                               ; 8438: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &8439 referenced 2 times by &8444, &8463
 .sub_c8439
+    ; On Entry:
+    ;     A is an input
     sec                                                               ; 8439: 38          8
     sbc #&30 ; '0'                                                    ; 843a: e9 30       .0
     bcc c8454                                                         ; 843c: 90 16       ..
@@ -1488,12 +1426,10 @@ l8004 = service_entry+1
 ; &8552 referenced 1 time by &855d
 .loop_c8552
     jsr sub_c87da                                                     ; 8552: 20 da 87     ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &8555 referenced 2 times by &8545, &8573
 .sub_c8555
+    ; On Entry:
+    ;     Y is an input
     cpy l0f05                                                         ; 8555: cc 05 0f    ...
     bcs return_11                                                     ; 8558: b0 05       ..
     lda l0e08,y                                                       ; 855a: b9 08 0e    ...
@@ -1578,14 +1514,12 @@ l8004 = service_entry+1
     equs "RUN", 0                                                     ; 85db: 52 55 4e... RUN
     equs "EXEC"                                                       ; 85df: 45 58 45... EXE
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &85e3 referenced 1 time by &8acd
 .sub_c85e3
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     lda l0f0e,y                                                       ; 85e3: b9 0e 0f    ...
     jsr sub_c81b0                                                     ; 85e6: 20 b0 81     ..
     sta l00c2                                                         ; 85e9: 85 c2       ..
@@ -1599,14 +1533,12 @@ l8004 = service_entry+1
     and #3                                                            ; 85fc: 29 03       ).
     adc l00c2                                                         ; 85fe: 65 c2       e.
     sta l00c2                                                         ; 8600: 85 c2       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &8602 referenced 1 time by &8ac2
 .sub_c8602
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     sec                                                               ; 8602: 38          8
     lda l0f07,y                                                       ; 8603: b9 07 0f    ...
     sbc l00c3                                                         ; 8606: e5 c3       ..
@@ -1798,14 +1730,12 @@ l8004 = service_entry+1
     pha                                                               ; 8743: 48          H
     rts                                                               ; 8744: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 ; &8745 referenced 2 times by &8483, &8870
 .sub_c8745
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     Y: 0
     stx os_text_ptr                                                   ; 8745: 86 f2       ..
     sty l00f3                                                         ; 8747: 84 f3       ..
     ldy #0                                                            ; 8749: a0 00       ..
@@ -1888,23 +1818,19 @@ l8004 = service_entry+1
     jsr print_inline_l809f_top_bit_clear                              ; 87ce: 20 77 80     w.
     equs &0d, "Deleted", &0d                                          ; 87d1: 0d 44 65... .De
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 ; &87da referenced 6 times by &853e, &8552, &8596, &8b0c, &8be5, &98b5
 .sub_c87da
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     C is preserved
     iny                                                               ; 87da: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 ; &87db referenced 2 times by &837a, &8588
 .sub_c87db
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     C is preserved
     iny                                                               ; 87db: c8          .
     iny                                                               ; 87dc: c8          .
     iny                                                               ; 87dd: c8          .
@@ -1948,12 +1874,10 @@ l8004 = service_entry+1
 .return_12
     rts                                                               ; 8815: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &8816 referenced 8 times by &888f, &8985, &898d, &8b83, &8b9d, &9bef, &a475, &a4ce
 .c8816
+    ; On Entry:
+    ;     A is an input
     and #3                                                            ; 8816: 29 03       ).
     sta l00cd                                                         ; 8818: 85 cd       ..
     rts                                                               ; 881a: 60          `
@@ -1962,13 +1886,11 @@ l8004 = service_entry+1
     jsr sub_c9a82                                                     ; 881e: 20 82 9a     ..
     jsr sub_c8386                                                     ; 8821: 20 86 83     ..
     lda #&80                                                          ; 8824: a9 80       ..
-; ***************************************************************************************
-; On Entry:
-;     A: &80 or &81
-;     Y is an input
-; ***************************************************************************************
 ; &8826 referenced 1 time by &88f6
 .sub_c8826
+    ; On Entry:
+    ;     A: &80 or &81
+    ;     Y is an input
     sta l1096                                                         ; 8826: 8d 96 10    ...
     sty l00ba                                                         ; 8829: 84 ba       ..
     ldx #0                                                            ; 882b: a2 00       ..
@@ -2108,12 +2030,10 @@ l8004 = service_entry+1
     lda #1                                                            ; 892d: a9 01       ..
     jmp (l00be)                                                       ; 892f: 6c be 00    l..
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &8932 referenced 1 time by &8873
 .sub_c8932
+    ; On Exit:
+    ;     Y is preserved
     lda #&ff                                                          ; 8932: a9 ff       ..
     sta l00be                                                         ; 8934: 85 be       ..
     lda os_text_ptr                                                   ; 8936: a5 f2       ..
@@ -2231,14 +2151,12 @@ l8004 = service_entry+1
 .c89d7
     jmp c93e6                                                         ; 89d7: 4c e6 93    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; On Exit:
-;     A and X are preserved
-; ***************************************************************************************
 ; &89da referenced 2 times by &89c4, &89d0
 .sub_c89da
+    ; On Entry:
+    ;     A and X are inputs
+    ; On Exit:
+    ;     A and X are preserved
     cpx #8                                                            ; 89da: e0 08       ..
     bcc c89e2                                                         ; 89dc: 90 04       ..
     sta l0ef8,x                                                       ; 89de: 9d f8 0e    ...
@@ -2436,12 +2354,10 @@ l8004 = service_entry+1
     equs "Cat full"                                                   ; 8b1c: 43 61 74... Cat
     equb 0                                                            ; 8b24: 00          .
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &8b25 referenced 1 time by &8aed
 .sub_c8b25
+    ; On Exit:
+    ;     X and Y are preserved
     lda l1076                                                         ; 8b25: ad 76 10    .v.
     and #3                                                            ; 8b28: 29 03       ).
     asl a                                                             ; 8b2a: 0a          .
@@ -2467,12 +2383,10 @@ l8004 = service_entry+1
     sta l10c7                                                         ; 8b49: 8d c7 10    ...
     rts                                                               ; 8b4c: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &8b4d referenced 2 times by &883c, &a4fd
 .sub_c8b4d
+    ; On Exit:
+    ;     X and Y are preserved
     lda #0                                                            ; 8b4d: a9 00       ..
     sta l1075                                                         ; 8b4f: 8d 75 10    .u.
     lda l00c2                                                         ; 8b52: a5 c2       ..
@@ -2577,23 +2491,19 @@ l8004 = service_entry+1
     bpl loop_c8bea                                                    ; 8bf1: 10 f7       ..
     jmp c93e6                                                         ; 8bf3: 4c e6 93    L..
 
-; ***************************************************************************************
-; On Entry:
-;     X: &90
-;     Y: &10
-; ***************************************************************************************
 ; &8bf6 referenced 1 time by &9466
 .sub_c8bf6
+    ; On Entry:
+    ;     X: &90
+    ;     Y: &10
     clc                                                               ; 8bf6: 18          .              ; Redundant instruction?
     bcc c8bfb                                                         ; 8bf7: 90 02       ..             ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X: &ba
-;     Y: 0
-; ***************************************************************************************
 ; &8bf9 referenced 1 time by &9211
 .sub_c8bf9
+    ; On Entry:
+    ;     X: &ba
+    ;     Y: 0
     cli                                                               ; 8bf9: 58          X
     sec                                                               ; 8bfa: 38          8
 ; &8bfb referenced 1 time by &8bf7
@@ -2651,14 +2561,12 @@ l8004 = service_entry+1
     pla                                                               ; 8c54: 68          h
     rts                                                               ; 8c55: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &8c56 referenced 1 time by &8c1c
 .sub_c8c56
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     ldx #5                                                            ; 8c56: a2 05       ..
     ; Search 6 bytes from l9139 for A
 ; &8c58 referenced 1 time by &8c5e
@@ -2896,12 +2804,10 @@ l8004 = service_entry+1
     lda l00a2                                                         ; 8dc3: a5 a2       ..
     rts                                                               ; 8dc5: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y: 9
-; ***************************************************************************************
 ; &8dc6 referenced 1 time by &8db5
 .sub_c8dc6
+    ; On Entry:
+    ;     Y: 9
     lda #0                                                            ; 8dc6: a9 00       ..
     sta l00b4                                                         ; 8dc8: 85 b4       ..
     lda (l00b0),y                                                     ; 8dca: b1 b0       ..             ; Offset Y=9
@@ -2954,20 +2860,16 @@ l8004 = service_entry+1
 .return_15
     rts                                                               ; 8e0d: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &8e0e referenced 4 times by &8d81, &8da3, &8da8, &8ec2
 .c8e0e
+    ; On Exit:
+    ;     X is preserved
     ldy #6                                                            ; 8e0e: a0 06       ..
     lda (l00b0),y                                                     ; 8e10: b1 b0       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &8e12 referenced 4 times by &8d08, &8d17, &8efc, &8f21
 .c8e12
+    ; On Entry:
+    ;     A is an input
     ldy #&ff                                                          ; 8e12: a0 ff       ..
 ; &8e14 referenced 1 time by &8e18
 .loop_c8e14
@@ -3057,27 +2959,23 @@ l8004 = service_entry+1
 .return_16
     rts                                                               ; 8e9e: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; On Exit:
-;     C: clear
-;     X is preserved
-; ***************************************************************************************
 ; &8e9f referenced 2 times by &8e5c, &8ea3
 .c8e9f
+    ; On Entry:
+    ;     C is an input
+    ; On Exit:
+    ;     C: clear
+    ;     X is preserved
     lda fdc_8271_data_or_1770_command_or_status                       ; 8e9f: ad 84 fe    ...
     ror a                                                             ; 8ea2: 6a          j
     bcc c8e9f                                                         ; 8ea3: 90 fa       ..
-; ***************************************************************************************
-; On Entry:
-;     C: set
-; On Exit:
-;     C: clear
-;     X is preserved
-; ***************************************************************************************
 ; &8ea5 referenced 2 times by &8e6c, &8ea9
 .c8ea5
+    ; On Entry:
+    ;     C: set
+    ; On Exit:
+    ;     C: clear
+    ;     X is preserved
     lda fdc_8271_data_or_1770_command_or_status                       ; 8ea5: ad 84 fe    ...
     ror a                                                             ; 8ea8: 6a          j              ; Rotate in a set bit
     bcs c8ea5                                                         ; 8ea9: b0 fa       ..
@@ -3137,12 +3035,10 @@ l8004 = service_entry+1
 ; &8ef8 referenced 1 time by &8eef
 .c8ef8
     lda #&50 ; 'P'                                                    ; 8ef8: a9 50       .P
-; ***************************************************************************************
-; On Entry:
-;     A: &40 or &50
-; ***************************************************************************************
 ; &8efa referenced 1 time by &8ef3
 .sub_c8efa
+    ; On Entry:
+    ;     A: &40 or &50
     inc l00ce                                                         ; 8efa: e6 ce       ..
     jmp c8e12                                                         ; 8efc: 4c 12 8e    L..
 
@@ -3175,37 +3071,31 @@ l8004 = service_entry+1
     bne return_19                                                     ; 8f24: d0 18       ..
     ldy #7                                                            ; 8f26: a0 07       ..
     lda (l00b0),y                                                     ; 8f28: b1 b0       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; &8f2a referenced 3 times by &8c44, &8d10, &8f30
 .c8f2a
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A is preserved
     sta fdc_1770_track                                                ; 8f2a: 8d 85 fe    ...
     cmp fdc_1770_track                                                ; 8f2d: cd 85 fe    ...
     bne c8f2a                                                         ; 8f30: d0 f8       ..
     rts                                                               ; 8f32: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0 or 2
-;     A is an input
-; ***************************************************************************************
 ; &8f33 referenced 1 time by &8f09
 .sub_c8f33
+    ; On Entry:
+    ;     X: 0 or 2
+    ;     A is an input
     jsr sub_c8f37                                                     ; 8f33: 20 37 8f     7.
     inx                                                               ; 8f36: e8          .
-; ***************************************************************************************
-; On Entry:
-;     X: 0, 1, 2 or 3
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &8f37 referenced 1 time by &8f33
 .sub_c8f37
+    ; On Entry:
+    ;     X: 0, 1, 2 or 3
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     cmp l108b,x                                                       ; 8f37: dd 8b 10    ...
     bcc return_19                                                     ; 8f3a: 90 02       ..
     adc #0                                                            ; 8f3c: 69 00       i.             ; Carry is set, so adding 1
@@ -3243,14 +3133,12 @@ l8004 = service_entry+1
     dec l10d3                                                         ; 8f67: ce d3 10    ...
     rts                                                               ; 8f6a: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     C: set
-; ***************************************************************************************
 ; &8f6b referenced 4 times by &8921, &8c9b, &933e, &9819
 .sub_c8f6b
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     C: set
     pha                                                               ; 8f6b: 48          H
 ; &8f6c referenced 1 time by &8f71
 .loop_c8f6c
@@ -3264,12 +3152,10 @@ l8004 = service_entry+1
 .sub_c8f75
     jsr sub_c8f3f                                                     ; 8f75: 20 3f 8f     ?.
     bmi return_20                                                     ; 8f78: 30 07       0.
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &8f7a referenced 3 times by &8c4b, &9364, &97e3
 .sub_c8f7a
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; 8f7a: 48          H
     lda #&81                                                          ; 8f7b: a9 81       ..
     jsr tube_entry                                                    ; 8f7d: 20 06 04     ..
@@ -3635,25 +3521,21 @@ nmi_XXX5 = c0d1f+1
     endsection
 
 .nmi_handler2_rom_end
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     C: set
-;     A is preserved
-; ***************************************************************************************
 ; &90fb referenced 3 times by &8d41, &8d92, &9101
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     C: set
+    ;     A is preserved
     sta fdc_1770_sector                                               ; 90fb: 8d 86 fe    ...
     cmp fdc_1770_sector                                               ; 90fe: cd 86 fe    ...
     bne nmi_handler2_rom_end                                          ; 9101: d0 f8       ..
     rts                                                               ; 9103: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9104 referenced 1 time by &966b
 .set_c_iff_have_fdc
+    ; On Exit:
+    ;     Y is preserved
     ldx #0                                                            ; 9104: a2 00       ..
     lda #&5a ; 'Z'                                                    ; 9106: a9 5a       .Z
 ; &9108 referenced 1 time by &9111
@@ -3724,12 +3606,10 @@ nmi_XXX5 = c0d1f+1
     equb &a0, &a0, &a1, &a1, &80, &80, &81, &81, &c0, &83, &83, &f0   ; 91a0: a0 a0 a1... ...
     equb &10, &e0, &f0                                                ; 91ac: 10 e0 f0    ...
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &91af referenced 3 times by &9758, &a6dc, &a700
 .c91af
+    ; On Entry:
+    ;     X and Y are inputs
     lda #&ff                                                          ; 91af: a9 ff       ..
     sta l1082                                                         ; 91b1: 8d 82 10    ...
     stx l00c7                                                         ; 91b4: 86 c7       ..
@@ -4092,14 +3972,12 @@ nmi_XXX5 = c0d1f+1
 .c93b1
     sta (l00b2),y                                                     ; 93b1: 91 b2       ..             ; Offset Y=&11
     tya                                                               ; 93b3: 98          .              ; A=&11
-; ***************************************************************************************
-; On Entry:
-;     A: &0e or &11
-; On Exit:
-;     Z: set
-; ***************************************************************************************
 ; &93b4 referenced 1 time by &9388
 .sub_c93b4
+    ; On Entry:
+    ;     A: &0e or &11
+    ; On Exit:
+    ;     Z: set
     jsr sub_c93c5                                                     ; 93b4: 20 c5 93     ..
     beq return_23                                                     ; 93b7: f0 0b       ..
     stx l00b7                                                         ; 93b9: 86 b7       ..
@@ -4113,12 +3991,10 @@ nmi_XXX5 = c0d1f+1
 .return_23
     rts                                                               ; 93c4: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &93c5 referenced 2 times by &93b4, &93d3
 .sub_c93c5
+    ; On Entry:
+    ;     A is an input
     tay                                                               ; 93c5: a8          .
     lda (l00b2),y                                                     ; 93c6: b1 b2       ..
     tax                                                               ; 93c8: aa          .
@@ -4131,23 +4007,19 @@ nmi_XXX5 = c0d1f+1
     cpx #0                                                            ; 93d0: e0 00       ..
     rts                                                               ; 93d2: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &93d3 referenced 2 times by &9328, &938d
 .sub_c93d3
+    ; On Entry:
+    ;     A is an input
     jsr sub_c93c5                                                     ; 93d3: 20 c5 93     ..
     beq return_24                                                     ; 93d6: f0 0d       ..
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; On Exit:
-;     X: 0
-;     A is preserved
-; ***************************************************************************************
 ; &93d8 referenced 1 time by &93bd
 .sub_c93d8
+    ; On Entry:
+    ;     A and X are inputs
+    ; On Exit:
+    ;     X: 0
+    ;     A is preserved
     ldy #0                                                            ; 93d8: a0 00       ..
 ; &93da referenced 1 time by &93e3
 .loop_c93da
@@ -4363,22 +4235,18 @@ nmi_XXX5 = c0d1f+1
     bmi c94c6                                                         ; 9523: 30 a1       0.
     rts                                                               ; 9525: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; &9526 referenced 3 times by &94e6, &9504, &950e
 .sub_c9526
+    ; On Entry:
+    ;     A and X are inputs
     pha                                                               ; 9526: 48          H
     jsr sub_c81bf                                                     ; 9527: 20 bf 81     ..
     jsr sub_c952e                                                     ; 952a: 20 2e 95     ..
     pla                                                               ; 952d: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; &952e referenced 2 times by &94f4, &952a
 .sub_c952e
+    ; On Entry:
+    ;     A and X are inputs
     jsr sub_c80c8                                                     ; 952e: 20 c8 80     ..
     sta l0100,x                                                       ; 9531: 9d 00 01    ...
     inx                                                               ; 9534: e8          .
@@ -4386,12 +4254,10 @@ nmi_XXX5 = c0d1f+1
 .return_26
     rts                                                               ; 9535: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9536 referenced 1 time by &940e
 .sub_c9536
+    ; On Exit:
+    ;     Y is preserved
     ldx #&0d                                                          ; 9536: a2 0d       ..
     lda #0                                                            ; 9538: a9 00       ..
     ; Clear 13 bytes of memory from l1090 onwards
@@ -4834,12 +4700,10 @@ nmi_XXX5 = c0d1f+1
     plp                                                               ; 97e6: 28          (
     rts                                                               ; 97e7: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &97e8 referenced 1 time by &97da
 .sub_c97e8
+    ; On Entry:
+    ;     Y is an input
     lda l9b31,y                                                       ; 97e8: b9 31 9b    .1.
     sta l10d7                                                         ; 97eb: 8d d7 10    ...
     lda l9b3a,y                                                       ; 97ee: b9 3a 9b    .:.
@@ -5031,13 +4895,11 @@ nmi_XXX5 = c0d1f+1
     jsr sub_c9965                                                     ; 9924: 20 65 99     e.
     lda l10cb                                                         ; 9927: ad cb 10    ...
     bne c996e                                                         ; 992a: d0 42       .B
-; ***************************************************************************************
-; On Exit:
-;     X: 0
-;     A is preserved
-; ***************************************************************************************
 ; &992c referenced 2 times by &9978, &9993
 .sub_c992c
+    ; On Exit:
+    ;     X: 0
+    ;     A is preserved
     pha                                                               ; 992c: 48          H
     lda l1061                                                         ; 992d: ad 61 10    .a.
     sta l00b8                                                         ; 9930: 85 b8       ..
@@ -5051,12 +4913,10 @@ nmi_XXX5 = c0d1f+1
 .c993b
     jsr sub_c83e3                                                     ; 993b: 20 e3 83     ..
     ldx #1                                                            ; 993e: a2 01       ..
-; ***************************************************************************************
-; On Entry:
-;     X: 1, 5 or 9
-; ***************************************************************************************
 ; &9940 referenced 3 times by &9868, &986d, &9879
 .sub_c9940
+    ; On Entry:
+    ;     X: 1, 5 or 9
     ldy #4                                                            ; 9940: a0 04       ..
 ; &9942 referenced 1 time by &9949
 .loop_c9942
@@ -5070,12 +4930,10 @@ nmi_XXX5 = c0d1f+1
     rts                                                               ; 994b: 60          `
 
 ; Invert the 32-bit value at l1065
-; ***************************************************************************************
-; On Exit:
-;     N: set
-; ***************************************************************************************
 ; &994c referenced 2 times by &9859, &9874
 .invert_l1065
+    ; On Exit:
+    ;     N: set
     ldx #3                                                            ; 994c: a2 03       ..
 ; &994e referenced 1 time by &9957
 .loop_c994e
@@ -5086,12 +4944,10 @@ nmi_XXX5 = c0d1f+1
     bpl loop_c994e                                                    ; 9957: 10 f5       ..
     rts                                                               ; 9959: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &995a referenced 2 times by &97fe, &987e
 .sub_c995a
+    ; On Exit:
+    ;     Y is preserved
     lda l107d                                                         ; 995a: ad 7d 10    .}.
     sta l00b4                                                         ; 995d: 85 b4       ..
     lda l107e                                                         ; 995f: ad 7e 10    .~.
@@ -5107,12 +4963,10 @@ nmi_XXX5 = c0d1f+1
 
     jsr sub_c9e94                                                     ; 9969: 20 94 9e     ..
     bcs return_33                                                     ; 996c: b0 f6       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &996e referenced 11 times by &98bc, &98c4, &98df, &98f0, &98fe, &9903, &990e, &9917, &9921, &992a, &9967
 .c996e
+    ; On Entry:
+    ;     A is an input
     bit l1081                                                         ; 996e: 2c 81 10    ,..
     bpl c9978                                                         ; 9971: 10 05       ..
     sta tube_data_register_3                                          ; 9973: 8d e5 fe    ...
@@ -5145,12 +4999,10 @@ nmi_XXX5 = c0d1f+1
     bit l10c7                                                         ; 999b: 2c c7 10    ,..
     bmi c99a3                                                         ; 999e: 30 03       0.
     dec l10c7                                                         ; 99a0: ce c7 10    ...
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &99a3 referenced 5 times by &8782, &8bac, &9789, &999e, &9c25
 .c99a3
+    ; On Exit:
+    ;     X and Y are preserved
     lda #&ff                                                          ; 99a3: a9 ff       ..
     sta l10ce                                                         ; 99a5: 8d ce 10    ...
 ; &99a8 referenced 1 time by &99b3
@@ -5255,12 +5107,10 @@ nmi_XXX5 = c0d1f+1
 .sub_c9a4b
     jsr sub_c9a78                                                     ; 9a4b: 20 78 9a     x.
     bcc c9a73                                                         ; 9a4e: 90 23       .#
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9a50 referenced 2 times by &9a60, &9c55
 .sub_c9a50
+    ; On Entry:
+    ;     Y is an input
     lda l0e0f,y                                                       ; 9a50: b9 0f 0e    ...
     bpl return_34                                                     ; 9a53: 10 22       ."
 ; &9a55 referenced 1 time by &9f6b
@@ -5456,23 +5306,19 @@ nmi_XXX5 = c0d1f+1
     tay                                                               ; 9b68: a8          .
     jsr sub_c9b79                                                     ; 9b69: 20 79 9b     y.
     bne loop_c9b63                                                    ; 9b6c: d0 f5       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9b6e referenced 2 times by &9c13, &9d86
 .c9b6e
+    ; On Entry:
+    ;     Y is an input
     lda #&20 ; ' '                                                    ; 9b6e: a9 20       .
     sta l1086                                                         ; 9b70: 8d 86 10    ...
     tya                                                               ; 9b73: 98          .
     beq loop_c9b5e                                                    ; 9b74: f0 e8       ..
     jsr sub_c9e75                                                     ; 9b76: 20 75 9e     u.
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &9b79 referenced 2 times by &9b69, &a264
 .sub_c9b79
+    ; On Entry:
+    ;     A, X and Y are inputs
     pha                                                               ; 9b79: 48          H
     jsr sub_c9df4                                                     ; 9b7a: 20 f4 9d     ..
     bcs c9bc5                                                         ; 9b7d: b0 46       .F
@@ -5509,19 +5355,15 @@ nmi_XXX5 = c0d1f+1
     pla                                                               ; 9bc8: 68          h
     rts                                                               ; 9bc9: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9bca referenced 1 time by &9b91
 .sub_c9bca
+    ; On Entry:
+    ;     Y is an input
     jsr sub_c9be5                                                     ; 9bca: 20 e5 9b     ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9bcd referenced 1 time by &9f9f
 .sub_c9bcd
+    ; On Entry:
+    ;     Y is an input
     ldx #6                                                            ; 9bcd: a2 06       ..
 ; &9bcf referenced 1 time by &9bd7
 .loop_c9bcf
@@ -5539,14 +5381,12 @@ nmi_XXX5 = c0d1f+1
 .return_37
     rts                                                               ; 9be4: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9be5 referenced 3 times by &9bca, &9eb8, &9f93
 .sub_c9be5
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     lda l110e,y                                                       ; 9be5: b9 0e 11    ...
     and #&7f                                                          ; 9be8: 29 7f       ).
     sta l00cc                                                         ; 9bea: 85 cc       ..
@@ -5718,24 +5558,20 @@ nmi_XXX5 = c0d1f+1
     sta l1117,y                                                       ; 9d14: 99 17 11    ...
     bne loop_c9d03                                                    ; 9d17: d0 ea       ..             ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &9d19 referenced 1 time by &9c66
 .sub_c9d19
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     txa                                                               ; 9d19: 8a          .
     pha                                                               ; 9d1a: 48          H
     jmp c9d5d                                                         ; 9d1b: 4c 5d 9d    L].
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9d1e referenced 2 times by &9a66, &9c58
 .sub_c9d1e
+    ; On Entry:
+    ;     Y is an input
     lda #0                                                            ; 9d1e: a9 00       ..
     sta l10c2                                                         ; 9d20: 8d c2 10    ...
     lda #8                                                            ; 9d23: a9 08       ..
@@ -5798,12 +5634,10 @@ nmi_XXX5 = c0d1f+1
 ; &9d72 referenced 1 time by &9da0
 .c9d72
     jsr zero_stacked_XXX                                              ; 9d72: 20 8e 9d     ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9d75 referenced 1 time by &9726
 .sub_c9d75
+    ; On Entry:
+    ;     Y is an input
     lda l10c0                                                         ; 9d75: ad c0 10    ...
     pha                                                               ; 9d78: 48          H
     lda #0                                                            ; 9d79: a9 00       ..
@@ -5821,14 +5655,12 @@ nmi_XXX5 = c0d1f+1
     sta l10c0                                                         ; 9d8a: 8d c0 10    ...
     rts                                                               ; 9d8d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9d8e referenced 6 times by &956f, &9714, &97d0, &9d72, &9daa, &9db8
 .zero_stacked_XXX
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     ; push A,X onto the stack
     pha                                                               ; 9d8e: 48          H
     txa                                                               ; 9d8f: 8a          .
@@ -5896,12 +5728,10 @@ nmi_XXX5 = c0d1f+1
     sta l0003,x                                                       ; 9df1: 95 03       ..
     rts                                                               ; 9df3: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &9df4 referenced 2 times by &9b7a, &9e78
 .sub_c9df4
+    ; On Entry:
+    ;     X and Y are inputs
     pha                                                               ; 9df4: 48          H
     stx l10c5                                                         ; 9df5: 8e c5 10    ...
     tya                                                               ; 9df8: 98          .
@@ -5934,14 +5764,12 @@ nmi_XXX5 = c0d1f+1
 
     equb &48, &8a, &4c, &20, &9e                                      ; 9e19: 48 8a 4c... H.L
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &9e1e referenced 2 times by &9e56, &9e75
 .sub_c9e1e
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X is preserved
     pha                                                               ; 9e1e: 48          H
     tya                                                               ; 9e1f: 98          .
     cmp #&10                                                          ; 9e20: c9 10       ..
@@ -5982,12 +5810,10 @@ nmi_XXX5 = c0d1f+1
     ldy #0                                                            ; 9e4f: a0 00       ..
     jmp OSBYTE                                                        ; 9e51: 4c f4 ff    L..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &9e54 referenced 2 times by &9e38, &9e46
 .sub_c9e54
+    ; On Entry:
+    ;     X is an input
     txa                                                               ; 9e54: 8a          .
     tay                                                               ; 9e55: a8          .
     jsr sub_c9e1e                                                     ; 9e56: 20 1e 9e     ..
@@ -6022,12 +5848,10 @@ nmi_XXX5 = c0d1f+1
 .return_41
     rts                                                               ; 9e74: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &9e75 referenced 6 times by &9b76, &9dd5, &9e62, &9e97, &9f85, &a06f
 .sub_c9e75
+    ; On Entry:
+    ;     X and Y are inputs
     jsr sub_c9e1e                                                     ; 9e75: 20 1e 9e     ..
     jsr sub_c9df4                                                     ; 9e78: 20 f4 9d     ..
     bcc return_41                                                     ; 9e7b: 90 f7       ..
@@ -6098,14 +5922,12 @@ nmi_XXX5 = c0d1f+1
     pla                                                               ; 9ef2: 68          h
     rts                                                               ; 9ef3: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9ef4 referenced 2 times by &9f5e, &a018
 .sub_c9ef4
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     clc                                                               ; 9ef4: 18          .
     lda l110f,y                                                       ; 9ef5: b9 0f 11    ...
     adc l1111,y                                                       ; 9ef8: 79 11 11    y..
@@ -6119,37 +5941,31 @@ nmi_XXX5 = c0d1f+1
 ; &9f0d referenced 1 time by &a0db
 .c9f0d
     lda #&80                                                          ; 9f0d: a9 80       ..
-; ***************************************************************************************
-; On Entry:
-;     A: &10, &20, &40 or &80
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &9f0f referenced 3 times by &9ea9, &a035, &a05c
 .sub_c9f0f
+    ; On Entry:
+    ;     A: &10, &20, &40 or &80
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     ora l1117,y                                                       ; 9f0f: 19 17 11    ...
     bne c9f19                                                         ; 9f12: d0 05       ..
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     C: clear
-;     Y is preserved
-; ***************************************************************************************
 ; &9f14 referenced 2 times by &9eee, &a041
 .sub_c9f14
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     C: clear
+    ;     Y is preserved
     lda #&7f                                                          ; 9f14: a9 7f       ..
-; ***************************************************************************************
-; On Entry:
-;     A: &3f, &6f, &7f or &bf
-;     Y is an input
-; On Exit:
-;     C: clear
-;     Y is preserved
-; ***************************************************************************************
 ; &9f16 referenced 3 times by &95f0, &9f59, &a0ba
 .sub_c9f16
+    ; On Entry:
+    ;     A: &3f, &6f, &7f or &bf
+    ;     Y is an input
+    ; On Exit:
+    ;     C: clear
+    ;     Y is preserved
     and l1117,y                                                       ; 9f16: 39 17 11    9..
 ; &9f19 referenced 1 time by &9f12
 .c9f19
@@ -6157,22 +5973,18 @@ nmi_XXX5 = c0d1f+1
     clc                                                               ; 9f1c: 18          .
     rts                                                               ; 9f1d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &9f1e referenced 3 times by &9bc2, &9ebb, &a00a
 .sub_c9f1e
+    ; On Entry:
+    ;     Y is an input
     lda l1117,y                                                       ; 9f1e: b9 17 11    ...
     and #&40 ; '@'                                                    ; 9f21: 29 40       )@
     beq return_42                                                     ; 9f23: f0 45       .E
     clc                                                               ; 9f25: 18          .
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 ; &9f26 referenced 2 times by &9ebf, &a01e
 .sub_c9f26
+    ; On Entry:
+    ;     C is an input
     php                                                               ; 9f26: 08          .
     inc l10dd                                                         ; 9f27: ee dd 10    ...
     ldy l10c2                                                         ; 9f2a: ac c2 10    ...
@@ -6387,12 +6199,10 @@ nmi_XXX5 = c0d1f+1
     sta l1111,y                                                       ; a0b0: 99 11 11    ...
     lda l0002,x                                                       ; a0b3: b5 02       ..
     sta l1112,y                                                       ; a0b5: 99 12 11    ...
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &a0b8 referenced 1 time by &a08c
 .sub_ca0b8
+    ; On Entry:
+    ;     Y is an input
     lda #&6f ; 'o'                                                    ; a0b8: a9 6f       .o
     jsr sub_c9f16                                                     ; a0ba: 20 16 9f     ..
     lda l110f,y                                                       ; a0bd: b9 0f 11    ...
@@ -6408,14 +6218,12 @@ nmi_XXX5 = c0d1f+1
     bne return_43                                                     ; a0d9: d0 90       ..
     jmp c9f0d                                                         ; a0db: 4c 0d 9f    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A and Y are inputs
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &a0de referenced 5 times by &9e66, &9e9b, &9f9a, &a013, &a055
 .sub_ca0de
+    ; On Entry:
+    ;     A and Y are inputs
+    ; On Exit:
+    ;     Y is preserved
     tax                                                               ; a0de: aa          .
     lda l1112,y                                                       ; a0df: b9 12 11    ...
     cmp l1116,x                                                       ; a0e2: dd 16 11    ...
@@ -6429,14 +6237,12 @@ nmi_XXX5 = c0d1f+1
 .return_44
     rts                                                               ; a0f5: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &a0f6 referenced 1 time by &a075
 .sub_ca0f6
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     X and Y are preserved
     lda l1114,y                                                       ; a0f6: b9 14 11    ...
     cmp l0000,x                                                       ; a0f9: d5 00       ..
     lda l1115,y                                                       ; a0fb: b9 15 11    ...
@@ -6809,12 +6615,10 @@ nmi_XXX5 = c0d1f+1
     jsr sub_c9ac8                                                     ; a3d4: 20 c8 9a     ..
     jsr OSRDCH                                                        ; a3d7: 20 e0 ff     ..            ; Read a character from the current input stream
     bcs ca411                                                         ; a3da: b0 35       .5
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a3dc referenced 16 times by &836b, &8522, &854f, &85b2, &85b5, &8779, &87a8, &87b5, &a129, &a25f, &a321, &a372, &a62f, &a6b0, &a73a, &aa95
 .ca3dc
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; a3dc: 48          H              ; A=character read
     lda #&0d                                                          ; a3dd: a9 0d       ..
     jsr c809f                                                         ; a3df: 20 9f 80     ..
@@ -7382,21 +7186,17 @@ nmi_XXX5 = c0d1f+1
     bne loop_ca7a7                                                    ; a7c1: d0 e4       ..
     rts                                                               ; a7c3: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &a7c4 referenced 1 time by &a7bc
 .sub_ca7c4
+    ; On Entry:
+    ;     X is an input
+    ; On Exit:
+    ;     Y is preserved
     txa                                                               ; a7c4: 8a          .
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a7c5 referenced 1 time by &a7a1
 .sub_ca7c5
+    ; On Entry:
+    ;     A is an input
     sec                                                               ; a7c5: 38          8
 ; &a7c6 referenced 1 time by &a7c8
 .loop_ca7c6
@@ -7567,14 +7367,12 @@ nmi_XXX5 = c0d1f+1
     ; Start a new line
     lda #&0d                                                          ; a8dd: a9 0d       ..
     jsr OSASCI                                                        ; a8df: 20 e3 ff     ..            ; Write newline (characters 10 and 13)
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &a8e2 referenced 1 time by &a845
 .sub_ca8e2
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     lda l0f06,y                                                       ; a8e2: b9 06 0f    ...
     pha                                                               ; a8e5: 48          H
     jsr sub_c81b0                                                     ; a8e6: 20 b0 81     ..
@@ -7604,12 +7402,10 @@ nmi_XXX5 = c0d1f+1
 .return_52
     rts                                                               ; a90c: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a90d referenced 2 times by &a898, &a8b1
 .sub_ca90d
+    ; On Entry:
+    ;     A is an input
     jsr sub_c81c0                                                     ; a90d: 20 c0 81     ..
     jsr sub_ca9bf                                                     ; a910: 20 bf a9     ..
     jsr print_inline_osasci_top_bit_clear                             ; a913: 20 9c a9     ..
@@ -7696,12 +7492,10 @@ nmi_XXX5 = c0d1f+1
     nop                                                               ; a99a: ea          .
     rts                                                               ; a99b: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a99c referenced 7 times by &a803, &a89b, &a8b4, &a8c8, &a913, &a929, &a990
 .print_inline_osasci_top_bit_clear
+    ; On Entry:
+    ;     A is an input
     sta l00b3                                                         ; a99c: 85 b3       ..
     pla                                                               ; a99e: 68          h
     sta l00ae                                                         ; a99f: 85 ae       ..
@@ -7733,22 +7527,18 @@ nmi_XXX5 = c0d1f+1
 ; &a9bf referenced 1 time by &a910
 .sub_ca9bf
     jsr sub_c841b                                                     ; a9bf: 20 1b 84     ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a9c2 referenced 3 times by &a8c5, &a8da, &a926
 .sub_ca9c2
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; a9c2: 48          H
     jsr sub_c81bf                                                     ; a9c3: 20 bf 81     ..
     jsr sub_ca9ca                                                     ; a9c6: 20 ca a9     ..
     pla                                                               ; a9c9: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 ; &a9ca referenced 4 times by &a8c0, &a8d5, &a922, &a9c6
 .sub_ca9ca
+    ; On Entry:
+    ;     A is an input
     jsr sub_c80c8                                                     ; a9ca: 20 c8 80     ..
     jmp OSASCI                                                        ; a9cd: 4c e3 ff    L..            ; Write character A
 
@@ -7887,12 +7677,10 @@ nmi_XXX5 = c0d1f+1
     sec                                                               ; aa98: 38          8
     rts                                                               ; aa99: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &aa9a referenced 1 time by &aa92
 .sub_caa9a
+    ; On Entry:
+    ;     Y is an input
     lda #7                                                            ; aa9a: a9 07       ..
     sta osrdsc_ptr                                                    ; aa9c: 85 f6       ..
     lda #&80                                                          ; aa9e: a9 80       ..
@@ -7919,12 +7707,10 @@ nmi_XXX5 = c0d1f+1
 .caabe
     jsr c809f                                                         ; aabe: 20 9f 80     ..
     dey                                                               ; aac1: 88          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &aac2 referenced 2 times by &aaab, &aab4
 .sub_caac2
+    ; On Entry:
+    ;     Y is an input
     lda osrdsc_ptr                                                    ; aac2: a5 f6       ..
     cmp l00ae                                                         ; aac4: c5 ae       ..
     bcs return_54                                                     ; aac6: b0 06       ..
@@ -7935,14 +7721,12 @@ nmi_XXX5 = c0d1f+1
 .return_54
     rts                                                               ; aace: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &aacf referenced 4 times by &aa30, &aa44, &aaa2, &aac8
 .sub_caacf
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     tya                                                               ; aacf: 98          .
     pha                                                               ; aad0: 48          H
     ldy l00aa                                                         ; aad1: a4 aa       ..             ; Y=ROM number
@@ -8155,23 +7939,19 @@ nmi_XXX5 = c0d1f+1
     jsr OSBPUT                                                        ; ac06: 20 d4 ff     ..            ; Write a single byte A=13 to an open file Y
     jmp cabcf                                                         ; ac09: 4c cf ab    L..
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &ac0c referenced 3 times by &817f, &8198, &85ca
 .sub_cac0c
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Y is preserved
     jsr cac0f                                                         ; ac0c: 20 0f ac     ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; &ac0f referenced 11 times by &81a7, &834f, &837d, &aa8f, &aab0, &ab2a, &ab62, &ab75, &ab88, &abd2, &ac0c
 .cac0f
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, X and Y are preserved
     pha                                                               ; ac0f: 48          H
     lda #&20 ; ' '                                                    ; ac10: a9 20       .
     jsr OSASCI                                                        ; ac12: 20 e3 ff     ..            ; Write character 32
@@ -8179,12 +7959,10 @@ nmi_XXX5 = c0d1f+1
     clc                                                               ; ac16: 18          .
     rts                                                               ; ac17: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &ac18 referenced 4 times by &aafd, &ab04, &ab46, &abc5
 .sub_cac18
+    ; On Entry:
+    ;     Y is an input
     tsx                                                               ; ac18: ba          .
     lda #0                                                            ; ac19: a9 00       ..
     sta l0107,x                                                       ; ac1b: 9d 07 01    ...
@@ -8222,12 +8000,10 @@ nmi_XXX5 = c0d1f+1
 ; &ac46 referenced 1 time by &ac4b
 .loop_cac46
     iny                                                               ; ac46: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &ac47 referenced 1 time by &ac1e
 .sub_cac47
+    ; On Entry:
+    ;     Y is an input
     lda (os_text_ptr),y                                               ; ac47: b1 f2       ..
     cmp #&20 ; ' '                                                    ; ac49: c9 20       .
     beq loop_cac46                                                    ; ac4b: f0 f9       ..
@@ -8246,26 +8022,22 @@ nmi_XXX5 = c0d1f+1
     cld                                                               ; ac5c: d8          .
     jsr sub_cac62                                                     ; ac5d: 20 62 ac     b.
     lda l00a8                                                         ; ac60: a5 a8       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &ac62 referenced 4 times by &ab5a, &ab5f, &ab72, &ac5d
 .sub_cac62
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     pha                                                               ; ac62: 48          H
     jsr sub_c81bf                                                     ; ac63: 20 bf 81     ..
     jsr sub_cac6a                                                     ; ac66: 20 6a ac     j.
     pla                                                               ; ac69: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &ac6a referenced 1 time by &ac66
 .sub_cac6a
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     jsr sub_c80c8                                                     ; ac6a: 20 c8 80     ..
     jsr OSASCI                                                        ; ac6d: 20 e3 ff     ..            ; Write character A
     sec                                                               ; ac70: 38          8
@@ -8412,13 +8184,11 @@ nmi_XXX5 = c0d1f+1
     bpl loop_c0577                                                    ; ad58: 10 f8       ..  :057d[2]
     jmp c0036                                                         ; ad5a: 4c 36 00    L6. :057f[2]
 
-; ***************************************************************************************
-; On Exit:
-;     X: 0
-;     Y: 7
-; ***************************************************************************************
 ; &ad5d referenced 3 times by &0548[2], &0596[2], &05b3[2]
 .sub_c0582
+    ; On Exit:
+    ;     X: 0
+    ;     Y: 7
     ldx #0                                                            ; ad5d: a2 00       ..  :0582[2]
     ldy #0                                                            ; ad5f: a0 00       ..  :0584[2]
 ; &ad61 referenced 1 time by &0591[2]
@@ -8606,28 +8376,24 @@ l0600 = c05ff+1
     jmp c0036                                                         ; ae6d: 4c 36 00    L6. :0692[2]
 
 ; Wait for register 2 to have space and write A to it.
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A, X, Y and C are preserved
-; ***************************************************************************************
 ; &ae70 referenced 14 times by &0020[3], &0026[3], &002c[3], &0474[1], &053b[2], &0572[2], &0579[2], &05c2[2], &05c9[2], &05e8[2], &061a[2], &0684[2], &068a[2], &0698[2]
 .write_tube_r2_data
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, X, Y and C are preserved
     bit tube_status_register_2                                        ; ae70: 2c e2 fe    ,.. :0695[2]
     bvc write_tube_r2_data                                            ; ae73: 50 fb       P.  :0698[2]
     sta tube_data_register_2                                          ; ae75: 8d e3 fe    ... :069a[2]
     rts                                                               ; ae78: 60          `   :069d[2]
 
 ; Wait for register 4 to have space and write A to it.
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     A, X, Y and C are preserved
-; ***************************************************************************************
 ; &ae79 referenced 8 times by &0018[3], &0418[1], &041d[1], &043b[1], &0443[1], &0448[1], &0463[1], &06a1[2]
 .write_tube_r4_data
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     A, X, Y and C are preserved
     bit tube_status_register_4_and_cpu_control                        ; ae79: 2c e6 fe    ,.. :069e[2]
     bvc write_tube_r4_data                                            ; ae7c: 50 fb       P.  :06a1[2]
     sta tube_data_register_4                                          ; ae7e: 8d e7 fe    ... :06a3[2]
@@ -8650,26 +8416,22 @@ l0600 = c05ff+1
     jsr write_tube_r1_data                                            ; ae93: 20 bc 06     .. :06b8[2]
     pla                                                               ; ae96: 68          h   :06bb[2]
 ; Wait for register 1 to have space and write A to it.
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &ae97 referenced 5 times by &06ab[2], &06b0[2], &06b4[2], &06b8[2], &06bf[2]
 .write_tube_r1_data
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X and Y are preserved
     bit tube_status_1_and_tube_control                                ; ae97: 2c e0 fe    ,.. :06bc[2]
     bvc write_tube_r1_data                                            ; ae9a: 50 fb       P.  :06bf[2]
     sta tube_data_register_1                                          ; ae9c: 8d e1 fe    ... :06c1[2]
     rts                                                               ; ae9f: 60          `   :06c4[2]
 
 ; Wait for register 2 to have data and read A from it.
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &aea0 referenced 21 times by &0520[2], &0524[2], &052d[2], &0542[2], &0552[2], &055e[2], &0564[2], &056c[2], &0586[2], &05ab[2], &05bc[2], &05d3[2], &05db[2], &05f2[2], &05f6[2], &0607[2], &060b[2], &060f[2], &0627[2], &066a[2], &06c8[2]
 .read_tube_r2_data
+    ; On Exit:
+    ;     X and Y are preserved
     bit tube_status_register_2                                        ; aea0: 2c e2 fe    ,.. :06c5[2]
     bpl read_tube_r2_data                                             ; aea3: 10 fb       ..  :06c8[2]
     lda tube_data_register_2                                          ; aea5: ad e3 fe    ... :06ca[2]
@@ -8678,11 +8440,9 @@ l0600 = c05ff+1
     endsection
 
 .service_handler_help_and_tube
-; ***************************************************************************************
-; On Entry:
-;     A and Y are inputs
-; ***************************************************************************************
 ; &aea9 referenced 1 time by &965d
+    ; On Entry:
+    ;     A and Y are inputs
     cmp #service_help                                                 ; aea9: c9 09       ..
     bne caed7                                                         ; aeab: d0 2a       .*
     tya                                                               ; aead: 98          .
@@ -8841,12 +8601,10 @@ jump_address_low = c0050+1
 
     jmp c06a7                                                         ; af7c: 4c a7 06    L.. :0403[1]
 
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &af7f referenced 14 times by &0493[1], &04cb[1], &892a, &8cae, &8f6e, &8f7d, &9346, &982b, &bd64, &bd91, &be09, &be2c, &be7d, &be85
 .tube_entry
+    ; On Entry:
+    ;     A, X and Y are inputs
     cmp #&80                                                          ; af7f: c9 80       ..  :0406[1]
     bcc tube_entry_small_a                                            ; af81: 90 2b       .+  :0408[1]
     cmp #&c0                                                          ; af83: c9 c0       ..  :040a[1]
@@ -8855,12 +8613,10 @@ jump_address_low = c0050+1
     ora #&40 ; '@'                                                    ; af87: 09 40       .@  :040e[1]
     cmp l0015                                                         ; af89: c5 15       ..  :0410[1]
     bne return_56                                                     ; af8b: d0 20       .   :0412[1]
-; ***************************************************************************************
-; On Exit:
-;     A: &80
-; ***************************************************************************************
 ; &af8d referenced 1 time by &0471[1]
 .sub_c0414
+    ; On Exit:
+    ;     A: &80
     php                                                               ; af8d: 08          .   :0414[1]
     sei                                                               ; af8e: 78          x   :0415[1]
     lda #5                                                            ; af8f: a9 05       ..  :0416[1]
@@ -8991,12 +8747,10 @@ jump_address_low = c0050+1
     bvc c049b                                                         ; b039: 50 d9       P.  :04c0[1]
     jsr sub_c04ce                                                     ; b03b: 20 ce 04     .. :04c2[1]
     lda #4                                                            ; b03e: a9 04       ..  :04c5[1]
-; ***************************************************************************************
-; On Entry:
-;     A: 4 or 7
-; ***************************************************************************************
 ; &b040 referenced 1 time by &049f[1]
 .sub_c04c7
+    ; On Entry:
+    ;     A: 4 or 7
     ldy #0                                                            ; b040: a0 00       ..  :04c7[1]
     ldx #&53 ; 'S'                                                    ; b042: a2 53       .S  :04c9[1]
     jmp tube_entry                                                    ; b044: 4c 06 04    L.. :04cb[1]
@@ -9148,12 +8902,10 @@ jump_address_low = c0050+1
     jsr sub_cb234                                                     ; b22e: 20 34 b2     4.
     jmp cb1d5                                                         ; b231: 4c d5 b1    L..
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &b234 referenced 1 time by &b22e
 .sub_cb234
+    ; On Entry:
+    ;     X is an input
     lda sram_table,x                                                  ; b234: bd 30 ba    .0.
     pha                                                               ; b237: 48          H
     lda sram_table+1,x                                                ; b238: bd 31 ba    .1.
@@ -9710,30 +9462,26 @@ jump_address_low = c0050+1
 .lb57f
     equb &40                                                          ; b57f: 40          @
 
-; ***************************************************************************************
-; On Entry:
-;     X: &b1, &b5, &b8 or &bc
-;     Y: &b1, &b3, &ba or &be
-; On Exit:
-;     C is preserved
-; ***************************************************************************************
 ; &b580 referenced 7 times by &b46c, &b4fc, &bcfd, &bd08, &bd12, &bdaa, &bde4
 .sub_cb580
+    ; On Entry:
+    ;     X: &b1, &b5, &b8 or &bc
+    ;     Y: &b1, &b3, &ba or &be
+    ; On Exit:
+    ;     C is preserved
     lda l0000,x                                                       ; b580: b5 00       ..
     sta l0000,y                                                       ; b582: 99 00 00    ...
     lda l0001,x                                                       ; b585: b5 01       ..
     sta l0001,y                                                       ; b587: 99 01 00    ...
     rts                                                               ; b58a: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: &b5 or &bc
-;     Y: &ba or &be
-; On Exit:
-;     X, Y and V are preserved
-; ***************************************************************************************
 ; &b58b referenced 3 times by &b467, &b4f7, &b800
 .sub_cb58b
+    ; On Entry:
+    ;     X: &b5 or &bc
+    ;     Y: &ba or &be
+    ; On Exit:
+    ;     X, Y and V are preserved
     lda l0001,x                                                       ; b58b: b5 01       ..
     cmp l0001,y                                                       ; b58d: d9 01 00    ...
     bne return_57                                                     ; b590: d0 05       ..
@@ -9743,12 +9491,10 @@ jump_address_low = c0050+1
 .return_57
     rts                                                               ; b597: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A: 2 or 4
-; ***************************************************************************************
 ; &b598 referenced 2 times by &b4b1, &b52b
 .sub_cb598
+    ; On Entry:
+    ;     A: 2 or 4
     pha                                                               ; b598: 48          H
     pha                                                               ; b599: 48          H
     pha                                                               ; b59a: 48          H
@@ -9853,12 +9599,10 @@ jump_address_low = c0050+1
     ora (l00b8),y                                                     ; b61b: 11 b8       ..
     rts                                                               ; b61d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: &b1 or &b3
-; ***************************************************************************************
 ; &b61e referenced 2 times by &b4cf, &b522
 .sub_cb61e
+    ; On Entry:
+    ;     X: &b1 or &b3
     stx l00bc                                                         ; b61e: 86 bc       ..
     ldy #&fb                                                          ; b620: a0 fb       ..
     jsr sub_cb83f                                                     ; b622: 20 3f b8     ?.
@@ -9949,12 +9693,10 @@ jump_address_low = c0050+1
     beq cb68c                                                         ; b6ae: f0 dc       ..
     rts                                                               ; b6b0: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; &b6b1 referenced 2 times by &b305, &bcda
 .sub_cb6b1
+    ; On Entry:
+    ;     A and X are inputs
     ldy #&10                                                          ; b6b1: a0 10       ..
 ; &b6b3 referenced 1 time by &b6c5
 .loop_cb6b3
@@ -9999,12 +9741,10 @@ lb6ce = cb6cd+1
     equs " 0@"                                                        ; b6df: 20 30 40     0@
     equb &80, &40, 0, &c0                                             ; b6e2: 80 40 00... .@.
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &b6e6 referenced 1 time by &b6fe
 .sub_cb6e6
+    ; On Entry:
+    ;     Y is an input
     cpy #&10                                                          ; b6e6: c0 10       ..
     bcs cb6eb                                                         ; b6e8: b0 01       ..
     rts                                                               ; b6ea: 60          `
@@ -10028,12 +9768,10 @@ lb6ce = cb6cd+1
     tay                                                               ; b6fc: a8          .
     rts                                                               ; b6fd: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &b6fe referenced 5 times by &b314, &b6ab, &bc44, &bc8e, &bce1
 .sub_cb6fe
+    ; On Entry:
+    ;     Y is an input
     jsr sub_cb6e6                                                     ; b6fe: 20 e6 b6     ..
     tya                                                               ; b701: 98          .
     tax                                                               ; b702: aa          .
@@ -10077,12 +9815,10 @@ lb6ce = cb6cd+1
     stx romsel                                                        ; b741: 8e 30 fe    .0.
     rts                                                               ; b744: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 ; &b745 referenced 5 times by &b369, &b8b7, &b8d1, &bc78, &bc9e
 .sub_cb745
+    ; On Entry:
+    ;     A, X and Y are inputs
     sta l00bf                                                         ; b745: 85 bf       ..
     ; push X,Y onto the stack
     txa                                                               ; b747: 8a          .
@@ -10144,12 +9880,10 @@ lb6ce = cb6cd+1
     sta romsel                                                        ; b78f: 8d 30 fe    .0.
     jmp cb7d5                                                         ; b792: 4c d5 b7    L..
 
-; ***************************************************************************************
-; On Entry:
-;     C is an input
-; ***************************************************************************************
 ; &b795 referenced 5 times by &b4ca, &b51d, &bd0b, &bdb0, &bded
 .cb795
+    ; On Entry:
+    ;     C is an input
     ldy #&f1                                                          ; b795: a0 f1       ..
     lda (l00b8),y                                                     ; b797: b1 b8       ..
     sta l00b0                                                         ; b799: 85 b0       ..
@@ -10256,12 +9990,10 @@ lb6ce = cb6cd+1
     sta l00b0                                                         ; b826: 85 b0       ..
     jmp cb7ed                                                         ; b828: 4c ed b7    L..
 
-; ***************************************************************************************
-; On Exit:
-;     A, X, Y, V and N are preserved
-; ***************************************************************************************
 ; &b82b referenced 16 times by &b1c1, &b2c8, &b2e7, &b32c, &b35a, &b3b0, &b3ec, &b429, &b4a3, &b573, &b5ca, &b5e8, &b604, &b611, &b86b, &beb5
 .cb82b
+    ; On Exit:
+    ;     A, X, Y, V and N are preserved
     ; push flags,A,X onto the stack
     php                                                               ; b82b: 08          .
     pha                                                               ; b82c: 48          H
@@ -10279,23 +10011,19 @@ lb6ce = cb6cd+1
     plp                                                               ; b83d: 28          (
     rts                                                               ; b83e: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y: &f2, &f4, &f6 or &fb
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; &b83f referenced 4 times by &b35f, &b4e1, &b53d, &b622
 .sub_cb83f
+    ; On Entry:
+    ;     Y: &f2, &f4, &f6 or &fb
+    ; On Exit:
+    ;     A is preserved
     ldx #&ba                                                          ; b83f: a2 ba       ..
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     X and V are preserved
-; ***************************************************************************************
 ; &b841 referenced 12 times by &b39b, &b462, &b4b8, &b4bf, &b4c6, &b4f2, &b50b, &b512, &b519, &b663, &bd4a, &bdc4
 .sub_cb841
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     X and V are preserved
     pha                                                               ; b841: 48          H
     lda (l00b8),y                                                     ; b842: b1 b8       ..
     sta l0000,x                                                       ; b844: 95 00       ..
@@ -10306,24 +10034,20 @@ lb6ce = cb6cd+1
     pla                                                               ; b84c: 68          h
     rts                                                               ; b84d: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y: &f6 or &fb
-; On Exit:
-;     V is preserved
-; ***************************************************************************************
 ; &b84e referenced 3 times by &b3f5, &b472, &b504
 .sub_cb84e
+    ; On Entry:
+    ;     Y: &f6 or &fb
+    ; On Exit:
+    ;     V is preserved
     ldx #&ba                                                          ; b84e: a2 ba       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: &f2, &f4, &f6 or &fb
-;     X is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &b850 referenced 5 times by &b659, &b688, &bb5c, &bb8d, &bd36
 .sub_cb850
+    ; On Entry:
+    ;     Y: &f2, &f4, &f6 or &fb
+    ;     X is an input
+    ; On Exit:
+    ;     X is preserved
     pha                                                               ; b850: 48          H
     lda l0000,x                                                       ; b851: b5 00       ..
     sta (l00b8),y                                                     ; b853: 91 b8       ..
@@ -10334,12 +10058,10 @@ lb6ce = cb6cd+1
     pla                                                               ; b85b: 68          h
     rts                                                               ; b85c: 60          `
 
-; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; &b85d referenced 8 times by &b2f2, &b340, &b406, &b63f, &b66e, &b7a7, &be64, &be9d
 .sub_cb85d
+    ; On Exit:
+    ;     X and Y are preserved
     ; push A,Y onto the stack
     pha                                                               ; b85d: 48          H
     tya                                                               ; b85e: 98          .
@@ -10482,14 +10204,12 @@ lb6ce = cb6cd+1
 .lb980
     equb &80, &81, &82, &fe, &d6, &83                                 ; b980: 80 81 82... ...
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &b986 referenced 3 times by &b8d4, &bc49, &bcb2
 .sub_cb986
+    ; On Entry:
+    ;     X and Y are inputs
+    ; On Exit:
+    ;     Y is preserved
     ; push X,Y onto the stack
     txa                                                               ; b986: 8a          .
     pha                                                               ; b987: 48          H
@@ -10576,12 +10296,10 @@ lb6ce = cb6cd+1
     sec                                                               ; b9f2: 38          8
     bcs cb9d2                                                         ; b9f3: b0 dd       ..             ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &b9f5 referenced 2 times by &b225, &b297
 .sub_cb9f5
+    ; On Entry:
+    ;     Y is an input
     ldx #0                                                            ; b9f5: a2 00       ..
 ; &b9f7 referenced 1 time by &ba25
 .cb9f7
@@ -10666,14 +10384,12 @@ lb6ce = cb6cd+1
     equb <(sub_cbc81 - 1)                                             ; ba65: 80          .
     equb 0                                                            ; ba66: 00          .
 
-; ***************************************************************************************
-; On Entry:
-;     Y and V are inputs
-; On Exit:
-;     X and V are preserved
-; ***************************************************************************************
 ; &ba67 referenced 5 times by &bb51, &bb6c, &bbdd, &bbf3, &bc1c
 .sub_cba67
+    ; On Entry:
+    ;     Y and V are inputs
+    ; On Exit:
+    ;     X and V are preserved
     txa                                                               ; ba67: 8a          .
     pha                                                               ; ba68: 48          H
     jsr sub_cbab9                                                     ; ba69: 20 b9 ba     ..
@@ -10744,38 +10460,32 @@ lb6ce = cb6cd+1
 ; &bab8 referenced 1 time by &babd
 .loop_cbab8
     iny                                                               ; bab8: c8          .
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X and V are preserved
-; ***************************************************************************************
 ; &bab9 referenced 7 times by &ba29, &ba69, &bac5, &bad2, &bb02, &bb2b, &bbb0
 .sub_cbab9
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X and V are preserved
     lda (os_text_ptr),y                                               ; bab9: b1 f2       ..
     cmp #&20 ; ' '                                                    ; babb: c9 20       .
     beq loop_cbab8                                                    ; babd: f0 f9       ..
     cmp #&0d                                                          ; babf: c9 0d       ..
     rts                                                               ; bac1: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &bac2 referenced 4 times by &bbbe, &bc2c, &bc3d, &bc87
 .sub_cbac2
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X is preserved
     lda #&0d                                                          ; bac2: a9 0d       ..
-; ***************************************************************************************
-; On Entry:
-;     A: &0d or &2b
-;     Y is an input
-; On Exit:
-;     X and V are preserved
-; ***************************************************************************************
 ; &bac4 referenced 3 times by &b26e, &bb67, &bbed
 .sub_cbac4
+    ; On Entry:
+    ;     A: &0d or &2b
+    ;     Y is an input
+    ; On Exit:
+    ;     X and V are preserved
     pha                                                               ; bac4: 48          H
     jsr sub_cbab9                                                     ; bac5: 20 b9 ba     ..
     pla                                                               ; bac8: 68          h
@@ -10790,12 +10500,10 @@ lb6ce = cb6cd+1
     sec                                                               ; bad0: 38          8
     rts                                                               ; bad1: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &bad2 referenced 1 time by &bb4d
 .sub_cbad2
+    ; On Entry:
+    ;     Y is an input
     jsr sub_cbab9                                                     ; bad2: 20 b9 ba     ..
     tya                                                               ; bad5: 98          .
     pha                                                               ; bad6: 48          H
@@ -10830,12 +10538,10 @@ lb6ce = cb6cd+1
     bvs cbaf8                                                         ; bafd: 70 f9       p.
     rts                                                               ; baff: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 ; &bb00 referenced 4 times by &bb92, &bc21, &bc37, &bc81
 .sub_cbb00
+    ; On Entry:
+    ;     X and Y are inputs
     stx l00bf                                                         ; bb00: 86 bf       ..
     jsr sub_cbab9                                                     ; bb02: 20 b9 ba     ..
     ldx #3                                                            ; bb05: a2 03       ..
@@ -11084,12 +10790,10 @@ lb6ce = cb6cd+1
     jsr sub_cbec2                                                     ; bc64: 20 c2 be     ..
     rts                                                               ; bc67: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &bc68 referenced 2 times by &bc61, &bc95
 .sub_cbc68
+    ; On Entry:
+    ;     Y is an input
     ldx #&0f                                                          ; bc68: a2 0f       ..
     stx l00ba                                                         ; bc6a: 86 ba       ..
     lda #&80                                                          ; bc6c: a9 80       ..
@@ -11439,26 +11143,22 @@ lb6ce = cb6cd+1
     jsr tube_entry                                                    ; be85: 20 06 04     ..
     rts                                                               ; be88: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y: 1 to 7
-; On Exit:
-;     Y: 0
-; ***************************************************************************************
 ; &be89 referenced 3 times by &bd69, &bd96, &be8a
 .cbe89
+    ; On Entry:
+    ;     Y: 1 to 7
+    ; On Exit:
+    ;     Y: 0
     dey                                                               ; be89: 88          .
     bne cbe89                                                         ; be8a: d0 fd       ..
     rts                                                               ; be8c: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     X: 1, 2 or 3
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &be8d referenced 3 times by &bd73, &be15, &be8e
 .cbe8d
+    ; On Entry:
+    ;     X: 1, 2 or 3
+    ; On Exit:
+    ;     Y is preserved
     dex                                                               ; be8d: ca          .
     bne cbe8d                                                         ; be8e: d0 fd       ..
     rts                                                               ; be90: 60          `
@@ -11500,12 +11200,10 @@ lb6ce = cb6cd+1
 .return_65
     rts                                                               ; bec1: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 ; &bec2 referenced 2 times by &bc64, &bcae
 .sub_cbec2
+    ; On Entry:
+    ;     Y is an input
     lda #2                                                            ; bec2: a9 02       ..
     pha                                                               ; bec4: 48          H
     tya                                                               ; bec5: 98          .
@@ -11620,12 +11318,10 @@ lb6ce = cb6cd+1
 .loop_cbf78
     jsr OSWRCH                                                        ; bf78: 20 ee ff     ..            ; Write character A
     inx                                                               ; bf7b: e8          .
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &bf7c referenced 3 times by &bf0f, &bf3e, &bf43
 .sub_cbf7c
+    ; On Entry:
+    ;     X is an input
     lda lbf4f,x                                                       ; bf7c: bd 4f bf    .O.
     bne loop_cbf78                                                    ; bf7f: d0 f7       ..
     rts                                                               ; bf81: 60          `

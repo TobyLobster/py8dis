@@ -1064,14 +1064,12 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
 .return_2
     rts                                                               ; 15f8: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     X: 0 to 7
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; &15f9 referenced 3 times by &106c, &1247, &15a2
 .sub_c15f9
+    ; On Entry:
+    ;     X: 0 to 7
+    ; On Exit:
+    ;     X is preserved
     ldy #&15                                                          ; 15f9: a0 15       ..
 ; &15fb referenced 1 time by &161c
 .c15fb
@@ -1318,12 +1316,10 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     bcc c174a                                                         ; 1754: 90 f4       ..
     bcs loop_c1746                                                    ; 1756: b0 ee       ..  ; ALWAYS branch
 
-; ***************************************************************************************
-; On Entry:
-;     X is an input
-; ***************************************************************************************
 ; &1758 referenced 2 times by &16b0, &16e0
 .sub_c1758
+    ; On Entry:
+    ;     X is an input
     ldy #0                                                            ; 1758: a0 00       ..
     lda (rs232_input_buffer_ptr),y                                    ; 175a: b1 f7       ..
     pha                                                               ; 175c: 48          h
@@ -1757,12 +1753,10 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
 .c19e5
     jmp kernal_irq_handler                                            ; 19e5: 4c bf ea    l.. ; The Kernal's IRQ handler (updates the clock, flashes the cursor and scans the keyboard, then returns from the interrupt)
 
-; ***************************************************************************************
-; On Entry:
-;     A and X are inputs
-; ***************************************************************************************
 ; &19e8 referenced 11 times by &10f5, &1113, &123b, &1262, &13a7, &13c9, &13dc, &13e6, &13f0, &1403, &1418
 .sub_c19e8
+    ; On Entry:
+    ;     A and X are inputs
     ; push A,X onto the stack
     pha                                                               ; 19e8: 48          h
     txa                                                               ; 19e9: 8a          .
@@ -1960,14 +1954,12 @@ l1c5e = l1c5d+1
 .l1ca6
     equb 1, 2, 4, 8, &10, &20, &40, &80                               ; 1ca6: 01 02 04... ... ; bitmask
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 ; &1cae referenced 4 times by &1051, &10bf, &1413, &15be
 .sub_c1cae
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     Y is preserved
     ldx #8                                                            ; 1cae: a2 08       ..
 ; &1cb0 referenced 1 time by &1cc5
 .loop_c1cb0
@@ -1985,15 +1977,13 @@ l1c5e = l1c5d+1
     bpl loop_c1cb0                                                    ; 1cc5: 10 e9       ..
     rts                                                               ; 1cc7: 60          .
 
-; ***************************************************************************************
-; On Entry:
-;     A: 3 to &ff
-; On Exit:
-;     A: 0
-;     Y: 0
-; ***************************************************************************************
 ; &1cc8 referenced 1 time by &114e
 .sub_c1cc8
+    ; On Entry:
+    ;     A: 3 to &ff
+    ; On Exit:
+    ;     A: 0
+    ;     Y: 0
     tay                                                               ; 1cc8: a8          .
     tax                                                               ; 1cc9: aa          .
 ; &1cca referenced 2 times by &1ccb, &1cce

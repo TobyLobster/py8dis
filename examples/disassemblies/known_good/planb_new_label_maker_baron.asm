@@ -9758,11 +9758,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 
 ; ***************************************************************************************
 ; read the next byte from ROM, preserving X and Y
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .get_random_byte
+    ; On Entry:
+    ;     Y is an input
     sty temp_store_y                                                  ; 3b76: 84 3b       .;
     inc rnd_offset                                                    ; 3b78: e6 3c       .<
     ldy rnd_offset                                                    ; 3b7a: a4 3c       .<
@@ -10025,11 +10023,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 
 ; ***************************************************************************************
 ; return with carry clear if the requested spawn position is available
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .check_enemy_spawn_position_clear
+    ; On Entry:
+    ;     Y is an input
     ldx enemies_state + 5,y                                           ; 3d28: be 05 0c    ... ; enemy sprite number
     lda sprite_height_table,x                                         ; 3d2b: bd 3d 20    .=
     sta delta_x                                                       ; 3d2e: 85 05       ..
@@ -10222,11 +10218,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
     jsr increment_print_address                                       ; 3e64: 20 6a 3e     j>
     jmp (print_addr_low)                                              ; 3e67: 6c 2f 00    l/.
 
-; ***************************************************************************************
-; On Exit:
-;     Y is preserved
-; ***************************************************************************************
 .increment_print_address
+    ; On Exit:
+    ;     Y is preserved
     inc print_addr_low                                                ; 3e6a: e6 2f       ./
     bne return_3                                                      ; 3e6c: d0 02       ..
     inc print_addr_high                                               ; 3e6e: e6 30       .0
@@ -10376,10 +10370,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
     jmp print_decremented_bar                                         ; 3f6c: 4c 8b 3f    L.?
 
 ; ***************************************************************************************
-; On Entry:
-;     X and Y are inputs
-; ***************************************************************************************
 .decrement_energy_bar
+    ; On Entry:
+    ;     X and Y are inputs
     lda #4                                                            ; 3f6f: a9 04       ..
     jsr check_play_sound_a                                            ; 3f71: 20 65 40     e@
     dec energy_bar_level                                              ; 3f74: c6 32       .2
@@ -10444,21 +10437,17 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 ; ***************************************************************************************
 .increment_score
     lda #1                                                            ; 3fc8: a9 01       ..
-; ***************************************************************************************
-; On Entry:
-;     A: 1 or 5
-; ***************************************************************************************
 .add_a_to_score
+    ; On Entry:
+    ;     A: 1 or 5
     ldy #0                                                            ; 3fca: a0 00       ..
-; ***************************************************************************************
-; On Entry:
-;     Y: 0 to 6
-;     A is an input
-; On Exit:
-;     Y: &ff
-;     X is preserved
-; ***************************************************************************************
 .add_to_score_loop
+    ; On Entry:
+    ;     Y: 0 to 6
+    ;     A is an input
+    ; On Exit:
+    ;     Y: &ff
+    ;     X is preserved
     clc                                                               ; 3fcc: 18          .
     adc score_digits_0,y                                              ; 3fcd: 79 28 00    y(.
     sta score_digits_0,y                                              ; 3fd0: 99 28 00    .(.
@@ -10542,10 +10531,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
     rts                                                               ; 4064: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .check_play_sound_a
+    ; On Entry:
+    ;     A, X and Y are inputs
     pha                                                               ; 4065: 48          H
     lda sound_duration                                                ; 4066: a5 35       .5
     beq pull_and_play_sound_a                                         ; 4068: f0 02       ..
@@ -10554,11 +10542,9 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 
 .pull_and_play_sound_a
     pla                                                               ; 406c: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .play_sound_a
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx remember_x                                                    ; 406d: 86 3e       .>
     sty remember_y                                                    ; 406f: 84 3f       .?
     tay                                                               ; 4071: a8          .
@@ -10652,11 +10638,10 @@ sound7_pitch = sound7+4
     jmp clear_play_area                                               ; 4148: 4c e8 43    L.C
 
 ; ***************************************************************************************
-; On Entry:
-;     C: set
-;     X and Y are inputs
-; ***************************************************************************************
 .decode_room_commands
+    ; On Entry:
+    ;     C: set
+    ;     X and Y are inputs
     stx current_room_low                                              ; 414b: 86 08       ..
     sty current_room_high                                             ; 414d: 84 09       ..
     ldy #6                                                            ; 414f: a0 06       ..
@@ -10702,11 +10687,10 @@ routine_addr_high = opcode1+2
     rts                                                               ; 4191: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     C: set
-;     X and Y are inputs
-; ***************************************************************************************
 .prepare_room
+    ; On Entry:
+    ;     C: set
+    ;     X and Y are inputs
     jsr decode_room_commands                                          ; 4192: 20 4b 41     KA
     lda #&80                                                          ; 4195: a9 80       ..
     sta collision_map_byte_to_write                                   ; 4197: 85 0c       ..
@@ -11071,27 +11055,22 @@ routine_addr_high = opcode1+2
     rts                                                               ; 439d: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_room_sprite_xy
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 439e: 86 00       ..
     sty cell_y                                                        ; 43a0: 84 01       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .plot_room_sprite
+    ; On Entry:
+    ;     A is an input
     pha                                                               ; 43a2: 48          H
     jsr plot_sprite_set                                               ; 43a3: 20 ad 44     .D
     pla                                                               ; 43a6: 68          h
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     Z: set
-; ***************************************************************************************
 .plot_room_sprite_a_to_collision_map
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     Z: set
     pha                                                               ; 43a7: 48          H
     clc                                                               ; 43a8: 18          .
     ldy cell_y                                                        ; 43a9: a4 01       ..
@@ -11252,10 +11231,9 @@ play_area_screen_addr_high = clear_play_area_loop+2
     equb >(&5800 + 31 * &0140)                                        ; 4470: 7e          ~
 
 ; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .get_sprite_a_address
+    ; On Entry:
+    ;     A is an input
     tax                                                               ; 4471: aa          .
     ldy sprite_width_table,x                                          ; 4472: bc e8 1f    ...
     dey                                                               ; 4475: 88          .
@@ -11272,10 +11250,9 @@ play_area_screen_addr_high = clear_play_area_loop+2
     rts                                                               ; 448a: 60          `
 
 ; ***************************************************************************************
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 .get_xy_screen_address
+    ; On Exit:
+    ;     A is preserved
     pha                                                               ; 448b: 48          H
     lda cell_x                                                        ; 448c: a5 00       ..
     ldy #0                                                            ; 448e: a0 00       ..
@@ -11296,17 +11273,14 @@ play_area_screen_addr_high = clear_play_area_loop+2
     rts                                                               ; 44a8: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_sprite_xy_set
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 44a9: 86 00       ..
     sty cell_y                                                        ; 44ab: 84 01       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .plot_sprite_set
+    ; On Entry:
+    ;     A is an input
     jsr get_xy_screen_address                                         ; 44ad: 20 8b 44     .D
     stx dest1_screen_addr_low                                         ; 44b0: 8e c7 44    ..D
     sty dest1_screen_addr_high                                        ; 44b3: 8c c8 44    ..D
@@ -11340,10 +11314,9 @@ dest1_screen_addr_high = opcode2+2
     rts                                                               ; 44e3: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_sprite_xy_and
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 44e4: 86 00       ..
     sty cell_y                                                        ; 44e6: 84 01       ..
     jsr get_xy_screen_address                                         ; 44e8: 20 8b 44     .D
@@ -11387,10 +11360,9 @@ dest2_screen_addr_high = opcode5+2
     rts                                                               ; 452d: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_sprite_xy_clear
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 452e: 86 00       ..
     sty cell_y                                                        ; 4530: 84 01       ..
     jsr get_xy_screen_address                                         ; 4532: 20 8b 44     .D
@@ -11424,17 +11396,14 @@ dest3_screen_addr_high = opcode6+2
     rts                                                               ; 4564: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_sprite_xy_eor
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 4565: 86 00       ..
     sty cell_y                                                        ; 4567: 84 01       ..
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; ***************************************************************************************
 .plot_sprite_eor
+    ; On Entry:
+    ;     A is an input
     jsr get_xy_screen_address                                         ; 4569: 20 8b 44     .D
     stx mask4_sprite_addr_low                                         ; 456c: 8e 89 45    ..E
     stx dest4_screen_addr_low                                         ; 456f: 8e 8c 45    ..E
@@ -11476,10 +11445,9 @@ dest4_screen_addr_high = opcode8+2
     rts                                                               ; 45ae: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .plot_sprite_xy_mask
+    ; On Entry:
+    ;     A, X and Y are inputs
     stx cell_x                                                        ; 45af: 86 00       ..
     sty cell_y                                                        ; 45b1: 84 01       ..
     jsr get_xy_screen_address                                         ; 45b3: 20 8b 44     .D
@@ -11578,12 +11546,11 @@ screen_addr_high = opcode10+2
     rts                                                               ; 464f: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 .get_next_two_room_bytes_into_xy
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     A is preserved
     sty delta_y                                                       ; 4650: 84 06       ..
     pha                                                               ; 4652: 48          H
     ldx current_room_cache + 1,y                                      ; 4653: be 01 04    ...
@@ -11593,10 +11560,9 @@ screen_addr_high = opcode10+2
     rts                                                               ; 465b: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     A, X and Y are inputs
-; ***************************************************************************************
 .add_dying_item
+    ; On Entry:
+    ;     A, X and Y are inputs
     pha                                                               ; 465c: 48          H
     stx cell_x                                                        ; 465d: 86 00       ..
     sty cell_y                                                        ; 465f: 84 01       ..
@@ -12125,10 +12091,9 @@ screen_addr_high = opcode10+2
     rts                                                               ; 49b8: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .update_arrow
+    ; On Entry:
+    ;     Y is an input
     sty temp_loop_counter                                             ; 49b9: 84 21       .!
     ldx arrow_slots + 2,y                                             ; 49bb: be 82 05    ...
     lda arrow_slots + 1,y                                             ; 49be: b9 81 05    ...
@@ -12523,13 +12488,11 @@ screen_addr_high = opcode10+2
 
 ; ***************************************************************************************
 ; returns with carry clear if a closed door is near the player
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 .is_closed_door_near_player
+    ; On Entry:
+    ;     Y is an input
+    ; On Exit:
+    ;     X and Y are preserved
     lda current_room_cache,y                                          ; 4c5c: b9 00 04    ...
     and #&40                                                          ; 4c5f: 29 40       )@  ; check type of door (vertical or horizontal)
     beq check_vertical_door                                           ; 4c61: f0 1a       ..
@@ -12571,11 +12534,10 @@ screen_addr_high = opcode10+2
     rts                                                               ; 4c97: 60          `
 
 ; ***************************************************************************************
-; On Entry:
-;     X: 0 to &fe
-;     A is an input
-; ***************************************************************************************
 .get_teleport_destination
+    ; On Entry:
+    ;     X: 0 to &fe
+    ;     A is an input
     ldy room_definition_low,x                                         ; 4c98: bc 4b 39    .K9
     sty temp_addr_low                                                 ; 4c9b: 84 1d       ..
     ldy room_definition_high,x                                        ; 4c9d: bc 82 39    ..9
@@ -12894,11 +12856,9 @@ screen_addr_high = opcode10+2
     bne reset_rooms_loop                                              ; 5072: d0 cb       ..
     rts                                                               ; 5074: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     Y is an input
-; ***************************************************************************************
 .reset_next_section
+    ; On Entry:
+    ;     Y is an input
     iny                                                               ; 5075: c8          .
 .reset_next_section_loop
     lda (temp_addr_low),y                                             ; 5076: b1 1d       ..

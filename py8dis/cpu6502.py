@@ -3723,8 +3723,9 @@ class Cpu6502(cpu.Cpu):
         return reads, set(self._ALL_RESOURCES) - preserved, False, None
 
     def comment_subroutine_notes(self):
-        """Note, before each subroutine, what it relies on at its start and
-        what it leaves behind that the code after a call to it relies on.
+        """Note, after each subroutine's label (indented, before the other
+        comments there), what it relies on at its start and what it leaves
+        behind that the code after a call to it relies on.
 
         'On Entry' notes list what the subroutine reads (see _reads_from():
         what it reads before changing it, as it goes on to the code after
@@ -3870,12 +3871,10 @@ class Cpu6502(cpu.Cpu):
             text = "\n".join(sections)
             if config.get_subroutine_exit_uses():
                 text += "\n\n" + "\n".join(use_sections)
+            # (After the subroutine's label, indented, before any other
+            # comments there)
             binary_loc = movemanager.BinaryLocation(BinaryAddr(entry), move_id)
-            if config.get_subroutine_header() is not None:
-                disassembly.comment_binary(binary_loc, config.get_subroutine_header(), word_wrap=False, auto_generated=True)
-            disassembly.comment_binary(binary_loc, text, word_wrap=False, auto_generated=True)
-            if config.get_subroutine_footer() is not None:
-                disassembly.comment_binary(binary_loc, config.get_subroutine_footer(), word_wrap=False, auto_generated=True)
+            disassembly.comment_binary(binary_loc, text, word_wrap=False, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-1)
 
     def _changed_by(self, c, binary_addr, writes):
         """Which of 'writes' (the registers and flags the instruction c at

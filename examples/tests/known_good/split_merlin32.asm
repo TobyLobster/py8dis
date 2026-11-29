@@ -16,26 +16,22 @@ OSASCI  equ $ffe3
 
     org $0900
 
-; ***************************************************************************************
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; $0900 referenced 1 time by $2006
 pydis_start
 print_and_inc_zp
+    ; On Exit:
+    ;     X is preserved
     lda l0070                                                         ; 0900: a5 70       .p
     jsr sub_c0908                                                     ; 0902: 20 08 09     ..
     sta l0070                                                         ; 0905: 85 70       .p
     rts                                                               ; 0907: 60          `
 
-; ***************************************************************************************
-; On Entry:
-;     A is an input
-; On Exit:
-;     X is preserved
-; ***************************************************************************************
 ; $0908 referenced 1 time by $0902
 sub_c0908
+    ; On Entry:
+    ;     A is an input
+    ; On Exit:
+    ;     X is preserved
     jsr OSASCI                                                        ; 0908: 20 e3 ff     .. ; Write character A
     clc                                                               ; 090b: 18          .
     adc #1                                                            ; 090c: 69 01       i.

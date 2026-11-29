@@ -1,8 +1,8 @@
 """What subroutines leave behind (see
 asm/subroutine_summaries.asm), with the CPU state
 shown after each instruction: what a subroutine doesn't change, and what's
-known at all its returns, are known after a call to it, and noted before it
-('On Exit') where the code after a call relies on them; a tail call leaves
+known at all its returns, are known after a call to it, and noted after its
+label ('On Exit') where the code after a call relies on them; a tail call leaves
 what the subroutine it jumps to leaves; nothing is known after a call to a
 subroutine that throws its return address away; registers and flags saved
 on the stack and got back are as they were after the call, unless the
