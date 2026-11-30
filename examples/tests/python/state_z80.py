@@ -6,7 +6,7 @@ DJNZ isn't taken (and once LDIR or OTIR has finished)."""
 
 from commands import *
 
-load(0x8000, "orig/state_z80.orig", "z80", "a4cee08723e85f9eacd06ff70b2606b2")
+load(0x8000, "orig/state_z80.orig", "z80", "7e05a468a98475bc2b15d8c82184d3f4")
 entry(0x8000, "start")
 
 # (A test of what's known after each instruction, rather than a program, so

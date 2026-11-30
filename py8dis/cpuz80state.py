@@ -305,13 +305,15 @@ class _Machine:
         if name is not None:
             self.state.set_possible(name, s)
 
-    def narrow(self, name):
+    def narrow(self, name, unknown=False):
         """The set of values the 8 bit register could have, if it isn't known
         exactly but something is known (a set narrower than FULL), else
-        None."""
+        None; or with 'unknown', FULL if nothing is known about it (for an
+        operation whose result says something whatever it was, e.g. AND
+        n, which leaves only the bits of n)."""
         state = self.state
         s = state.get_possible(name)
-        if state[name] is None and s != FULL:
+        if state[name] is None and (s != FULL or unknown):
             return s
         return None
 
@@ -409,7 +411,10 @@ class _Machine:
         values (see CpuState.get_possible()), A and the flags are worked out
         from the set (see valuesets.py)."""
         state = self.state
-        s = self.narrow("a")
+        # (AND n, OR n and CP n say something about A even if nothing was
+        # known about it: e.g. A is 0 to 15 after 'and $0f', and the carry
+        # is clear after 'cp 0')
+        s = self.narrow("a", unknown=value is not None and not value_is_a and op in (4, 6, 7))
         if s is not None and value is not None and not value_is_a:
             self.alu_set(op, s, value)
         elif s is not None and value_is_a and op in (4, 6):
@@ -563,7 +568,10 @@ class _Machine:
         (HL) or (IX+d), in memory, only the flags), with a set of values if
         that's what's known about it, and what the flags were set from."""
         name = self.reg_name(i)
-        s = None if name is None else self.narrow(name)
+        # (A shift says something even if nothing was known about the
+        # register: e.g. it's 0 to $7f after SRL, or even after SLA; as do
+        # RL and RR with the carry known. RLC and RRC don't.)
+        s = None if name is None else self.narrow(name, unknown=op >= 4 or (op in (2, 3) and self.state["cy"] is not None))
         if s is not None:
             result, cy = self.rotate_set(op, s)
             self.set_flags(hc=False, n=False, s=valuesets.n_flag(result), z=valuesets.z_flag(result), pv=None, cy=cy)
@@ -809,7 +817,9 @@ def _main(m, op, operands, next_addr):
         elif y < 4:                                     # RLCA, RRCA, RLA, RRA
             # (As the CB rotates of A, but S, Z and P/V are kept)
             flags = {k: state[k] for k in ("s", "z", "pv")}
-            narrow = m.narrow("a")
+            # (RLA and RRA with the carry known say something even if
+            # nothing was known about A)
+            narrow = m.narrow("a", unknown=y in (2, 3) and state["cy"] is not None)
             if narrow is not None:
                 result, cy = m.rotate_set(y, narrow)
                 state.set_possible("a", result)
@@ -909,7 +919,9 @@ def _cb(m, op, memory):
     only changes the flags, and RES and SET of it change nothing."""
     x, y, z = op >> 6, (op >> 3) & 7, op & 7
     value = None if memory else m.get8(z)
-    narrow = None if memory else m.narrow(R[z])
+    # (RES and SET say what the bit is even if nothing was known about the
+    # register)
+    narrow = None if memory else m.narrow(R[z], unknown=x >= 2)
     if x == 0:
         if memory:
             m.rotate(y, None)

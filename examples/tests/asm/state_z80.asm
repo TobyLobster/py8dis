@@ -66,5 +66,16 @@ loop:
     ld b,4
     otir                            ; B is 0
     in a,($fe)                      ; A isn't known
+
+    ; What's possible when a register isn't known
+    and $0f                         ; A is 0 to 15
+    srl a                           ; 0 to 7
+    or $40                          ; $40 to $47
+    ld b,a
+    in c,(c)                        ; C isn't known
+    res 7,c                         ; 0 to $7f
+    set 0,c                         ; odd
+    rr c                            ; 0 to $3f, with the carry set
+    rla                             ; $81 to $8f, odd
 skip:
     ret

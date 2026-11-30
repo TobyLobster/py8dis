@@ -51,17 +51,26 @@ start:
 ; $804e referenced 1 time by $804e
 loop_c804e:
     djnz loop_c804e                                                   ; 804e: 10 fe       ..  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 szh-nc
-    jr nz,return_1                                                    ; 8050: 20 0c        .  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 sZh-nc ; ALWAYS branch
+    jr nz,return_1                                                    ; 8050: 20 1c        .  A:01 BC:00-- DE:1000 HL:1234 IX:4100 IY:--20 SP:ff00 sZh-nc ; ALWAYS branch
 
-    jp c,return_1                                                     ; 8052: da 5e 80    .^. A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- -----c
+    jp c,return_1                                                     ; 8052: da 6e 80    .n. A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- -----c
     ret m                                                             ; 8055: f8          .   A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- s----c
     ldir                                                              ; 8056: ed b0       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- s-hpnc
     ld b,4                                                            ; 8058: 06 04       ..  A:-- BC:0400 DE:---- HL:---- IX:---- IY:---- SP:---- s-hpnc
     otir                                                              ; 805a: ed b3       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- sZ----
     in a,($fe)                                                        ; 805c: db fe       ..  A:-- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- sZ----
-; $805e referenced 2 times by $8050, $8052
+    and $0f                                                           ; 805e: e6 0f       ..  A:0- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- s-H-nc
+    srl a                                                             ; 8060: cb 3f       .?  A:0- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- s-h-n-
+    or $40                                                            ; 8062: f6 40       .@  A:4- BC:0000 DE:---- HL:---- IX:---- IY:---- SP:---- szh-nc
+    ld b,a                                                            ; 8064: 47          G   A:4- BC:4-00 DE:---- HL:---- IX:---- IY:---- SP:---- szh-nc
+    in c,(c)                                                          ; 8065: ed 48       .H  A:4- BC:4--- DE:---- HL:---- IX:---- IY:---- SP:---- --h-nc
+    res 7,c                                                           ; 8067: cb b9       ..  A:4- BC:4--- DE:---- HL:---- IX:---- IY:---- SP:---- --h-nc
+    set 0,c                                                           ; 8069: cb c1       ..  A:4- BC:4--- DE:---- HL:---- IX:---- IY:---- SP:---- --h-nc
+    rr c                                                              ; 806b: cb 19       ..  A:4- BC:4--- DE:---- HL:---- IX:---- IY:---- SP:---- s-h-nC
+    rla                                                               ; 806d: 17          .   A:8- BC:4--- DE:---- HL:---- IX:---- IY:---- SP:---- s-h-nc
+; $806e referenced 2 times by $8050, $8052
 return_1:
-    ret                                                               ; 805e: c9          .   A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- ------
+    ret                                                               ; 806e: c9          .   A:-- BC:---- DE:---- HL:---- IX:---- IY:---- SP:---- ------
 
 pydis_end:
 
@@ -76,11 +85,11 @@ pydis_end:
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 95 bytes
-;     Code                     = 95 bytes (100%)
+;     Total size (Code + Data) = 111 bytes
+;     Code                     = 111 bytes (100%)
 ;     Data                     = 0 bytes (0%)
 ;
-;     Number of instructions   = 54
+;     Number of instructions   = 63
 ;     Number of data bytes     = 0 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 0 bytes

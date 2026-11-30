@@ -6429,6 +6429,7 @@ l22aa:
     ; On Entry:
     ;     BC is an input
     ; On Exit:
+    ;     A: 0 to 7
     ;     BC', DE' and HL' are preserved
     ld a,$af                                                          ; 22aa: 3e af       >.
     sub b                                                             ; 22ac: 90          .
