@@ -69,7 +69,7 @@ loop_c2033:
 sub_c2039:
     ; On Entry:
     ;     l0070: 0
-    ;     l0071: 4
+    ;     l0070+1: 4
     ; On Exit:
     ;     A is preserved
     pha                                                               ; 2039: 48          H   A:03 X:ff Y:ff n---z- [70]:00 [71]:04 [81]:09 [82]:07 [90]:07

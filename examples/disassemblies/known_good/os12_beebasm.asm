@@ -1456,8 +1456,8 @@ lc4ab = lc4aa+1
 .cc4c0
     ; On Entry:
     ;     A is an input
-    ;     l00d0, l00d2, l00d3, l00d8, l00d9, l00de, l00df, l00e0 and l00e1 are
-    ;     inputs
+    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1
+    ;     are inputs
     ; 
     ; Used on entry:
     ;     A: &c4d1 cmp
@@ -1465,11 +1465,11 @@ lc4ab = lc4aa+1
     ;     l00d2: &c4e4 jsr -> &cfd2 ora
     ;     l00d3: &c4e4 jsr -> &cfd4 eor
     ;     l00d8: &c4e4 jsr -> &cfd6 sta
-    ;     l00d9: &c4e4 jsr -> &cfd6 sta
+    ;     l00d8+1: &c4e4 jsr -> &cfd6 sta
     ;     l00de: &c4e4 jsr -> &cfee lda
-    ;     l00df: &c4e4 jsr -> &cfee lda
+    ;     l00de+1: &c4e4 jsr -> &cfee lda
     ;     l00e0: &c4c9 jsr -> &c571 jsr -> &cf0b lda
-    ;     l00e1: &c4c9 jsr -> &c571 jsr -> &cf0b lda
+    ;     l00e0+1: &c4c9 jsr -> &c571 jsr -> &cf0b lda
     ldx l026a                                                         ; c4c0: ae 6a 02    .j.
     bne cc512                                                         ; c4c3: d0 4d       .M
     bit l00d0                                                         ; c4c5: 24 d0       $.
@@ -1591,23 +1591,23 @@ lc4ab = lc4aa+1
 ; &c565 referenced 1 time by &c52f
 .sub_cc565
     ; On Entry:
-    ;     l00d8 and l00d9 are inputs
+    ;     l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &c565 jsr -> &cd82 lda
-    ;     l00d9: &c565 jsr -> &cd82 lda
+    ;     l00d8+1: &c565 jsr -> &cd82 lda
     jsr sub_ccd7a                                                     ; c565: 20 7a cd     z.
 ; &c568 referenced 2 times by &c4c9, &c526
 .sub_cc568
     ; On Entry:
-    ;     l00d0, l00e0 and l00e1 are inputs
+    ;     l00d0, l00e0 and l00e0+1 are inputs
     ; On Exit:
     ;     A and N are preserved
     ; 
     ; Used on entry:
     ;     l00d0: &c579 eor
     ;     l00e0: &c571 jsr -> &cf0b lda
-    ;     l00e1: &c571 jsr -> &cf0b lda
+    ;     l00e0+1: &c571 jsr -> &cf0b lda
     ; Used after the calls (call -> use):
     ;     A: &c4c9 -> &c4d1 cmp
     ;     N: &c4c9 -> &c4cf bmi
@@ -1708,12 +1708,12 @@ lc4ab = lc4aa+1
 ; &c5c5 referenced 1 time by &caac
 .vdu8EntryPoint
     ; On Entry:
-    ;     l00d0, l00e0 and l00e1 are inputs
+    ;     l00d0, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d0: &c5c5 jsr -> &c58a and
     ;     l00e0: &c6af jsr -> &cf0b lda
-    ;     l00e1: &c6af jsr -> &cf0b lda
+    ;     l00e0+1: &c6af jsr -> &cf0b lda
     jsr sub_cc588                                                     ; c5c5: 20 88 c5     ..
     bne cc61f                                                         ; c5c8: d0 55       .U
     dec l0318                                                         ; c5ca: ce 18 03    ...
@@ -2972,13 +2972,13 @@ lc4ab = lc4aa+1
 .sub_ccd3f
     ; On Entry:
     ;     C is an input
-    ;     l00d0, l00e0 and l00e1 are inputs
+    ;     l00d0, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     C: &cd4a bcc
     ;     l00d0: &cd43 bne
     ;     l00e0: &c6af jsr -> &cf0b lda
-    ;     l00e1: &c6af jsr -> &cf0b lda
+    ;     l00e0+1: &c6af jsr -> &cf0b lda
     lda #2                                                            ; cd3f: a9 02       ..
     bit l00d0                                                         ; cd41: 24 d0       $.
     bne ccd47                                                         ; cd43: d0 02       ..
@@ -3016,13 +3016,13 @@ lc4ab = lc4aa+1
 ; &cd6a referenced 2 times by &c4cc, &c529
 .sub_ccd6a
     ; On Entry:
-    ;     l00d8 and l00d9 are inputs
+    ;     l00d8 and l00d8+1 are inputs
     ; On Exit:
     ;     A and N are preserved
     ; 
     ; Used on entry:
     ;     l00d8: &cd75 sta
-    ;     l00d9: &cd75 sta
+    ;     l00d8+1: &cd75 sta
     ; Used after the calls (call -> use):
     ;     A: &c4cc -> &c4d1 cmp
     ;     N: &c4cc -> &c4cf bmi
@@ -3046,11 +3046,11 @@ lc4ab = lc4aa+1
 ; &cd7a referenced 2 times by &c565, &d8ed
 .sub_ccd7a
     ; On Entry:
-    ;     l00d8 and l00d9 are inputs
+    ;     l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &cd82 lda
-    ;     l00d9: &cd82 lda
+    ;     l00d8+1: &cd82 lda
     php                                                               ; cd7a: 08          .
     pha                                                               ; cd7b: 48          H
     ldy l034f                                                         ; cd7c: ac 4f 03    .O.
@@ -3248,12 +3248,12 @@ lc4ab = lc4aa+1
 ; &ce5b referenced 2 times by &cda4, &cdff
 .sub_cce5b
     ; On Entry:
-    ;     l00d8, l00d9 and l00db are inputs
+    ;     l00d8, l00d8+1 and l00da+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &ce85 sta
-    ;     l00d9: &ce85 sta
-    ;     l00db: &ce83 lda
+    ;     l00d8+1: &ce85 sta
+    ;     l00da+1: &ce83 lda
     jsr ccdda                                                         ; ce5b: 20 da cd     ..
     sec                                                               ; ce5e: 38          8
     lda l0309                                                         ; ce5f: ad 09 03    ...
@@ -3267,25 +3267,25 @@ lc4ab = lc4aa+1
 ; &ce6e referenced 3 times by &c7b7, &ce67, &ceb0
 .cce6e
     ; On Entry:
-    ;     l00d8, l00d9, l00da and l00db are inputs
+    ;     l00d8, l00d8+1, l00da and l00da+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &ce85 sta
-    ;     l00d9: &ce85 sta
+    ;     l00d8+1: &ce85 sta
     ;     l00da: &ce83 lda
-    ;     l00db: &ce83 lda
+    ;     l00da+1: &ce83 lda
     lda l0308                                                         ; ce6e: ad 08 03    ...
     bpl ccee3                                                         ; ce71: 10 70       .p
 ; &ce73 referenced 2 times by &cdc0, &ce1c
 .sub_cce73
     ; On Entry:
-    ;     l00d8, l00d9, l00da and l00db are inputs
+    ;     l00d8, l00d8+1, l00da and l00da+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &ce85 sta
-    ;     l00d9: &ce85 sta
+    ;     l00d8+1: &ce85 sta
     ;     l00da: &ce83 lda
-    ;     l00db: &ce83 lda
+    ;     l00da+1: &ce83 lda
     lda l00da                                                         ; ce73: a5 da       ..
     pha                                                               ; ce75: 48          H
     sec                                                               ; ce76: 38          8
@@ -3330,13 +3330,13 @@ lc4ab = lc4aa+1
 ; &ceac referenced 2 times by &c6ac, &c76d
 .sub_cceac
     ; On Entry:
-    ;     l00d8, l00d9, l00da and l00db are inputs
+    ;     l00d8, l00d9, l00da and l00da+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &ceb0 jsr -> &ce85 sta
     ;     l00d9: &ceb0 jsr -> &ce85 sta
     ;     l00da: &ceb0 jsr -> &ce83 lda
-    ;     l00db: &ceb0 jsr -> &ce83 lda
+    ;     l00da+1: &ceb0 jsr -> &ce83 lda
     lda l0318                                                         ; ceac: ad 18 03    ...
     pha                                                               ; ceaf: 48          H
     jsr cce6e                                                         ; ceb0: 20 6e ce     n.
@@ -3381,11 +3381,11 @@ lc4ab = lc4aa+1
 ; &cee8 referenced 2 times by &c72d, &c7a3
 .sub_ccee8
     ; On Entry:
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00e0: &cf0b lda
-    ;     l00e1: &cf0b lda
+    ;     l00e0+1: &cf0b lda
     ldx l0318                                                         ; cee8: ae 18 03    ...
     cpx l0308                                                         ; ceeb: ec 08 03    ...
     bmi ccee6                                                         ; ceee: 30 f6       0.
@@ -3403,13 +3403,13 @@ lc4ab = lc4aa+1
 ; &cf06 referenced 6 times by &c571, &c6af, &cdad, &ce08, &ceb3, &cf02
 .ccf06
     ; On Entry:
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; On Exit:
     ;     C: clear
     ; 
     ; Used on entry:
     ;     l00e0: &cf0b lda
-    ;     l00e1: &cf0b lda
+    ;     l00e0+1: &cf0b lda
     ; Used after the calls (call -> use):
     ;     C: &c6af -> &c6b2 bcc
     lda l0319                                                         ; cf06: ad 19 03    ...
@@ -3541,8 +3541,8 @@ lc4ab = lc4aa+1
 .sub_ccfb7
     ; On Entry:
     ;     A is an input
-    ;     l00d0, l00d2, l00d3, l00d8, l00d9, l00de, l00df, l00e0 and l00e1 are
-    ;     inputs
+    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1
+    ;     are inputs
     ; 
     ; Used on entry:
     ;     A: &cfbc jsr -> &d03e asl
@@ -3550,11 +3550,11 @@ lc4ab = lc4aa+1
     ;     l00d2: &cfd2 ora
     ;     l00d3: &cfd4 eor
     ;     l00d8: &cfd6 sta
-    ;     l00d9: &cfd6 sta
+    ;     l00d8+1: &cfd6 sta
     ;     l00de: &cfee lda
-    ;     l00df: &cfee lda
+    ;     l00de+1: &cfee lda
     ;     l00e0: &cf77 jsr -> &d0e5 jsr -> &d875 lda
-    ;     l00e1: &cf77 jsr -> &d0e5 jsr -> &d875 lda
+    ;     l00e0+1: &cf77 jsr -> &d0e5 jsr -> &d875 lda
     ldx l0360                                                         ; cfb7: ae 60 03    .`.
     beq ccfdc                                                         ; cfba: f0 20       .
     jsr sub_cd03e                                                     ; cfbc: 20 3e d0     >.
@@ -3798,13 +3798,13 @@ lc4ab = lc4aa+1
 ; &d0e3 referenced 1 time by &cf77
 .sub_cd0e3
     ; On Entry:
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00e0: &d0e5 jsr -> &d875 lda
-    ;     l00e1: &d0e5 jsr -> &d875 lda
+    ;     l00e0+1: &d0e5 jsr -> &d875 lda
     ldx #&24 ; '$'                                                    ; d0e3: a2 24       .$
     jsr sub_cd85f                                                     ; d0e5: 20 5f d8     _.
     beq cd0f0                                                         ; d0e8: f0 06       ..
@@ -3813,32 +3813,32 @@ lc4ab = lc4aa+1
 ; &d0eb referenced 2 times by &d0cd, &d0d6
 .sub_cd0eb
     ; On Entry:
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00e0: &d0eb jsr -> &d875 lda
-    ;     l00e1: &d0eb jsr -> &d875 lda
+    ;     l00e0+1: &d0eb jsr -> &d875 lda
     jsr sub_cd85d                                                     ; d0eb: 20 5d d8     ].
     bne return_15                                                     ; d0ee: d0 13       ..
 ; &d0f0 referenced 4 times by &d0e8, &d571, &d70b, &d720
 .cd0f0
     ; On Entry:
-    ;     l00d1, l00d4, l00d5, l00d6 and l00d7 are inputs
+    ;     l00d1, l00d4, l00d5, l00d6 and l00d6+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d1: &d0f5 and
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00d6: &d0f7 ora
-    ;     l00d7: &d0f7 ora
+    ;     l00d6+1: &d0f7 ora
     ldy l031a                                                         ; d0f0: ac 1a 03    ...
 ; &d0f3 referenced 1 time by &d76e
 .sub_cd0f3
     ; On Entry:
     ;     Y is an input
-    ;     l00d1, l00d4, l00d5, l00d6 and l00d7 are inputs
+    ;     l00d1, l00d4, l00d5, l00d6 and l00d6+1 are inputs
     ; 
     ; Used on entry:
     ;     Y: &d0f7 ora
@@ -3846,7 +3846,7 @@ lc4ab = lc4aa+1
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00d6: &d0f7 ora
-    ;     l00d7: &d0f7 ora
+    ;     l00d6+1: &d0f7 ora
     lda l00d1                                                         ; d0f3: a5 d1       ..
     and l00d4                                                         ; d0f5: 25 d4       %.
     ora (l00d6),y                                                     ; d0f7: 11 d6       ..
@@ -3863,7 +3863,7 @@ lc4ab = lc4aa+1
 .sub_cd104
     ; On Entry:
     ;     Y is an input
-    ;     l00d4, l00d5, l00d6 and l00d7 are inputs
+    ;     l00d4, l00d5, l00d6 and l00d6+1 are inputs
     ; On Exit:
     ;     X and Y are preserved
     ; 
@@ -3872,7 +3872,7 @@ lc4ab = lc4aa+1
     ;     l00d4: &d106 ora
     ;     l00d5: &d108 eor
     ;     l00d6: &d104 lda
-    ;     l00d7: &d104 lda
+    ;     l00d6+1: &d104 lda
     ; Used after the calls (call -> use):
     ;     X: &d4f1 -> &d4e7 adc
     ;     X: &d537 -> &d52d adc
@@ -4110,13 +4110,13 @@ lc4ab = lc4aa+1
 ; &d1ed referenced 1 time by &d0d0
 .sub_cd1ed
     ; On Entry:
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d4: &d308 and
     ;     l00d5: &d310 and
     ;     l00e0: &d2d9 jsr -> &d875 lda
-    ;     l00e1: &d2d9 jsr -> &d875 lda
+    ;     l00e0+1: &d2d9 jsr -> &d875 lda
     jsr sub_cd40d                                                     ; d1ed: 20 0d d4     ..
     lda l032b                                                         ; d1f0: ad 2b 03    .+.
     eor l0329                                                         ; d1f3: 4d 29 03    M).
@@ -4719,11 +4719,11 @@ lc4ab = lc4aa+1
 ; &d4aa referenced 2 times by &d4bf, &d506
 .sub_cd4aa
     ; On Entry:
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00e0: &d4aa jsr -> &d875 lda
-    ;     l00e1: &d4aa jsr -> &d875 lda
+    ;     l00e0+1: &d4aa jsr -> &d875 lda
     jsr sub_cd85d                                                     ; d4aa: 20 5d d8     ].
     bne cd4b7                                                         ; d4ad: d0 08       ..
     lda (l00d6),y                                                     ; d4af: b1 d6       ..
@@ -4837,7 +4837,7 @@ lc4ab = lc4aa+1
 .sub_cd54b
     ; On Entry:
     ;     X is an input
-    ;     l00d1, l00d4, l00d5, l00d6, l00d7, l00da, l00db and l00dc are inputs
+    ;     l00d1, l00d4, l00d5, l00d6, l00d6+1, l00da, l00db and l00dc are inputs
     ; 
     ; Used on entry:
     ;     X: &d552 inx
@@ -4845,7 +4845,7 @@ lc4ab = lc4aa+1
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00d6: &d0f7 ora
-    ;     l00d7: &d0f7 ora
+    ;     l00d6+1: &d0f7 ora
     ;     l00da: &d566 eor
     ;     l00db: &d555 inc
     ;     l00dc: &d566 eor
@@ -4888,7 +4888,7 @@ lc4ab = lc4aa+1
 .sub_cd574
     ; On Entry:
     ;     X is an input
-    ;     l00d1, l00d4, l00d5, l00d6, l00d7, l00da and l00db are inputs
+    ;     l00d1, l00d4, l00d5, l00d6, l00d6+1, l00da and l00db are inputs
     ; 
     ; Used on entry:
     ;     X: &d579 inx
@@ -4896,7 +4896,7 @@ lc4ab = lc4aa+1
     ;     l00d4: &d0f5 and
     ;     l00d5: &d0fd and
     ;     l00d6: &d0f7 ora
-    ;     l00d7: &d0f7 ora
+    ;     l00d6+1: &d0f7 ora
     ;     l00da: &d587 beq
     ;     l00db: &d57c inc
     lda #0                                                            ; d574: a9 00       ..
@@ -4992,12 +4992,12 @@ lc4ab = lc4aa+1
 .sub_cd5d5
     ; On Entry:
     ;     A: 3 or 7
-    ;     l00f0 and l00f1 are inputs
+    ;     l00f0 and l00f0+1 are inputs
     ; 
     ; Used on entry:
     ;     A: &d5e3 sta
     ;     l00f0: &d5e3 sta
-    ;     l00f1: &d5e3 sta
+    ;     l00f0+1: &d5e3 sta
     pha                                                               ; d5d5: 48          H
     jsr sub_ccde2                                                     ; d5d6: 20 e2 cd     ..
     jsr cd1b8                                                         ; d5d9: 20 b8 d1     ..
@@ -5082,14 +5082,14 @@ lc4ab = lc4aa+1
 .sub_cd658
     ; On Entry:
     ;     C is an input
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     C: &d6a0 bcc
     ;     l00d4: &d688 jsr -> &d70b jsr -> &d0f5 and
     ;     l00d5: &d688 jsr -> &d70b jsr -> &d0fd and
     ;     l00e0: &d688 jsr -> &d6da jsr -> &d875 lda
-    ;     l00e1: &d688 jsr -> &d6da jsr -> &d875 lda
+    ;     l00e0+1: &d688 jsr -> &d6da jsr -> &d875 lda
     php                                                               ; d658: 08          .
     ldx #&20 ; ' '                                                    ; d659: a2 20       .
     ldy #&35 ; '5'                                                    ; d65b: a0 35       .5
@@ -5127,13 +5127,13 @@ lc4ab = lc4aa+1
 ; &d6a2 referenced 1 time by &d688
 .sub_cd6a2
     ; On Entry:
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d4: &d70b jsr -> &d0f5 and
     ;     l00d5: &d70b jsr -> &d0fd and
     ;     l00e0: &d6da jsr -> &d875 lda
-    ;     l00e1: &d6da jsr -> &d875 lda
+    ;     l00e0+1: &d6da jsr -> &d875 lda
     ldx #&39 ; '9'                                                    ; d6a2: a2 39       .9
     ldy #&2e ; '.'                                                    ; d6a4: a0 2e       ..
 ; &d6a6 referenced 1 time by &c7e5
@@ -5141,7 +5141,7 @@ lc4ab = lc4aa+1
     ; On Entry:
     ;     X: &2c or &39
     ;     Y: &28 or &2e
-    ;     l00d4, l00d5, l00e0 and l00e1 are inputs
+    ;     l00d4, l00d5, l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     X: &d6a6 stx
@@ -5149,7 +5149,7 @@ lc4ab = lc4aa+1
     ;     l00d4: &d70b jsr -> &d0f5 and
     ;     l00d5: &d70b jsr -> &d0fd and
     ;     l00e0: &d6da jsr -> &d875 lda
-    ;     l00e1: &d6da jsr -> &d875 lda
+    ;     l00e0+1: &d6da jsr -> &d875 lda
     stx l00de                                                         ; d6a6: 86 de       ..
     lda l0300,x                                                       ; d6a8: bd 00 03    ...
     cmp l0300,y                                                       ; d6ab: d9 00 03    ...
@@ -5339,11 +5339,11 @@ lc4ab = lc4aa+1
 ; &d7c2 referenced 1 time by &d90d
 .osbyte135EntryPoint
     ; On Entry:
-    ;     l00d8 and l00d9 are inputs
+    ;     l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &d7c7 lda
-    ;     l00d9: &d7c7 lda
+    ;     l00d8+1: &d7c7 lda
     ldy l0360                                                         ; d7c2: ac 60 03    .`.
     bne cd7dc                                                         ; d7c5: d0 15       ..
     lda (l00d8),y                                                     ; d7c7: b1 d8       ..  ; Offset Y=0
@@ -5404,11 +5404,11 @@ lc4ab = lc4aa+1
 ; &d808 referenced 1 time by &d7dc
 .sub_cd808
     ; On Entry:
-    ;     l00d8 and l00d9 are inputs
+    ;     l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d8: &d815 lda
-    ;     l00d9: &d815 lda
+    ;     l00d8+1: &d815 lda
     ldy #7                                                            ; d808: a0 07       ..
 ; &d80a referenced 1 time by &d836
 .cd80a
@@ -5450,12 +5450,12 @@ lc4ab = lc4aa+1
 .sub_cd839
     ; On Entry:
     ;     A: &28
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     A: &d83b jsr -> &d15c dex
     ;     l00e0: &d840 jsr -> &d875 lda
-    ;     l00e1: &d840 jsr -> &d875 lda
+    ;     l00e0+1: &d840 jsr -> &d875 lda
     pha                                                               ; d839: 48          H
     tax                                                               ; d83a: aa          .   ; X=&28
     jsr sub_cd149                                                     ; d83b: 20 49 d1     I.
@@ -5490,34 +5490,34 @@ lc4ab = lc4aa+1
 ; &d85d referenced 2 times by &d0eb, &d4aa
 .sub_cd85d
     ; On Entry:
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     l00e0: &d875 lda
-    ;     l00e1: &d875 lda
+    ;     l00e0+1: &d875 lda
     ldx #&20 ; ' '                                                    ; d85d: a2 20       .
 ; &d85f referenced 3 times by &d0e5, &d2fd, &d840
 .sub_cd85f
     ; On Entry:
     ;     X is an input
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     X: &d85f jsr -> &d115 jsr -> &d128 lda
     ;     l00e0: &d875 lda
-    ;     l00e1: &d875 lda
+    ;     l00e0+1: &d875 lda
     jsr sub_cd10f                                                     ; d85f: 20 0f d1     ..
     bne return_23                                                     ; d862: d0 f8       ..
 ; &d864 referenced 2 times by &d2d9, &d6da
 .sub_cd864
     ; On Entry:
     ;     X is an input
-    ;     l00e0 and l00e1 are inputs
+    ;     l00e0 and l00e0+1 are inputs
     ; 
     ; Used on entry:
     ;     X: &d864 lda
     ;     l00e0: &d875 lda
-    ;     l00e1: &d875 lda
+    ;     l00e0+1: &d875 lda
     lda l0302,x                                                       ; d864: bd 02 03    ...
     eor #&ff                                                          ; d867: 49 ff       I.
     tay                                                               ; d869: a8          .
@@ -5588,13 +5588,13 @@ lc4ab = lc4aa+1
 .sub_cd8ce
     ; On Entry:
     ;     A is an input
-    ;     l00d0, l00d8 and l00d9 are inputs
+    ;     l00d0, l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     A: &d8fb and
     ;     l00d0: &d8d8 bne
     ;     l00d8: &d8ed jsr -> &cd82 lda
-    ;     l00d9: &d8ed jsr -> &cd82 lda
+    ;     l00d8+1: &d8ed jsr -> &cd82 lda
     pha                                                               ; d8ce: 48          H
     lda #&a0                                                          ; d8cf: a9 a0       ..
     ldx l026a                                                         ; d8d1: ae 6a 02    .j.
@@ -5625,12 +5625,12 @@ lc4ab = lc4aa+1
 ; &d905 referenced 1 time by &e5a8
 .sub_cd905
     ; On Entry:
-    ;     l00d0, l00d8 and l00d9 are inputs
+    ;     l00d0, l00d8 and l00d8+1 are inputs
     ; 
     ; Used on entry:
     ;     l00d0: &d909 bvc
     ;     l00d8: &d90d jsr -> &d7c7 lda
-    ;     l00d9: &d90d jsr -> &d7c7 lda
+    ;     l00d8+1: &d90d jsr -> &d7c7 lda
     lda #&20 ; ' '                                                    ; d905: a9 20       .
     bit l00d0                                                         ; d907: 24 d0       $.
     bvc cd8cb                                                         ; d909: 50 c0       P.
@@ -6551,12 +6551,12 @@ lc4ab = lc4aa+1
 .cdeb1
     ; On Entry:
     ;     Y is an input
-    ;     l00fd and l00fe are inputs
+    ;     l00fd and l00fd+1 are inputs
     ; 
     ; Used on entry:
     ;     Y: &deb1 iny
     ;     l00fd: &deb2 lda
-    ;     l00fe: &deb2 lda
+    ;     l00fd+1: &deb2 lda
     iny                                                               ; deb1: c8          .
     lda (l00fd),y                                                     ; deb2: b1 fd       ..
     jsr OSASCI                                                        ; deb4: 20 e3 ff     .. ; Write character A
@@ -6898,14 +6898,14 @@ lc4ab = lc4aa+1
 .ce039
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     ; 
     ; Used on entry:
     ;     Y: &e039 iny
     ;     os_text_ptr: &e03a lda
-    ;     l00f3: &e03a lda
+    ;     os_text_ptr+1: &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &dfa0 -> &dfb7 jsr -> &e00a ldy
     iny                                                               ; e039: c8          .
@@ -6913,14 +6913,14 @@ lc4ab = lc4aa+1
 .ce03a
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     ; 
     ; Used on entry:
     ;     Y: &e03a lda
     ;     os_text_ptr: &e03a lda
-    ;     l00f3: &e03a lda
+    ;     os_text_ptr+1: &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &dfa9 -> &dfb7 jsr -> &e00a ldy
     ;     X: &dffb -> &e000 jsr -> &e004 lda
@@ -6943,7 +6943,7 @@ lc4ab = lc4aa+1
 .sub_ce043
     ; On Entry:
     ;     Y and C are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     ; 
@@ -6951,7 +6951,7 @@ lc4ab = lc4aa+1
     ;     Y: &e045 jsr -> &e03a lda
     ;     C: &e043 bcc
     ;     os_text_ptr: &e045 jsr -> &e03a lda
-    ;     l00f3: &e045 jsr -> &e03a lda
+    ;     os_text_ptr+1: &e045 jsr -> &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &e34f -> &e359 stx
     bcc ce03a                                                         ; e043: 90 f5       ..
@@ -6959,14 +6959,14 @@ lc4ab = lc4aa+1
 .sub_ce045
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     ; 
     ; Used on entry:
     ;     Y: &e045 jsr -> &e03a lda
     ;     os_text_ptr: &e045 jsr -> &e03a lda
-    ;     l00f3: &e045 jsr -> &e03a lda
+    ;     os_text_ptr+1: &e045 jsr -> &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &e08a -> &e08e rts -> &e2b5 jsr -> &e211 sta
     ;     X: &e35b -> &e365 stx
@@ -6981,12 +6981,12 @@ lc4ab = lc4aa+1
 .sub_ce04e
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; 
     ; Used on entry:
     ;     Y: &e04e jsr -> &e03a lda
     ;     os_text_ptr: &e04e jsr -> &e03a lda
-    ;     l00f3: &e04e jsr -> &e03a lda
+    ;     os_text_ptr+1: &e04e jsr -> &e03a lda
     jsr ce03a                                                         ; e04e: 20 3a e0     :.
     jsr sub_ce07d                                                     ; e051: 20 7d e0     }.
     bcc ce08d                                                         ; e054: 90 37       .7
@@ -7022,25 +7022,25 @@ lc4ab = lc4aa+1
 .sub_ce07c
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; 
     ; Used on entry:
     ;     Y: &e07c iny
     ;     os_text_ptr: &e07d lda
-    ;     l00f3: &e07d lda
+    ;     os_text_ptr+1: &e07d lda
     iny                                                               ; e07c: c8          .
 ; &e07d referenced 2 times by &e051, &e08f
 .sub_ce07d
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X, Y and V are preserved
     ; 
     ; Used on entry:
     ;     Y: &e07d lda
     ;     os_text_ptr: &e07d lda
-    ;     l00f3: &e07d lda
+    ;     os_text_ptr+1: &e07d lda
     ; Used after the calls (call -> use):
     ;     X: &e051 -> &e08e rts -> &e32c cpx
     ;     X: &e08f -> &e0a3 rts -> &e2b5 jsr -> &e211 sta
@@ -7067,14 +7067,14 @@ lc4ab = lc4aa+1
 .sub_ce08f
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     ; 
     ; Used on entry:
     ;     Y: &e08f jsr -> &e07d lda
     ;     os_text_ptr: &e08f jsr -> &e07d lda
-    ;     l00f3: &e08f jsr -> &e07d lda
+    ;     os_text_ptr+1: &e08f jsr -> &e07d lda
     ; Used after the calls (call -> use):
     ;     X: &e2b0 -> &e2b5 jsr -> &e211 sta
     ;     X: &e2bb -> &e2b8 jsr -> &e228 rol
@@ -7526,7 +7526,7 @@ lc4ab = lc4aa+1
     ; On Entry:
     ;     X: 2, 6, &0a or &0e
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     V is preserved
     ; 
@@ -7534,7 +7534,7 @@ lc4ab = lc4aa+1
     ;     X: &e2b5 jsr -> &e211 sta
     ;     Y: &e2ad jsr -> &e03a lda
     ;     os_text_ptr: &e2ad jsr -> &e03a lda
-    ;     l00f3: &e2ad jsr -> &e03a lda
+    ;     os_text_ptr+1: &e2ad jsr -> &e03a lda
     ; Used after the calls (call -> use):
     ;     V: &e2d6 -> &e2dc bvc
     jsr ce03a                                                         ; e2ad: 20 3a e0     :.
@@ -8611,7 +8611,7 @@ le5b4 = le5b3+1
 .sub_ce815
     ; On Entry:
     ;     A and Y are inputs
-    ;     l00f0 and l00f1 are inputs
+    ;     l00f0 and l00f0+1 are inputs
     ; On Exit:
     ;     X: 1
     ; 
@@ -8619,7 +8619,7 @@ le5b4 = le5b3+1
     ;     A: &e815 sta
     ;     Y: &e817 iny
     ;     l00f0: &e818 lda
-    ;     l00f1: &e818 lda
+    ;     l00f0+1: &e818 lda
     ; Used after the calls (call -> use):
     ;     X: &e803 -> &e806 lda
     ;     X: &e80b -> &e810 sta
@@ -8757,12 +8757,12 @@ le5b4 = le5b3+1
 .sub_ce8c9
     ; On Entry:
     ;     Y is an input
-    ;     l00f0 and l00f1 are inputs
+    ;     l00f0 and l00f0+1 are inputs
     ; 
     ; Used on entry:
     ;     Y: &e8c9 lda
     ;     l00f0: &e8c9 lda
-    ;     l00f1: &e8c9 lda
+    ;     l00f0+1: &e8c9 lda
     lda (l00f0),y                                                     ; e8c9: b1 f0       ..
     cmp #&10                                                          ; e8cb: c9 10       ..
     and #3                                                            ; e8cd: 29 03       ).
@@ -9107,7 +9107,7 @@ le5b4 = le5b3+1
 .sub_cea1d
     ; On Entry:
     ;     Y: 0
-    ;     l00e4, os_text_ptr and l00f3 are inputs
+    ;     l00e4, os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     ; 
@@ -9115,7 +9115,7 @@ le5b4 = le5b3+1
     ;     Y: &ea20 jsr -> &e03a lda
     ;     l00e4: &ea1e ror
     ;     os_text_ptr: &ea20 jsr -> &e03a lda
-    ;     l00f3: &ea20 jsr -> &e03a lda
+    ;     os_text_ptr+1: &ea20 jsr -> &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &e254 -> &e260 jsr -> &e2b5 jsr -> &e211 sta
     clc                                                               ; ea1d: 18          .
@@ -9123,7 +9123,7 @@ le5b4 = le5b3+1
 .sub_cea1e
     ; On Entry:
     ;     Y and C are inputs
-    ;     l00e4, os_text_ptr and l00f3 are inputs
+    ;     l00e4, os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     ; 
@@ -9132,7 +9132,7 @@ le5b4 = le5b3+1
     ;     C: &ea1e ror
     ;     l00e4: &ea1e ror
     ;     os_text_ptr: &ea20 jsr -> &e03a lda
-    ;     l00f3: &ea20 jsr -> &e03a lda
+    ;     os_text_ptr+1: &ea20 jsr -> &e03a lda
     ; Used after the calls (call -> use):
     ;     X: &e378 -> &e380 inx
     ror l00e4                                                         ; ea1e: 66 e4       f.
@@ -9152,7 +9152,7 @@ le5b4 = le5b3+1
 .sub_cea2f
     ; On Entry:
     ;     Y is an input
-    ;     l00e4, os_text_ptr and l00f3 are inputs
+    ;     l00e4, os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     ; 
@@ -9160,7 +9160,7 @@ le5b4 = le5b3+1
     ;     Y: &ea33 lda
     ;     l00e4: &ea3b bmi
     ;     os_text_ptr: &ea33 lda
-    ;     l00f3: &ea33 lda
+    ;     os_text_ptr+1: &ea33 lda
     ; Used after the calls (call -> use):
     ;     X: &e257 -> &e260 jsr -> &e2b5 jsr -> &e211 sta
     ;     X: &e37b -> &e380 inx
@@ -11521,12 +11521,12 @@ lf1a4 = lf1a3+1
 ; &f588 referenced 2 times by &dcb0, &fae2
 .cf588
     ; On Entry:
-    ;     l00b0, l00b1, l00b2, l00b3, l00bc, l00bd, l00be, l00bf, l00c0, l00c2,
-    ;     l00c6, l00ca, l00cb, romsel_copy and l00f5 are inputs
+    ;     l00b0, l00b0+1, l00b2, l00b3, l00bc, l00bd, l00be, l00bf, l00c0,
+    ;     l00c2, l00c6, l00ca, l00cb, romsel_copy and l00f5 are inputs
     ; 
     ; Used on entry:
     ;     l00b0: &f5fe sta
-    ;     l00b1: &f5fe sta
+    ;     l00b0+1: &f5fe sta
     ;     l00b2: &f5f3 jsr -> &fbd6 and
     ;     l00b3: &f5f3 jsr -> &fbd6 and
     ;     l00bc: &f5ed inc

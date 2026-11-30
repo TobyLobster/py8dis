@@ -1997,7 +1997,7 @@ lc959 = cc958+1
 .sub_cc962
     ; On Entry:
     ;     X is an input
-    ;     l0052 and l0053 are inputs
+    ;     l0052 and l0052+1 are inputs
     ldy #1                                                            ; c962: a0 01       ..
     lda (l0052),y                                                     ; c964: b1 52       .R
     sta int_workspace_stack_mid1-1,x                                  ; c966: 95 24       .$

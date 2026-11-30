@@ -322,8 +322,8 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .CHADD
     ; On Entry:
     ;     A: &57
-    ;     ROMBS: 0
-    ;     ROMBS+1: &b8
+    ;     RELBS: 0
+    ;     RELBS+1: &b8
     sta RELOFF                                     ; 8111: 8d 33 04    .3. ; A=&57
     ldx #0                                         ; 8114: a2 00       ..
     ldy #0                                         ; 8116: a0 00       ..
@@ -1904,7 +1904,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 .NXCELL
     ; On Entry:
-    ;     RAMBS and RAMBS+1 are inputs
+    ;     CELL and CELL+1 are inputs
     ; On Exit:
     ;     Y: 0
     ldy #0                                         ; 8a70: a0 00       ..  ; Given pointer
@@ -2958,7 +2958,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 .USEFUL
     ; On Entry:
-    ;     RAMBS and RAMBS+1 are inputs
+    ;     CELL and CELL+1 are inputs
     ; On Exit:
     ;     X is preserved
     ldy #2                                         ; 903d: a0 02       ..  ; Checks for
@@ -3056,8 +3056,8 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; **** Unrelativise
 .UNREL
     ; On Entry:
-    ;     ROMBS: 0
-    ;     ROMBS+1 is an input
+    ;     RELBS: 0
+    ;     RELBS+1 is an input
     ldy #5                                         ; 90cf: a0 05       ..
     lda (RELBS),y                                  ; 90d1: b1 7a       .z  ; Get old IMBOT value from UNDEFINED
     sec                                            ; 90d3: 38          8
@@ -3111,14 +3111,14 @@ section pydis, org = &8000, filename = "lisp406_baron"
 
 .TWOADD
     ; On Entry:
-    ;     ROMBS and ROMBS+1 are inputs
+    ;     RELBS and RELBS+1 are inputs
     ldy #3                                         ; 9128: a0 03       ..
     jsr ALTADU                                     ; 912a: 20 2f 91     /.
     ldy #5                                         ; 912d: a0 05       ..
 .ALTADU
     ; On Entry:
     ;     Y: 2, 3, 4 or 5
-    ;     ROMBS and ROMBS+1 are inputs
+    ;     RELBS and RELBS+1 are inputs
     lda (RELBS),y                                  ; 912f: b1 7a       .z  ; Adjust addr
     beq NOTU                                       ; 9131: f0 06       ..  ; NIL - needn't alter
     sec                                            ; 9133: 38          8
@@ -3135,7 +3135,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .NXIT
     ; On Entry:
     ;     A is an input
-    ;     ROMBS and ROMBS+1 are inputs
+    ;     RELBS and RELBS+1 are inputs
     clc                                            ; 9140: 18          .   ; Step to next item
     adc RELBS                                      ; 9141: 65 7a       ez
     sta RELBS                                      ; 9143: 85 7a       .z
@@ -4702,7 +4702,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; **** Set CELL to image start
 .SETCEL
     ; On Exit:
-    ;     RAMBS: 2
+    ;     CELL: 2
     ;     C is preserved
     lda #WSBOT                                     ; 9abe: a9 02       ..
     sta CELL                                       ; 9ac0: 85 7c       .|
@@ -5237,8 +5237,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .AJCELL
     ; On Entry:
     ;     Y is an input
-    ;     GCA, l0009, l000a, AB, AB+1, ARETOP, RAMBS, RAMBS+1 and AD+1 are
-    ;     inputs
+    ;     GCA, l0009, l000a, AB, AB+1, ARETOP, CELL, CELL+1 and AD+1 are inputs
     lda (CELL),y                                   ; 9df5: b1 7c       .|
     dey                                            ; 9df7: 88          .
     cmp AD+1                                       ; 9df8: c5 88       ..
@@ -5331,7 +5330,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .SPREG
     ; On Entry:
     ;     Y is an input
-    ;     l0009, ARETOP, RAMBS and RAMBS+1 are inputs
+    ;     l0009, ARETOP, CELL and CELL+1 are inputs
     lda (CELL),y                                   ; 9e72: b1 7c       .|  ; Stack register
     beq NULBOW                                     ; 9e74: f0 0e       ..
     sta GCA+1                                      ; 9e76: 85 05       ..

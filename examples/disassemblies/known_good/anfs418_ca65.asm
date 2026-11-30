@@ -1203,7 +1203,7 @@ c8585:
 c858c:
     ; On Entry:
     ;     X is an input
-    ;     l0099, l00a0 and l00a1 are inputs
+    ;     l0099, l00a0 and l00a0+1 are inputs
     txa                                                               ; 858c: 8a          .
     pha                                                               ; 858d: 48          H
     ldy #2                                                            ; 858e: a0 02       ..
@@ -2571,7 +2571,7 @@ c8d0a:
 ; $8d17 referenced 1 time by $8c5d
 sub_c8d17:
     ; On Entry:
-    ;     l00a8, os_text_ptr and l00f3 are inputs
+    ;     l00a8, os_text_ptr and os_text_ptr+1 are inputs
     ldy l00a8                                                         ; 8d17: a4 a8       ..
     ldx #5                                                            ; 8d19: a2 05       ..
     ; Compare up to 251 bytes from (os_text_ptr)+Y with l8d3d, until one differs
@@ -2826,7 +2826,7 @@ return_10:
 clamp_absolute_workspace_and_save:
     ; On Entry:
     ;     Y is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     tya                                                               ; 8eac: 98          .
     cmp #$21 ; '!'                                                    ; 8ead: c9 21       .!
     bcc c8eb3                                                         ; 8eaf: 90 02       ..
@@ -2949,7 +2949,7 @@ c8f70:
     ; On Entry:
     ;     X: 1 to 7
     ;     Y is an input
-    ;     l00b8, l00b9 and romsel_copy are inputs
+    ;     l00b8, l00b8+1 and romsel_copy are inputs
     lda l8e54,y                                                       ; 8f70: b9 54 8e    .T.
     sta (l00b8),y                                                     ; 8f73: 91 b8       ..
     iny                                                               ; 8f75: c8          .
@@ -2969,7 +2969,7 @@ c8f70:
 ; $8f8c referenced 3 times by $8f3d, $8fa8, $a38e
 c8f8c:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldy #9                                                            ; 8f8c: a0 09       ..
 ; $8f8e referenced 1 time by $8f96
 loop_c8f8e:
@@ -3020,7 +3020,7 @@ return_11:
 sub_c8fcb:
     ; On Entry:
     ;     A and Y are inputs
-    ;     l00cc and l00cd are inputs
+    ;     l00cc and l00cc+1 are inputs
     ; On Exit:
     ;     A, X, Y and C are preserved
     ; push flags,A,Y onto the stack
@@ -3174,7 +3174,7 @@ c916b:
 sub_c916e:
     ; On Entry:
     ;     Y is an input
-    ;     l00b4, l00be and l00bf are inputs
+    ;     l00b4, l00be and l00be+1 are inputs
     lda #0                                                            ; 916e: a9 00       ..
     sta l00b2                                                         ; 9170: 85 b2       ..
     lda (l00be),y                                                     ; 9172: b1 be       ..
@@ -3346,7 +3346,7 @@ c9267:
 ; $9269 referenced 2 times by $9b20, $9b4c
 sub_c9269:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ldy #$0e                                                          ; 9269: a0 0e       ..
     lda (l00bb),y                                                     ; 926b: b1 bb       ..
     and #$3f ; '?'                                                    ; 926d: 29 3f       )?
@@ -3564,7 +3564,7 @@ return_14:
 sub_c9349:
     ; On Entry:
     ;     Y is an input
-    ;     l00be, l00bf and l00fd are inputs
+    ;     l00be, l00be+1 and l00fd are inputs
     lda #0                                                            ; 9349: a9 00       ..
     tax                                                               ; 934b: aa          .              ; X=0
     sta l10d8                                                         ; 934c: 8d d8 10    ...
@@ -4015,7 +4015,7 @@ sub_c95ce:
 ; $95dd referenced 6 times by $94f4, $99b2, $9aea, $a928, $abd1, $ac73
 c95dd:
     ; On Entry:
-    ;     l009a, l009b, l009c and l009d are inputs
+    ;     l009a, l009b, l009c and l009c+1 are inputs
     lda l0d6e                                                         ; 95dd: ad 6e 0d    .n.
     pha                                                               ; 95e0: 48          H
     lda l0d61                                                         ; 95e1: ad 61 0d    .a.
@@ -4182,7 +4182,7 @@ error_template_minus_1 = c96b3+1
 generate_error_inline:
     ; On Entry:
     ;     A is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     jsr sta_e09_if_d6c_b7_set                                         ; 96b8: 20 11 96     ..
     tay                                                               ; 96bb: a8          .
     pla                                                               ; 96bc: 68          h
@@ -4203,13 +4203,13 @@ loop_c96c4:
 generate_error_inline3:
     ; On Entry:
     ;     A is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     jsr sta_e09_if_d6c_b7_set                                         ; 96d1: 20 11 96     ..
 ; $96d4 referenced 4 times by $a129, $ba11, $bba7, $bc5d
 generate_error_inline2:
     ; On Entry:
     ;     A is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     tay                                                               ; 96d4: a8          .
     pla                                                               ; 96d5: 68          h
     sta l00b0                                                         ; 96d6: 85 b0       ..
@@ -4302,7 +4302,7 @@ c9740:
 sub_c974d:
     ; On Entry:
     ;     X is an input
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     lda #$20 ; ' '                                                    ; 974d: a9 20       .
     sta l0101,x                                                       ; 974f: 9d 01 01    ...
     inx                                                               ; 9752: e8          .
@@ -4417,7 +4417,7 @@ sub_c9837:
 ; $983f referenced 6 times by $a977, $a9d4, $abc6, $ac51, $b05b, $b23a
 c983f:
     ; On Entry:
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     lda l0d6d                                                         ; 983f: ad 6d 0d    .m.
     bne c9846                                                         ; 9842: d0 02       ..
     lda #$ff                                                          ; 9844: a9 ff       ..
@@ -4498,7 +4498,7 @@ sub_c9894:
 sub_c989c:
     ; On Entry:
     ;     l009a: $21 or $c0
-    ;     l009b is an input
+    ;     l009a+1 is an input
     ldy #$0b                                                          ; 989c: a0 0b       ..
 ; $989e referenced 1 time by $98ac
 loop_c989e:
@@ -4598,7 +4598,7 @@ c9902:
 ; $9908 referenced 1 time by $9938
 sub_c9908:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ldy #1                                                            ; 9908: a0 01       ..
 ; $990a referenced 1 time by $9910
 loop_c990a:
@@ -4824,7 +4824,7 @@ loop_c9a40:
 ; $9a57 referenced 1 time by $9a4e
 sub_c9a57:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ldy #9                                                            ; 9a57: a0 09       ..
     jsr sub_c9a62                                                     ; 9a59: 20 62 9a     b.
     ldy #$0c                                                          ; 9a5c: a0 0c       ..
@@ -4835,7 +4835,7 @@ sub_c9a57:
 sub_c9a62:
     ; On Entry:
     ;     Y: 5 or 9
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ldx #4                                                            ; 9a62: a2 04       ..
 ; $9a64 referenced 2 times by $9a60, $9a6b
 c9a64:
@@ -4851,7 +4851,7 @@ c9a64:
 ; $9a72 referenced 2 times by $9961, $996c
 sub_c9a72:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ; On Exit:
     ;     X is preserved
     ldy #5                                                            ; 9a72: a0 05       ..
@@ -4887,7 +4887,7 @@ return_19:
 sub_c9a84:
     ; On Entry:
     ;     X is an input
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ; On Exit:
     ;     X is preserved
     ldy #$0d                                                          ; 9a84: a0 0d       ..
@@ -5102,7 +5102,7 @@ c9b92:
 ; $9b95 referenced 2 times by $9984, $9a0f
 sub_c9b95:
     ; On Entry:
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     ldy #0                                                            ; 9b95: a0 00       ..
     ldx l0f03                                                         ; 9b97: ae 03 0f    ...
     bne c9bb5                                                         ; 9b9a: d0 19       ..
@@ -5523,25 +5523,25 @@ c9e0b:
 ; $9e0f referenced 1 time by $9f5a
 sub_c9e0f:
     ; On Entry:
-    ;     l00b2, l00bb and l00bc are inputs
+    ;     l00b2, l00bb and l00bb+1 are inputs
     ldy #9                                                            ; 9e0f: a0 09       ..
     jsr sub_c9e16                                                     ; 9e11: 20 16 9e     ..
 ; $9e14 referenced 1 time by $a053
 sub_c9e14:
     ; On Entry:
-    ;     l00b2, l00bb and l00bc are inputs
+    ;     l00b2, l00bb and l00bb+1 are inputs
     ldy #1                                                            ; 9e14: a0 01       ..
 ; $9e16 referenced 1 time by $9e11
 sub_c9e16:
     ; On Entry:
     ;     Y: 1 or 9
-    ;     l00b2, l00bb and l00bc are inputs
+    ;     l00b2, l00bb and l00bb+1 are inputs
     clc                                                               ; 9e16: 18          .
 ; $9e17 referenced 2 times by $9f60, $a05f
 sub_c9e17:
     ; On Entry:
     ;     Y and C are inputs
-    ;     l00b2, l00bb and l00bc are inputs
+    ;     l00b2, l00bb and l00bb+1 are inputs
     ldx #$fc                                                          ; 9e17: a2 fc       ..
 ; $9e19 referenced 1 time by $9e2c
 loop_c9e19:
@@ -5653,7 +5653,7 @@ c9ecd:
 ; $9ed2 referenced 2 times by $9ea2, $9ede
 sub_c9ed2:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     ldy #0                                                            ; 9ed2: a0 00       ..
     lda (l00bb),y                                                     ; 9ed4: b1 bb       ..
 ; $9ed6 referenced 1 time by $9e95
@@ -5667,7 +5667,7 @@ sub_c9ed6:
 ; $9edd referenced 2 times by $9e80, $b987
 c9edd:
     ; On Entry:
-    ;     l00bb and l00bc are inputs
+    ;     l00bb and l00bb+1 are inputs
     pha                                                               ; 9edd: 48          H
     jsr sub_c9ed2                                                     ; 9ede: 20 d2 9e     ..
     sta l0f05                                                         ; 9ee1: 8d 05 0f    ...
@@ -5821,7 +5821,8 @@ c9fa4:
 ; $9fd0 referenced 2 times by $9f80, $a048
 c9fd0:
     ; On Entry:
-    ;     l009c, l009d, l00a9, l00b0, l00b1, l00b2, l00be and l00bf are inputs
+    ;     l009c, l009c+1, l00a9, l00b0, l00b1, l00b2, l00be and l00be+1 are
+    ;     inputs
     lda l00a9                                                         ; 9fd0: a5 a9       ..
     bne c9fe5                                                         ; 9fd2: d0 11       ..
     ldx l00b0                                                         ; 9fd4: a6 b0       ..
@@ -5964,7 +5965,7 @@ sub_ca09e:
 sub_ca0a7:
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     txa                                                               ; a0a7: 8a          .
     pha                                                               ; a0a8: 48          H
     lda #0                                                            ; a0a9: a9 00       ..
@@ -6092,7 +6093,7 @@ sub_ca140:
     ; On Entry:
     ;     X: 0, $4a, $c4 or $d3
     ;     Y is an input
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     tya                                                               ; a140: 98          .
     pha                                                               ; a141: 48          H
 ; $a142 referenced 1 time by $a168
@@ -6405,7 +6406,7 @@ sub_ca2fa:
 sub_ca300:
     ; On Entry:
     ;     Y is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldx #$10                                                          ; a300: a2 10       ..
     clv                                                               ; a302: b8          .
 ; $a303 referenced 2 times by $a309, $a310
@@ -6437,7 +6438,7 @@ ca327:
 sub_ca32b:
     ; On Entry:
     ;     Y is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldx #$10                                                          ; a32b: a2 10       ..
     clv                                                               ; a32d: b8          .
 ; $a32e referenced 2 times by $a334, $a33b
@@ -6476,7 +6477,7 @@ sub_ca356:
 sub_ca362:
     ; On Entry:
     ;     Y is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldx #$10                                                          ; a362: a2 10       ..
     clv                                                               ; a364: b8          .
 ; $a365 referenced 2 times by $a36b, $a372
@@ -6708,7 +6709,7 @@ sub_ca516:
     ; On Entry:
     ;     X: 0 to 6
     ;     Y: 0
-    ;     l00ac and l00ad are inputs
+    ;     l00ac and l00ac+1 are inputs
     lda la52a,x                                                       ; a516: bd 2a a5    .*.
     pha                                                               ; a519: 48          H
     lda la523,x                                                       ; a51a: bd 23 a5    .#.
@@ -7036,7 +7037,7 @@ ca6ec:
 ca6f8:
     ; On Entry:
     ;     X, Y and C are inputs
-    ;     l00aa, l00ab, l00ac and l00ad are inputs
+    ;     l00aa, l00aa+1, l00ac and l00ac+1 are inputs
     ; On Exit:
     ;     C is preserved
     bcc ca6fe                                                         ; a6f8: 90 04       ..
@@ -7311,7 +7312,7 @@ la84d:
 sub_ca865:
     ; On Entry:
     ;     Y is an input
-    ;     l009e and l009f are inputs
+    ;     l009e and l009e+1 are inputs
     lda l0d71                                                         ; a865: ad 71 0d    .q.
     cmp #$ff                                                          ; a868: c9 ff       ..
     bne return_27                                                     ; a86a: d0 58       .X
@@ -7435,7 +7436,7 @@ sub_ca92b:
     ; On Entry:
     ;     Y: $1c or $20
     ;     A and C are inputs
-    ;     l009e, l009f and l00ad are inputs
+    ;     l009e, l009e+1 and l00ad are inputs
     sta (l009e),y                                                     ; a92b: 91 9e       ..
     iny                                                               ; a92d: c8          .
     lda l00ad                                                         ; a92e: a5 ad       ..
@@ -7494,7 +7495,7 @@ ca96b:
 ; $a976 referenced 2 times by $a911, $a95f
 sub_ca976:
     ; On Entry:
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     cli                                                               ; a976: 58          X
     jmp c983f                                                         ; a977: 4c 3f 98    L?.
 
@@ -7569,7 +7570,7 @@ sub_ca9b0:
 sub_ca9be:
     ; On Entry:
     ;     A is an input
-    ;     l009b, l009e and l009f are inputs
+    ;     l009b, l009e and l009e+1 are inputs
     ldy #$d9                                                          ; a9be: a0 d9       ..
     sta (l009e),y                                                     ; a9c0: 91 9e       ..
     lda #$80                                                          ; a9c2: a9 80       ..
@@ -7811,7 +7812,7 @@ caafc:
 sub_cab12:
     ; On Entry:
     ;     A is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldy l0d6b                                                         ; ab12: ac 6b 0d    .k.
     sta (l009c),y                                                     ; ab15: 91 9c       ..
     inc l0d6b                                                         ; ab17: ee 6b 0d    .k.
@@ -7821,7 +7822,7 @@ sub_cab12:
 cab1b:
     ; On Entry:
     ;     A and C are inputs
-    ;     l009c, l009d, l009e, l009f and l00d0 are inputs
+    ;     l009c, l009c+1, l009e, l009e+1 and l00d0 are inputs
     ror                                                               ; ab1b: 6a          j
     bcc cab75                                                         ; ab1c: 90 57       .W
     lda l0d6a                                                         ; ab1e: ad 6a 0d    .j.
@@ -7841,7 +7842,7 @@ cab33:
 ; $ab36 referenced 4 times by $ab0d, $ab30, $ab79, $abe7
 cab36:
     ; On Entry:
-    ;     l009c, l009d, l009e and l009f are inputs
+    ;     l009c, l009d, l009e and l009e+1 are inputs
     ldy #8                                                            ; ab36: a0 08       ..
     lda l0d6b                                                         ; ab38: ad 6b 0d    .k.
     sta (l009e),y                                                     ; ab3b: 91 9e       ..
@@ -8109,7 +8110,7 @@ sub_cace4:
     ; On Entry:
     ;     Y: 0
     ;     l00aa: 0
-    ;     l009e and l009f are inputs
+    ;     l009e and l009e+1 are inputs
     lda l0355                                                         ; ace4: ad 55 03    .U.
     sta (l009e),y                                                     ; ace7: 91 9e       ..             ; Offset Y=0
     ldx l0355                                                         ; ace9: ae 55 03    .U.
@@ -8445,19 +8446,19 @@ laeff:
 ; $af02 referenced 6 times by $8dbc, $8e20, $994c, $9b3c, $a299, $af7a
 sub_caf02:
     ; On Entry:
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     ldx #0                                                            ; af02: a2 00       ..
 ; $af04 referenced 10 times by $99fe, $9b35, $9b58, $9d0a, $a1cc, $a1f9, $ad3c, $ada7, $ae60, $b378
 sub_caf04:
     ; On Entry:
     ;     X is an input
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     ldy #0                                                            ; af04: a0 00       ..
 ; $af06 referenced 3 times by $8db7, $941e, $9454
 sub_caf06:
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     sec                                                               ; af06: 38          8
 ; $af07 referenced 1 time by $af1a
 loop_caf07:
@@ -8626,7 +8627,7 @@ loop_cafc0:
 sub_cafc1:
     ; On Entry:
     ;     Y is an input
-    ;     l00be and l00bf are inputs
+    ;     l00be and l00be+1 are inputs
     lda (l00be),y                                                     ; afc1: b1 be       ..
     cmp #$20 ; ' '                                                    ; afc3: c9 20       .
     beq cafcd                                                         ; afc5: f0 06       ..
@@ -8702,13 +8703,13 @@ caff8:
 ; $b017 referenced 1 time by $8ef9
 sub_cb017:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldy #$18                                                          ; b017: a0 18       ..
 ; $b019 referenced 1 time by $b1f8
 sub_cb019:
     ; On Entry:
     ;     Y: $10 or $18
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldx #$f8                                                          ; b019: a2 f8       ..
 ; $b01b referenced 1 time by $b022
 loop_cb01b:
@@ -8851,7 +8852,7 @@ cb0da:
 ; $b0ea referenced 4 times by $b00c, $b061, $b1e3, $b243
 sub_cb0ea:
     ; On Entry:
-    ;     l009e and l009f are inputs
+    ;     l009e and l009e+1 are inputs
     ldy #2                                                            ; b0ea: a0 02       ..
     lda (l009e),y                                                     ; b0ec: b1 9e       ..
     sta l00b5                                                         ; b0ee: 85 b5       ..
@@ -8863,7 +8864,7 @@ sub_cb0ea:
 ; $b0f6 referenced 2 times by $b05e, $b23d
 sub_cb0f6:
     ; On Entry:
-    ;     l009e and l009f are inputs
+    ;     l009e and l009e+1 are inputs
     pla                                                               ; b0f6: 68          h
     sta l00aa                                                         ; b0f7: 85 aa       ..
     pla                                                               ; b0f9: 68          h
@@ -8943,7 +8944,7 @@ cb153:
 sub_cb15e:
     ; On Entry:
     ;     Y is an input
-    ;     l009e, l009f and l00af are inputs
+    ;     l009e, l009e+1 and l00af are inputs
     ; On Exit:
     ;     X is preserved
     iny                                                               ; b15e: c8          .
@@ -8955,7 +8956,7 @@ sub_cb165:
     ; On Entry:
     ;     A: 0 or $ff
     ;     Y is an input
-    ;     l009e and l009f are inputs
+    ;     l009e and l009e+1 are inputs
     ; On Exit:
     ;     X is preserved
     iny                                                               ; b165: c8          .
@@ -8968,7 +8969,7 @@ sub_cb165:
 ; $b16d referenced 2 times by $b058, $b1ca
 sub_cb16d:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ldy #$18                                                          ; b16d: a0 18       ..
 ; $b16f referenced 1 time by $b175
 loop_cb16f:
@@ -9207,7 +9208,7 @@ return_36:
 ; $b2e0 referenced 1 time by $b1cd
 sub_cb2e0:
     ; On Entry:
-    ;     l009d, l00ae and l00af are inputs
+    ;     l009d, l00ae and l00ae+1 are inputs
     ldy #$78 ; 'x'                                                    ; b2e0: a0 78       .x
 ; $b2e2 referenced 1 time by $b2f4
 loop_cb2e2:
@@ -9231,7 +9232,7 @@ cb2ef:
 sub_cb2f7:
     ; On Entry:
     ;     A and X are inputs
-    ;     l009c, l009d and l00ad are inputs
+    ;     l009c, l009c+1 and l00ad are inputs
     ldy l00ad                                                         ; b2f7: a4 ad       ..
     and #$7f                                                          ; b2f9: 29 7f       ).
     cmp #$61 ; 'a'                                                    ; b2fb: c9 61       .a
@@ -9457,7 +9458,7 @@ return_37:
 ; $b449 referenced 1 time by $8b75
 sub_cb449:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     lda #0                                                            ; b449: a9 00       ..
     tay                                                               ; b44b: a8          .              ; Y=0
     ; Clear 256 bytes of memory from l1000 onwards
@@ -9572,7 +9573,7 @@ loop_cb4df:
 ; $b4ec referenced 1 time by $b859
 sub_cb4ec:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     lda l10c9                                                         ; b4ec: ad c9 10    ...
     jsr sub_cb98f                                                     ; b4ef: 20 8f b9     ..
 ; $b4f2 referenced 2 times by $9c08, $9e53
@@ -9782,7 +9783,7 @@ loop_cb5ea:
 sub_cb5fb:
     ; On Entry:
     ;     A, X, Y and C are inputs
-    ;     l00cc and l00cd are inputs
+    ;     l00cc and l00cc+1 are inputs
     jsr sub_c8fcb                                                     ; b5fb: 20 cb 8f     ..
     stx l10c8                                                         ; b5fe: 8e c8 10    ...
     lda l10b8,x                                                       ; b601: bd b8 10    ...
@@ -10283,7 +10284,7 @@ sub_cb984:
 ; $b98a referenced 4 times by $96f0, $9703, $b642, $b6c9
 sub_cb98a:
     ; On Entry:
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ; On Exit:
     ;     Y: $0a
     ;     X is preserved
@@ -10295,7 +10296,7 @@ sub_cb98a:
 sub_cb98f:
     ; On Entry:
     ;     A is an input
-    ;     l009c and l009d are inputs
+    ;     l009c and l009c+1 are inputs
     ; On Exit:
     ;     A and X are preserved
     ldy #$0a                                                          ; b98f: a0 0a       ..
@@ -10554,7 +10555,7 @@ cbad8:
 sub_cbadd:
     ; On Entry:
     ;     Y is an input
-    ;     l00ae and l00af are inputs
+    ;     l00ae and l00ae+1 are inputs
     lda (l00ae),y                                                     ; badd: b1 ae       ..
     pha                                                               ; badf: 48          H
     jsr print_inline_top_bit_clear                                    ; bae0: 20 45 91     E.
@@ -10590,7 +10591,7 @@ sub_cbb03:
 sub_cbb0e:
     ; On Entry:
     ;     Y is an input
-    ;     l00a8, l00ae, l00af, os_text_ptr and l00f3 are inputs
+    ;     l00a8, l00ae, l00ae+1, os_text_ptr and os_text_ptr+1 are inputs
     tya                                                               ; bb0e: 98          .
     tax                                                               ; bb0f: aa          .
     lda #0                                                            ; bb10: a9 00       ..
@@ -10686,7 +10687,7 @@ cbb6f:
 sub_cbb77:
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00a8, os_text_ptr and l00f3 are inputs
+    ;     l00a8, os_text_ptr and os_text_ptr+1 are inputs
     inx                                                               ; bb77: e8          .
     stx l00ae                                                         ; bb78: 86 ae       ..
     ldx #1                                                            ; bb7a: a2 01       ..

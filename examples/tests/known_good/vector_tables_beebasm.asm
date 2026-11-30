@@ -74,7 +74,7 @@ l202e = l202d+1
 
 .sub_c204b
     ; On Entry:
-    ;     l0080 and l0081 are inputs
+    ;     l0080 and l0080+1 are inputs
     ldy #0                                                            ; 204b: a0 00       ..
     lda (l0080),y                                                     ; 204d: b1 80       ..
     bne return_2                                                      ; 204f: d0 03       ..

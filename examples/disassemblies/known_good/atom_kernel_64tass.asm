@@ -1533,7 +1533,7 @@ cf83f
 sub_cf84f
     ; On Entry:
     ;     X is an input
-    ;     l00c9 and l00ca are inputs
+    ;     l00c9 and l00c9+1 are inputs
     ; On Exit:
     ;     C: set
     ldy #0                                                            ; f84f: a0 00       ..

@@ -256,7 +256,7 @@ OSWRCH  = &fff4
 .sub_ce068
     ; On Entry:
     ;     X is an input
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     ldy #0                                                            ; e068: a0 00       ..
 ; &e06a referenced 1 time by &e073
 .loop_ce06a
@@ -269,7 +269,7 @@ OSWRCH  = &fff4
 ; &e075 referenced 1 time by &e961
 .sub_ce075
     ; On Entry:
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     lda #&20 ; ' '                                                    ; e075: a9 20       .
     ldy #6                                                            ; e077: a0 06       ..
     ; Set 7 bytes of memory from l00a5 onwards to 32
@@ -489,7 +489,7 @@ OSWRCH  = &fff4
 .sub_ce14c
     ; On Entry:
     ;     X is an input
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     jsr sub_ce068                                                     ; e14c: 20 68 e0     h.
     jsr sub_ce15d                                                     ; e14f: 20 5d e1     ].
     bcs return_2                                                      ; e152: b0 f4       ..
@@ -1342,7 +1342,7 @@ OSWRCH  = &fff4
 .sub_ce61a
     ; On Entry:
     ;     X is an input
-    ;     l009a and l009b are inputs
+    ;     l009a and l009a+1 are inputs
     jsr sub_ce068                                                     ; e61a: 20 68 e0     h.
     jsr sub_ce15d                                                     ; e61d: 20 5d e1     ].
     bcc ce625                                                         ; e620: 90 03       ..

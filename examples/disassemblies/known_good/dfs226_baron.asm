@@ -507,7 +507,7 @@ l8004 = service_entry+1
 .sub_c80d3
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     jsr sub_c80e3                                                     ; 80d3: 20 e3 80     ..
     dex                                                               ; 80d6: ca          .
     dex                                                               ; 80d7: ca          .
@@ -516,7 +516,7 @@ l8004 = service_entry+1
 .sub_c80db
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     lda (l00b0),y                                                     ; 80db: b1 b0       ..
     sta l1072,x                                                       ; 80dd: 9d 72 10    .r.
     inx                                                               ; 80e0: e8          .
@@ -527,13 +527,13 @@ l8004 = service_entry+1
 .sub_c80e3
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     jsr sub_c80e6                                                     ; 80e3: 20 e6 80     ..
 ; &80e6 referenced 1 time by &80e3
 .sub_c80e6
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     lda (l00b0),y                                                     ; 80e6: b1 b0       ..
     sta l00ba,x                                                       ; 80e8: 95 ba       ..
     inx                                                               ; 80ea: e8          .
@@ -979,7 +979,7 @@ l8004 = service_entry+1
     ; On Entry:
     ;     Y: 0 to 7
     ;     A is an input
-    ;     l00b6 and l00b7 are inputs
+    ;     l00b6 and l00b6+1 are inputs
     ; On Exit:
     ;     X and Y are preserved
     cmp l10ce                                                         ; 82e8: cd ce 10    ...
@@ -1147,7 +1147,7 @@ l8004 = service_entry+1
     ; On Entry:
     ;     Y: 4 or 8
     ;     A is an input
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     lsr a                                                             ; 83bf: 4a          J
     lsr a                                                             ; 83c0: 4a          J
     pha                                                               ; 83c1: 48          H
@@ -1167,13 +1167,13 @@ l8004 = service_entry+1
 .sub_c83d1
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     jsr sub_c83d4                                                     ; 83d1: 20 d4 83     ..
 ; &83d4 referenced 1 time by &83d1
 .sub_c83d4
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b0 and l00b1 are inputs
+    ;     l00b0 and l00b0+1 are inputs
     lda l0f08,x                                                       ; 83d4: bd 08 0f    ...
     sta (l00b0),y                                                     ; 83d7: 91 b0       ..
     inx                                                               ; 83d9: e8          .
@@ -2763,8 +2763,8 @@ l8004 = service_entry+1
 ; &8d1a referenced 1 time by &8c0f
 .sub_c8d1a
     ; On Entry:
-    ;     l00a1, l00a2, l00a3, l00a4, l00b0, l00b1, l00b2, l00b3, l00b4, l00b5,
-    ;     l00b6, l00cd and l00ff are inputs
+    ;     l00a1, l00a2, l00a3, l00a4, l00b0, l00b0+1, l00b2, l00b3, l00b4,
+    ;     l00b5, l00b6, l00cd and l00ff are inputs
     jsr sub_c8eff                                                     ; 8d1a: 20 ff 8e     ..
     bne return_13                                                     ; 8d1d: d0 f4       ..
     ldy #6                                                            ; 8d1f: a0 06       ..
@@ -2870,7 +2870,7 @@ l8004 = service_entry+1
 .sub_c8dc6
     ; On Entry:
     ;     Y: 9
-    ;     l00a1, l00a5, l00b0, l00b1 and l00b6 are inputs
+    ;     l00a1, l00a5, l00b0, l00b0+1 and l00b6 are inputs
     lda #0                                                            ; 8dc6: a9 00       ..
     sta l00b4                                                         ; 8dc8: 85 b4       ..
     lda (l00b0),y                                                     ; 8dca: b1 b0       ..             ; Offset Y=9
@@ -2926,7 +2926,7 @@ l8004 = service_entry+1
 ; &8e0e referenced 4 times by &8d81, &8da3, &8da8, &8ec2
 .c8e0e
     ; On Entry:
-    ;     l00a1, l00a2, l00a4, l00b0, l00b1, l00b2, l00ce and l00ff are inputs
+    ;     l00a1, l00a2, l00a4, l00b0, l00b0+1, l00b2, l00ce and l00ff are inputs
     ; On Exit:
     ;     X is preserved
     ldy #6                                                            ; 8e0e: a0 06       ..
@@ -3116,7 +3116,7 @@ l8004 = service_entry+1
 ; &8eff referenced 1 time by &8d1a
 .sub_c8eff
     ; On Entry:
-    ;     l00a1, l00a2, l00a4, l00b0, l00b1, l00b2, l00cd and l00ff are inputs
+    ;     l00a1, l00a2, l00a4, l00b0, l00b0+1, l00b2, l00cd and l00ff are inputs
     lda l00cd                                                         ; 8eff: a5 cd       ..
     and #1                                                            ; 8f01: 29 01       ).
     asl a                                                             ; 8f03: 0a          .
@@ -3276,7 +3276,7 @@ l8004 = service_entry+1
 ; &8f94 referenced 1 time by &8cb4
 .sub_c8f94
     ; On Entry:
-    ;     l00a1, l00b0 and l00b1 are inputs
+    ;     l00a1, l00b0 and l00b0+1 are inputs
     ldx #nmi_handler_rom_end-nmi_handler_rom_start-1                  ; 8f94: a2 5d       .]
 ; &8f96 referenced 1 time by &8f9d
 .loop_c8f96
@@ -4060,7 +4060,7 @@ nmi_XXX5 = c0d1f+1
 .sub_c93b4
     ; On Entry:
     ;     A: &0e or &11
-    ;     l00b2, l00b3, l00b4 and l00b5 are inputs
+    ;     l00b2, l00b2+1, l00b4 and l00b4+1 are inputs
     ; On Exit:
     ;     Z: set
     jsr sub_c93c5                                                     ; 93b4: 20 c5 93     ..
@@ -4080,7 +4080,7 @@ nmi_XXX5 = c0d1f+1
 .sub_c93c5
     ; On Entry:
     ;     A is an input
-    ;     l00b2 and l00b3 are inputs
+    ;     l00b2 and l00b2+1 are inputs
     tay                                                               ; 93c5: a8          .
     lda (l00b2),y                                                     ; 93c6: b1 b2       ..
     tax                                                               ; 93c8: aa          .
@@ -4097,7 +4097,7 @@ nmi_XXX5 = c0d1f+1
 .sub_c93d3
     ; On Entry:
     ;     A is an input
-    ;     l00b2, l00b3, l00b4 and l00b5 are inputs
+    ;     l00b2, l00b2+1, l00b4 and l00b4+1 are inputs
     jsr sub_c93c5                                                     ; 93d3: 20 c5 93     ..
     beq return_24                                                     ; 93d6: f0 0d       ..
 ; &93d8 referenced 1 time by &93bd
@@ -4538,7 +4538,7 @@ nmi_XXX5 = c0d1f+1
 .sub_c965d
     ; On Entry:
     ;     A, X and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     jsr service_handler_help_and_tube                                 ; 965d: 20 a9 ae     ..
     pha                                                               ; 9660: 48          H
     lda l0df0,x                                                       ; 9661: bd f0 0d    ...
@@ -7771,7 +7771,7 @@ nmi_XXX5 = c0d1f+1
 ; &aa12 referenced 1 time by &aa05
 .sub_caa12
     ; On Entry:
-    ;     l00aa, l00ab, os_text_ptr and l00f3 are inputs
+    ;     l00aa, l00ab, os_text_ptr and os_text_ptr+1 are inputs
     lda #9                                                            ; aa12: a9 09       ..
     sta osrdsc_ptr                                                    ; aa14: 85 f6       ..
     lda #&80                                                          ; aa16: a9 80       ..
@@ -7818,7 +7818,7 @@ nmi_XXX5 = c0d1f+1
 ; &aa53 referenced 2 times by &a9f2, &aa0a
 .sub_caa53
     ; On Entry:
-    ;     l00aa, l00b4 and l00b5 are inputs
+    ;     l00aa, l00b4 and l00b4+1 are inputs
     ldy l00aa                                                         ; aa53: a4 aa       ..
     lda (l00b4),y                                                     ; aa55: b1 b4       ..
     beq caa42                                                         ; aa57: f0 e9       ..
@@ -8071,7 +8071,7 @@ nmi_XXX5 = c0d1f+1
 ; &aba9 referenced 1 time by &ab93
 .sub_caba9
     ; On Entry:
-    ;     l00ad is an input
+    ;     l00ac+1 is an input
     lda #8                                                            ; aba9: a9 08       ..
     sta l00ac                                                         ; abab: 85 ac       ..
 ; &abad referenced 1 time by &abb9
@@ -8156,7 +8156,7 @@ nmi_XXX5 = c0d1f+1
 .sub_cac18
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     tsx                                                               ; ac18: ba          .
     lda #0                                                            ; ac19: a9 00       ..
     sta l0107,x                                                       ; ac1b: 9d 07 01    ...
@@ -8198,7 +8198,7 @@ nmi_XXX5 = c0d1f+1
 .sub_cac47
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     lda (os_text_ptr),y                                               ; ac47: b1 f2       ..
     cmp #&20 ; ' '                                                    ; ac49: c9 20       .
     beq loop_cac46                                                    ; ac4b: f0 f9       ..
@@ -8640,7 +8640,7 @@ l0600 = c05ff+1
 ; &aea9 referenced 1 time by &965d
     ; On Entry:
     ;     A and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     cmp #service_help                                                 ; aea9: c9 09       ..
     bne caed7                                                         ; aeab: d0 2a       .*
     tya                                                               ; aead: 98          .
@@ -9214,7 +9214,7 @@ jump_address_low = c0050+1
 ; &b2c8 referenced 1 time by &b1d2
 .sub_cb2c8
     ; On Entry:
-    ;     l00f0, l00f1 and romsel_copy are inputs
+    ;     l00f0, l00f0+1 and romsel_copy are inputs
     jsr cb82b                                                         ; b2c8: 20 2b b8     +.
     lda #&ee                                                          ; b2cb: a9 ee       ..
     sta l00b8                                                         ; b2cd: 85 b8       ..
@@ -9701,7 +9701,7 @@ jump_address_low = c0050+1
 .sub_cb598
     ; On Entry:
     ;     A: 2 or 4
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     pha                                                               ; b598: 48          H
     pha                                                               ; b599: 48          H
     pha                                                               ; b59a: 48          H
@@ -9744,7 +9744,7 @@ jump_address_low = c0050+1
 .sub_cb5ce
     ; On Entry:
     ;     l00b8: 0
-    ;     l00b9 is an input
+    ;     l00b8+1 is an input
     lda #&40 ; '@'                                                    ; b5ce: a9 40       .@
 ; &b5d0 referenced 1 time by &b5f0
 .cb5d0
@@ -9775,14 +9775,14 @@ jump_address_low = c0050+1
 .sub_cb5ee
     ; On Entry:
     ;     l00b8: 0
-    ;     l00b9 is an input
+    ;     l00b8+1 is an input
     lda #&80                                                          ; b5ee: a9 80       ..
     bne cb5d0                                                         ; b5f0: d0 de       ..             ; ALWAYS branch
 
 ; &b5f2 referenced 6 times by &b21b, &b371, &b45a, &b477, &b4ea, &b534
 .sub_cb5f2
     ; On Entry:
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ldy #&fa                                                          ; b5f2: a0 fa       ..
     lda (l00b8),y                                                     ; b5f4: b1 b8       ..
     beq return_58                                                     ; b5f6: f0 f5       ..
@@ -9798,7 +9798,7 @@ jump_address_low = c0050+1
 ; &b607 referenced 2 times by &b348, &b36c
 .sub_cb607
     ; On Entry:
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ; On Exit:
     ;     l00b8: 0
     ldy #&fa                                                          ; b607: a0 fa       ..
@@ -9813,7 +9813,7 @@ jump_address_low = c0050+1
 ; &b616 referenced 4 times by &b378, &b3b3, &b4e4, &be5d
 .sub_cb616
     ; On Entry:
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ldy #&f4                                                          ; b616: a0 f4       ..
     lda (l00b8),y                                                     ; b618: b1 b8       ..
     iny                                                               ; b61a: c8          .              ; Y=&f5
@@ -9824,7 +9824,7 @@ jump_address_low = c0050+1
 .sub_cb61e
     ; On Entry:
     ;     X: &b1 or &b3
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     stx l00bc                                                         ; b61e: 86 bc       ..
     ldy #&fb                                                          ; b620: a0 fb       ..
     jsr sub_cb83f                                                     ; b622: 20 3f b8     ?.
@@ -9866,7 +9866,7 @@ jump_address_low = c0050+1
 .sub_cb65f
     ; On Entry:
     ;     l00b8: 0
-    ;     l00b9 is an input
+    ;     l00b8+1 is an input
     ldx #&bd                                                          ; b65f: a2 bd       ..
     ldy #&f2                                                          ; b661: a0 f2       ..
     jsr sub_cb841                                                     ; b663: 20 41 b8     A.
@@ -9898,7 +9898,7 @@ jump_address_low = c0050+1
 ; &b68f referenced 4 times by &b652, &b679, &b81f, &be77
 .sub_cb68f
     ; On Entry:
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ldy #&f1                                                          ; b68f: a0 f1       ..
     lda (l00b8),y                                                     ; b691: b1 b8       ..
     clc                                                               ; b693: 18          .
@@ -9972,7 +9972,7 @@ lb6ce = cb6cd+1
 .sub_cb6e6
     ; On Entry:
     ;     Y is an input
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     cpy #&10                                                          ; b6e6: c0 10       ..
     bcs cb6eb                                                         ; b6e8: b0 01       ..
     rts                                                               ; b6ea: 60          `
@@ -10000,7 +10000,7 @@ lb6ce = cb6cd+1
 .sub_cb6fe
     ; On Entry:
     ;     Y is an input
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     jsr sub_cb6e6                                                     ; b6fe: 20 e6 b6     ..
     tya                                                               ; b701: 98          .
     tax                                                               ; b702: aa          .
@@ -10118,8 +10118,8 @@ lb6ce = cb6cd+1
 .cb795
     ; On Entry:
     ;     C is an input
-    ;     l00b8, l00b9, l00ba, l00bb, l00bc, l00bd, l00be, l00bf and romsel_copy
-    ;     are inputs
+    ;     l00b8, l00b8+1, l00ba, l00bb, l00bc, l00bd, l00be, l00bf and
+    ;     romsel_copy are inputs
     ldy #&f1                                                          ; b795: a0 f1       ..
     lda (l00b8),y                                                     ; b797: b1 b8       ..
     sta l00b0                                                         ; b799: 85 b0       ..
@@ -10256,7 +10256,7 @@ lb6ce = cb6cd+1
 .sub_cb83f
     ; On Entry:
     ;     Y: &f2, &f4, &f6 or &fb
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ; On Exit:
     ;     A is preserved
     ldx #&ba                                                          ; b83f: a2 ba       ..
@@ -10264,7 +10264,7 @@ lb6ce = cb6cd+1
 .sub_cb841
     ; On Entry:
     ;     X and Y are inputs
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     pha                                                               ; b841: 48          H
@@ -10281,7 +10281,7 @@ lb6ce = cb6cd+1
 .sub_cb84e
     ; On Entry:
     ;     Y: &f6 or &fb
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ; On Exit:
     ;     V is preserved
     ldx #&ba                                                          ; b84e: a2 ba       ..
@@ -10290,7 +10290,7 @@ lb6ce = cb6cd+1
     ; On Entry:
     ;     Y: &f2, &f4, &f6 or &fb
     ;     X is an input
-    ;     l00b8 and l00b9 are inputs
+    ;     l00b8 and l00b8+1 are inputs
     ; On Exit:
     ;     X is preserved
     pha                                                               ; b850: 48          H
@@ -10306,7 +10306,7 @@ lb6ce = cb6cd+1
 ; &b85d referenced 8 times by &b2f2, &b340, &b406, &b63f, &b66e, &b7a7, &be64, &be9d
 .sub_cb85d
     ; On Entry:
-    ;     l00b8, l00b9 and romsel_copy are inputs
+    ;     l00b8, l00b8+1 and romsel_copy are inputs
     ; On Exit:
     ;     l00b8: 0
     ;     A, X and Y are preserved
@@ -10341,7 +10341,7 @@ lb6ce = cb6cd+1
 .sub_cb882
     ; On Entry:
     ;     l00b8: 0
-    ;     l00b9 is an input
+    ;     l00b8+1 is an input
     lda #0                                                            ; b882: a9 00       ..
     ldy #&fd                                                          ; b884: a0 fd       ..
     sta (l00b8),y                                                     ; b886: 91 b8       ..
@@ -10550,7 +10550,7 @@ lb6ce = cb6cd+1
 .sub_cb9f5
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ldx #0                                                            ; b9f5: a2 00       ..
 ; &b9f7 referenced 1 time by &ba25
 .cb9f7
@@ -10639,7 +10639,7 @@ lb6ce = cb6cd+1
 .sub_cba67
     ; On Entry:
     ;     Y and V are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     txa                                                               ; ba67: 8a          .
@@ -10716,7 +10716,7 @@ lb6ce = cb6cd+1
 .sub_cbab9
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     lda (os_text_ptr),y                                               ; bab9: b1 f2       ..
@@ -10729,7 +10729,7 @@ lb6ce = cb6cd+1
 .sub_cbac2
     ; On Entry:
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
     lda #&0d                                                          ; bac2: a9 0d       ..
@@ -10738,7 +10738,7 @@ lb6ce = cb6cd+1
     ; On Entry:
     ;     A: &0d or &2b
     ;     Y is an input
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
     pha                                                               ; bac4: 48          H
@@ -10759,7 +10759,7 @@ lb6ce = cb6cd+1
 .sub_cbad2
     ; On Entry:
     ;     Y is an input
-    ;     l00b8, l00b9, os_text_ptr and l00f3 are inputs
+    ;     l00b8, l00b8+1, os_text_ptr and l00f3 are inputs
     jsr sub_cbab9                                                     ; bad2: 20 b9 ba     ..
     tya                                                               ; bad5: 98          .
     pha                                                               ; bad6: 48          H
@@ -10798,7 +10798,7 @@ lb6ce = cb6cd+1
 .sub_cbb00
     ; On Entry:
     ;     X and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     os_text_ptr and os_text_ptr+1 are inputs
     stx l00bf                                                         ; bb00: 86 bf       ..
     jsr sub_cbab9                                                     ; bb02: 20 b9 ba     ..
     ldx #3                                                            ; bb05: a2 03       ..
@@ -11109,7 +11109,7 @@ lb6ce = cb6cd+1
 ; &bcb9 referenced 2 times by &b1f6, &bc34
 .cbcb9
     ; On Entry:
-    ;     l00b0, l00b7, l00b8, l00b9, l00bc and l00bd are inputs
+    ;     l00b0, l00b7, l00b8, l00b8+1, l00bc and l00bd are inputs
     lda l00b0                                                         ; bcb9: a5 b0       ..
     and #&c0                                                          ; bcbb: 29 c0       ).
     sta l00be                                                         ; bcbd: 85 be       ..
@@ -11361,7 +11361,7 @@ lb6ce = cb6cd+1
 ; &be47 referenced 3 times by &bdb3, &be41, &be50
 .cbe47
     ; On Entry:
-    ;     l00b7, l00b8, l00b9, l00bb and romsel_copy are inputs
+    ;     l00b7, l00b8, l00b8+1, l00bb and romsel_copy are inputs
     ldx #1                                                            ; be47: a2 01       ..
     inc l00ba,x                                                       ; be49: f6 ba       ..
     bne cbe52                                                         ; be4b: d0 05       ..
@@ -11439,7 +11439,7 @@ lb6ce = cb6cd+1
 ; &be9d referenced 2 times by &b338, &bcf1
 .sub_cbe9d
     ; On Entry:
-    ;     l00b8, l00b9 and romsel_copy are inputs
+    ;     l00b8, l00b8+1 and romsel_copy are inputs
     jsr sub_cb85d                                                     ; be9d: 20 5d b8     ].
     bpl return_65                                                     ; bea0: 10 1f       ..
     bvs return_65                                                     ; bea2: 70 1d       p.

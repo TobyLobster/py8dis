@@ -4202,7 +4202,9 @@ class Cpu6502(cpu.Cpu):
         names them), e.g. 'count: 3', with those about which nothing more is
         known on a line of their own, e.g. 'ptr and ptr+1 are inputs'. Not
         for a subroutine whose 'On Entry' notes are given with
-        subroutine().
+        subroutine(). A byte of zero page is named as the subroutine names it
+        (see zp_name()), since the same byte can have different names in
+        different parts of the code (e.g. a local label).
 
         'On Exit' notes list what it leaves behind (see
         subroutine_summaries()) that the code after a call to it reads, e.g.
@@ -4242,10 +4244,11 @@ class Cpu6502(cpu.Cpu):
         self._stack_use_cache = {}
         notes_all = config.get_subroutine_notes_all()
         # (Where each byte of zero page is used, to name it by, see
-        # zp_name(): an instruction whose operand is its address, or else
-        # one that uses the byte before it as a pointer, e.g. 'lda
-        # (ptr),y', as (binary address, offset from the operand))
-        zp_sites = {}
+        # zp_name(): {its address: {binary address: how it's used there: 0
+        # for its address as the operand, 1 for the byte after a pointer's
+        # (e.g. 'lda (ptr),y'), 2 for an indexed operand (e.g. 'lda
+        # table,x', which may not use the byte itself at all)}})
+        zp_uses = collections.defaultdict(dict)
         classifications = session.current().classifications.classifications
         pointer_modes = (self.mode_indirect_indexed, self.mode_indirect_zp, self.mode_indexed_indirect)
         for run in self.straight_runs():
@@ -4257,11 +4260,10 @@ class Cpu6502(cpu.Cpu):
                     addr = memorymanager.get_u16_binary(b + 1)
                 else:
                     continue
-                site = zp_sites.get(addr)
-                if site is None or site[1] != 0:
-                    zp_sites[addr] = (b, 0)
-                if c.addr_mode in pointer_modes and (addr + 1) & 0xff not in zp_sites:
-                    zp_sites[(addr + 1) & 0xff] = (b, 1)
+                indexed = c.addr_mode in (self.mode_zp_indexed_x, self.mode_zp_indexed_y, self.mode_abs_indexed_x, self.mode_abs_indexed_y)
+                zp_uses[addr][b] = 2 if indexed else 0
+                if c.addr_mode in pointer_modes:
+                    zp_uses[(addr + 1) & 0xff].setdefault(b, 1)
         assembler = config.get_assembler()
         indent = config.get_indent_string()
 
@@ -4310,17 +4312,99 @@ class Cpu6502(cpu.Cpu):
                 parts += [name, ", "]
             return WrappedText(parts + [names[-2], " and ", names[-1], " " + plural], indent)
 
-        def zp_name(addr):
+        def zp_name(addr, preferred=(), body=None, fallback=()):
             """The byte of zero page at addr, as the code names it where it's
             used (e.g. 'l0070', or 'ptr+1' for the high byte of the pointer
-            in 'lda (ptr),y'), or its address."""
-            site = zp_sites.get(addr)
+            in 'lda (ptr),y'), or its address. Since the same byte can have
+            different names in different parts of the code (e.g. a local
+            label, or an expression for an operand), the name is from the
+            first of the instructions 'preferred' (binary addresses) that
+            uses it, or else the first that uses it in 'body' (a set of
+            binary addresses, the subroutine's instructions), or else the
+            first of 'fallback' that uses it, or else the first in the code.
+            In each, one that uses its address as the operand comes first,
+            then one that uses the byte before it as a pointer (e.g. 'lda
+            (ptr),y'). (One that indexes from it, e.g. 'lda table,x', only
+            names it if nothing else does: it may not use the byte at
+            all.)"""
+            uses = zp_uses.get(addr, {})
+            site = None
+            own = list(preferred) + sorted(b for b in uses if body and b in body and b not in preferred)
+            for group, kinds in ((own, (0, 1)), (fallback, (0, 1)), (sorted(uses), (0, 1, 2))):
+                candidates = [(uses[b], i, b) for i, b in enumerate(group) if b in uses and uses[b] in kinds]
+                if candidates:
+                    kind, _, b = min(candidates)
+                    site = (b, 1 if kind == 1 else 0)
+                    break
             if site is None:
                 return assembler.hex(addr)
             binary_addr, offset = site
             c = classification.get_classification(binary_addr)
+            if offset == 1:
+                own = high_byte_name(addr, binary_addr + 1)
+                if own is not None:
+                    return own
             name = classification.get_address8(binary_addr + 1) if c.length() == 2 else classification.get_address16(binary_addr + 1)
             return name if offset == 0 else joined([name, "+" + str(offset)])
+
+        labels = session.current().labels.labels
+
+        def local_name_at(addr, operand):
+            """Whether a local label names the byte of zero page at addr
+            where the operand at binary address 'operand' refers to it."""
+            if addr not in labels:
+                return False
+            return any(local.start_addr <= operand < local.end_addr for locals_ in labels[addr].local_labels.values() for local in locals_)
+
+        def first_text(addr):
+            """The first name the byte at addr has (an explicit name, or
+            else an expression written as text, or else its optional
+            label's name), as text, or None."""
+            if addr in labels:
+                label = labels[addr]
+                for names in label.explicit_names.values():
+                    for name in names:
+                        return name.text
+                for expressions in label.expressions.values():
+                    for e in expressions:
+                        return e if isinstance(e, str) else None
+            optional = session.current().disassembly.optional_labels.get(addr)
+            return None if optional is None else optional.name
+
+        def parts(text):
+            """A name or expression as (name, offset), e.g. ('ptr', 1) for
+            'ptr + 1', or None if it isn't one of those."""
+            m = re.match(r"^\s*([A-Za-z_.@][A-Za-z0-9_.@]*)\s*(?:\+\s*([0-9]+))?\s*$", text)
+            return None if m is None else (m.group(1), int(m.group(2) or 0))
+
+        def high_byte_name(addr, operand):
+            """The name of the byte at addr, the high byte of the pointer
+            that the instruction whose operand is at binary address
+            'operand' uses (e.g. 'lda (ptr),y'), if it has one of its own
+            there; otherwise None, so that it's written as 'ptr+1', with the
+            pointer's name there. Its own is a local label there, or a
+            simple name given (e.g. with label(), or an optional label), or
+            an expression that's the pointer's name plus one (e.g. 'ptr +
+            1', as the control file gives it) - unless a local label or an
+            expression names the pointer there (so that, e.g., 'lda
+            (relbs),y' gives 'relbs+1', not 'point+1' from another name for
+            the pointer)."""
+            low = (addr - 1) & 0xff
+            if not local_name_at(addr, operand):
+                if local_name_at(low, operand) or operand in session.current().classifications.expressions:
+                    return None
+                label = labels[addr] if addr in labels else None
+                optional = session.current().disassembly.optional_labels.get(addr)
+                simple = ((label is not None and any(not name.is_autogenerated for names in label.explicit_names.values() for name in names))
+                          or (optional is not None and optional.base_address is None))
+                if label is not None and any(label.expressions.values()) or not simple:
+                    # (An expression, or an optional label relative to
+                    # another: only if it's the pointer's name plus one)
+                    mine, theirs = first_text(addr), first_text(low)
+                    mine, theirs = parts(mine) if mine else None, parts(theirs) if theirs else None
+                    if mine is None or theirs is None or mine[0] != theirs[0] or mine[1] != theirs[1] + 1:
+                        return None
+            return disassembly.get_label(memorymanager.RuntimeAddr(addr), BinaryAddr(operand), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
 
         def step(binary_addr):
             """An instruction where something is read, e.g. '&2009 txa'."""
@@ -4333,6 +4417,17 @@ class Cpu6502(cpu.Cpu):
             move_id = session.current().moves.move_id_for_binary_addr[entry]
             sections = []
             use_sections = []
+            # (The subroutine's instructions, if they're known, to name the
+            # bytes of zero page as it does: see zp_name())
+            body = self.subroutine_exits[entry][0].body if entry in self.subroutine_exits else None
+
+            def entry_name(addr, where):
+                """A byte of zero page the subroutine reads, named where it
+                reads it ('where', the instructions on the way there, see
+                _reads_from()), if it reads it itself, otherwise as it
+                names it elsewhere, or else as the subroutine it calls that
+                reads it does."""
+                return zp_name(addr, where[:1], body, where[1:])
 
             # On Entry: what it reads, with what's known about it
             if subroutine is None or not subroutine.on_entry:
@@ -4351,7 +4446,7 @@ class Cpu6502(cpu.Cpu):
                         continue
                     text = None
                     if isinstance(name, int):
-                        label = zp_name(name)
+                        label = entry_name(name, list(read[name]))
                         if before is not None and name in before.zp:
                             text = possible_text(before.zp[name])
                     else:
@@ -4374,7 +4469,7 @@ class Cpu6502(cpu.Cpu):
                     lines.append(names_line(zp_inputs, "is an input", "are inputs"))
                 if lines:
                     sections.append(joined(["On Entry:\n", joined([joined([indent, line]) for line in lines], "\n")]))
-                    use_lines = [joined([zp_name(name) if isinstance(name, int) else name.upper(), ": " + " -> ".join(step(b) for b in read[name])]) for name in list("axyczvn") + zp_read if name in read]
+                    use_lines = [joined([entry_name(name, list(read[name])) if isinstance(name, int) else name.upper(), ": " + " -> ".join(step(b) for b in read[name])]) for name in list("axyczvn") + zp_read if name in read]
                     use_sections.append(joined(["Used on entry:\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
 
             # On Exit: what it leaves that the code after the calls reads
@@ -4423,7 +4518,7 @@ class Cpu6502(cpu.Cpu):
                     used, complete = self.stack_use(entry)
                     stack_line = "Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses")
                 if lines or preserved or stack_line:
-                    text_lines = [joined([zp_name(name) if isinstance(name, int) else name.upper(), ": " + value]) for name, value in lines]
+                    text_lines = [joined([zp_name(name, (), body) if isinstance(name, int) else name.upper(), ": " + value]) for name, value in lines]
                     if preserved:
                         # (On one line after the others, e.g. 'X and C are preserved')
                         text_lines.append(names_line(preserved, "is preserved", "are preserved"))
@@ -4438,7 +4533,7 @@ class Cpu6502(cpu.Cpu):
                     for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
                         for jsr, read in uses:
                             if name in read:
-                                use_lines.append(joined([zp_name(name) if isinstance(name, int) else name.upper(), ": {0} -> {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name]))]))
+                                use_lines.append(joined([zp_name(name, (), body) if isinstance(name, int) else name.upper(), ": {0} -> {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name]))]))
                     if use_lines:
                         use_sections.append(joined(["Used after the calls (call -> use):\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
 

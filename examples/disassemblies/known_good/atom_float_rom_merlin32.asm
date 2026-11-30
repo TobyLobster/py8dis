@@ -1984,7 +1984,7 @@ add_floatptr_to_float8A
 add_float8B_to_float8A
     ; On Entry:
     ;     float8A_sign, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8B_sign, float8B_overflow, float8B_man1 - 1,
+    ;     float8A_rounding, float8B_sign, float8B_overflow, float8B_exponent,
     ;     float8B_man1, float8B_man2, float8B_man3, float8B_man4 and
     ;     float8B_rounding are inputs
     jsr three_way_sign_of_float8A                                     ; d941: 20 86 d6     ..
