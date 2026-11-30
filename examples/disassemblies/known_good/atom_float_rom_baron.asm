@@ -405,17 +405,15 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
 
 .evaluate_float_operand
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     ; Group 1, the operands: unary plus, minus and close bracket
     clc                                                               ; d0eb: 18          .
 .evaluate_operand_but_flt_is_error_if_carry_set
     ; On Entry:
     ;     C is an input
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     ror flt_is_an_error_flag                                          ; d0ec: 66 73       fs
     ldx #keyword_table_unary_plus_operator - keyword_table            ; d0ee: a2 ac       ..
     bne operator                                                      ; d0f0: d0 19       ..  ; ALWAYS branch
@@ -427,9 +425,8 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
     jsr push_float8A_onto_workspace_stack                             ; d0f2: 20 5d d8     ].
 .evaluate_expression_group_3
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     jsr evaluate_expression_group_2                                   ; d0f5: 20 06 d1     ..
 .cd0f8
     ldx #keyword_table_multiply - keyword_table                       ; d0f8: a2 a1       ..
@@ -437,9 +434,8 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
 
 .evaluate_expression_group_4
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     jsr evaluate_expression_group_3                                   ; d0fc: 20 f5 d0     ..
 .evaluate_expression_group_4_only
     ldx #keyword_table_add - keyword_table                            ; d0ff: a2 9a       ..
@@ -452,9 +448,8 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
     jsr push_float8A_onto_workspace_stack                             ; d103: 20 5d d8     ].
 .evaluate_expression_group_2
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     jsr evaluate_float_operand                                        ; d106: 20 eb d0     ..
 .evaluate_expression_group_2_with_operand
     ldx #keyword_table_raise_to_the_power - keyword_table             ; d109: a2 a8       ..
@@ -595,7 +590,7 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
 
 .unary_plus_operator
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr_offset and parsing_ptr are inputs
     ldy parsing_ptr_offset                                            ; d1cb: a4 03       ..
     dey                                                               ; d1cd: 88          .
 .skip_spaces_loop2
@@ -612,7 +607,7 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
     jsr basic_copy_from_workspace_stack_to_zp_y                       ; d1e2: 20 cd c3     ..
 .unpack_from_floatptr_into_float8A
     ; On Entry:
-    ;     float8A_man1, floatptr_low and floatptr_high are inputs
+    ;     float8A_man1 and floatptr are inputs
     ldy #4                                                            ; d1e5: a0 04       ..
     lda #0                                                            ; d1e7: a9 00       ..
     sta float8A_rounding                                              ; d1e9: 85 5e       .^
@@ -657,9 +652,8 @@ section pydis, org = &d000, filename = "atom_float_rom_baron"
 
 .asn_function
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     jsr evaluate_float_operand                                        ; d224: 20 eb d0     ..
     jsr three_way_sign_of_float8A                                     ; d227: 20 86 d6     ..
     bpl cd236                                                         ; d22a: 10 0a       ..
@@ -796,12 +790,12 @@ error2 = cd2e3+1
 .cd303
     ; On Entry:
     ;     Y is an input
-    ;     output_buffer_low and output_buffer_high are inputs
+    ;     output_buffer is an input
     iny                                                               ; d303: c8          .
 .skip_spaces_loop3
     ; On Entry:
     ;     Y is an input
-    ;     output_buffer_low and output_buffer_high are inputs
+    ;     output_buffer is an input
     lda (output_buffer_low),y                                         ; d304: b1 52       .R
     cmp #' '                                                          ; d306: c9 20       .
     beq cd303                                                         ; d308: f0 f9       ..
@@ -1093,9 +1087,8 @@ error2 = cd2e3+1
 
 .float8A_to_ascii
     ; On Entry:
-    ;     output_buffer_low, output_buffer_high, float8A_sign, float8A_man1,
-    ;     float8A_man2, float8A_man3, float8A_man4 and float8A_rounding are
-    ;     inputs
+    ;     output_buffer, float8A_sign, float8A_man1, float8A_man2, float8A_man3,
+    ;     float8A_man4 and float8A_rounding are inputs
     lda #0                                                            ; d4d0: a9 00       ..
     sta floatptr_low                                                  ; d4d2: 85 6f       .o
     jsr three_way_sign_of_float8A                                     ; d4d4: 20 86 d6     ..
@@ -1191,8 +1184,7 @@ error2 = cd2e3+1
 
 .output_bcd_digit_and_shift_next_digit
     ; On Entry:
-    ;     output_buffer_low, output_buffer_high, float8A_man1 and floatptr_low
-    ;     are inputs
+    ;     output_buffer, float8A_man1 and floatptr_low are inputs
     lda float8A_man1                                                  ; d575: a5 5a       .Z
     lsr a                                                             ; d577: 4a          J
     lsr a                                                             ; d578: 4a          J
@@ -1207,18 +1199,18 @@ error2 = cd2e3+1
 .output_accumulator
     ; On Entry:
     ;     A is an input
-    ;     output_buffer_low, output_buffer_high and floatptr_low are inputs
+    ;     output_buffer and floatptr_low are inputs
     cmp #10                                                           ; d587: c9 0a       ..
     bcs output_accumulator_ten_or_more                                ; d589: b0 09       ..
 .output_ascii_digit
     ; On Entry:
     ;     A: 0 to &7f
-    ;     output_buffer_low, output_buffer_high and floatptr_low are inputs
+    ;     output_buffer and floatptr_low are inputs
     ora #&30                                                          ; d58b: 09 30       .0
 .append_character_to_string_buffer
     ; On Entry:
     ;     A is an input
-    ;     output_buffer_low, output_buffer_high and floatptr_low are inputs
+    ;     output_buffer and floatptr_low are inputs
     ldy floatptr_low                                                  ; d58d: a4 6f       .o
     sta (output_buffer_low),y                                         ; d58f: 91 52       .R
     inc floatptr_low                                                  ; d591: e6 6f       .o
@@ -1240,7 +1232,7 @@ error2 = cd2e3+1
 .sub_cd5a5
     ; On Entry:
     ;     Y is an input
-    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr_offset and parsing_ptr are inputs
     lda parsing_ptr_offset                                            ; d5a5: a5 03       ..
     sta output_buffer_offset                                          ; d5a7: 85 54       .T
     lda parsing_ptr_low                                               ; d5a9: a5 05       ..
@@ -1400,8 +1392,7 @@ error2 = cd2e3+1
 .get_next_output_buffer_character
     ; On Entry:
     ;     Y is an input
-    ;     output_buffer_low, output_buffer_high and output_buffer_offset are
-    ;     inputs
+    ;     output_buffer and output_buffer_offset are inputs
     ; On Exit:
     ;     X is preserved
     sty temp_offset                                                   ; d67b: 84 55       .U
@@ -1598,8 +1589,7 @@ error2 = cd2e3+1
 .get_two_digits_into_accumulator_as_bcd_byte
     ; On Entry:
     ;     A is an input
-    ;     output_buffer_low, output_buffer_high and output_buffer_offset are
-    ;     inputs
+    ;     output_buffer and output_buffer_offset are inputs
     ; Get sign in Y $ff for non-negative, $00 for negative
     ldy #&ff                                                          ; d778: a0 ff       ..
     cmp #'+'                                                          ; d77a: c9 2b       .+
@@ -1704,7 +1694,7 @@ error2 = cd2e3+1
 
 .unpack_from_floatptr_into_float8B
     ; On Entry:
-    ;     float8B_man1, floatptr_low and floatptr_high are inputs
+    ;     float8B_man1 and floatptr are inputs
     ldy #4                                                            ; d804: a0 04       ..
     lda #0                                                            ; d806: a9 00       ..
     sta float8B_rounding                                              ; d808: 85 66       .f
@@ -1757,7 +1747,7 @@ error2 = cd2e3+1
 .pack_float8A_into_floatptr
     ; On Entry:
     ;     float8A_sign, float8A_exponent, float8A_man1, float8A_man2,
-    ;     float8A_man3, float8A_man4, floatptr_low and floatptr_high are inputs
+    ;     float8A_man3, float8A_man4 and floatptr are inputs
     ldy #0                                                            ; d83d: a0 00       ..
     lda float8A_exponent                                              ; d83f: a5 59       .Y
     sta (floatptr_low),y                                              ; d841: 91 6f       .o
@@ -1967,14 +1957,12 @@ error2 = cd2e3+1
 .float8A_equals_floatptr_minus_float8A
     ; On Entry:
     ;     float8A_sign, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8B_man1, floatptr_low and floatptr_high are
-    ;     inputs
+    ;     float8A_rounding, float8B_man1 and floatptr are inputs
     jsr invert_float8A_sign_with_zero_check                           ; d939: 20 bf d1     ..
 .add_floatptr_to_float8A
     ; On Entry:
     ;     float8A_sign, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8B_man1, floatptr_low and floatptr_high are
-    ;     inputs
+    ;     float8A_rounding, float8B_man1 and floatptr are inputs
     jsr unpack_from_floatptr_into_float8B                             ; d93c: 20 04 d8     ..
     beq return_12                                                     ; d93f: f0 f1       ..
 .add_float8B_to_float8A
@@ -2084,9 +2072,8 @@ error2 = cd2e3+1
 
 .sub_cd9eb
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, output_buffer_high and flt_is_an_error_flag are
-    ;     inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr,
+    ;     output_buffer_high and flt_is_an_error_flag are inputs
     jsr evaluate_expression_group_4                                   ; d9eb: 20 fc d0     ..
     lda #&c7                                                          ; d9ee: a9 c7       ..
     pha                                                               ; d9f0: 48          H
@@ -2157,8 +2144,7 @@ error2 = cd2e3+1
     ; On Entry:
     ;     float8A_sign, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
     ;     float8A_rounding, float8B_man1, result_man1, result_man2, result_man3,
-    ;     result_man4, result_rounding, floatptr_low and floatptr_high are
-    ;     inputs
+    ;     result_man4, result_rounding and floatptr are inputs
     jsr three_way_sign_of_float8A                                     ; da45: 20 86 d6     ..
     beq return_13                                                     ; da48: f0 f2       ..
     jsr unpack_from_floatptr_into_float8B                             ; da4a: 20 04 d8     ..
@@ -2267,8 +2253,7 @@ error3 = dummy+1
     ; On Entry:
     ;     float8A_sign, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
     ;     float8A_rounding, float8B_man1, result_man1, result_man2, result_man3,
-    ;     result_man4, result_rounding, floatptr_low and floatptr_high are
-    ;     inputs
+    ;     result_man4, result_rounding and floatptr are inputs
     jsr three_way_sign_of_float8A                                     ; dadc: 20 86 d6     ..
     beq return_14                                                     ; dadf: f0 cc       ..
     jsr unpack_from_floatptr_into_float8B                             ; dae1: 20 04 d8     ..

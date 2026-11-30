@@ -471,7 +471,7 @@ assembler_base_opcodes:
 ; $f291 referenced 13 times by $f299, $f32e, $f333, $f360, $f396, $f3f2, $f408, $f40f, $f465, $f470, $f477, $f48c, $f493
 cf291:
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr_offset and parsing_ptr are inputs
     ; On Exit:
     ;     X is preserved
     ldy parsing_ptr_offset                                            ; f291: a4 03       ..
@@ -605,7 +605,7 @@ cf34a:
 ; $f360 referenced 3 times by $f369, $f3a7, $f49b
 cf360:
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr_offset and parsing_ptr are inputs
     ; On Exit:
     ;     X is preserved
     jsr cf291                                                         ; f360: 20 91 f2     ..
@@ -649,9 +649,8 @@ sub_cf37e:
 ; $f38e referenced 1 time by $f2ac
 sub_cf38e:
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr_low, parsing_ptr_high,
-    ;     int_workspace_stack_low, int_workspace_stack_mid1, l0069 and l006a are
-    ;     inputs
+    ;     parsing_ptr_offset, parsing_ptr, int_workspace_stack_low,
+    ;     int_workspace_stack_mid1, l0069 and l006a are inputs
     ldx #0                                                            ; f38e: a2 00       ..
     stx basic_error_number                                            ; f390: 86 00       ..
     stx l0064                                                         ; f392: 86 64       .d

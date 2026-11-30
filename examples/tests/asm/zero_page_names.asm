@@ -22,6 +22,15 @@ start
     jsr fourth              ; (fourth calls 'fifth', which reads $73)
     jsr sixth               ; (sixth reads through the pointer at $74, which it calls 'source')
     jsr seventh             ; (seventh reads through it as 'ptr', with 'ptr_high')
+    lda #0                  ; (ptr2_low and ptr2_high, $80 and $81, are $4000)
+    sta $80
+    lda #$40
+    sta $81
+    jsr eighth              ; (eighth reads ptr1, iac and ptr2)
+    jsr ninth               ; (ninth sets res_lo and res_hi, $86 and $87, to $1234)
+    lda $86
+    ora $87
+    sta $72
     rts
 
 first
@@ -59,4 +68,25 @@ seventh
     ldy #1
     lda ($74),y
     cmp #6
+    rts
+
+; Variables of more than one byte, named with suffixes: the notes name them
+; as one, e.g. 'ptr1 and iac are inputs' and 'ptr2: $4000'
+eighth
+    ldy #0
+    lda ($76),y             ; (ptr1_low and ptr1_high)
+    clc
+    adc $78                 ; (iac_low, iac_mid1, iac_mid2 and iac_high)
+    adc $79
+    adc $7a
+    adc $7b
+    adc ($80),y             ; (ptr2_low and ptr2_high)
+    sta $72
+    rts
+
+ninth
+    lda #$34
+    sta $86
+    lda #$12
+    sta $87
     rts

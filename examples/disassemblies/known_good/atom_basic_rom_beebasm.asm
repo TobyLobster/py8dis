@@ -568,15 +568,13 @@ OSCLI   = &fff7
 ; &c22c referenced 2 times by &cfc5, &cfe3
 .sub_cc22c
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_ccf3e                                                     ; c22c: 20 3e cf     >.
     sty l000f                                                         ; c22f: 84 0f       ..
 ; &c231 referenced 3 times by &ca66, &cab8, &cf7e
 .skip_comma
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #&ed                                                          ; c231: a2 ed       ..
 ; &c233 referenced 14 times by &c318, &c322, &c33c, &c572, &c711, &c72e, &c758, &c8be, &c8ff, &cb7e, &cb9f, &cc8b, &ccb3, &ceb3
 .match_keyword
@@ -637,8 +635,7 @@ OSCLI   = &fff7
 ; &c279 referenced 3 times by &c4de, &cb5c, &ceae
 .expect_equals
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #&0e                                                          ; c279: a2 0e       ..
 ; &c27b referenced 6 times by &c32c, &c331, &c374, &c797, &c810, &c949
 .match_character
@@ -822,8 +819,7 @@ OSCLI   = &fff7
 ; &c372 referenced 3 times by &c337, &c38b, &cc81
 .cc372
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #&18                                                          ; c372: a2 18       ..
     jmp match_character                                               ; c374: 4c 7b c2    L{.
 
@@ -884,8 +880,7 @@ OSCLI   = &fff7
 ; &c3c8 referenced 1 time by &c3b2
 .evaluate_expression_to_52
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; c3c8: 20 bc c8     ..
 ; &c3cb referenced 8 times by &c342, &c393, &c9c0, &ce97, &ceb9, &cf4d, &cf84, &cfe9
 .pop_to_52
@@ -970,8 +965,7 @@ lc425 = check_fp_rom+1
 ; &c434 referenced 8 times by &c309, &c31b, &c325, &c465, &c8dc, &cacd, &cb57, &cc84
 .skip_spaces
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldy parsing_ptr_offset                                            ; c434: a4 03       ..
     bpl cc43b                                                         ; c436: 10 03       ..
 ; &c438 referenced 1 time by &c43f
@@ -1015,17 +1009,16 @@ lc425 = check_fp_rom+1
 ; &c465 referenced 3 times by &ca61, &ca6b, &cabd
 .sub_cc465
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr skip_spaces                                                   ; c465: 20 34 c4     4.
     bcs lc425                                                         ; c468: b0 bb       ..
 ; &c46a referenced 2 times by &c30e, &c8f8
 .sub_cc46a
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low,
-    ;     parsing_ptr_high, rnd_seed, rnd_seed+1, rnd_seed+2, rnd_seed+3, l000d,
-    ;     l000e, l000f, basic_error_handler, l0057, l0058, l0059, l005a, l005b,
-    ;     l005c, l005d and l005e are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr, rnd_seed,
+    ;     rnd_seed+1, rnd_seed+2, rnd_seed+3, l000d, l000e, l000f,
+    ;     basic_error_handler, l0057, l0058, l0059, l005a, l005b, l005c, l005d
+    ;     and l005e are inputs
 lc46b = sub_cc46a+1
     ldx #0                                                            ; c46a: a2 00       ..
 ; overlapping: brk                                                    ; c46b: 00          .
@@ -1107,19 +1100,17 @@ lc46b = sub_cc46a+1
 ; &c4de referenced 2 times by &ce93, &cf4a
 .sub_cc4de
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr expect_equals                                                 ; c4de: 20 79 c2     y.
 ; &c4e1 referenced 3 times by &c3e5, &cf81, &cfe6
 .sub_cc4e1
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cc78b                                                     ; c4e1: 20 8b c7     ..
 ; &c4e4 referenced 12 times by &c2ad, &c3b5, &c50c, &c558, &ca72, &cbec, &cc08, &cd98, &ce83, &cefd, &cfb9, &cfcb
 .check_end_of_statement
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr_offset and parsing_ptr are inputs
     ldy parsing_ptr_offset                                            ; c4e4: a4 03       ..
     dey                                                               ; c4e6: 88          .
 ; &c4e7 referenced 1 time by &c4ec
@@ -1136,7 +1127,7 @@ lc46b = sub_cc46a+1
 .consolidate_text_pointer
     ; On Entry:
     ;     Y is an input
-    ;     parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr is an input
     clc                                                               ; c4f6: 18          .
 ; &c4f7 referenced 1 time by &c52e
 .cc4f7
@@ -1170,7 +1161,7 @@ lc46b = sub_cc46a+1
 .sub_cc51c
     ; On Entry:
     ;     Y is an input
-    ;     parsing_ptr_low and parsing_ptr_high are inputs
+    ;     parsing_ptr is an input
     iny                                                               ; c51c: c8          .
     lda (parsing_ptr_low),y                                           ; c51d: b1 05       ..
     bmi lc55c                                                         ; c51f: 30 3b       0;
@@ -1412,8 +1403,7 @@ lc596 = cc595+1
 ; &c661 referenced 2 times by &c689, &c813
 .sub_cc661
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; c661: 20 bc c8     ..
     lda int_workspace_stack_high-1,x                                  ; c664: b5 42       .B
     eor int_workspace_stack_high-2,x                                  ; c666: 55 41       UA
@@ -1501,8 +1491,7 @@ lc596 = cc595+1
 ; &c6da referenced 6 times by &c75b, &c764, &c76d, &c774, &c77b, &c782
 .sub_cc6da
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cc78b                                                     ; c6da: 20 8b c7     ..
     dex                                                               ; c6dd: ca          .
     stx workspace_stack_pointer                                       ; c6de: 86 04       ..
@@ -1538,8 +1527,7 @@ lc596 = cc595+1
 ; &c70c referenced 3 times by &c566, &c944, &ccd2
 .sub_cc70c
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cc72c                                                     ; c70c: 20 2c c7     ,.
 ; &c70f referenced 1 time by &c71f
 .loop_cc70f
@@ -1565,8 +1553,7 @@ lc596 = cc595+1
 ; &c72c referenced 3 times by &c70c, &c714, &c722
 .sub_cc72c
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #&46 ; 'F'                                                    ; c72c: a2 46       .F
     jmp match_keyword                                                 ; c72e: 4c 33 c2    L3.
 
@@ -1640,8 +1627,7 @@ lc596 = cc595+1
 ; &c78b referenced 12 times by &c33f, &c390, &c4e1, &c6da, &c731, &c753, &ca2c, &cb81, &cba2, &ccb6, &cd5c, &ceb6
 .sub_cc78b
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cc80b                                                     ; c78b: 20 0b c8     ..
     jmp cc795                                                         ; c78e: 4c 95 c7    L..
 
@@ -1718,8 +1704,7 @@ lc596 = cc595+1
 ; &c80b referenced 5 times by &c78b, &c79a, &c7b7, &c7d3, &c7ef
 .sub_cc80b
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; c80b: 20 bc c8     ..
 ; &c80e referenced 4 times by &c85b, &c899, &c89f, &c8b9
 .cc80e
@@ -1819,8 +1804,7 @@ lc596 = cc595+1
 ; &c8a2 referenced 2 times by &c89c, &c8b3
 .sub_cc8a2
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; c8a2: 20 bc c8     ..
     clc                                                               ; c8a5: 18          .
     lda int_workspace_stack_low-1,x                                   ; c8a6: b5 15       ..
@@ -1839,8 +1823,7 @@ lc596 = cc595+1
 ; &c8bc referenced 16 times by &c3c8, &c3ee, &c406, &c661, &c80b, &c87b, &c8a2, &c902, &c94c, &c9bd, &cc79, &cd84, &cf3e, &cf47, &cf7b, &cfb6
 .evaluate_expression
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #4                                                            ; c8bc: a2 04       ..
     jmp match_keyword                                                 ; c8be: 4c 33 c2    L3.
 
@@ -1870,8 +1853,7 @@ lc596 = cc595+1
 .sub_cc8dc
     ; On Entry:
     ;     X is an input
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr skip_spaces                                                   ; c8dc: 20 34 c4     4.
     bcc cc8f8                                                         ; c8df: 90 17       ..
 ; &c8e1 referenced 1 time by &cd81
@@ -1968,8 +1950,7 @@ lc596 = cc595+1
 ; &c94c referenced 1 time by &c95f
 .function_byte_fetch
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; c94c: 20 bc c8     ..
     ldy int_workspace_stack_low-1,x                                   ; c94f: b4 15       ..
     lda int_workspace_stack_mid1-1,x                                  ; c951: b5 24       .$
@@ -2141,8 +2122,7 @@ lc959 = cc958+1
 ; &ca2c referenced 2 times by &cb5f, &cca5
 .sub_cca2c
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cc78b                                                     ; ca2c: 20 8b c7     ..
 ; &ca2f referenced 1 time by &c3e8
 .sub_cca2f
@@ -2452,8 +2432,7 @@ lc959 = cc958+1
 .sub_ccc1f
     ; On Entry:
     ;     Y is an input
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     lda (parsing_ptr_low),y                                           ; cc1f: b1 05       ..
     cmp #&20 ; ' '                                                    ; cc21: c9 20       .
     beq loop_ccc1e                                                    ; cc23: f0 f9       ..
@@ -2955,14 +2934,12 @@ lcdf6 = ccdf5+1
 ; &ceae referenced 2 times by &c734, &cd5f
 .sub_cceae
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr expect_equals                                                 ; ceae: 20 79 c2     y.
 ; &ceb1 referenced 4 times by &c9d2, &cefa, &cfa8, &cfc8
 .sub_cceb1
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     ldx #&26 ; '&'                                                    ; ceb1: a2 26       .&
     jmp match_keyword                                                 ; ceb3: 4c 33 c2    L3.
 
@@ -3018,8 +2995,7 @@ lcec6 = ccec5+1
 ; &cefa referenced 2 times by &ceed, &cf0a
 .sub_ccefa
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_cceb1                                                     ; cefa: 20 b1 ce     ..
     jsr check_end_of_statement                                        ; cefd: 20 e4 c4     ..
     dey                                                               ; cf00: 88          .
@@ -3063,8 +3039,7 @@ lcec6 = ccec5+1
 ; &cf3e referenced 3 times by &c22c, &cf2d, &cf5b
 .sub_ccf3e
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; cf3e: 20 bc c8     ..
 ; &cf41 referenced 3 times by &cf50, &cf87, &cfbc
 .sub_ccf41
@@ -3087,8 +3062,7 @@ lcec6 = ccec5+1
 ; &cf5b referenced 1 time by &cf66
 .function_bget
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr sub_ccf3e                                                     ; cf5b: 20 3e cf     >.
     sty l0052                                                         ; cf5e: 84 52       .R
     jsr OSBGET                                                        ; cf60: 20 d4 ff     .. ; Read a byte from file Y
@@ -3108,8 +3082,7 @@ lcec6 = ccec5+1
 ; &cf7b referenced 2 times by &cf8f, &cf95
 .sub_ccf7b
     ; On Entry:
-    ;     parsing_ptr_offset, workspace_stack_pointer, parsing_ptr_low and
-    ;     parsing_ptr_high are inputs
+    ;     parsing_ptr_offset, workspace_stack_pointer and parsing_ptr are inputs
     jsr evaluate_expression                                           ; cf7b: 20 bc c8     ..
     jsr skip_comma                                                    ; cf7e: 20 31 c2     1.
     jsr sub_cc4e1                                                     ; cf81: 20 e1 c4     ..

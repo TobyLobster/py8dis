@@ -9757,7 +9757,7 @@ room_54_definition
 get_random_byte
     ; On Entry:
     ;     Y is an input
-    ;     rnd_rom_addr_low, rnd_rom_addr_high and rnd_offset are inputs
+    ;     rnd_rom_addr and rnd_offset are inputs
     sty temp_store_y                                                  ; 3b76: 84 3b       .;
     inc rnd_offset                                                    ; 3b78: e6 3c       .<
     ldy rnd_offset                                                    ; 3b7a: a4 3c       .<
@@ -10099,8 +10099,8 @@ return_2
 ; ***************************************************************************************
 update_enemies
     ; On Entry:
-    ;     temp_enemy_count, sound_duration, number_of_enemies, rnd_rom_addr_low,
-    ;     rnd_rom_addr_high, rnd_offset and suppress_sound_flag are inputs
+    ;     temp_enemy_count, sound_duration, number_of_enemies, rnd_rom_addr,
+    ;     rnd_offset and suppress_sound_flag are inputs
     ldy #0                                                            ; 3d8c: a0 00       ..
     ldx number_of_enemies                                             ; 3d8e: a6 37       .7
     cpx current_room_cache + 5                                        ; 3d90: ec 05 04    ...
@@ -10224,7 +10224,7 @@ print_loop
 
 increment_print_address
     ; On Entry:
-    ;     print_addr_low and print_addr_high are inputs
+    ;     print_addr is an input
     ; On Exit:
     ;     Y is preserved
     inc print_addr_low                                                ; 3e6a: e6 2f       ./
@@ -11887,8 +11887,7 @@ check_fire_key_local
 
 check_ZXShift_keys
     ; On Entry:
-    ;     current_room_low, current_room_high, player_x, player_y and stack_ptr
-    ;     are inputs
+    ;     current_room, player_x, player_y and stack_ptr are inputs
     ldx #inkey_key_z                                                  ; 4839: a2 9e       ..
     jsr read_key                                                      ; 483b: 20 54 49     TI
     bcc not_Z                                                         ; 483e: 90 03       ..
@@ -11970,8 +11969,8 @@ return_18
 ; ***************************************************************************************
 handle_z_pressed
     ; On Entry:
-    ;     current_room_low, current_room_high, player_x, player_y, player_sprite
-    ;     and stack_ptr are inputs
+    ;     current_room, player_x, player_y, player_sprite and stack_ptr are
+    ;     inputs
     lda player_sprite                                                 ; 48b4: a5 1c       ..
     cmp #$41                                                          ; 48b6: c9 41       .A
     bcs skip_turn_left                                                ; 48b8: b0 06       ..
@@ -12001,8 +12000,8 @@ change_room_local
 ; ***************************************************************************************
 handle_x_pressed
     ; On Entry:
-    ;     current_room_low, current_room_high, player_x, player_y, player_sprite
-    ;     and stack_ptr are inputs
+    ;     current_room, player_x, player_y, player_sprite and stack_ptr are
+    ;     inputs
     lda player_sprite                                                 ; 48df: a5 1c       ..
     cmp #$41                                                          ; 48e1: c9 41       .A
     bcc skip_turn_right                                               ; 48e3: 90 06       ..
@@ -12049,8 +12048,7 @@ return_21
 ; ***************************************************************************************
 update_falling
     ; On Entry:
-    ;     current_room_low, current_room_high, player_x, player_y and stack_ptr
-    ;     are inputs
+    ;     current_room, player_x, player_y and stack_ptr are inputs
     lda player_y                                                      ; 4925: a5 1b       ..
     cmp #$1d                                                          ; 4927: c9 1d       ..
     beq change_room_local                                             ; 4929: f0 b1       ..
@@ -12933,7 +12931,7 @@ goto_next_room
 reset_next_section
     ; On Entry:
     ;     Y is an input
-    ;     temp_addr_low and temp_addr_high are inputs
+    ;     temp_addr is an input
     iny                                                               ; 5075: c8          .
 reset_next_section_loop
     lda (temp_addr_low),y                                             ; 5076: b1 1d       ..

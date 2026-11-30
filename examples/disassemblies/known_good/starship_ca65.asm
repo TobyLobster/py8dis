@@ -340,7 +340,7 @@ return:
 multiply_torpedo_position_by_starship_rotation_sine_magnitude:
     ; On Entry:
     ;     Y is an input
-    ;     output_pixels, temp0_low and temp0_high are inputs
+    ;     output_pixels and temp0 are inputs
     lda starship_rotation_sine_magnitude                              ; 209a: ad 05 0f    ... :0f9a[1]
     sta temp11                                                        ; 209d: 85 7c       .|  :0f9d[1]
     lda (temp0_low),y                                                 ; 209f: b1 80       ..  :0f9f[1]
@@ -368,7 +368,7 @@ input_bit_unset:
 multiply_torpedo_position_by_starship_rotation_cosine:
     ; On Entry:
     ;     Y is an input
-    ;     temp0_low and temp0_high are inputs
+    ;     temp0 is an input
     lda starship_rotation_cosine                                      ; 20be: ad 04 0f    ... :0fbe[1]
     sta temp8                                                         ; 20c1: 85 75       .u  :0fc1[1]
     lda #0                                                            ; 20c3: a9 00       ..  :0fc3[1]
@@ -401,7 +401,7 @@ return1:
 update_object_position_for_starship_rotation_and_speed:
     ; On Entry:
     ;     Y: 0, 1 or 5
-    ;     output_pixels, temp0_low and temp0_high are inputs
+    ;     output_pixels and temp0 are inputs
     iny                                                               ; 20e6: c8          .   :0fe6[1]
     lda (temp0_low),y                                                 ; 20e7: b1 80       ..  :0fe7[1]
     sta x_pixels                                                      ; 20e9: 85 7a       .z  :0fe9[1]
@@ -945,7 +945,7 @@ plot_big_torpedo:
 ; ----------------------------------------------------------------------------------
 plot_expiring_torpedo:
     ; On Entry:
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     ldy #2                                                            ; 248a: a0 02       ..  :138a[1]
     lda (temp0_low),y                                                 ; 248c: b1 80       ..  :138c[1]
     sta x_pixels                                                      ; 248e: 85 7a       .z  :138e[1]
@@ -1071,7 +1071,7 @@ unused11:
 ; ----------------------------------------------------------------------------------
 plot_starship_torpedo:
     ; On Entry:
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     ldy #2                                                            ; 255a: a0 02       ..  :145a[1]
     lda (temp0_low),y                                                 ; 255c: b1 80       ..  :145c[1]
     sta x_pixels                                                      ; 255e: 85 7a       .z  :145e[1]
@@ -1269,7 +1269,7 @@ finished_updating_torpedoes:
 ; ----------------------------------------------------------------------------------
 check_for_collision_with_enemy_ships:
     ; On Entry:
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     ldy #2                                                            ; 269d: a0 02       ..  :159d[1]
     lda (temp0_low),y                                                 ; 269f: b1 80       ..  :159f[1]
     sta temp3                                                         ; 26a1: 85 84       ..  :15a1[1]
@@ -1338,7 +1338,7 @@ move_to_next_enemy:
 
 plot_enemy_torpedo:
     ; On Entry:
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     ldy #2                                                            ; 2711: a0 02       ..  :1611[1]
     lda (temp0_low),y                                                 ; 2713: b1 80       ..  :1613[1]
     sta x_pixels                                                      ; 2715: 85 7a       .z  :1615[1]
@@ -2627,7 +2627,7 @@ unused31:
 
 plot_starship_explosion_piece:
     ; On Entry:
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     ldy #0                                                            ; 2f3d: a0 00       ..  :1e3d[1]
     lda (temp0_low),y                                                 ; 2f3f: b1 80       ..  :1e3f[1]
     and #$c0                                                          ; 2f41: 29 c0       ).  :1e41[1]
@@ -2769,7 +2769,7 @@ skip23:
 
 initialise_starship_explosion_piece:
     ; On Entry:
-    ;     temp8, temp0_low and temp0_high are inputs
+    ;     temp8 and temp0 are inputs
     jsr random_number_generator                                       ; 302d: 20 13 21     .! :1f2d[1]
     ldy #2                                                            ; 3030: a0 02       ..  :1f30[1]
     lda rnd_1                                                         ; 3032: ad d1 1c    ... :1f32[1]
@@ -3898,7 +3898,7 @@ unused53:
 fire_enemy_torpedo:
     ; On Entry:
     ;     X is an input
-    ;     screen_start_high, temp0_low and temp0_high are inputs
+    ;     screen_start_high and temp0 are inputs
     lda torpedoes_still_to_consider                                   ; 37cc: ad 55 0e    .U. :26cc[1]
     beq leave_after_clearing_carry                                    ; 37cf: f0 1d       ..  :26cf[1]
     lda enemy_ships_firing_cooldown,x                                 ; 37d1: bd 8a 04    ... :26d1[1]
@@ -4385,8 +4385,7 @@ fire_enemy_torpedo_cluster:
 add_single_torpedo_to_enemy_torpedo_cluster:
     ; On Entry:
     ;     X is an input
-    ;     output_pixels, output_fraction, screen_start_high, temp0_low and
-    ;     temp0_high are inputs
+    ;     output_pixels, output_fraction, screen_start_high and temp0 are inputs
     ldy #0                                                            ; 3b13: a0 00       ..  :2a13[1]
     lda value_used_for_enemy_torpedo_ttl                              ; 3b15: ad 36 0e    .6. :2a15[1]
     sta (temp0_low),y                                                 ; 3b18: 91 80       ..  :2a18[1]

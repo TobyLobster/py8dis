@@ -1017,6 +1017,103 @@ class WrappedText(utils.LazyString):
         return self.resolved
 
 
+class ZeroPageNoteLines(utils.LazyString):
+    """The lines of a subroutine's note (see
+    Cpu6502.comment_subroutine_notes()) about bytes of zero page, with the
+    bytes of a variable of more than one byte named as the variable once
+    the labels are named: e.g. 'ptr1' for 'ptr1_low' and 'ptr1_high', or
+    'iac' for 'iac_low', 'iac_mid1', 'iac_mid2' and 'iac_high' (see
+    variables()).
+
+    'entries' is the bytes, in address order, as (address, name, value):
+    the name a string or a label not named yet, and the value None, or
+    (the value if it's known exactly, or None, and its text). With values,
+    the lines are 'name: value' (a variable's value is the bytes' values
+    as one number, low byte first, e.g. 'ptr1: $4000', if each is known
+    exactly; otherwise its bytes are given one at a time); without, one line
+    of the names, e.g. 'ptr1 and count are inputs', with 'singular' or
+    'plural' after them, word wrapped as WrappedText is. Lines after the
+    first begin with 'indent'. 'hex_number' gives a variable's value as
+    text, from the value and how many bytes it has."""
+
+    # The suffixes of a variable's bytes' names: its low byte's, its high
+    # byte's (each in the same style), and the bytes between (in order)
+    _NAME = re.compile(r"^(?P<base>.*?[^_.])(?P<sep>[_.]?)(?P<suffix>low|lo|l|high|hi|h|middle[0-9]*|mid[0-9]*|m[0-9]+)$", re.IGNORECASE)
+    _LOW = {"low": "high", "lo": "hi", "l": "h"}
+
+    def __init__(self, entries, indent, hex_number, singular=None, plural=None):
+        super().__init__("%s" * len(entries), *[name for _, name, _ in entries])
+        self.entries = entries
+        self.indent = indent
+        self.hex_number = hex_number
+        self.singular = singular
+        self.plural = plural
+
+    @classmethod
+    def variables(cls, items):
+        """The items ((address, name text, value) in address order) with
+        each run of the bytes of a variable as one: (address, the variable's
+        name, the list of the bytes' values). A variable's bytes are at
+        consecutive addresses, named with the same name and then a suffix
+        (with '_' or '.' between, or nothing, the same for each): 'low',
+        'lo' or 'l' for its first byte, 'high', 'hi' or 'h' (the same
+        style) for its last, and 'mid' or 'middle' (perhaps numbered, e.g.
+        'mid1'), or 'm1' etc., for those between, case aside. Others are
+        (address, name, [value])."""
+        result = []
+        i = 0
+        while i < len(items):
+            addr, name, value = items[i]
+            m = cls._NAME.match(name)
+            end = None
+            if m is not None and m.group("suffix").lower() in cls._LOW:
+                high = cls._LOW[m.group("suffix").lower()]
+                j = i + 1
+                while j < len(items) and items[j][0] == addr + (j - i):
+                    n = cls._NAME.match(items[j][1])
+                    if n is None or n.group("base") != m.group("base") or n.group("sep") != m.group("sep"):
+                        break
+                    suffix = n.group("suffix").lower()
+                    if suffix == high:
+                        end = j
+                        break
+                    if not re.match(r"^(middle[0-9]*|mid[0-9]*|m[0-9]+)$", suffix):
+                        break
+                    j += 1
+            if end is None:
+                result.append((addr, name, [value]))
+                i += 1
+            else:
+                result.append((addr, m.group("base"), [item[2] for item in items[i:end + 1]]))
+                i = end + 1
+        return result
+
+    def __str__(self):
+        if self.resolved is None:
+            items = [(addr, str(name), value) for addr, name, value in self.entries]
+            if self.singular is None:
+                lines = []
+                for addr, name, values in self.variables(items):
+                    if len(values) > 1 and all(v[0] is not None for v in values):
+                        n = sum(v[0] << (8 * k) for k, v in enumerate(values))
+                        lines.append("{0}: {1}".format(name, self.hex_number(n, len(values))))
+                    elif len(values) > 1:
+                        # (Not all known exactly: a byte at a time)
+                        lines.extend("{0}: {1}".format(item[1], item[2][1]) for item in items if addr <= item[0] < addr + len(values))
+                    else:
+                        lines.append("{0}: {1}".format(name, values[0][1]))
+                self.resolved = ("\n" + self.indent).join(lines)
+            else:
+                names = [name for _, name, _ in self.variables(items)]
+                if len(names) == 1:
+                    text = names[0] + " " + self.singular
+                else:
+                    text = ", ".join(names[:-1]) + " and " + names[-1] + " " + self.plural
+                lines = textwrap.wrap(text, WrappedText.WIDTH, break_long_words=False, break_on_hyphens=False) or [""]
+                self.resolved = ("\n" + self.indent).join(lines)
+        return self.resolved
+
+
 class SubroutineSummary:
     """What a subroutine leaves behind, whoever calls it (see
     Cpu6502.subroutine_summaries()).
@@ -4271,6 +4368,17 @@ class Cpu6502(cpu.Cpu):
             """A value, as the notes write it: e.g. '7' or '$7f'."""
             return assembler.hex(value) if value > 9 else str(value)
 
+        def hex_number(value, size):
+            """A value of 'size' bytes in hex, with all its digits, as the
+            assembler writes numbers in comments, e.g. '$4000' (for the
+            value of a variable of more than one byte)."""
+            prefix = assembler.hex4_for_comment(0)[:-4]
+            digits = ""
+            for k in range(size - 2, -2, -2):
+                chunk = (value >> (8 * max(k, 0))) & (0xffff if k >= 0 else 0xff)
+                digits += assembler.hex4_for_comment(chunk)[-4:] if k >= 0 else assembler.hex4_for_comment(chunk)[-2:]
+            return prefix + digits
+
         def possible_text(possible):
             """What a value could be, as the notes write it, e.g. '7', '1
             or 2', or '0 to 9', or None if that's not short."""
@@ -4439,6 +4547,7 @@ class Cpu6502(cpu.Cpu):
                 before = self.states_before.get(entry) if self.states_before is not None else None
                 lines = []
                 inputs = []
+                zp_values = []
                 zp_inputs = []
                 zp_read = sorted(name for name in read if isinstance(name, int))
                 for name in list("axyczvn") + zp_read:
@@ -4449,6 +4558,11 @@ class Cpu6502(cpu.Cpu):
                         label = entry_name(name, list(read[name]))
                         if before is not None and name in before.zp:
                             text = possible_text(before.zp[name])
+                        if text is not None:
+                            zp_values.append((name, label, (valuesets.value(before.zp[name]), text)))
+                        else:
+                            zp_inputs.append((name, label, None))
+                        continue
                     else:
                         label = name.upper()
                         if before is not None and name in "axy":
@@ -4457,16 +4571,19 @@ class Cpu6502(cpu.Cpu):
                             text = "set" if before[name] else "clear"
                     if text is not None:
                         lines.append(joined([label, ": " + text]))
-                    elif isinstance(name, int):
-                        zp_inputs.append(label)
                     else:
                         inputs.append(label)
+                # (The bytes of zero page after the registers, with those of
+                # a variable of more than one byte named as it: see
+                # ZeroPageNoteLines)
+                if zp_values:
+                    lines.append(ZeroPageNoteLines(zp_values, indent, hex_number))
                 # (On a line after the others, e.g. 'A and X are inputs', and
                 # those in zero page on a line of their own)
                 if inputs:
                     lines.append(names_line(inputs, "is an input", "are inputs"))
                 if zp_inputs:
-                    lines.append(names_line(zp_inputs, "is an input", "are inputs"))
+                    lines.append(ZeroPageNoteLines(zp_inputs, indent, hex_number, "is an input", "are inputs"))
                 if lines:
                     sections.append(joined(["On Entry:\n", joined([joined([indent, line]) for line in lines], "\n")]))
                     use_lines = [joined([entry_name(name, list(read[name])) if isinstance(name, int) else name.upper(), ": " + " -> ".join(step(b) for b in read[name])]) for name in list("axyczvn") + zp_read if name in read]
@@ -4502,7 +4619,7 @@ class Cpu6502(cpu.Cpu):
                         if at_exit is not None and (summary.zp_written is None or name in summary.zp_written) and name in at_exit.zp:
                             value = valuesets.value(at_exit.zp[name])
                             if value is not None:
-                                lines.append((name, value_text(value)))
+                                lines.append((name, value))
                     elif name not in summary.written:
                         preserved.append(name.upper())
                     elif at_exit is None:
@@ -4518,7 +4635,13 @@ class Cpu6502(cpu.Cpu):
                     used, complete = self.stack_use(entry)
                     stack_line = "Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses")
                 if lines or preserved or stack_line:
-                    text_lines = [joined([zp_name(name, (), body) if isinstance(name, int) else name.upper(), ": " + value]) for name, value in lines]
+                    text_lines = [joined([name.upper(), ": " + value]) for name, value in lines if not isinstance(name, int)]
+                    # (The bytes of zero page after the registers, with those
+                    # of a variable of more than one byte named as it: see
+                    # ZeroPageNoteLines)
+                    zp_lines = [(name, zp_name(name, (), body), (value, value_text(value))) for name, value in lines if isinstance(name, int)]
+                    if zp_lines:
+                        text_lines.append(ZeroPageNoteLines(zp_lines, indent, hex_number))
                     if preserved:
                         # (On one line after the others, e.g. 'X and C are preserved')
                         text_lines.append(names_line(preserved, "is preserved", "are preserved"))
