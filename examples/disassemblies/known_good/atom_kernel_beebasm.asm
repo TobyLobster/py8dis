@@ -463,7 +463,7 @@ lf250 = assembler_mode_base_opcodes+63
 ; &f291 referenced 13 times by &f299, &f32e, &f333, &f360, &f396, &f3f2, &f408, &f40f, &f465, &f470, &f477, &f48c, &f493
 .cf291
     ; On Entry:
-    ;     parsing_ptr_offset and parsing_ptr are inputs
+    ;     parsing_ptr and parsing_ptr_offset are inputs
     ; On Exit:
     ;     X is preserved
     ldy parsing_ptr_offset                                            ; f291: a4 03       ..
@@ -597,7 +597,7 @@ lf250 = assembler_mode_base_opcodes+63
 ; &f360 referenced 3 times by &f369, &f3a7, &f49b
 .cf360
     ; On Entry:
-    ;     parsing_ptr_offset and parsing_ptr are inputs
+    ;     parsing_ptr and parsing_ptr_offset are inputs
     ; On Exit:
     ;     X is preserved
     jsr cf291                                                         ; f360: 20 91 f2     ..
@@ -641,8 +641,8 @@ lf250 = assembler_mode_base_opcodes+63
 ; &f38e referenced 1 time by &f2ac
 .sub_cf38e
     ; On Entry:
-    ;     parsing_ptr_offset, parsing_ptr, int_workspace_stack_low,
-    ;     int_workspace_stack_mid1, l0069 and l006a are inputs
+    ;     int_workspace_stack_low, int_workspace_stack_mid1, l0069, l006a,
+    ;     parsing_ptr and parsing_ptr_offset are inputs
     ldx #0                                                            ; f38e: a2 00       ..
     stx basic_error_number                                            ; f390: 86 00       ..
     stx l0064                                                         ; f392: 86 64       .d
@@ -1083,7 +1083,7 @@ lf250 = assembler_mode_base_opcodes+63
 ; &f644 referenced 2 times by &f616, &f637
 .sub_cf644
     ; On Entry:
-    ;     l0054, l0055, l0056, l0057, &58, l0059, l005a, l005b, l005c and l005d
+    ;     &58, l0054, l0055, l0056, l0057, l0059, l005a, l005b, l005c and l005d
     ;     are inputs
     sec                                                               ; f644: 38          8
     lda l0057                                                         ; f645: a5 57       .W
@@ -1098,7 +1098,7 @@ lf250 = assembler_mode_base_opcodes+63
 ; &f655 referenced 2 times by &f60f, &f63e
 .sub_cf655
     ; On Entry:
-    ;     l0052, l0053, l0056, l0057, &58, l0059, l005a, l005b, l005c and l005d
+    ;     &58, l0052, l0053, l0056, l0057, l0059, l005a, l005b, l005c and l005d
     ;     are inputs
     clc                                                               ; f655: 18          .
     lda l0057                                                         ; f656: a5 57       .W
@@ -1900,7 +1900,7 @@ lf9a3 = cf9a2+1
 .sub_cfa08
     ; On Entry:
     ;     X: &cb or &d4
-    ;     l00cb, l00cc, l00cd, l00ce, l00d4, l00d5, l00d6 and &d7 are inputs
+    ;     &d7, l00cb, l00cc, l00cd, l00ce, l00d4, l00d5 and l00d6 are inputs
     ; On Exit:
     ;     Y is preserved
     inc basic_error_number,x                                          ; fa08: f6 00       ..
@@ -2513,8 +2513,8 @@ lf9a3 = cf9a2+1
 .sub_cfcea
     ; On Entry:
     ;     A and X are inputs
-    ;     screen_line_address, screen_line_address+1, cursor_column, cursor_mask
-    ;     and page_mode_count are inputs
+    ;     cursor_column, cursor_mask, page_mode_count, screen_line_address and
+    ;     screen_line_address+1 are inputs
     cmp #6                                                            ; fcea: c9 06       ..
     beq cfd0b                                                         ; fcec: f0 1d       ..
     cmp #&15                                                          ; fcee: c9 15       ..
@@ -2599,7 +2599,7 @@ lf9a3 = cf9a2+1
 .wrch_invert_cursor
     ; On Entry:
     ;     Y is an input
-    ;     screen_line_address, screen_line_address+1 and cursor_mask are inputs
+    ;     cursor_mask, screen_line_address and screen_line_address+1 are inputs
     ; On Exit:
     ;     A and Y are preserved
     pha                                                               ; fd44: 48          H
@@ -2726,7 +2726,7 @@ lf9a3 = cf9a2+1
 ; &fdec referenced 2 times by &fd3d, &fd62
 .sub_cfdec
     ; On Entry:
-    ;     screen_line_address, screen_line_address+1 and page_mode_count are
+    ;     page_mode_count, screen_line_address and screen_line_address+1 are
     ;     inputs
     lda screen_line_address                                           ; fdec: a5 de       ..
     ldy screen_line_address+1                                         ; fdee: a4 df       ..
@@ -2787,8 +2787,8 @@ lf9a3 = cf9a2+1
 .sub_cfe35
     ; On Entry:
     ;     Y and C are inputs
-    ;     screen_line_address, screen_line_address+1, cursor_column and
-    ;     cursor_mask are inputs
+    ;     cursor_column, cursor_mask, screen_line_address and
+    ;     screen_line_address+1 are inputs
     dey                                                               ; fe35: 88          .
     bpl return_12                                                     ; fe36: 10 19       ..
     ldy #&1f                                                          ; fe38: a0 1f       ..
@@ -2796,8 +2796,8 @@ lf9a3 = cf9a2+1
 .sub_cfe3a
     ; On Entry:
     ;     C is an input
-    ;     screen_line_address, screen_line_address+1, cursor_column and
-    ;     cursor_mask are inputs
+    ;     cursor_column, cursor_mask, screen_line_address and
+    ;     screen_line_address+1 are inputs
     lda screen_line_address                                           ; fe3a: a5 de       ..
     bne cfe49                                                         ; fe3c: d0 0b       ..
     ldx screen_line_address+1                                         ; fe3e: a6 df       ..

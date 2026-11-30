@@ -9761,7 +9761,7 @@ section pydis, org = &1210, filename = "planb_baron"
 .get_random_byte
     ; On Entry:
     ;     Y is an input
-    ;     rnd_rom_addr and rnd_offset are inputs
+    ;     rnd_offset and rnd_rom_addr are inputs
     sty temp_store_y                                                  ; 3b76: 84 3b       .;
     inc rnd_offset                                                    ; 3b78: e6 3c       .<
     ldy rnd_offset                                                    ; 3b7a: a4 3c       .<
@@ -10103,8 +10103,8 @@ section pydis, org = &1210, filename = "planb_baron"
 ; ***************************************************************************************
 .update_enemies
     ; On Entry:
-    ;     temp_enemy_count, sound_duration, number_of_enemies, rnd_rom_addr,
-    ;     rnd_offset and suppress_sound_flag are inputs
+    ;     number_of_enemies, rnd_offset, rnd_rom_addr, sound_duration,
+    ;     suppress_sound_flag and temp_enemy_count are inputs
     ldy #0                                                            ; 3d8c: a0 00       ..
     ldx number_of_enemies                                             ; 3d8e: a6 37       .7
     cpx current_room_cache + 5                                        ; 3d90: ec 05 04    ...
@@ -10264,7 +10264,7 @@ section pydis, org = &1210, filename = "planb_baron"
 ; ***************************************************************************************
 .divide
     ; On Entry:
-    ;     temp_slash_divisor and temp_counter are inputs
+    ;     temp_counter and temp_slash_divisor are inputs
     lda #0                                                            ; 3e8d: a9 00       ..
     ldy #8                                                            ; 3e8f: a0 08       ..
 .divide_loop
@@ -10324,7 +10324,7 @@ section pydis, org = &1210, filename = "planb_baron"
 ; ***************************************************************************************
 .increment_computer_bar
     ; On Entry:
-    ;     energy_bar_level, ammo_bar_level and computer_bar_level are inputs
+    ;     ammo_bar_level, computer_bar_level and energy_bar_level are inputs
     ldx #<computer_bar_screen_address                                 ; 3f1d: a2 50       .P
     ldy #>computer_bar_screen_address                                 ; 3f1f: a0 5b       .[
     lda computer_bar_level                                            ; 3f21: a5 40       .@
@@ -10334,7 +10334,7 @@ section pydis, org = &1210, filename = "planb_baron"
 ; ***************************************************************************************
 .increment_energy_bar
     ; On Entry:
-    ;     energy_bar_level and ammo_bar_level are inputs
+    ;     ammo_bar_level and energy_bar_level are inputs
     ldx #<energy_bar_screen_address                                   ; 3f27: a2 d0       ..
     ldy #>energy_bar_screen_address                                   ; 3f29: a0 58       .X
     lda energy_bar_level                                              ; 3f2b: a5 32       .2
@@ -10405,7 +10405,7 @@ section pydis, org = &1210, filename = "planb_baron"
 ; ***************************************************************************************
 .decrement_ammo_bar
     ; On Entry:
-    ;     energy_bar_level, ammo_bar_level and stack_ptr are inputs
+    ;     ammo_bar_level, energy_bar_level and stack_ptr are inputs
     lda ammo_bar_level                                                ; 3f7e: a5 33       .3
     beq check_energy                                                  ; 3f80: f0 21       .!
     dec ammo_bar_level                                                ; 3f82: c6 33       .3
@@ -11356,7 +11356,7 @@ dest1_screen_addr_high = opcode2+2
 .plot_sprite_xy_and
     ; On Entry:
     ;     A, X and Y are inputs
-    ;     sprite_width_minus_one and sprite_height are inputs
+    ;     sprite_height and sprite_width_minus_one are inputs
     stx cell_x                                                        ; 44e4: 86 00       ..
     sty cell_y                                                        ; 44e6: 84 01       ..
     jsr get_xy_screen_address                                         ; 44e8: 20 8b 44     .D
@@ -11539,7 +11539,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .update_doors
     ; On Entry:
-    ;     cell_x, cell_y, delta_y and current_room_door_info are inputs
+    ;     cell_x, cell_y, current_room_door_info and delta_y are inputs
     ldy current_room_cache                                            ; 4600: ac 00 04    ...
 .update_doors_loop
     lda current_room_cache,y                                          ; 4603: b9 00 04    ...
@@ -11695,7 +11695,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .update_player
     ; On Entry:
-    ;     player_x, player_y and player_sprite are inputs
+    ;     player_sprite, player_x and player_y are inputs
     ldx player_x                                                      ; 46e7: a6 1a       ..
     ldy player_y                                                      ; 46e9: a4 1b       ..
     stx old_player_x                                                  ; 46eb: 86 22       ."
@@ -11925,7 +11925,7 @@ screen_addr_high = opcode10+2
 ; and top bit for left/right direction, bytes two and three are the X,Y position
 .handle_fire_key_pressed
     ; On Entry:
-    ;     player_x, player_y, player_sprite and number_of_arrows_in_flight are
+    ;     number_of_arrows_in_flight, player_sprite, player_x and player_y are
     ;     inputs
     ldy #0                                                            ; 486b: a0 00       ..
 .find_free_arrow_slot_loop
@@ -11973,7 +11973,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .handle_z_pressed
     ; On Entry:
-    ;     current_room, player_x, player_y, player_sprite and stack_ptr are
+    ;     current_room, player_sprite, player_x, player_y and stack_ptr are
     ;     inputs
     lda player_sprite                                                 ; 48b4: a5 1c       ..
     cmp #&41                                                          ; 48b6: c9 41       .A
@@ -12004,7 +12004,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .handle_x_pressed
     ; On Entry:
-    ;     current_room, player_x, player_y, player_sprite and stack_ptr are
+    ;     current_room, player_sprite, player_x, player_y and stack_ptr are
     ;     inputs
     lda player_sprite                                                 ; 48df: a5 1c       ..
     cmp #&41                                                          ; 48e1: c9 41       .A
@@ -12162,11 +12162,11 @@ screen_addr_high = opcode10+2
 .update_arrow
     ; On Entry:
     ;     Y is an input
-    ;     offset_to_start_of_computers, offset_to_start_of_collectibles,
-    ;     number_of_dying_items, number_of_arrows_in_flight, score_digits_0,
-    ;     score_digits_1, score_digits_2, score_digits_3, score_digits_4,
-    ;     score_digits_5, score_digits_6, energy_bar_level, stack_ptr and
-    ;     computer_bar_level are inputs
+    ;     computer_bar_level, energy_bar_level, number_of_arrows_in_flight,
+    ;     number_of_dying_items, offset_to_start_of_collectibles,
+    ;     offset_to_start_of_computers, score_digits_0, score_digits_1,
+    ;     score_digits_2, score_digits_3, score_digits_4, score_digits_5,
+    ;     score_digits_6 and stack_ptr are inputs
     sty temp_loop_counter                                             ; 49b9: 84 21       .!
     ldx arrow_slots + 2,y                                             ; 49bb: be 82 05    ...
     lda arrow_slots + 1,y                                             ; 49be: b9 81 05    ...

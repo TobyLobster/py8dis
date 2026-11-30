@@ -268,7 +268,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 ; ----------------------------------------------------------------------------------
 .eor_pixel_within_box_around_origin
     ; On Entry:
-    ;     temp9, temp10, screen_start_high, x_pixels and y_pixels are inputs
+    ;     screen_start_high, temp10, temp9, x_pixels and y_pixels are inputs
     lda x_pixels                                                      ; 204a: a5 7a       .z  :0f4a[1]
     sec                                                               ; 204c: 38          8   :0f4c[1]
     sbc temp10                                                        ; 204d: e5 77       .w  :0f4d[1]
@@ -483,7 +483,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .multiply_enemy_position_by_starship_rotation_sine_magnitude
     ; On Entry:
     ;     X is an input
-    ;     output_pixels and output_fraction are inputs
+    ;     output_fraction and output_pixels are inputs
     ; On Exit:
     ;     X is preserved
     lda starship_rotation_sine_magnitude                              ; 2181: ad 05 0f    ... :1081[1]
@@ -565,7 +565,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .apply_starship_rotation_and_velocity_to_enemy_ships
     ; On Entry:
     ;     X is an input
-    ;     output_pixels, output_fraction and temp8 are inputs
+    ;     output_fraction, output_pixels and temp8 are inputs
     lda starship_rotation_sine_magnitude                              ; 21fb: ad 05 0f    ... :10fb[1]
     bne starship_is_rotating                                          ; 21fe: d0 06       ..  :10fe[1]
     jsr brief_delay_40                                                ; 2200: 20 11 12     .. :1100[1]
@@ -1342,7 +1342,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .apply_velocity_to_enemy_ships
     ; On Entry:
-    ;     output_pixels, output_fraction and temp8 are inputs
+    ;     output_fraction, output_pixels and temp8 are inputs
     lda maximum_number_of_enemy_ships                                 ; 2731: ad 4f 0e    .O. :1631[1]
     sta enemy_ships_still_to_consider                                 ; 2734: 8d 54 0e    .T. :1634[1]
     ldx #0                                                            ; 2737: a2 00       ..  :1637[1]
@@ -1712,7 +1712,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .plot_segment
     ; On Entry:
-    ;     temp9, temp10, screen_start_high, x_pixels and y_pixels are inputs
+    ;     screen_start_high, temp10, temp9, x_pixels and y_pixels are inputs
     jsr eor_pixel_within_box_around_origin                            ; 29e4: 20 4a 0f     J. :18e4[1]
     ldy segment_angle                                                 ; 29e7: a4 78       .x  :18e7[1]
     lda segment_angle_to_x_y_deltas_table,y                           ; 29e9: b9 98 0e    ... :18e9[1]
@@ -2756,7 +2756,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .initialise_starship_explosion_piece
     ; On Entry:
-    ;     temp8 and temp0 are inputs
+    ;     temp0 and temp8 are inputs
     jsr random_number_generator                                       ; 302d: 20 13 21     .! :1f2d[1]
     ldy #2                                                            ; 3030: a0 02       ..  :1f30[1]
     lda rnd_1                                                         ; 3032: ad d1 1c    ... :1f32[1]
@@ -2918,7 +2918,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .plot_enemy_explosion_fragment
     ; On Entry:
     ;     Y is an input
-    ;     temp9, temp10, screen_start_high, temp5 and temp6 are inputs
+    ;     screen_start_high, temp10, temp5, temp6 and temp9 are inputs
     lda (temp5),y                                                     ; 3125: b1 86       ..  :2025[1]
     and #&c0                                                          ; 3127: 29 c0       ).  :2027[1]
     sta segment_angle                                                 ; 3129: 85 78       .x  :2029[1]
@@ -3967,7 +3967,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .calculate_enemy_ship_angle_to_starship
     ; On Entry:
-    ;     temp8, temp9 and temp10 are inputs
+    ;     temp10, temp8 and temp9 are inputs
     ; On Exit:
     ;     X is preserved
     lda temp9                                                         ; 3858: a5 76       .v  :2758[1]
@@ -4372,7 +4372,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .add_single_torpedo_to_enemy_torpedo_cluster
     ; On Entry:
     ;     X is an input
-    ;     output_pixels, output_fraction, screen_start_high and temp0 are inputs
+    ;     output_fraction, output_pixels, screen_start_high and temp0 are inputs
     ldy #0                                                            ; 3b13: a0 00       ..  :2a13[1]
     lda value_used_for_enemy_torpedo_ttl                              ; 3b15: ad 36 0e    .6. :2a15[1]
     sta (temp0_low),y                                                 ; 3b18: 91 80       ..  :2a18[1]
@@ -4605,7 +4605,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 .turn_enemy_ship_towards_starship
     ; On Entry:
     ;     X is an input
-    ;     temp8, temp9 and temp10 are inputs
+    ;     temp10, temp8 and temp9 are inputs
     ; On Exit:
     ;     X is preserved
     jsr calculate_enemy_ship_angle_to_starship                        ; 3c5e: 20 58 27     X' :2b5e[1]
@@ -5604,7 +5604,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .handle_scanner_failure
     ; On Entry:
-    ;     temp8, screen_start_high and y_pixels are inputs
+    ;     screen_start_high, temp8 and y_pixels are inputs
     lda damage_low                                                    ; 4261: ad 1f 19    ... :3161[1]
     cmp #&3c                                                          ; 4264: c9 3c       .<  :3164[1]
     bcs starship_incurred_major_damage                                ; 4266: b0 05       ..  :3166[1]

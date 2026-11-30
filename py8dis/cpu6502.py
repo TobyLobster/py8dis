@@ -1023,7 +1023,7 @@ class ZeroPageNoteLines(utils.LazyString):
     bytes of a variable of more than one byte named as the variable once
     the labels are named: e.g. 'ptr1' for 'ptr1_low' and 'ptr1_high', or
     'iac' for 'iac_low', 'iac_mid1', 'iac_mid2' and 'iac_high' (see
-    variables()).
+    variables()), in alphabetical order (see alphabetical()).
 
     'entries' is the bytes, in address order, as (address, name, value):
     the name a string or a label not named yet, and the value None, or
@@ -1088,6 +1088,12 @@ class ZeroPageNoteLines(utils.LazyString):
                 i = end + 1
         return result
 
+    @staticmethod
+    def alphabetical(names):
+        """The names (or the (name, ...) tuples) in alphabetical order, case
+        aside."""
+        return sorted(names, key=lambda item: (item[0].lower(), item[0]) if isinstance(item, tuple) else (item.lower(), item))
+
     def __str__(self):
         if self.resolved is None:
             items = [(addr, str(name), value) for addr, name, value in self.entries]
@@ -1096,21 +1102,44 @@ class ZeroPageNoteLines(utils.LazyString):
                 for addr, name, values in self.variables(items):
                     if len(values) > 1 and all(v[0] is not None for v in values):
                         n = sum(v[0] << (8 * k) for k, v in enumerate(values))
-                        lines.append("{0}: {1}".format(name, self.hex_number(n, len(values))))
+                        lines.append((name, self.hex_number(n, len(values))))
                     elif len(values) > 1:
                         # (Not all known exactly: a byte at a time)
-                        lines.extend("{0}: {1}".format(item[1], item[2][1]) for item in items if addr <= item[0] < addr + len(values))
+                        lines.extend((item[1], item[2][1]) for item in items if addr <= item[0] < addr + len(values))
                     else:
-                        lines.append("{0}: {1}".format(name, values[0][1]))
-                self.resolved = ("\n" + self.indent).join(lines)
+                        lines.append((name, values[0][1]))
+                self.resolved = ("\n" + self.indent).join("{0}: {1}".format(name, value) for name, value in self.alphabetical(lines))
             else:
-                names = [name for _, name, _ in self.variables(items)]
+                names = self.alphabetical([name for _, name, _ in self.variables(items)])
                 if len(names) == 1:
                     text = names[0] + " " + self.singular
                 else:
                     text = ", ".join(names[:-1]) + " and " + names[-1] + " " + self.plural
                 lines = textwrap.wrap(text, WrappedText.WIDTH, break_long_words=False, break_on_hyphens=False) or [""]
                 self.resolved = ("\n" + self.indent).join(lines)
+        return self.resolved
+
+
+class SortedNoteLines(utils.LazyString):
+    """Lines of a subroutine's note (see Cpu6502.comment_subroutine_notes()),
+    each a name (a string or a label not named yet) and the rest of the
+    line, in the alphabetical order of the names (case aside, see
+    ZeroPageNoteLines.alphabetical()) once the labels are named. Lines
+    with the same name keep their order. Lines after the first begin with
+    'indent'."""
+
+    def __init__(self, lines, indent):
+        args = []
+        for name, rest in lines:
+            args += [name, rest]
+        super().__init__("%s" * len(args), *args)
+        self.lines = lines
+        self.indent = indent
+
+    def __str__(self):
+        if self.resolved is None:
+            lines = ZeroPageNoteLines.alphabetical([(str(name), str(rest)) for name, rest in self.lines])
+            self.resolved = ("\n" + self.indent).join(name + rest for name, rest in lines)
         return self.resolved
 
 
@@ -4586,7 +4615,12 @@ class Cpu6502(cpu.Cpu):
                     lines.append(ZeroPageNoteLines(zp_inputs, indent, hex_number, "is an input", "are inputs"))
                 if lines:
                     sections.append(joined(["On Entry:\n", joined([joined([indent, line]) for line in lines], "\n")]))
-                    use_lines = [joined([entry_name(name, list(read[name])) if isinstance(name, int) else name.upper(), ": " + " -> ".join(step(b) for b in read[name])]) for name in list("axyczvn") + zp_read if name in read]
+                    use_lines = [joined([name.upper(), ": " + " -> ".join(step(b) for b in read[name])]) for name in "axyczvn" if name in read]
+                    # (Those in zero page after the registers, in the
+                    # alphabetical order of their names)
+                    zp_use_lines = [(entry_name(name, list(read[name])), ": " + " -> ".join(step(b) for b in read[name])) for name in zp_read]
+                    if zp_use_lines:
+                        use_lines.append(SortedNoteLines(zp_use_lines, indent))
                     use_sections.append(joined(["Used on entry:\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
 
             # On Exit: what it leaves that the code after the calls reads
@@ -4653,10 +4687,22 @@ class Cpu6502(cpu.Cpu):
                     # for a subroutine called after the call that reads it,
                     # 'X: &2005 -> &2009 jsr -> &3001 stx'
                     use_lines = []
+                    zp_use_lines = []
+                    zp_at = None
                     for name in [name for name, _ in lines] + [name.lower() for name in preserved]:
                         for jsr, read in uses:
                             if name in read:
-                                use_lines.append(joined([zp_name(name, (), body) if isinstance(name, int) else name.upper(), ": {0} -> {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name]))]))
+                                rest = ": {0} -> {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(jsr))), " -> ".join(step(b) for b in read[name]))
+                                if isinstance(name, int):
+                                    if zp_at is None:
+                                        zp_at = len(use_lines)
+                                    zp_use_lines.append((zp_name(name, (), body), rest))
+                                else:
+                                    use_lines.append(name.upper() + rest)
+                    # (Those in zero page where the first of them is, in the
+                    # alphabetical order of their names)
+                    if zp_use_lines:
+                        use_lines.insert(zp_at, SortedNoteLines(zp_use_lines, indent))
                     if use_lines:
                         use_sections.append(joined(["Used after the calls (call -> use):\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
 

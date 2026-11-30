@@ -2168,7 +2168,7 @@ c8afb
 // $8b02 referenced 3 times by $8c52, $8c7d, $a2bf
 sub_c8b02
     // On Entry:
-    //     os_text_ptr and l00f3 are inputs
+    //     l00f3 and os_text_ptr are inputs
     pha                                                               // 8b02: 48          H
     lda os_text_ptr                                                   // 8b03: a5 f2       ..
     sta l00be                                                         // 8b05: 85 be       ..
@@ -4687,8 +4687,8 @@ loop_c998c
 // $9998 referenced 2 times by $9987, $9f52
 sub_c9998
     // On Entry:
-    //     l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7, l00c8, $c9,
-    //     $ca and $cb are inputs
+    //     $c9, $ca, $cb, l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7
+    //     and l00c8 are inputs
     jsr sub_c92a4                                                     // 9998: 20 a4 92     ..
     beq return_18                                                     // 999b: f0 25       .%
     lda #$92                                                          // 999d: a9 92       ..
@@ -10823,7 +10823,7 @@ cbc3d
 sub_cbc44
     // On Entry:
     //     Y is an input
-    //     os_text_ptr and l00f3 are inputs
+    //     l00f3 and os_text_ptr are inputs
     php                                                               // bc44: 08          .
     tya                                                               // bc45: 98          .
     clc                                                               // bc46: 18          .

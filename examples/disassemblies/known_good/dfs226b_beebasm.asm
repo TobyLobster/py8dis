@@ -873,7 +873,7 @@ l8004 = service_entry+1
 ; &226d referenced 2 times by &9bd9[1], &a4f2[1]
 .sub_c826d
     ; On Entry:
-    ;     l00c5, l00c6, l00c7, l00c8, l00c9, l00ca and &cb are inputs
+    ;     &cb, l00c5, l00c6, l00c7, l00c8, l00c9 and l00ca are inputs
     ldx #6                                                            ; 226d: a2 06       ..  :826d[1]
 ; &226f referenced 1 time by &8275[1]
 .loop_c826f
@@ -2078,7 +2078,7 @@ l8004 = service_entry+1
 ; &2932 referenced 1 time by &8873[1]
 .sub_c8932
     ; On Entry:
-    ;     os_text_ptr and l00f3 are inputs
+    ;     l00f3 and os_text_ptr are inputs
     ; On Exit:
     ;     Y is preserved
     lda #&ff                                                          ; 2932: a9 ff       ..  :8932[1]
@@ -2339,8 +2339,8 @@ l8004 = service_entry+1
 ; &2ab3 referenced 2 times by &8a9d[1], &a50a[1]
 .sub_c8ab3
     ; On Entry:
-    ;     l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6, l00c7,
-    ;     l00c8, l00c9, l00ca, &cb and l00cc are inputs
+    ;     &cb, l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6,
+    ;     l00c7, l00c8, l00c9, l00ca and l00cc are inputs
     lda #0                                                            ; 2ab3: a9 00       ..  :8ab3[1]
     sta l00c2                                                         ; 2ab5: 85 c2       ..  :8ab5[1]
     lda #2                                                            ; 2ab7: a9 02       ..  :8ab7[1]
@@ -10856,7 +10856,7 @@ lb6ce = cb6cd+1
 .sub_cbad2
     ; On Entry:
     ;     Y is an input
-    ;     l00b8, l00b8+1, os_text_ptr and l00f3 are inputs
+    ;     l00b8, l00b8+1, l00f3 and os_text_ptr are inputs
     jsr sub_cbab9                                                     ; 5ad2: 20 b9 ba     .. :bad2[1]
     tya                                                               ; 5ad5: 98          .   :bad5[1]
     pha                                                               ; 5ad6: 48          H   :bad6[1]

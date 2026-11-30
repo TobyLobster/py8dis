@@ -1349,8 +1349,8 @@ unused4
 ; ----------------------------------------------------------------------------------
 plotsprite
     ; On Entry:
-    ;     write, write + 1, spriteline, spritecolumn, read, read + 1,
-    ;     spriteheight, spritewidth and spritecolour are inputs
+    ;     read, read + 1, spritecolour, spritecolumn, spriteheight, spriteline,
+    ;     spritewidth, write and write + 1 are inputs
     lda spritecolumn                                                  ; 1902: a5 73       .s
     sta columncounter                                                 ; 1904: 85 81       ..
     ldy #0                                                            ; 1906: a0 00       ..
@@ -1423,7 +1423,7 @@ plotspriteexit
 ; ----------------------------------------------------------------------------------
 spritegotonextrow
     ; On Entry:
-    ;     write, write + 1 and spriteline are inputs
+    ;     spriteline, write and write + 1 are inputs
     inc spriteline                                                    ; 196c: e6 72       .r
     lda spriteline                                                    ; 196e: a5 72       .r
     and #7                                                            ; 1970: 29 07       ).
@@ -1644,7 +1644,7 @@ checkkeys
 ; ----------------------------------------------------------------------------------
 checkkey
     ; On Entry:
-    ;     keys and keybit are inputs
+    ;     keybit and keys are inputs
     ldy #$ff                                                          ; 1a90: a0 ff       ..
     lda #osbyte_inkey                                                 ; 1a92: a9 81       ..
     jsr OSBYTE                                                        ; 1a94: 20 f4 ff     ..            ; Read a specific key (or read machine type)
@@ -1682,7 +1682,7 @@ addscore
     ; On Entry:
     ;     A: 0 to $0a
     ;     X: 0 to $7f
-    ;     extralifeflag and currentscorexpos are inputs
+    ;     currentscorexpos and extralifeflag are inputs
     ldy #DigitsColour                                                 ; 1ab5: a0 08       ..
     sty spritecolour                                                  ; 1ab7: 84 7f       ..
     ldy score,x                                                       ; 1ab9: b4 28       .(
@@ -2244,9 +2244,9 @@ nolivestodraw
 ; ----------------------------------------------------------------------------------
 handleplayercontrols
     ; On Entry:
-    ;     playerx, playery, playerchary, playerfracx, playerspritenum,
-    ;     movementtype, jumpfalldist, jumpdir, liftflag, liftx, lift1y,
-    ;     whichlift and keys are inputs
+    ;     jumpdir, jumpfalldist, keys, lift1y, liftflag, liftx, movementtype,
+    ;     playerchary, playerfracx, playerspritenum, playerx, playery and
+    ;     whichlift are inputs
     lda #0                                                            ; 1e63: a9 00       ..
     sta movementx                                                     ; 1e65: 85 46       .F
     sta movementy                                                     ; 1e67: 85 47       .G
@@ -2909,8 +2909,8 @@ exitplayermove
 ; ----------------------------------------------------------------------------------
 tryhorizontalmovement
     ; On Entry:
-    ;     playerx, playercharx, playerchary, playerfracx, playerfracy, movementx
-    ;     and movementy are inputs
+    ;     movementx, movementy, playercharx, playerchary, playerfracx,
+    ;     playerfracy and playerx are inputs
     lda movementx                                                     ; 2276: a5 46       .F
     bmi tryleftmovement                                               ; 2278: 30 04       0.
     bne tryrightmovement                                              ; 227a: d0 41       .A
@@ -3103,7 +3103,7 @@ noteatingtoleft
 ; ----------------------------------------------------------------------------------
 movelift
     ; On Entry:
-    ;     liftflag, liftx, lift1y, lift2y and whichlift are inputs
+    ;     lift1y, lift2y, liftflag, liftx and whichlift are inputs
     lda liftflag                                                      ; 2374: a5 55       .U
     beq exitmovelift                                                  ; 2376: f0 4f       .O
     ldy lift1y                                                        ; 2378: a4 59       .Y
@@ -3233,9 +3233,9 @@ exitwithcset
 ; ----------------------------------------------------------------------------------
 updatebirds
     ; On Entry:
-    ;     stalltime, bigbirdxpos, bigbirdypos, bigbirdxspeed, bigbirdyspeed,
-    ;     bigbirdanim, bigbirdflag, currentbirdindex, birdwalkingspeed,
-    ;     updatetimer, playerx, playery, playerdataoffset and numbirds are
+    ;     bigbirdanim, bigbirdflag, bigbirdxpos, bigbirdxspeed, bigbirdypos,
+    ;     bigbirdyspeed, birdwalkingspeed, currentbirdindex, numbirds,
+    ;     playerdataoffset, playerx, playery, stalltime and updatetimer are
     ;     inputs
     inc updatetimer                                                   ; 2407: e6 38       .8
     lda updatetimer                                                   ; 2409: a5 38       .8
@@ -3746,8 +3746,8 @@ showbonusdigit
 ; ----------------------------------------------------------------------------------
 checkcollisions
     ; On Entry:
-    ;     bigbirdxpos, bigbirdypos, bigbirdflag, playerx, playery, playerdieflag
-    ;     and numbirds are inputs
+    ;     bigbirdflag, bigbirdxpos, bigbirdypos, numbirds, playerdieflag,
+    ;     playerx and playery are inputs
     lda numbirds                                                      ; 2728: a5 57       .W
     beq checkcollisionbigbird                                         ; 272a: f0 2c       .,
     lda #0                                                            ; 272c: a9 00       ..
@@ -3869,7 +3869,7 @@ clearhiscoreloop
 ; ----------------------------------------------------------------------------------
 checknewhiscore
     ; On Entry:
-    ;     score, $29, $2a, $2b, $2c, $2d, $2e and $2f are inputs
+    ;     $29, $2a, $2b, $2c, $2d, $2e, $2f and score are inputs
     lda #1                                                            ; 27cb: a9 01       ..
     sta temp3                                                         ; 27cd: 85 8a       ..
 checknewhiscoreloop
@@ -4029,7 +4029,7 @@ showhiscoresend
 ; ----------------------------------------------------------------------------------
 updatehiscoretab
     ; On Entry:
-    ;     score, $29, $2a, $2b, $2c, $2d, $2e and $2f are inputs
+    ;     $29, $2a, $2b, $2c, $2d, $2e, $2f and score are inputs
     jsr checknewhiscore                                               ; 28be: 20 cb 27     .'
     lda temp3                                                         ; 28c1: a5 8a       ..
     cmp #$0b                                                          ; 28c3: c9 0b       ..
@@ -4873,8 +4873,9 @@ restoreplayerdataloop3
 ; ----------------------------------------------------------------------------------
 saveplayerdata
     ; On Entry:
-    ;     score, $29, $2a, $2b, $2c, $2d, $2e, $2f, bonus, bonus + 1, bonus + 2,
-    ;     bonusexpiredflag, playerdataoffset, level and playernum are inputs
+    ;     $29, $2a, $2b, $2c, $2d, $2e, $2f, bonus, bonus + 1, bonus + 2,
+    ;     bonusexpiredflag, level, playerdataoffset, playernum and score are
+    ;     inputs
     ldx playernum                                                     ; 2e75: a6 5d       .]
     lda level                                                         ; 2e77: a5 50       .P
     sta playerlevel,x                                                 ; 2e79: 95 24       .$
@@ -5002,7 +5003,7 @@ doneinitbirds
 ; ----------------------------------------------------------------------------------
 checkextralife
     ; On Entry:
-    ;     extralifeflag, currentscorexpos and playernum are inputs
+    ;     currentscorexpos, extralifeflag and playernum are inputs
     lda extralifeflag                                                 ; 2f53: a5 3e       .>
     bne awardextralife                                                ; 2f55: d0 01       ..
     rts                                                               ; 2f57: 60          `

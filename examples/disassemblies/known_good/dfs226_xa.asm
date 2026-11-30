@@ -865,7 +865,7 @@ sub_c8266
 // $826d referenced 2 times by $9bd9, $a4f2
 sub_c826d
     // On Entry:
-    //     l00c5, l00c6, l00c7, l00c8, l00c9, l00ca and $cb are inputs
+    //     $cb, l00c5, l00c6, l00c7, l00c8, l00c9 and l00ca are inputs
     ldx #6                                                            // 826d: a2 06       ..
 // $826f referenced 1 time by $8275
 loop_c826f
@@ -2070,7 +2070,7 @@ c892d
 // $8932 referenced 1 time by $8873
 sub_c8932
     // On Entry:
-    //     os_text_ptr and l00f3 are inputs
+    //     l00f3 and os_text_ptr are inputs
     // On Exit:
     //     Y is preserved
     lda #$ff                                                          // 8932: a9 ff       ..
@@ -2331,8 +2331,8 @@ c8a82
 // $8ab3 referenced 2 times by $8a9d, $a50a
 sub_c8ab3
     // On Entry:
-    //     l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6, l00c7,
-    //     l00c8, l00c9, l00ca, $cb and l00cc are inputs
+    //     $cb, l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6,
+    //     l00c7, l00c8, l00c9, l00ca and l00cc are inputs
     lda #0                                                            // 8ab3: a9 00       ..
     sta l00c2                                                         // 8ab5: 85 c2       ..
     lda #2                                                            // 8ab7: a9 02       ..
@@ -10749,7 +10749,7 @@ cbad0
 sub_cbad2
     // On Entry:
     //     Y is an input
-    //     l00b8, l00b8+1, os_text_ptr and l00f3 are inputs
+    //     l00b8, l00b8+1, l00f3 and os_text_ptr are inputs
     jsr sub_cbab9                                                     // bad2: 20 b9 ba     ..
     tya                                                               // bad5: 98          .
     pha                                                               // bad6: 48          H

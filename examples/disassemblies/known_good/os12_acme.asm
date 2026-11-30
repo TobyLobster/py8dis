@@ -6157,7 +6157,7 @@ return_25
 sub_cdca2
     ; On Entry:
     ;     C and V are inputs
-    ;     l00bd, l00c0, l00c2, l00ca, l00ea, romsel_copy and l00f5 are inputs
+    ;     l00bd, l00c0, l00c2, l00ca, l00ea, l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     C: $dd11 ror
@@ -6167,8 +6167,8 @@ sub_cdca2
     ;     l00c2: $f5b2 beq
     ;     l00ca: $f5a0 beq
     ;     l00ea: $dcab dex
-    ;     romsel_copy: $f58f jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f58f jsr -> $ee55 bmi
+    ;     romsel_copy: $f58f jsr -> $ee5a jsr -> $f189 sta
     lda acia_control_or_status                                        ; dca2: ad 08 fe    ...
     bvs cdca9                                                         ; dca5: 70 02       p.
     bpl cdd06                                                         ; dca7: 10 5d       .]
@@ -6825,39 +6825,39 @@ cdff4
 sub_ce004
     ; On Entry:
     ;     X and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     l00f3 and os_text_ptr are inputs
     ; 
     ; Used on entry:
     ;     X: $e004 lda
     ;     Y: $e00e adc
-    ;     os_text_ptr: $e00e adc
     ;     l00f3: $e016 iny
+    ;     os_text_ptr: $e00e adc
     lda ldf12,x                                                       ; e004: bd 12 df    ...
     bmi return_28                                                     ; e007: 30 0e       0.
 ; $e009 referenced 1 time by $dfb7
 sub_ce009
     ; On Entry:
     ;     X and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     l00f3 and os_text_ptr are inputs
     ; 
     ; Used on entry:
     ;     X: $e00a ldy
     ;     Y: $e00e adc
-    ;     os_text_ptr: $e00e adc
     ;     l00f3: $e016 iny
+    ;     os_text_ptr: $e00e adc
     tya                                                               ; e009: 98          .
     ldy ldf12,x                                                       ; e00a: bc 12 df    ...
 ; $e00d referenced 1 time by $e02c
 sub_ce00d
     ; On Entry:
     ;     A and Y are inputs
-    ;     os_text_ptr and l00f3 are inputs
+    ;     l00f3 and os_text_ptr are inputs
     ; 
     ; Used on entry:
     ;     A: $e00e adc
     ;     Y: $e017 rts -> $e003 rti
-    ;     os_text_ptr: $e00e adc
     ;     l00f3: $e016 iny
+    ;     os_text_ptr: $e00e adc
     clc                                                               ; e00d: 18          .
     adc os_text_ptr                                                   ; e00e: 65 f2       e.
     tax                                                               ; e010: aa          .
@@ -9911,12 +9911,12 @@ sub_cee13
 cee18
     ; On Entry:
     ;     C is an input
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     C: $ee27 jsr -> $eebf jsr -> $ee76 ror
-    ;     romsel_copy: $ee5a jsr -> $f189 sta
     ;     l00f5: $ee1a inc
+    ;     romsel_copy: $ee5a jsr -> $f189 sta
     ldx #$0d                                                          ; ee18: a2 0d       ..
     inc l00f5                                                         ; ee1a: e6 f5       ..
     ldy l00f5                                                         ; ee1c: a4 f5       ..
@@ -9940,13 +9940,13 @@ loop_cee2c
 sub_cee3b
     ; On Entry:
     ;     C is an input
-    ;     l00f5, osrdsc_ptr and l00f7 are inputs
+    ;     l00f5, l00f7 and osrdsc_ptr are inputs
     ; 
     ; Used on entry:
     ;     C: $ee3b jsr -> $eebf jsr -> $ee76 ror
     ;     l00f5: $ee3b jsr -> $eec4 sta
-    ;     osrdsc_ptr: $ee3b jsr -> $eebf jsr -> $ee72 jsr -> $ee7a and
     ;     l00f7: $ee3b jsr -> $eec8 rol
+    ;     osrdsc_ptr: $ee3b jsr -> $eebf jsr -> $ee72 jsr -> $ee7a and
     jsr ceebb                                                         ; ee3b: 20 bb ee     ..
     ldx #$ff                                                          ; ee3e: a2 ff       ..
 ; $ee40 referenced 1 time by $ee4c
@@ -9967,11 +9967,11 @@ loop_cee45
 ; $ee51 referenced 3 times by $f58f, $f780, $f7a0
 sub_cee51
     ; On Entry:
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
-    ;     romsel_copy: $ee5a jsr -> $f189 sta
     ;     l00f5: $ee55 bmi
+    ;     romsel_copy: $ee5a jsr -> $f189 sta
     ldx #$0e                                                          ; ee51: a2 0e       ..
     ldy l00f5                                                         ; ee53: a4 f5       ..
     bmi cee62                                                         ; ee55: 30 0b       0.
@@ -10102,15 +10102,15 @@ sub_ceead
 ceebb
     ; On Entry:
     ;     C is an input
-    ;     l00f5, osrdsc_ptr and l00f7 are inputs
+    ;     l00f5, l00f7 and osrdsc_ptr are inputs
     ; On Exit:
     ;     V is preserved
     ; 
     ; Used on entry:
     ;     C: $eebf jsr -> $ee76 ror
     ;     l00f5: $eec4 sta
-    ;     osrdsc_ptr: $eebf jsr -> $ee72 jsr -> $ee7a and
     ;     l00f7: $eec8 rol
+    ;     osrdsc_ptr: $eebf jsr -> $ee72 jsr -> $ee7a and
     ; Used after the calls (call -> use):
     ;     V: $dda6 -> $dda9 bvc
     php                                                               ; eebb: 08          .
@@ -11074,26 +11074,26 @@ return_49
 sub_cf342
     ; On Entry:
     ;     C is an input
-    ;     l00e2, romsel_copy and l00f5 are inputs
+    ;     l00e2, l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     C: $f351 jsr -> $ee27 jsr -> $eebf jsr -> $ee76 ror
     ;     l00e2: $f344 ora
-    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f359 jsr -> $f780 jsr -> $ee55 bmi
+    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     lda #$40 ; '@'                                                    ; f342: a9 40       .@
 ; $f344 referenced 4 times by $f32d, $f421, $f46a, $f4dc
 sub_cf344
     ; On Entry:
     ;     A and C are inputs
-    ;     l00e2, romsel_copy and l00f5 are inputs
+    ;     l00e2, l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     A: $f344 ora
     ;     C: $f351 jsr -> $ee27 jsr -> $eebf jsr -> $ee76 ror
     ;     l00e2: $f344 ora
-    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f359 jsr -> $f780 jsr -> $ee55 bmi
+    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     ora l00e2                                                         ; f344: 05 e2       ..
     bne loop_cf33f                                                    ; f346: d0 f7       ..
 ; $f348 referenced 2 times by $f335, $f651
@@ -11101,13 +11101,13 @@ sub_cf348
     ; On Entry:
     ;     A: 0 or $ff
     ;     C is an input
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     A: $f37f beq
     ;     C: $f351 jsr -> $ee27 jsr -> $eebf jsr -> $ee76 ror
-    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f359 jsr -> $f780 jsr -> $ee55 bmi
+    ;     romsel_copy: $f351 jsr -> $ee5a jsr -> $f189 sta
     pha                                                               ; f348: 48          H
     lda l0247                                                         ; f349: ad 47 02    .G.
     beq cf359                                                         ; f34c: f0 0b       ..
@@ -11522,7 +11522,7 @@ lf581
 cf588
     ; On Entry:
     ;     l00b0, l00b0+1, l00b2, l00b3, l00bc, l00bd, l00be, l00bf, l00c0,
-    ;     l00c2, l00c6, l00ca, l00cb, romsel_copy and l00f5 are inputs
+    ;     l00c2, l00c6, l00ca, l00cb, l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     l00b0: $f5fe sta
@@ -11538,8 +11538,8 @@ cf588
     ;     l00c6: $f5cc jsr -> $fb63 ora
     ;     l00ca: $f5a0 beq
     ;     l00cb: $f5e8 jsr -> $f7b3 ror
-    ;     romsel_copy: $f58f jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f58f jsr -> $ee55 bmi
+    ;     romsel_copy: $f58f jsr -> $ee5a jsr -> $f189 sta
     dec l00c0                                                         ; f588: c6 c0       ..
     lda l0247                                                         ; f58a: ad 47 02    .G.
     beq cf596                                                         ; f58d: f0 07       ..
@@ -11767,11 +11767,11 @@ return_53
 ; $f6ac referenced 1 time by $f4f9
 sub_cf6ac
     ; On Entry:
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
-    ;     romsel_copy: $f6b1 jsr -> $f780 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f6b1 jsr -> $f780 jsr -> $ee55 bmi
+    ;     romsel_copy: $f6b1 jsr -> $f780 jsr -> $ee5a jsr -> $f189 sta
     ldx #$a6                                                          ; f6ac: a2 a6       ..
     jsr sub_cfb81                                                     ; f6ae: 20 81 fb     ..
     jsr sub_cf77b                                                     ; f6b1: 20 7b f7     {.
@@ -11910,11 +11910,11 @@ cf773
 ; $f77b referenced 4 times by $f22d, $f359, $f373, $f6b1
 sub_cf77b
     ; On Entry:
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
-    ;     romsel_copy: $f780 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f780 jsr -> $ee55 bmi
+    ;     romsel_copy: $f780 jsr -> $ee5a jsr -> $f189 sta
     lda l0247                                                         ; f77b: ad 47 02    .G.
     beq cf72d                                                         ; f77e: f0 ad       ..
 ; $f780 referenced 1 time by $f793
@@ -11936,13 +11936,13 @@ cf790
 ; $f797 referenced 2 times by $f747, $f759
 sub_cf797
     ; On Entry:
-    ;     romsel_copy and l00f5 are inputs
+    ;     l00f5 and romsel_copy are inputs
     ; On Exit:
     ;     X and Y are preserved
     ; 
     ; Used on entry:
-    ;     romsel_copy: $f7a0 jsr -> $ee5a jsr -> $f189 sta
     ;     l00f5: $f7a0 jsr -> $ee55 bmi
+    ;     romsel_copy: $f7a0 jsr -> $ee5a jsr -> $f189 sta
     ; Used after the calls (call -> use):
     ;     X: $f759 -> $f75e sta
     ;     Y: $f747 -> $f74c sta

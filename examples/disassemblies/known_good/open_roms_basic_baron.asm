@@ -190,8 +190,8 @@ section pydis, org = &a000, filename = "open_roms_basic_baron"
 ; &a15b referenced 2 times by &a3e3, &a3ea
 .ca15b
     ; On Entry:
-    ;     basic_strings_bottom, basic_strings_bottom+1 and
-    ;     basic_string_descriptor_ptr are inputs
+    ;     basic_string_descriptor_ptr, basic_strings_bottom and
+    ;     basic_strings_bottom+1 are inputs
     clc                                                               ; a15b: 18          .
     lda basic_strings_bottom                                          ; a15c: a5 33       .3
     adc basic_string_descriptor_ptr                                   ; a15e: 65 50       .p
@@ -491,9 +491,9 @@ section pydis, org = &a000, filename = "open_roms_basic_baron"
 ; &a3d6 referenced 2 times by &beaf, &bf02
 .sub_ca3d6
     ; On Entry:
-    ;     basic_strings_bottom, basic_strings_bottom+1,
-    ;     basic_string_descriptor_ptr, basic_string_descriptor_ptr+1 and
-    ;     basic_string_descriptor_ptr+2 are inputs
+    ;     basic_string_descriptor_ptr, basic_string_descriptor_ptr+1,
+    ;     basic_string_descriptor_ptr+2, basic_strings_bottom and
+    ;     basic_strings_bottom+1 are inputs
     lda basic_string_descriptor_ptr                                   ; a3d6: a5 50       .p
     bne ca3db                                                         ; a3d8: d0 01       P.
     rts                                                               ; a3da: 60          .
@@ -508,9 +508,9 @@ section pydis, org = &a000, filename = "open_roms_basic_baron"
 .ca3e1
     ; On Entry:
     ;     Z is an input
-    ;     basic_strings_bottom, basic_strings_bottom+1,
-    ;     basic_string_descriptor_ptr, basic_string_descriptor_ptr+1 and
-    ;     basic_string_descriptor_ptr+2 are inputs
+    ;     basic_string_descriptor_ptr, basic_string_descriptor_ptr+1,
+    ;     basic_string_descriptor_ptr+2, basic_strings_bottom and
+    ;     basic_strings_bottom+1 are inputs
     bne ca3ed                                                         ; a3e1: d0 0a       P.
     jsr ca15b                                                         ; a3e3: 20 5b a1     [.
     lda #2                                                            ; a3e6: a9 02       ..
@@ -864,9 +864,9 @@ section pydis, org = &a000, filename = "open_roms_basic_baron"
 ; &a5ad referenced 2 times by &a5a8, &be77
 .ca5ad
     ; On Entry:
-    ;     basic_variables_start, basic_variables_start+1, basic_arrays_start,
-    ;     basic_arrays_start+1, basic_arrays_end, basic_arrays_end+1,
-    ;     basic_strings_bottom and basic_strings_bottom+1 are inputs
+    ;     basic_arrays_end, basic_arrays_end+1, basic_arrays_start,
+    ;     basic_arrays_start+1, basic_strings_bottom, basic_strings_bottom+1,
+    ;     basic_variables_start and basic_variables_start+1 are inputs
     lda basic_variables_start                                         ; a5ad: a5 2d       .-
     sta basic_variable_ptr                                            ; a5af: 85 47       .g
     lda basic_variables_start+1                                       ; a5b1: a5 2e       ..
@@ -1270,7 +1270,7 @@ la6cc = ca6cb+1
 ; &a7b1 referenced 1 time by &acaa
 .sub_ca7b1
     ; On Entry:
-    ;     basic_search_char and basic_end_char are inputs
+    ;     basic_end_char and basic_search_char are inputs
     lda basic_end_char                                                ; a7b1: a5 08       ..
     sec                                                               ; a7b3: 38          8
     sbc basic_search_char                                             ; a7b4: e5 07       ..
@@ -1882,8 +1882,8 @@ la6cc = ca6cb+1
 ; &acb6 referenced 2 times by &aefc, &b518
 .sub_cacb6
     ; On Entry:
-    ;     basic_strings_bottom, basic_strings_bottom+1, basic_memory_top,
-    ;     basic_memory_top+1 and basic_text_ptr are inputs
+    ;     basic_memory_top, basic_memory_top+1, basic_strings_bottom,
+    ;     basic_strings_bottom+1 and basic_text_ptr are inputs
     lda basic_text_ptr                                                ; acb6: a5 7a       ..
     pha                                                               ; acb8: 48          h
     lda basic_text_ptr+1                                              ; acb9: a5 7b       ..
@@ -2379,8 +2379,8 @@ la6cc = ca6cb+1
 ; &af9b referenced 1 time by &a62b
 .sub_caf9b
     ; On Entry:
-    ;     basic_arrays_start, basic_arrays_start+1, basic_arrays_end and
-    ;     basic_arrays_end+1 are inputs
+    ;     basic_arrays_end, basic_arrays_end+1, basic_arrays_start and
+    ;     basic_arrays_start+1 are inputs
     lda basic_arrays_start                                            ; af9b: a5 2f       ./
     sta basic_index1                                                  ; af9d: 85 22       ."
     lda basic_arrays_start+1                                          ; af9f: a5 30       .0
@@ -2842,9 +2842,9 @@ la6cc = ca6cb+1
 ; &b4d3 referenced 1 time by &bf0b
 .sub_cb4d3
     ; On Entry:
-    ;     basic_arrays_end, basic_arrays_end+1, basic_strings_bottom,
-    ;     basic_strings_bottom+1, basic_memory_top, basic_memory_top+1,
-    ;     basic_variable_ptr, basic_variable_ptr+1 and basic_text_ptr are inputs
+    ;     basic_arrays_end, basic_arrays_end+1, basic_memory_top,
+    ;     basic_memory_top+1, basic_strings_bottom, basic_strings_bottom+1,
+    ;     basic_text_ptr, basic_variable_ptr and basic_variable_ptr+1 are inputs
     lda #0                                                            ; b4d3: a9 00       ..
 ; &b4d5 referenced 1 time by &b51b
 .cb4d5
@@ -3165,8 +3165,8 @@ lb6d5 = cb6d4+1
 ; &b795 referenced 3 times by &aec0, &bd01, &be5d
 .sub_cb795
     ; On Entry:
-    ;     basic_arrays_start, basic_arrays_start+1, basic_arrays_end and
-    ;     basic_arrays_end+1 are inputs
+    ;     basic_arrays_end, basic_arrays_end+1, basic_arrays_start and
+    ;     basic_arrays_start+1 are inputs
     lda basic_arrays_start                                            ; b795: a5 2f       ./
     sta basic_variable_ptr                                            ; b797: 85 47       .g
     lda basic_arrays_start+1                                          ; b799: a5 30       .0
@@ -3334,9 +3334,8 @@ lb6d5 = cb6d4+1
 ; &b948 referenced 2 times by &a3db, &bef4
 .sub_cb948
     ; On Entry:
-    ;     basic_strings_bottom, basic_strings_bottom+1,
-    ;     basic_string_descriptor_ptr+1 and basic_string_descriptor_ptr+2 are
-    ;     inputs
+    ;     basic_string_descriptor_ptr+1, basic_string_descriptor_ptr+2,
+    ;     basic_strings_bottom and basic_strings_bottom+1 are inputs
     lda basic_string_descriptor_ptr+2                                 ; b948: a5 52       .r
     cmp basic_strings_bottom+1                                        ; b94a: c5 34       E4
     bne return_18                                                     ; b94c: d0 04       P.
@@ -3462,8 +3461,8 @@ lb6d5 = cb6d4+1
 ; &b9eb referenced 2 times by &b3d1, &bb09
 .sub_cb9eb
     ; On Entry:
-    ;     basic_program_start, basic_program_start+1, basic_memory_top and
-    ;     basic_memory_top+1 are inputs
+    ;     basic_memory_top, basic_memory_top+1, basic_program_start and
+    ;     basic_program_start+1 are inputs
     ldy #0                                                            ; b9eb: a0 00       ..
     tya                                                               ; b9ed: 98          .   ; A=0
     sta (basic_program_start),y                                       ; b9ee: 91 2b       .+
@@ -3479,8 +3478,8 @@ lb6d5 = cb6d4+1
 ; &ba00 referenced 2 times by &b496, &bacc
 .basic_command_clr
     ; On Entry:
-    ;     basic_variables_start, basic_variables_start+1, basic_memory_top and
-    ;     basic_memory_top+1 are inputs
+    ;     basic_memory_top, basic_memory_top+1, basic_variables_start and
+    ;     basic_variables_start+1 are inputs
     jsr CLALL                                                         ; ba00: 20 e7 ff     .. ; Close all files
     lda basic_memory_top                                              ; ba03: a5 37       .7
     sta basic_strings_bottom                                          ; ba05: 85 33       .3
@@ -3847,7 +3846,7 @@ lb6d5 = cb6d4+1
 ; &bc65 referenced 1 time by &ab18
 .sub_cbc65
     ; On Entry:
-    ;     basic_temp_string_index, basic_strings_bottom, basic_strings_bottom+1,
+    ;     basic_strings_bottom, basic_strings_bottom+1, basic_temp_string_index,
     ;     fac2_mantissa and fac2_mantissa+1 are inputs
     lda fac2_mantissa                                                 ; bc65: a5 6a       ..
     sta basic_string_descriptor_ptr+1                                 ; bc67: 85 51       .q
@@ -4491,8 +4490,8 @@ lbd26 = cbd25+1
 .sub_cbfc4
     ; On Entry:
     ;     X is an input
-    ;     basic_variables_start, basic_variables_start+1, basic_statement_ptr
-    ;     and basic_statement_ptr+1 are inputs
+    ;     basic_statement_ptr, basic_statement_ptr+1, basic_variables_start and
+    ;     basic_variables_start+1 are inputs
     lda basic_statement_ptr                                           ; bfc4: a5 3d       .=
     sta basic_multiply_result                                         ; bfc6: 85 26       .&
     lda basic_statement_ptr+1                                         ; bfc8: a5 3e       .>

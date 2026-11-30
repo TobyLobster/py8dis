@@ -135,17 +135,17 @@ seventh
 eighth
     ; On Entry:
     ;     ptr2: 4000
-    ;     ptr1 and iac are inputs
+    ;     iac and ptr1 are inputs
     ; 
     ; Used on entry:
-    ;     ptr1_low: $205d lda
-    ;     ptr1_high: $205d lda
+    ;     iac_high: $2066 adc
     ;     iac_low: $2060 adc
     ;     iac_mid1: $2062 adc
     ;     iac_mid2: $2064 adc
-    ;     iac_high: $2066 adc
-    ;     ptr2_low: $2068 adc
+    ;     ptr1_high: $205d lda
+    ;     ptr1_low: $205d lda
     ;     ptr2_high: $2068 adc
+    ;     ptr2_low: $2068 adc
     ldy #0                                                            ; 205b: a0 00       ..
     lda (ptr1_low),y                                                  ; 205d: b1 76       .v
     clc                                                               ; 205f: 18          .
@@ -162,8 +162,8 @@ ninth
     ;     res: 1234
     ; 
     ; Used after the calls (call -> use):
-    ;     res_lo: $2029 -> $202e ora
     ;     res_hi: $2029 -> $202e ora
+    ;     res_lo: $2029 -> $202e ora
     lda #$34 ; '4'                                                    ; 206d: a9 34       .4
     sta res_lo                                                        ; 206f: 85 86       ..
     lda #$12                                                          ; 2071: a9 12       ..

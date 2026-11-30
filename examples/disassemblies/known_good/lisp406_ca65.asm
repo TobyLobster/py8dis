@@ -319,7 +319,7 @@ LOOP3:
 COPY:
     ; On Entry:
     ;     X is an input
-    ;     ROMBS, ROMBS+1, RAMBS and RAMBS+1 are inputs
+    ;     RAMBS, RAMBS+1, ROMBS and ROMBS+1 are inputs
     ldy #0                                         ; 8100: a0 00       ..
 LOOP1:
     lda (ROMBS),y                                  ; 8102: b1 7a       .z
@@ -730,7 +730,7 @@ TVG:
 STACK:
     ; On Entry:
     ;     Y is an input
-    ;     ARG, ARG+1, TVSEXT, SP and SP+1 are inputs
+    ;     ARG, ARG+1, SP, SP+1 and TVSEXT are inputs
     lda SP                                         ; 8393: a5 7e       .~
     clc                                            ; 8395: 18          .
     sbc TVSEXT                                     ; 8396: e5 33       .3  ; -1 because carry is clear
@@ -1118,7 +1118,7 @@ EVARTS:
 
 FUN:
     ; On Entry:
-    ;     ARG, ARG+1, WSA+1, SP and SP+1 are inputs
+    ;     ARG, ARG+1, SP, SP+1 and WSA+1 are inputs
     lda ARG+1                                      ; 85ac: a5 31       .1
     beq FUNERR                                     ; 85ae: f0 e7       ..
     ldy #0                                         ; 85b0: a0 00       ..
@@ -1397,7 +1397,7 @@ EVPOP:
 GTCHAR:
     ; On Entry:
     ;     X is an input
-    ;     HANDLE, LEVEL, DEPTH and LSBUFF are inputs
+    ;     DEPTH, HANDLE, LEVEL and LSBUFF are inputs
     ldy HANDLE                                     ; 876c: a4 13       ..
     beq KEYCH                                      ; 876e: f0 10       ..
     lda LSCHAR                                     ; 8770: ad 30 04    .0. ; From file
@@ -1673,7 +1673,7 @@ NXTARH:
 LCHAR:
     ; On Entry:
     ;     X is an input
-    ;     HANDLE, LEVEL, DEPTH and LSBUFF are inputs
+    ;     DEPTH, HANDLE, LEVEL and LSBUFF are inputs
     jsr GTCHAR                                     ; 8911: 20 6c 87     l.
     cmp #' '                                       ; 8914: c9 20       .
     beq LCHAR                                      ; 8916: f0 f9       ..
@@ -1721,7 +1721,7 @@ LISTND:
     ; **** Make number in POINT
 MAKNUM:
     ; On Entry:
-    ;     END, AUXL, AUXL+1, SP and SP+1 are inputs
+    ;     AUXL, AUXL+1, END, SP and SP+1 are inputs
     ldx #0                                         ; 894e: a2 00       ..  ; Text from IMBUF
     stx SIGN                                       ; 8950: 86 78       .x
     stx ACL                                        ; 8952: 86 72       .r
@@ -1948,14 +1948,14 @@ HCOK:
 
 FILGB:
     ; On Entry:
-    ;     TVSEXT, ARGA and ARGA+1 are inputs
+    ;     ARGA, ARGA+1 and TVSEXT are inputs
     ldx TVSEXT                                     ; 8a94: a6 33       .3
     cpx #$0c                                       ; 8a96: e0 0c       ..
     lda #0                                         ; 8a98: a9 00       ..
     bcc ZIP                                        ; 8a9a: 90 07       ..
 FILGC:
     ; On Entry:
-    ;     TVSEXT, ARGA and ARGA+1 are inputs
+    ;     ARGA, ARGA+1 and TVSEXT are inputs
     jsr ALLNUM                                     ; 8a9c: 20 87 94     ..
     ldy #2                                         ; 8a9f: a0 02       ..
     lda (ARGA),y                                   ; 8aa1: b1 3a       .:
@@ -2202,7 +2202,7 @@ BADAT:
     ; **** Print atom
 PATOM:
     ; On Entry:
-    ;     HANDLE, NIND, ARG and ARG+1 are inputs
+    ;     ARG, ARG+1, HANDLE and NIND are inputs
     ldy #0                                         ; 8be9: a0 00       ..
     lda (ARG),y                                    ; 8beb: b1 30       .0
 PATOMB:
@@ -2275,7 +2275,7 @@ PNUM:
     ; **** Actual number printer
 PINT:
     ; On Entry:
-    ;     HANDLE, NIND, ACL and ACL+1 are inputs
+    ;     ACL, ACL+1, HANDLE and NIND are inputs
     ldx #5                                         ; 8c57: a2 05       ..
     lda #0                                         ; 8c59: a9 00       ..
     ; Clear 6 bytes of memory from NBUFF onwards
@@ -2884,7 +2884,7 @@ ATOA:
 
 ANUM:
     ; On Entry:
-    ;     TVSEXT, ARGA and ARGA+1 are inputs
+    ;     ARGA, ARGA+1 and TVSEXT are inputs
     ; On Exit:
     ;     Y: 2
     jsr ALLNUM                                     ; 8fba: 20 87 94     ..
@@ -3503,7 +3503,7 @@ SOCK:
 SOCKA:
     ; On Entry:
     ;     Z is an input
-    ;     WSB, WSB+1, ARGB and ARGB+1 are inputs
+    ;     ARGB, ARGB+1, WSB and WSB+1 are inputs
     bne LKG                                        ; 9360: d0 10       ..  ; routine
     rts                                            ; 9362: 60          `
 
@@ -3835,7 +3835,7 @@ SUBAP:
 
 MAPSTR:
     ; On Entry:
-    ;     TVSEXT, ARGA and ARGA+1 are inputs
+    ;     ARGA, ARGA+1 and TVSEXT are inputs
     jsr APFUN                                      ; 9578: 20 bc 94     .. ; Prelims for
     ldx #$0c                                       ; 957b: a2 0c       ..  ; MAP functions
 MAPMOV:
@@ -4748,7 +4748,7 @@ REGCDR:
 REGPIN:
     ; On Entry:
     ;     A, X and C are inputs
-    ;     GCA, GCA+1, l0009 and ARETOP are inputs
+    ;     ARETOP, GCA, GCA+1 and l0009 are inputs
     ror                                            ; 9adb: 6a          j
     bcs REGRTS                                     ; 9adc: b0 2d       .-
     ror                                            ; 9ade: 6a          j   ; Rotate in a clear bit
@@ -4786,7 +4786,7 @@ REGRTS:
 
 REGIST:
     ; On Entry:
-    ;     GCA, GCA+1, l0009 and ARETOP are inputs
+    ;     ARETOP, GCA, GCA+1 and l0009 are inputs
     lda GCA+1                                      ; 9b0c: a5 05       ..  ; This code added by RMT
     cmp ARETOP                                     ; 9b0e: c5 79       .y  ; 12/9/83 to prevent bug
     bcc REGIS1                                     ; 9b10: 90 e5       ..  ; probably caused by ARG
@@ -5252,7 +5252,7 @@ MORTIM:
 AJCELL:
     ; On Entry:
     ;     Y is an input
-    ;     GCA, l0009, l000a, AB, AB+1, ARETOP, CELL, CELL+1 and AD+1 are inputs
+    ;     AB, AB+1, AD+1, ARETOP, CELL, CELL+1, GCA, l0009 and l000a are inputs
     lda (CELL),y                                   ; 9df5: b1 7c       .|
     dey                                            ; 9df7: 88          .
     cmp AD+1                                       ; 9df8: c5 88       ..
@@ -5345,7 +5345,7 @@ NXPR:
 SPREG:
     ; On Entry:
     ;     Y is an input
-    ;     l0009, ARETOP, CELL and CELL+1 are inputs
+    ;     ARETOP, CELL, CELL+1 and l0009 are inputs
     lda (CELL),y                                   ; 9e72: b1 7c       .|  ; Stack register
     beq NULBOW                                     ; 9e74: f0 0e       ..
     sta GCA+1                                      ; 9e76: 85 05       ..
@@ -5635,7 +5635,7 @@ DIVPM:
     jsr MDA                                        ; a002: 20 25 a0     %.
 DIV:
     ; On Entry:
-    ;     ACL, ACL+1, XTNDL, XTNDL+1, AUXL and AUXL+1 are inputs
+    ;     ACL, ACL+1, AUXL, AUXL+1, XTNDL and XTNDL+1 are inputs
     ; On Exit:
     ;     Y: 0
     ldy #$10                                       ; a005: a0 10       ..

@@ -1765,7 +1765,7 @@ ce836
 sub_ce839
     ; On Entry:
     ;     A is an input
-    ;     l00ec, nmi_buffer_address and l00f7 are inputs
+    ;     l00ec, l00f7 and nmi_buffer_address are inputs
     sta l00ed                                                         ; e839: 85 ed       ..
     lda nmi_buffer_address                                            ; e83b: a5 f6       ..
     sta l00c9                                                         ; e83d: 85 c9       ..

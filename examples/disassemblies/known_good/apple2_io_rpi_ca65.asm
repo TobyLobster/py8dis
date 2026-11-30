@@ -95,8 +95,8 @@ CommStatus:
 ; $c753 referenced 2 times by $c724, $c73d
 Driver:
     ; On Entry:
-    ;     driver_command, driver_unit, driver_buffer, driver_buffer_high,
-    ;     driver_block and driver_block_high are inputs
+    ;     driver_block, driver_block_high, driver_buffer, driver_buffer_high,
+    ;     driver_command and driver_unit are inputs
     ldx driver_unit                                                   ; c753: a6 43       &.
     lda driver_command                                                ; c755: a5 42       %.
     beq GetStatus                                                     ; c757: f0 0c       p.

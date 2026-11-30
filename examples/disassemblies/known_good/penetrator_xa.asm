@@ -1418,8 +1418,8 @@ l5fac = logo_picture+8108
 // $6003 referenced 11 times by $61e5, $6203, $6255, $62a0, $6dab, $6e32, $6e4a, $6e5e, $6e70, $6e87, $7156
 serviceAudio
     // On Entry:
-    //     Bit1Mask, Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8432Mask,
-    //     audioMask, audioFrame and audioExplFrame are inputs
+    //     audioExplFrame, audioFrame, audioMask, Bit1Mask, Bit4Mask, Bit5Mask,
+    //     Bit6Mask, Bit7Mask and Bit8432Mask are inputs
     lda audioMask                                                     // 6003: a5 96       %.
     and audioFrame                                                    // 6005: 25 97       ..
     bne c600a                                                         // 6007: d0 01       P.
@@ -1590,9 +1590,9 @@ c60d1
 // $60d4 referenced 1 time by $7115
 inputGame
     // On Entry:
-    //     Bit1Mask, Bit2Mask, Bit3Mask, Bit4Mask, Bit7Mask, Bit8Mask,
-    //     playerShipX, playerShipY, bulletIndex, lastInput, fireCoolDown and
-    //     audioFrame are inputs
+    //     audioFrame, Bit1Mask, Bit2Mask, Bit3Mask, Bit4Mask, Bit7Mask,
+    //     Bit8Mask, bulletIndex, fireCoolDown, lastInput, playerShipX and
+    //     playerShipY are inputs
     lda fireCoolDown                                                  // 60d4: a5 94       %.
     beq c60da                                                         // 60d6: f0 02       p.
     dec fireCoolDown                                                  // 60d8: c6 94       F.
@@ -1729,11 +1729,12 @@ c6195
 // $61a1 referenced 1 time by $6dfd
 inputEdit
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, zVramH, tempBlock+12, tempBlock+16, Bit1Mask,
-    //     Bit2Mask, Bit3Mask, Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8Mask,
-    //     Bit12Mask, Bit8432Mask, gameMode, playerShipX, playerShipY,
-    //     terrainOrigin, monsterCnt, bufferInsert, bufferDraw, dangerTickCount,
-    //     dangerTickIdx, lastInput, audioMask and audioExplFrame are inputs
+    //     audioExplFrame, audioMask, Bit12Mask, Bit1Mask, Bit2Mask, Bit3Mask,
+    //     Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8432Mask, Bit8Mask,
+    //     bufferDraw, bufferInsert, dangerTickCount, dangerTickIdx, gameMode,
+    //     lastInput, monsterCnt, playerShipX, playerShipY, tempBlock+12,
+    //     tempBlock+16, terrainOrigin, zVramH, zWorldPtr and zWorldPtr+1 are
+    //     inputs
     lda KBD                                                           // 61a1: ad 00 c0    -.@ // Test for a key (bit 7 set if one has been pressed)
     bit Bit8Mask                                                      // 61a4: 24 73       ..
     beq c61af                                                         // 61a6: f0 07       p.
@@ -1873,8 +1874,8 @@ c6261
 // $6268 referenced 8 times by $637b, $64c4, $670d, $687a, $6939, $6d8e, $762b, $8642
 inputCheckForInput
     // On Entry:
-    //     Bit1Mask, Bit3Mask, Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8Mask,
-    //     Bit8432Mask, lastInput, audioMask and audioExplFrame are inputs
+    //     audioExplFrame, audioMask, Bit1Mask, Bit3Mask, Bit4Mask, Bit5Mask,
+    //     Bit6Mask, Bit7Mask, Bit8432Mask, Bit8Mask and lastInput are inputs
     lda KBD                                                           // 6268: ad 00 c0    -.@ // Test for a key (bit 7 set if one has been pressed)
     bit Bit8Mask                                                      // 626b: 24 73       ..
     bne c6297                                                         // 626d: d0 28       P.
@@ -2062,7 +2063,7 @@ return_3
 // $6397 referenced 2 times by $62b2, $62b8
 uiShowHighScores
     // On Entry:
-    //     zVramH, tempBlock+12 and Bit8765Mask are inputs
+    //     Bit8765Mask, tempBlock+12 and zVramH are inputs
     lda #$ca // 'J'                                                   // 6397: a9 ca       )J
     sta tempBlock+14                                                  // 6399: 85 64       ..
     lda #$b2 // '2'                                                   // 639b: a9 b2       )2
@@ -2310,7 +2311,7 @@ c6510
 // $6521 referenced 4 times by $6645, $6651, $66ee, $8650
 uiMainMenu
     // On Entry:
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     jsr drawClearScreen                                               // 6521: 20 38 7e    ...
 // $6524 referenced 1 time by $666c
 c6524
@@ -2795,7 +2796,7 @@ loop_c687a
 // $6887 referenced 1 time by $76a5
 uiWinScreen
     // On Entry:
-    //     tempBlock+12 and backLayer are inputs
+    //     backLayer and tempBlock+12 are inputs
     jsr drawClearScreen                                               // 6887: 20 38 7e    ...
     lda #0                                                            // 688a: a9 00       ).
     sta tempBlock+14                                                  // 688c: 85 64       ..
@@ -2895,7 +2896,7 @@ c6939
 // $693f referenced 1 time by $70dd
 uiShowGameLabels
     // On Entry:
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     lda #2                                                            // 693f: a9 02       ).
     sta updateHUD                                                     // 6941: 85 8d       ..
 // $6943 referenced 1 time by $69b2
@@ -2966,7 +2967,7 @@ return_6
 // $69b6 referenced 3 times by $69a8, $714c, $7685
 uiUpdateGameHud
     // On Entry:
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     clc                                                               // 69b6: 18          .
     lda lb2ad                                                         // 69b7: ad ad b2    --2
     adc #$31                                                          // 69ba: 69 31       ..
@@ -3031,7 +3032,7 @@ c6a2d
 // $6a30 referenced 3 times by $625e, $6e18, $6e3f
 uiShowEditLabels
     // On Entry:
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     lda #2                                                            // 6a30: a9 02       ).
     sta updateHUD                                                     // 6a32: 85 8d       ..
     clc                                                               // 6a34: 18          .
@@ -3227,7 +3228,7 @@ loop_c6b43
 // $6b50 referenced 1 time by $6b11
 uiGetHighScoreName
     // On Entry:
-    //     zVramH, tempBlock+12, tempBlock+14 and tempBlock+16 are inputs
+    //     tempBlock+12, tempBlock+14, tempBlock+16 and zVramH are inputs
     jsr drawClearScreen                                               // 6b50: 20 38 7e    ...
     clc                                                               // 6b53: 18          .
     ldx tempBlock+16                                                  // 6b54: a6 66       &.
@@ -3331,7 +3332,7 @@ c6c03
 uiFileLoadSave
     // On Entry:
     //     A: 0 or 1
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     sta tempBlock+15                                                  // 6c0d: 85 65       ..
     jsr drawClearScreen                                               // 6c0f: 20 38 7e    ...
     lda #<lb30c                                                       // 6c12: a9 0c       ).
@@ -3557,9 +3558,9 @@ loop_c6d8e
 // $6d97 referenced 2 times by $6bfb, $6ce1
 uiGetUserText
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, tempBlock+17, tempBlock+18, Bit1Mask,
-    //     Bit3Mask, Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8Mask,
-    //     Bit8432Mask, audioMask and audioExplFrame are inputs
+    //     audioExplFrame, audioMask, Bit1Mask, Bit3Mask, Bit4Mask, Bit5Mask,
+    //     Bit6Mask, Bit7Mask, Bit8432Mask, Bit8Mask, tempBlock+17, tempBlock+18,
+    //     zWorldPtr and zWorldPtr+1 are inputs
     lda #0                                                            // 6d97: a9 00       ).
     bit KBDSTRB                                                       // 6d99: 2c 10 c0    ..@ // Clear the keyboard strobe
 // $6d9c referenced 7 times by $6da1, $6dbf, $6dc7, $6dcf, $6dd3, $6dd9, $6de3
@@ -3622,9 +3623,9 @@ c6dee
 // $6df0 referenced 3 times by $6642, $6e78, $6e8f
 editLoop
     // On Entry:
-    //     zVramH, tempBlock+12, Bit1Mask, Bit2Mask, Bit3Mask, Bit4Mask,
-    //     Bit5Mask, Bit6Mask, Bit7Mask, Bit8Mask, Bit12Mask, Bit8432Mask,
-    //     monsterCnt, audioMask and audioExplFrame are inputs
+    //     audioExplFrame, audioMask, Bit12Mask, Bit1Mask, Bit2Mask, Bit3Mask,
+    //     Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8432Mask, Bit8Mask,
+    //     monsterCnt, tempBlock+12 and zVramH are inputs
     jsr drawClearScreen                                               // 6df0: 20 38 7e    ...
     jsr editInit                                                      // 6df3: 20 2e 6f    ...
     jsr editLoadStage                                                 // 6df6: 20 bb 70    .;.
@@ -3657,10 +3658,10 @@ c6e1b
 editHandleKeys
     // On Entry:
     //     A: 1 to $ff
-    //     zVramH, tempBlock+12, tempBlock+14, Bit1Mask, Bit2Mask, Bit3Mask,
-    //     Bit4Mask, Bit5Mask, Bit6Mask, Bit7Mask, Bit8432Mask, gameMode,
-    //     terrainOrigin, monsterCnt, dangerTickCount, dangerTickIdx, audioMask
-    //     and audioExplFrame are inputs
+    //     audioExplFrame, audioMask, Bit1Mask, Bit2Mask, Bit3Mask, Bit4Mask,
+    //     Bit5Mask, Bit6Mask, Bit7Mask, Bit8432Mask, dangerTickCount,
+    //     dangerTickIdx, gameMode, monsterCnt, tempBlock+12, tempBlock+14,
+    //     terrainOrigin and zVramH are inputs
     cmp #$36                                                          // 6e21: c9 36       I.
     bcs c6e42                                                         // 6e23: b0 1d       0.
     cmp #$31                                                          // 6e25: c9 31       I.
@@ -3738,9 +3739,9 @@ c6e92
 // $6e94 referenced 1 time by $6244
 editGameWorldRight
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit1Mask, Bit2Mask, Bit7Mask, gameMode,
-    //     terrainOrigin, monsterCnt, bufferInsert, bufferDraw, dangerTickCount
-    //     and dangerTickIdx are inputs
+    //     Bit1Mask, Bit2Mask, Bit7Mask, bufferDraw, bufferInsert,
+    //     dangerTickCount, dangerTickIdx, gameMode, monsterCnt, terrainOrigin,
+    //     zWorldPtr and zWorldPtr+1 are inputs
     lda lb2ad                                                         // 6e94: ad ad b2    --2
     cmp #4                                                            // 6e97: c9 04       I.
     bcc c6e9c                                                         // 6e99: 90 01       ..
@@ -3774,8 +3775,8 @@ c6ebd
 // $6ec0 referenced 1 time by $623b
 editGameWorldLeft
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit2Mask, Bit7Mask, gameMode, bufferInsert and
-    //     bufferDraw are inputs
+    //     Bit2Mask, Bit7Mask, bufferDraw, bufferInsert, gameMode, zWorldPtr and
+    //     zWorldPtr+1 are inputs
     lda zWorldPtr+1                                                   // 6ec0: a5 51       %.
     sta tempBlock+15                                                  // 6ec2: 85 65       ..
     lda zWorldPtr                                                     // 6ec4: a5 50       %.
@@ -3855,10 +3856,10 @@ c6f21
 // $6f2e referenced 1 time by $6df3
 editInit
     // On Exit:
-    //     playerShipX: $20
-    //     playerShipY: $5d
     //     dangerTickCount: $c2
     //     lastInput: $ff
+    //     playerShipX: $20
+    //     playerShipY: $5d
     lda #2                                                            // 6f2e: a9 02       ).
     sta gameMode                                                      // 6f30: 85 7b       ..
     lda #0                                                            // 6f32: a9 00       ).
@@ -3902,7 +3903,7 @@ loop_c6f5d
 // $6f76 referenced 1 time by $6e11
 editDrawCursor
     // On Entry:
-    //     zVramH, tempBlock+12, tempBlock+14 and playerShipX are inputs
+    //     playerShipX, tempBlock+12, tempBlock+14 and zVramH are inputs
     lda playerShipX                                                   // 6f76: a5 7c       %.
     lsr                                                               // 6f78: 4a          .
     sta tempBlock+15                                                  // 6f79: 85 65       ..
@@ -3954,8 +3955,8 @@ return_9
 // $6fc6 referenced 1 time by $61f0
 editSetTerrainBottom
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit12Mask, playerShipX, playerShipY and
-    //     bufferDraw are inputs
+    //     Bit12Mask, bufferDraw, playerShipX, playerShipY, zWorldPtr and
+    //     zWorldPtr+1 are inputs
     lda zWorldPtr+1                                                   // 6fc6: a5 51       %.
     sta tempBlock+5                                                   // 6fc8: 85 5b       ..
     lda zWorldPtr                                                     // 6fca: a5 50       %.
@@ -4009,7 +4010,7 @@ return_10
 // $700e referenced 1 time by $620e
 editSetTerrainTop
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, playerShipX, playerShipY and bufferDraw are
+    //     bufferDraw, playerShipX, playerShipY, zWorldPtr and zWorldPtr+1 are
     //     inputs
     lda zWorldPtr+1                                                   // 700e: a5 51       %.
     sta tempBlock+5                                                   // 7010: 85 5b       ..
@@ -4036,7 +4037,7 @@ c701d
 editPreSetEnemy
     // On Entry:
     //     tempBlock+3: 2 or 4
-    //     zWorldPtr, zWorldPtr+1, Bit1Mask, Bit2Mask, bufferDraw and audioFrame
+    //     audioFrame, Bit1Mask, Bit2Mask, bufferDraw, zWorldPtr and zWorldPtr+1
     //     are inputs
     lda zWorldPtr+1                                                   // 702f: a5 51       %.
     sta tempBlock+6                                                   // 7031: 85 5c       ..
@@ -4096,7 +4097,7 @@ c7068
 // $7079 referenced 1 time by $61f6
 editSetRadar
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit1Mask, Bit2Mask, bufferDraw and audioFrame
+    //     audioFrame, Bit1Mask, Bit2Mask, bufferDraw, zWorldPtr and zWorldPtr+1
     //     are inputs
     lda #4                                                            // 7079: a9 04       ).
     sta tempBlock+3                                                   // 707b: 85 59       ..
@@ -4123,7 +4124,7 @@ c7085
 // $709a referenced 1 time by $6214
 editSetMissile
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit1Mask, Bit2Mask, bufferDraw and audioFrame
+    //     audioFrame, Bit1Mask, Bit2Mask, bufferDraw, zWorldPtr and zWorldPtr+1
     //     are inputs
     lda #2                                                            // 709a: a9 02       ).
     sta tempBlock+3                                                   // 709c: 85 59       ..
@@ -4150,8 +4151,8 @@ c70a6
 // $70bb referenced 2 times by $6df6, $6e3c
 editLoadStage
     // On Entry:
-    //     Bit1Mask, Bit2Mask, Bit7Mask, gameMode, terrainOrigin, monsterCnt,
-    //     bufferInsert, dangerTickCount and dangerTickIdx are inputs
+    //     Bit1Mask, Bit2Mask, Bit7Mask, bufferInsert, dangerTickCount,
+    //     dangerTickIdx, gameMode, monsterCnt and terrainOrigin are inputs
     // On Exit:
     //     bufferDraw: 4
     jsr gameFindStage                                                 // 70bb: 20 ab 74    .+.
@@ -4349,7 +4350,7 @@ c71f4
 // $7204 referenced 1 time by $70da
 gameShowPlayer
     // On Entry:
-    //     zVramH, tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+12, tempBlock+14 and zVramH are inputs
     jsr drawClearScreen                                               // 7204: 20 38 7e    ...
     lda #$d2 // 'R'                                                   // 7207: a9 d2       )R
     sta tempBlock+1                                                   // 7209: 85 57       ..
@@ -4439,7 +4440,7 @@ return_11
 // $728a referenced 1 time by $7126
 gameCheckStage
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit7Mask, stopScrolling and nextStage are
+    //     Bit7Mask, nextStage, stopScrolling, zWorldPtr and zWorldPtr+1 are
     //     inputs
     // On Exit:
     //     C: clear
@@ -4485,9 +4486,9 @@ return_12
 gameAI
     // On Entry:
     //     C is an input
-    //     Bit1Mask, Bit3Mask, Bit5Mask, Bit8Mask, Bit12Mask, Bit34Mask,
-    //     Bit8432Mask, playerShipX, playerShipY, VARPNT, bufferInsert and
-    //     bufferDraw are inputs
+    //     Bit12Mask, Bit1Mask, Bit34Mask, Bit3Mask, Bit5Mask, Bit8432Mask,
+    //     Bit8Mask, bufferDraw, bufferInsert, playerShipX, playerShipY and
+    //     VARPNT are inputs
     lda VARPNT                                                        // 72c5: a5 83       %.
     sta inFlight                                                      // 72c7: 85 82       ..
     lda #0                                                            // 72c9: a9 00       ).
@@ -4743,8 +4744,9 @@ loop_c7428
 // $7438 referenced 6 times by $6e9c, $70c2, $70e3, $70e6, $7121, $71fa
 gameWorldMove
     // On Entry:
-    //     zWorldPtr, zWorldPtr+1, Bit1Mask, Bit2Mask, gameMode, terrainOrigin,
-    //     monsterCnt, bufferInsert, dangerTickCount and dangerTickIdx are inputs
+    //     Bit1Mask, Bit2Mask, bufferInsert, dangerTickCount, dangerTickIdx,
+    //     gameMode, monsterCnt, terrainOrigin, zWorldPtr and zWorldPtr+1 are
+    //     inputs
     // On Exit:
     //     C: clear
     jsr gameUpdateDangerBar                                           // 7438: 20 0d 75    ...
@@ -5070,7 +5072,7 @@ return_15
 gameNextPlayer
     // On Entry:
     //     zVramH: $20 or $40
-    //     tempBlock+12, tempBlock+14, numPlayers and activePlayer are inputs
+    //     activePlayer, numPlayers, tempBlock+12 and tempBlock+14 are inputs
     lda lb2a9                                                         // 7609: ad a9 b2    -)2
     bne c7633                                                         // 760c: d0 25       P.
     lda #$f5 // 'u'                                                   // 760e: a9 f5       )u
@@ -5195,7 +5197,7 @@ c76b7
 // $76bc referenced 5 times by $7075, $8030, $826d, $8344, $8417
 gameKillEnemy
     // On Entry:
-    //     zEnemyCol, tempBlock+3 and audioFrame are inputs
+    //     audioFrame, tempBlock+3 and zEnemyCol are inputs
     // On Exit:
     //     C: clear
     lda zEnemyCol                                                     // 76bc: a5 54       %.
@@ -5322,7 +5324,7 @@ c7765
 // $776b referenced 3 times by $6e0b, $70e9, $7136
 terrainShow
     // On Entry:
-    //     zVramH, terrainOrigin, bufferDraw and backLayer are inputs
+    //     backLayer, bufferDraw, terrainOrigin and zVramH are inputs
     ldy #8                                                            // 776b: a0 08        .
     lda #$ac // ','                                                   // 776d: a9 ac       ),
     ldx backLayer                                                     // 776f: a6 8f       &.
@@ -5390,7 +5392,7 @@ c77da
 terrainDrawLeftColumn
     // On Entry:
     //     A and Y are inputs
-    //     zVramH, zScreenCol and tempBlock+4 are inputs
+    //     tempBlock+4, zScreenCol and zVramH are inputs
     sty tempBlock+5                                                   // 77dc: 84 5b       ..
     sec                                                               // 77de: 38          .
     sbc tempBlock+5                                                   // 77df: e5 5b       e.
@@ -5533,7 +5535,7 @@ terrainDrawRightColumn
     // On Entry:
     //     tempBlock+4: 0 or 1
     //     A and Y are inputs
-    //     zVramH, zScreenCol, tempBlock+6 and tempBlock+7 are inputs
+    //     tempBlock+6, tempBlock+7, zScreenCol and zVramH are inputs
     sty tempBlock+5                                                   // 789f: 84 5b       ..
     sec                                                               // 78a1: 38          .
     sbc tempBlock+5                                                   // 78a2: e5 5b       e.
@@ -6297,7 +6299,7 @@ c7f14
 drawPlotXY
     // On Entry:
     //     X and Y are inputs
-    //     zVramH, tempBlock+14 and tempBlock+15 are inputs
+    //     tempBlock+14, tempBlock+15 and zVramH are inputs
     txa                                                               // 7f23: 8a          .
     lsr                                                               // 7f24: 4a          .
     sta tempBlock+18                                                  // 7f25: 85 68       ..
@@ -6364,8 +6366,8 @@ l7f6a = c7f68+2
 // $7f77 referenced 8 times by $800d, $806a, $80d6, $8133, $818b, $81dc, $823c, $83c9
 drawSprite
     // On Entry:
-    //     zVramH, zScreenCol, zCollision, tempBlock+2, tempBlock+3, tempBlock+5
-    //     and tempBlock+8 are inputs
+    //     tempBlock+2, tempBlock+3, tempBlock+5, tempBlock+8, zCollision,
+    //     zScreenCol and zVramH are inputs
     lda zScreenCol                                                    // 7f77: a5 53       %.
     lsr                                                               // 7f79: 4a          .
     sta tempBlock+4                                                   // 7f7a: 85 5a       ..
@@ -6432,8 +6434,8 @@ return_20
 // $7fcc referenced 2 times by $70fa, $713c
 drawPlayer
     // On Entry:
-    //     zVramH, zCollision, tempBlock+9, playerShipX, playerShipY, playerDead,
-    //     bufferDraw and audioFrame are inputs
+    //     audioFrame, bufferDraw, playerDead, playerShipX, playerShipY,
+    //     tempBlock+9, zCollision and zVramH are inputs
     lda playerShipY                                                   // 7fcc: a5 7d       %.
     sta tempBlock+2                                                   // 7fce: 85 58       ..
     lda #$0c                                                          // 7fd0: a9 0c       ).
@@ -6534,7 +6536,7 @@ c804e
 drawRadar
     // On Entry:
     //     A and X are inputs
-    //     zVramH, zScreenCol and zCollision are inputs
+    //     zCollision, zScreenCol and zVramH are inputs
     and #$7c                                                          // 806d: 29 7c       ..
     lsr                                                               // 806f: 4a          .
     lsr                                                               // 8070: 4a          .
@@ -6599,7 +6601,7 @@ c80d6
 drawMissile
     // On Entry:
     //     A and X are inputs
-    //     zVramH, zScreenCol, zCollision and Bit76Mask are inputs
+    //     Bit76Mask, zCollision, zScreenCol and zVramH are inputs
     tay                                                               // 80d9: a8          (
     lda lb622,x                                                       // 80da: bd 22 b6    =.6
     sta tempBlock+2                                                   // 80dd: 85 58       ..
@@ -6660,7 +6662,7 @@ c8133
 drawNuke
     // On Entry:
     //     A and X are inputs
-    //     zVramH, zScreenCol, zCollision and Bit3Mask are inputs
+    //     Bit3Mask, zCollision, zScreenCol and zVramH are inputs
     tay                                                               // 8136: a8          (
     lda lb622,x                                                       // 8137: bd 22 b6    =.6
     sta tempBlock+2                                                   // 813a: 85 58       ..
@@ -6719,7 +6721,7 @@ drawMonster
     // On Entry:
     //     A: 1 to $ff
     //     X is an input
-    //     zVramH, zScreenCol and zCollision are inputs
+    //     zCollision, zScreenCol and zVramH are inputs
     tay                                                               // 818e: a8          (
     lda lb622,x                                                       // 818f: bd 22 b6    =.6
     sta tempBlock+2                                                   // 8192: 85 58       ..
@@ -6772,7 +6774,7 @@ c81dc
 // $81df referenced 1 time by $7142
 drawBombs
     // On Entry:
-    //     zVramH and zCollision are inputs
+    //     zCollision and zVramH are inputs
     ldx #1                                                            // 81df: a2 01       ".
     // Search 2 bytes from lb31e for a non-zero byte
 // $81e1 referenced 1 time by $81e7
@@ -6882,7 +6884,7 @@ c8280
 // $8285 referenced 1 time by $713f
 drawBullets
     // On Entry:
-    //     zVramH, bufferDraw, bulletIndex and audioFrame are inputs
+    //     audioFrame, bufferDraw, bulletIndex and zVramH are inputs
     lda #0                                                            // 8285: a9 00       ).
     sta zScreenCol                                                    // 8287: 85 53       ..
     ldx bulletIndex                                                   // 8289: a6 88       &.
@@ -7041,7 +7043,7 @@ c834e
 // $8357 referenced 1 time by $7145
 drawExplosions
     // On Entry:
-    //     zVramH, zCollision and bufferDraw are inputs
+    //     bufferDraw, zCollision and zVramH are inputs
     // On Exit:
     //     C: clear
     lda #0                                                            // 8357: a9 00       ).
@@ -7125,8 +7127,8 @@ c83c9
 // $83d1 referenced 3 times by $6e0e, $70ec, $7139
 drawEnemies
     // On Entry:
-    //     zVramH, zCollision, Bit1Mask, Bit2Mask, Bit3Mask, Bit34Mask,
-    //     Bit76Mask, terrainOrigin and bufferDraw are inputs
+    //     Bit1Mask, Bit2Mask, Bit34Mask, Bit3Mask, Bit76Mask, bufferDraw,
+    //     terrainOrigin, zCollision and zVramH are inputs
     lda terrainOrigin                                                 // 83d1: a5 7e       %.
     sta zScreenCol                                                    // 83d3: 85 53       ..
     ldx bufferDraw                                                    // 83d5: a6 87       &.
@@ -7204,8 +7206,8 @@ return_22
 // $843f referenced 87 times by $62de, $62f1, $630a, $631d, $6336, $6349, $6362, $6375, $63da, $6406, $6423, $6534, $6547, $655a, $656d, $6580, $6593, $65a6, $65b9, $65cc, $65e7, $65fd, $6613, $6699, $66ac, $66bf, $66d2, $6744, $6757, $676a, $677d, $6790, $67a3, $67b6, $67c9, $67dc, $67ef, $6802, $6815, $6828, $683b, $684e, $6861, $6874, $68a5, $6953, $6966, $6979, $6990, $69a5, $69cf, $69e2, $6a04, $6a2a, $6a4d, $6a60, $6a73, $6a86, $6a9d, $6ab3, $6b83, $6b96, $6ba9, $6bbc, $6bcf, $6be2, $6bf5, $6c4f, $6c62, $6c78, $6c8b, $6c9e, $6cb1, $6cc4, $6cd7, $6d1a, $6d31, $6d44, $6d5b, $6d71, $6d88, $6f8b, $7217, $7232, $761e, $8474, $8478
 textOut
     // On Entry:
-    //     zVramH, tempBlock+1, tempBlock+2, tempBlock+10, tempBlock+11,
-    //     tempBlock+12 and tempBlock+14 are inputs
+    //     tempBlock+1, tempBlock+10, tempBlock+11, tempBlock+12, tempBlock+14,
+    //     tempBlock+2 and zVramH are inputs
     // On Exit:
     //     Z: set
     ldy #0                                                            // 843f: a0 00        .
@@ -7250,7 +7252,7 @@ c8470
 // $847a referenced 6 times by $68c0, $68db, $68fb, $6919, $84bb, $84bf
 textBigPrint
     // On Entry:
-    //     tempBlock+1, tempBlock+2, tempBlock+12, tempBlock+13 and tempBlock+14
+    //     tempBlock+1, tempBlock+12, tempBlock+13, tempBlock+14 and tempBlock+2
     //     are inputs
     ldy #0                                                            // 847a: a0 00        .
     lda (tempBlock+1),y                                               // 847c: b1 57       1.
@@ -7300,8 +7302,8 @@ c84ab
 c84c1
     // On Entry:
     //     A is an input
-    //     zVramH, tempBlock+3, tempBlock+7, tempBlock+8, tempBlock+14 and
-    //     tempBlock+15 are inputs
+    //     tempBlock+14, tempBlock+15, tempBlock+3, tempBlock+7, tempBlock+8 and
+    //     zVramH are inputs
     lsr                                                               // 84c1: 4a          .
     pha                                                               // 84c2: 48          .
     bcc c84cd                                                         // 84c3: 90 08       ..
@@ -7351,7 +7353,7 @@ textBCDtoSZ
     // On Entry:
     //     X: 0 or 1
     //     Y: 1 or 3
-    //     tempBlock+1, tempBlock+2 and Bit8765Mask are inputs
+    //     Bit8765Mask, tempBlock+1 and tempBlock+2 are inputs
     stx tempBlock+3                                                   // 84f9: 86 59       ..
     dey                                                               // 84fb: 88          .
     ldx #0                                                            // 84fc: a2 00       ".
@@ -7525,7 +7527,7 @@ c85d3
 setWorldFileName
     // On Entry:
     //     Y is an input
-    //     zWorldPtr, zWorldPtr+1 and pathPos are inputs
+    //     pathPos, zWorldPtr and zWorldPtr+1 are inputs
     tya                                                               // 85da: 98          .
     clc                                                               // 85db: 18          .   // Technically not needed, given the existing callers
     adc pathPos                                                       // 85dc: 65 95       ..
