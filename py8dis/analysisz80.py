@@ -56,6 +56,14 @@ PAIRS = {"af": ("a",) + cpuz80state.FLAGS, "bc": ("b", "c"), "de": ("d", "e"), "
          "ix": ("ixh", "ixl"), "iy": ("iyh", "iyl")}
 EIGHT_BIT = ("a", "b", "c", "d", "e", "h", "l", "ixh", "ixl", "iyh", "iyl", "i")
 
+# The names a declared exit can give a flag (see
+# Z80Analysis.declared_exits_z80()): the words the notes use (e.g. 'carry'),
+# and the flags' own names (e.g. 'cy'), but not 'c' or 'h', which are
+# registers
+FLAG_NAMES = {"sign": "s", "s": "s", "zero": "z", "z": "z", "half carry": "hc", "hc": "hc",
+              "parity/overflow": "pv", "parity": "pv", "overflow": "pv", "p/v": "pv", "pv": "pv",
+              "subtract": "n", "n": "n", "carry": "cy", "cy": "cy"}
+
 # What EXX and EX AF,AF' swap with the alternate set
 EXX_NAMES = ("b", "c", "d", "e", "h", "l")
 EX_AF_NAMES = ("a",) + cpuz80state.FLAGS
@@ -269,29 +277,72 @@ class Z80Analysis:
         behind, by runtime address: the registers and flags they preserve
         (names from cpuz80state.ALL), from on_exit descriptions of exactly
         '(preserved)', for a register ('a', 'b' etc.), a register pair
-        ('bc', 'de', 'hl', 'ix', 'iy', 'af'), or 'f' (all the flags). Only
-        those that declare something are included."""
+        ('bc', 'de', 'hl', 'ix', 'iy', 'af'), 'f' (all the flags), or a
+        flag (see FLAG_NAMES, e.g. 'carry'), or those of the alternate set
+        (e.g. "bc'"). Only those that declare something are included. (For
+        the values they declare, see declared_exit_values_z80().)"""
+        return self._declared_z80()[0]
+
+    def declared_exit_values_z80(self):
+        """The values of the registers and flags that the subroutines given
+        with subroutine() declare they leave, by runtime address, as {name
+        (from cpuz80state.ALL): its value}: from on_exit descriptions of
+        '(clear)' or '(set)' for a flag (see FLAG_NAMES, e.g. {'carry':
+        '(clear)'}), or a number for a register (0 to 255) or a register
+        pair (0 to $ffff, except AF), e.g. {'a': '0', 'hl': '$4000'} (see
+        utils.declared_number()). Only those that declare one are
+        included."""
+        return self._declared_z80()[1]
+
+    def _declared_z80(self):
+        """What declared_exits_z80() and declared_exit_values_z80() give,
+        worked out together (again only when a subroutine has been added
+        since)."""
         subroutines = session.current().trace.subroutines_list
         cached = getattr(self, "_declared_exits_z80", None)
         if cached is not None and cached[0] == len(subroutines):
             return cached[1]
-        result = {}
+        preserved_result = {}
+        values_result = {}
         for sub in subroutines:
             preserved = set()
+            values = {}
             for key, description in sub.on_exit.items():
-                name = str(key).lower()
-                if str(description).strip().lower() != "(preserved)":
+                name = str(key).strip().lower()
+                prime = "'" if name.endswith("'") else ""
+                base = name[:-1] if prime else name
+                keyword = str(description).strip().lower()
+                number = utils.declared_number(keyword)
+                if base in FLAG_NAMES:
+                    flag = FLAG_NAMES[base] + prime
+                    if keyword == "(preserved)":
+                        preserved.add(flag)
+                    elif keyword in ("(clear)", "(set)"):
+                        values[flag] = keyword == "(set)"
                     continue
-                if name in PAIRS:
-                    preserved.update(PAIRS[name])
-                elif name == "f":
-                    preserved.update(cpuz80state.FLAGS)
-                elif name in EIGHT_BIT:
-                    preserved.add(name)
+                if base == "f":
+                    halves = tuple(f + prime for f in cpuz80state.FLAGS)
+                elif base in PAIRS:
+                    halves = tuple(r + prime for r in PAIRS[base])
+                elif base in EIGHT_BIT:
+                    halves = (name,)
+                else:
+                    continue
+                if not all(r in cpuz80state.ALL for r in halves):
+                    # (IX, IY, their halves and I have no alternates)
+                    continue
+                if keyword == "(preserved)":
+                    preserved.update(halves)
+                elif number is not None and len(halves) == 1 and number <= 0xff:
+                    values[halves[0]] = number
+                elif number is not None and len(halves) == 2 and number <= 0xffff:
+                    values[halves[0]], values[halves[1]] = number >> 8, number & 0xff
             if preserved:
-                result.setdefault(sub.runtime_addr, set()).update(preserved)
-        self._declared_exits_z80 = (len(subroutines), result)
-        return result
+                preserved_result.setdefault(sub.runtime_addr, set()).update(preserved)
+            if values:
+                values_result.setdefault(sub.runtime_addr, {}).update(values)
+        self._declared_exits_z80 = (len(subroutines), (preserved_result, values_result))
+        return preserved_result, values_result
 
     # ********************************************************************************************
     # Subroutine summaries
@@ -754,17 +805,32 @@ class Z80Analysis:
         state_in = {}
         state_after = {}
 
+        declared_values = self.declared_exit_values_z80()
+
         def apply_declared(before, target):
             """What's known after code outside the binary (or with a hook)
             at runtime address 'target' (or None, for one that isn't known)
-            returns: what it's declared to preserve, as before."""
+            returns: what it's declared to preserve, as before, and the
+            values it's declared to leave (see declared_exit_values_z80())."""
             preserved = declared.get(target, set()) if target is not None else set()
             result = before.copy()
             result.block_end = False
             for name in cpuz80state.ALL:
                 if name != "sp" and name not in preserved:
                     result[name] = None
-            return result
+            return with_declared_values(result, target)
+
+        def with_declared_values(state, target):
+            """The state with the values the subroutine at runtime address
+            'target' is declared to leave (see declared_exit_values_z80()),
+            e.g. A 0 or the carry clear, whatever's worked out."""
+            values = declared_values.get(target) if target is not None else None
+            if not values or state is None or state == "unknown":
+                return state
+            state = state.copy()
+            for name, value in values.items():
+                state[name] = value
+            return state
 
         def exit_state(entry, visiting=()):
             """What's known at every return from the subroutine at entry (and
@@ -856,6 +922,8 @@ class Z80Analysis:
                     result = empty
                 elif result is None:
                     return None
+                # (With the values its subroutine() says it leaves)
+                result = with_declared_values(result, c.target(p))
             if not_called is not None:
                 # (CALL cc: or not called)
                 result = join(result, not_called)
@@ -1503,15 +1571,21 @@ class Z80Analysis:
             c = classification.get_classification(binary_addr)
             return "{0} {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(binary_addr))), c.mnemonic.lower() if config.get_lower_case() else c.mnemonic.upper())
 
+        import commands
         for entry in sorted(set(callers) | set(self.subroutine_exits)):
             runtime_addr = movemanager.b2r(BinaryAddr(entry))
             subroutine = declared.get(runtime_addr)
             move_id = session.current().moves.move_id_for_binary_addr[entry]
             sections = []
             use_sections = []
+            # (What its subroutine() gives for On Entry and On Exit, which
+            # are given instead of what's worked out)
+            declared_sections = commands.declared_note_sections(subroutine) if subroutine is not None else (None, None)
 
             # On Entry
-            if subroutine is None or not subroutine.on_entry:
+            if subroutine is not None and subroutine.on_entry:
+                sections.append(declared_sections[0])
+            else:
                 routines = frozenset([entry]) if entry in self.subroutine_exits else frozenset()
                 read = self._reads_from(entry, 0, frozenset([entry]), routines, only_moved=True)
                 before = self.states_before.get(entry)
@@ -1532,7 +1606,9 @@ class Z80Analysis:
                     use_sections.append("Used on entry:\n" + "\n".join(indent + line for line in use_lines))
 
             # On Exit
-            if entry in self.subroutine_exits and (subroutine is None or not subroutine.on_exit):
+            if subroutine is not None and subroutine.on_exit:
+                sections.append(declared_sections[1])
+            elif entry in self.subroutine_exits:
                 summary, at_exit = self.subroutine_exits[entry]
                 uses = [(call, self._read_after(call)) for call in sorted(callers[entry])]
                 relied_on = set()
@@ -1584,6 +1660,9 @@ class Z80Analysis:
                 text += "\n\n" + "\n".join(use_sections)
             binary_loc = movemanager.BinaryLocation(BinaryAddr(entry), move_id)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-1)
+            # (Its subroutine()'s On Entry and On Exit are done: see
+            # cpu.Cpu.comment_declared_notes())
+            self.declared_notes_done.add(runtime_addr)
 
     def comment_always_jumps(self):
         """Comment each conditional jump (JR cc, JP cc, DJNZ) whose condition

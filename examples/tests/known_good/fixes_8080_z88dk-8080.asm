@@ -25,7 +25,6 @@ c000b:
     cpi 0                                                             ; 0012: fe 00       ..
     jz start + finish_offset                                          ; 0014: ca 1a 00    ... ; Finish, with Z unknown
     call sub_c001b                                                    ; 0017: cd 1b 00    ... ; Increment A
-; ***************************************************************************************
 ; $1a referenced 1 time by $14
 finish:
     hlt                                                               ; 001a: 76          v

@@ -114,6 +114,9 @@ class Cpu:
         # The functions to call (with no arguments) to analyse the code once
         # it's traced and the CPU states are known (see analyse_code())
         self.code_analysis_fns = []
+        # The subroutines whose subroutine() notes have been added (see
+        # comment_declared_notes())
+        self.declared_notes_done = set()
         # True once trace() has finished, after which labels can be named
         # (see disassembly.py)
         self.trace_done = False
@@ -959,11 +962,14 @@ class Cpu:
             else:
                 byte_addrs.update(binary_addrs)
         byte_addrs -= word_addrs
-        # (Each run of bytes up to the next label)
+        # (Each run of bytes up to the next label, or the start of another
+        # table, which may get its label later, e.g. on the Z80, from the
+        # 'ld rr,nn' that loads its address)
+        table_starts = set(binary_addrs[0] for binary_addrs, _, _, _ in tables)
         run_start = None
         previous = None
         for b in sorted(byte_addrs):
-            if run_start is not None and (b != previous + 1 or is_label(b)):
+            if run_start is not None and (b != previous + 1 or is_label(b) or b in table_starts):
                 classification.add_classification(run_start, classification.Byte(previous + 1 - run_start))
                 run_start = None
             if run_start is None:
@@ -983,7 +989,7 @@ class Cpu:
             for b in binary_addrs:
                 if classification.is_classified(b):
                     continue
-                if runs and b == runs[-1][-1] + 1 and not is_label(b):
+                if runs and b == runs[-1][-1] + 1 and not is_label(b) and b not in table_starts:
                     runs[-1].append(b)
                 else:
                     runs.append([b])
@@ -1220,11 +1226,38 @@ class Cpu:
             self.calculate_cpu_states()
 
         # Call each of the code analysis functions, then the session's (e.g.
-        # from acorn.py, which may be set up before the CPU is chosen)
+        # from acorn.py, which may be set up before the CPU is chosen), then
+        # add the notes that subroutine() gives that they haven't
+        self.declared_notes_done = set()
         for f in self.code_analysis_fns:
             f()
         for f in session.current().trace.analysis_hooks:
             f()
+        self.comment_declared_notes()
+
+    def comment_declared_notes(self):
+        """For each subroutine in the binary whose subroutine() gives its
+        registers on entry or exit (on_entry or on_exit), its notes after its
+        label, indented, as py8dis's own notes are (see
+        commands.declared_note_sections()): 'On Entry:', then 'On Exit:'.
+        Not for one whose notes the CPU has made with them already (see
+        Cpu6502.comment_subroutine_notes(), which adds it to
+        declared_notes_done). For a subroutine given more than once, the
+        last is used, as for the notes."""
+        import commands
+        declared = {}
+        for subroutine in session.current().trace.subroutines_list:
+            declared[subroutine.runtime_addr] = subroutine
+        for runtime_addr, subroutine in declared.items():
+            if runtime_addr in self.declared_notes_done or not (subroutine.on_entry or subroutine.on_exit):
+                continue
+            binary_addr, move_id = movemanager.r2b(runtime_addr, subroutine.move_id)
+            if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+                continue
+            text = "\n".join(section for section in commands.declared_note_sections(subroutine) if section is not None)
+            binary_loc = movemanager.BinaryLocation(memorymanager.BinaryAddr(binary_addr), move_id)
+            disassembly.comment_binary(binary_loc, text, word_wrap=False, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-1)
+            self.declared_notes_done.add(runtime_addr)
 
     def trace(self):
         """Trace all the code from the entry points, then analyse it (called

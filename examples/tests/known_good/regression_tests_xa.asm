@@ -50,17 +50,15 @@ c202c
 
 // ***************************************************************************************
 // Store a value
-// 
-// On Entry:
-//     A: value to store
-//     Y: (ignored)
-// 
-// On Exit:
-//     Y: count
-//     A is preserved
 // ***************************************************************************************
 // $202f referenced 2 times by $2004, $2080
 store_value
+    // On Entry:
+    //     A: value to store
+    //     Y: (ignored)
+    // On Exit:
+    //     Y: count
+    //     A is preserved
     sta l0070                                                         // 202f: 85 70       .p
     ldx #0                                                            // 2031: a2 00       ..
     ldy #1                                                            // 2033: a0 01       ..

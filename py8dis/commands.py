@@ -764,30 +764,66 @@ def substitute_constants(instruction, reg, constants_dict, define_all_constants=
 # Cpu6502.comment_subroutine_notes())
 _PRESERVED_ORDER = "axyczvndi"
 
+def _on_exit_name(name):
+    """A register's or flag's name, as a subroutine header's 'On Exit:'
+    notes write it (see _on_exit_lines()): in capitals (e.g. 'A', 'HL',
+    'D'), but a Z80 flag's word in lower case (e.g. 'carry', as py8dis's
+    own notes write it)."""
+    import analysisz80
+    lower = name.lower()
+    return lower if len(lower.rstrip("'")) > 1 and lower.rstrip("'") in analysisz80.FLAG_NAMES else name.upper()
+
 def _on_exit_lines(on_exit):
     """The lines of a subroutine header's 'On Exit:' notes for on_exit (see
     subroutine()): 'X: description' for each register or flag, as given,
     except that '(clear)' or '(set)' for a flag is written 'clear' or 'set',
     and those whose description is '(preserved)' are together on a line of
     their own at the end, e.g. 'A, X and Y are preserved' (as py8dis's own
-    notes are)."""
+    notes are). (A Z80 flag's word is written in lower case, e.g. 'carry:
+    clear', see _on_exit_name().)"""
+    import analysisz80
     lines = []
     preserved = []
     for reg in on_exit:
         description = on_exit[reg]
         name = str(reg)
         keyword = str(description).strip().lower()
+        flag = (name.lower() in "nvdizc" and len(name) == 1) or name.lower().rstrip("'") in analysisz80.FLAG_NAMES
         if keyword == "(preserved)":
             preserved.append(name)
-        elif name.lower() in "nvdizc" and len(name) == 1 and keyword in ("(clear)", "(set)"):
-            lines.append(name.upper() + ": " + keyword[1:-1])
+        elif flag and keyword in ("(clear)", "(set)"):
+            lines.append(_on_exit_name(name) + ": " + keyword[1:-1])
         else:
-            lines.append(name.upper() + ": " + description)
+            lines.append(_on_exit_name(name) + ": " + description)
     if preserved:
         preserved.sort(key=lambda name: _PRESERVED_ORDER.find(name.lower()) if len(name) == 1 and name.lower() in _PRESERVED_ORDER else len(_PRESERVED_ORDER))
-        names = utils.and_list(name.upper() for name in preserved)
+        names = utils.and_list(_on_exit_name(name) for name in preserved)
         lines.append(names + (" is" if len(preserved) == 1 else " are") + " preserved")
     return lines
+
+def declared_note_sections(subroutine):
+    """The sections of a subroutine's notes (after its label, indented, see
+    cpu.Cpu.comment_declared_notes()) that its subroutine() gives, from its
+    on_entry and on_exit: (the 'On Entry:' section, or None, and the 'On
+    Exit:' section, or None), each as text, e.g. 'On Entry:\\n    A: number to
+    print'. On exit, those '(preserved)' are together on a line of their
+    own (see _on_exit_lines()). Each line is word wrapped (see
+    utils.wrap_note_line()), with the lines after its first lined up after
+    its name (e.g. 'A: ')."""
+    indent = config.get_indent_string()
+
+    def section(heading, lines):
+        if not lines:
+            return None
+        wrapped = []
+        for line in lines:
+            m = _re.match(r"[^:\s]+: ", line)
+            wrapped.append(indent + utils.wrap_note_line(line, indent, " " * len(m.group(0)) if m else ""))
+        return heading + "\n" + "\n".join(wrapped)
+
+    on_entry_lines = [_on_exit_name(str(reg)) + ": " + str(description) for reg, description in (subroutine.on_entry or {}).items()]
+    on_exit_lines = _on_exit_lines(subroutine.on_exit) if subroutine.on_exit else []
+    return section("On Entry:", on_entry_lines), section("On Exit:", on_exit_lines)
 
 def subroutine(runtime_addr, name=None, title=None, description=None, on_entry=None, on_exit=None, hook=None, move_id=None, is_entry_point=True, zero_page_written=None):
     """
@@ -802,10 +838,12 @@ def subroutine(runtime_addr, name=None, title=None, description=None, on_entry=N
 
     How: the name is given with entry() (so the subroutine is traced), or,
     with is_entry_point=False, as an optional label. If the subroutine is in
-    the loaded data, the header comment is added now, made from the title,
-    description and the on_entry and on_exit registers, between the
+    the loaded data and has a name, title or description, the header
+    comment is added now, made from the title and description, between the
     dividing lines (see config.set_subroutine_header()); it's an automatic
-    comment, so no_automatic_comment() at the address leaves it out. Then
+    comment, so no_automatic_comment() at the address leaves it out. The
+    on_entry and on_exit registers go in the notes after its label (see
+    declared_note_sections()), once it's traced. Then
     the subroutine is recorded (trace.add_subroutine()), and after tracing
     the CPU calls the hook as hook(runtime_addr, state, subroutine) for each
     call to it, and for the code at its address (in the CPU's
@@ -847,12 +885,14 @@ def subroutine(runtime_addr, name=None, title=None, description=None, on_entry=N
     runtime_addr = memorymanager.RuntimeAddr(runtime_addr)
     binary_loc = movemanager.r2b_checked(runtime_addr)
 
-    # if the subroutine is within the binary, output a header comment for it.
-    if memorymanager.is_data_loaded_at_binary_addr(binary_loc.binary_addr):
+    # if the subroutine is within the binary, output a header comment for it
+    # (if it's given a name, title or description: the registers on entry
+    # and exit go in the notes after its label, see declared_note_sections())
+    if memorymanager.is_data_loaded_at_binary_addr(binary_loc.binary_addr) and (name or title or description):
         # Format a comment for the subroutine header: the top dividing line
-        # (added even if there's no text below it), then the title,
-        # description and registers (each part after the first starting with
-        # a blank line), then the bottom dividing line if there was any text
+        # (added even if there's no text below it), then the title and
+        # description (the second part starting with a blank line), then the
+        # bottom dividing line if there was any text
         if config.get_subroutine_header() is not None:
             auto_comment(runtime_addr, config.get_subroutine_header(), word_wrap=False)
         middle = ""
@@ -860,14 +900,6 @@ def subroutine(runtime_addr, name=None, title=None, description=None, on_entry=N
             middle += title + "\n"
         if description is not None and len(description)>0:
             middle += "\n" + description + "\n"
-        if on_entry is not None and len(on_entry)>0:
-            middle += "\nOn Entry:\n"
-            for reg in on_entry:
-                middle += config.get_indent_string() + reg.upper() + ": " + on_entry[reg] + "\n"
-        if on_exit is not None and len(on_exit)>0:
-            middle += "\nOn Exit:\n"
-            for line in _on_exit_lines(on_exit):
-                middle += config.get_indent_string() + line + "\n"
         if middle.startswith("\n"):
             middle = middle[1:]
         if middle.endswith("\n"):

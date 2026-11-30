@@ -12533,7 +12533,7 @@ lf1a4 = lf1a3+1
 
 ; &f9c4 referenced 1 time by &f9b5
 .cf9c4
-    sta l00ba                                                         ; f9c4: 85 ba       ..
+    sta l00ba                                                         ; f9c4: 85 ba       ..  ; A=0
     ldx #&ff                                                          ; f9c6: a2 ff       ..
     lda l00c1                                                         ; f9c8: a5 c1       ..
     bne cf9d9                                                         ; f9ca: d0 0d       ..
@@ -12648,6 +12648,9 @@ lf1a4 = lf1a3+1
     ; after it
     ; On Entry:
     ;     l00bb, l00e2 and l00eb are inputs
+    ; On Exit:
+    ;     A: 0
+    ;     Y: 0
     ; 
     ; Used on entry:
     ;     l00bb: &fa46 jsr -> &e7e8 and
@@ -12661,6 +12664,9 @@ lf1a4 = lf1a3+1
     ; after it
     ; On Entry:
     ;     Y is an input
+    ; On Exit:
+    ;     A: 0
+    ;     Y: 0
     ; 
     ; Used on entry:
     ;     Y: &fa60 beq
@@ -13333,37 +13339,34 @@ lffb3 = osbyte150EntryPoint+1
     jmp (filev)                                                       ; ffdd: 6c 12 02    l..
 
 ; ***************************************************************************************
-; On Exit:
-;     A: the character read
-;     C: set if Escape was pressed
-;     D: clear
-;     X and Y are preserved
-; ***************************************************************************************
 ; &ffe0 referenced 2 times by &e924, &f960
 .OSRDCH
+    ; On Exit:
+    ;     A: the character read
+    ;     C: set if Escape was pressed
+    ;     D: clear
+    ;     X and Y are preserved
     jmp (rdchv)                                                       ; ffe0: 6c 10 02    l.. ; Read a character from the current input stream
 
-; ***************************************************************************************
-; On Exit:
-;     D: clear
-;     A, X and Y are preserved
 ; ***************************************************************************************
 ; &ffe3 referenced 2 times by &deb4, &fa62
 .OSASCI
     ; On Entry:
     ;     A is an input
+    ; On Exit:
+    ;     D: clear
+    ;     A, X and Y are preserved
     ; 
     ; Used on entry:
     ;     A: &ffe3 cmp
     cmp #&0d                                                          ; ffe3: c9 0d       ..  ; Write character A
     bne OSWRCH                                                        ; ffe5: d0 07       ..  ; Write character A
 ; ***************************************************************************************
-; On Exit:
-;     D: clear
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; &ffe7 referenced 6 times by &dbf7, &dbfa, &dc5f, &dc62, &e96c, &f967
 .OSNEWL
+    ; On Exit:
+    ;     D: clear
+    ;     A, X and Y are preserved
     ; Move the cursor down one line
     lda #&0a                                                          ; ffe7: a9 0a       ..  ; Write newline (characters 10 and 13)
     jsr OSWRCH                                                        ; ffe9: 20 ee ff     .. ; Write character 10
@@ -13371,12 +13374,11 @@ lffb3 = osbyte150EntryPoint+1
 .OSWRCR
     lda #&0d                                                          ; ffec: a9 0d       ..  ; Write carriage return (character 13)
 ; ***************************************************************************************
-; On Exit:
-;     D: clear
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; &ffee referenced 8 times by &e921, &e94b, &f8ca, &f8dc, &f98e, &faef, &ffe5, &ffe9
 .OSWRCH
+    ; On Exit:
+    ;     D: clear
+    ;     A, X and Y are preserved
     jmp (wrchv)                                                       ; ffee: 6c 0e 02    l.. ; Write character 13
 
 ; ***************************************************************************************
@@ -13384,11 +13386,10 @@ lffb3 = osbyte150EntryPoint+1
     jmp (wordv)                                                       ; fff1: 6c 0c 02    l..
 
 ; ***************************************************************************************
-; On Exit:
-;     A is preserved
-; ***************************************************************************************
 ; &fff4 referenced 3 times by &e371, &f9a8, &fb99
 .OSBYTE
+    ; On Exit:
+    ;     A is preserved
     jmp (bytev)                                                       ; fff4: 6c 0a 02    l..
 
 ; ***************************************************************************************

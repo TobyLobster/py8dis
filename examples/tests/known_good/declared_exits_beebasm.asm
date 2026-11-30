@@ -9,6 +9,9 @@ l0071   = &0071
 l0072   = &0072
 l0073   = &0073
 l0074   = &0074
+l0075   = &0075
+l0076   = &0076
+l0077   = &0077
 l0080   = &0080
 l0081   = &0081
 
@@ -17,6 +20,7 @@ ind1v   = &0230
 
 ; User memory (&0e00-&7fff)
 external_routine = &3000
+external_values = &3010
 
 ; MOS entry points (&ffb3-&fff9)
 OSRDCH  = &ffe0
@@ -31,7 +35,7 @@ OSWORD  = &fff1
     ldy #0                                                            ; 2000: a0 00       ..  A:-- X:-- Y:00 n---Z-
 ; &2002 referenced 1 time by &200b
 .loop_c2002
-    lda l205c,y                                                       ; 2002: b9 5c 20    .\  A:-- X:-- Y:0- ------
+    lda l2067,y                                                       ; 2002: b9 67 20    .g  A:-- X:-- Y:0- ------
     jsr OSWRCH                                                        ; 2005: 20 ee ff     .. A:-- X:-- Y:0- --d--- ; Write character A
     iny                                                               ; 2008: c8          .   A:-- X:-- Y:0- n-d-z-
     cpy #5                                                            ; 2009: c0 05       ..  A:-- X:-- Y:0- --d-??
@@ -56,7 +60,7 @@ OSWORD  = &fff1
 ; &202e referenced 1 time by &202c
 .c202e
     ldy #9                                                            ; 202e: a0 09       ..  A:-- X:07 Y:09 n---zc [70]:05 [71]:03 [72]:03 [73]:07
-    jsr vectored                                                      ; 2030: 20 59 20     Y  A:-- X:-- Y:09 ------ ; Jump through the vector at &0230
+    jsr vectored                                                      ; 2030: 20 64 20     d  A:-- X:-- Y:09 ------ ; Jump through the vector at &0230
     sty l0074                                                         ; 2033: 84 74       .t  A:-- X:-- Y:09 ------ [74]:09
     lda #0                                                            ; 2035: a9 00       ..  A:00 X:-- Y:09 n---Z- [74]:09
     sta l0080                                                         ; 2037: 85 80       ..  A:00 X:-- Y:09 n---Z- [74]:09 [80]:00
@@ -81,25 +85,29 @@ OSWORD  = &fff1
     lda #osword_read_line                                             ; 204f: a9 00       ..  A:00 X:-- Y:-- n---Zc [74]:09 [80]:00
     jsr OSWORD                                                        ; 2051: 20 f1 ff     .. A:-- X:-- Y:-- ------ ; Read line from input stream (exits with C=1 if ESCAPE pressed)
     lda l0080                                                         ; 2054: a5 80       ..  A:-- X:-- Y:-- ------
-    beq return_1                                                      ; 2056: f0 00       ..  A:-- X:-- Y:-- ------
+    beq c2058                                                         ; 2056: f0 00       ..  A:-- X:-- Y:-- ------
 ; &2058 referenced 1 time by &2056
-.return_1
-    rts                                                               ; 2058: 60          `   A:-- X:-- Y:-- ------
+.c2058
+    ldx #1                                                            ; 2058: a2 01       ..  A:-- X:01 Y:-- n---z-
+    jsr external_values                                               ; 205a: 20 10 30     .0 A:00 X:-- Y:05 ------
+    sta l0075                                                         ; 205d: 85 75       .u  A:00 X:-- Y:05 ------ [75]:00 ; A=0
+    sty l0076                                                         ; 205f: 84 76       .v  A:00 X:-- Y:05 ------ [75]:00 [76]:05 ; Y=5
+    stx l0077                                                         ; 2061: 86 77       .w  A:00 X:-- Y:05 ------ [75]:00 [76]:05
+    rts                                                               ; 2063: 60          `   A:-- X:-- Y:-- ------
 
 ; ***************************************************************************************
 ; Jump through the vector at &0230
-; 
-; On Exit:
-;     Y is preserved
 ; ***************************************************************************************
-; &2059 referenced 1 time by &2030
+; &2064 referenced 1 time by &2030
 .vectored
-    jmp (ind1v)                                                       ; 2059: 6c 30 02    l0. A:-- X:-- Y:-- ------
+    ; On Exit:
+    ;     Y is preserved
+    jmp (ind1v)                                                       ; 2064: 6c 30 02    l0. A:-- X:-- Y:-- ------
 
 ; A table of 5 bytes, indexed by Y (0 to 4), read at &2002
-; &205c referenced 1 time by &2002
-.l205c
-    equs "HELLO"                                                      ; 205c: 48 45 4c... HEL
+; &2067 referenced 1 time by &2002
+.l2067
+    equs "HELLO"                                                      ; 2067: 48 45 4c... HEL
 .pydis_end
 
 
@@ -116,15 +124,19 @@ save pydis_start, pydis_end
 ;     c2044:              1
 ;     c204b:              1
 ;     c204f:              1
+;     c2058:              1
+;     external_values:    1
 ;     ind1v:              1
 ;     l0070:              1
 ;     l0071:              1
 ;     l0072:              1
 ;     l0073:              1
 ;     l0074:              1
-;     l205c:              1
+;     l0075:              1
+;     l0076:              1
+;     l0077:              1
+;     l2067:              1
 ;     loop_c2002:         1
-;     return_1:           1
 ;     vectored:           1
 
 ; Automatically generated labels:
@@ -132,24 +144,27 @@ save pydis_start, pydis_end
 ;     c2044
 ;     c204b
 ;     c204f
+;     c2058
 ;     l0070
 ;     l0071
 ;     l0072
 ;     l0073
 ;     l0074
+;     l0075
+;     l0076
+;     l0077
 ;     l0080
 ;     l0081
-;     l205c
+;     l2067
 ;     loop_c2002
-;     return_1
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 97 bytes
-;     Code                     = 92 bytes (95%)
+;     Total size (Code + Data) = 108 bytes
+;     Code                     = 103 bytes (95%)
 ;     Data                     = 5 bytes (5%)
 ;
-;     Number of instructions   = 42
+;     Number of instructions   = 47
 ;     Number of data bytes     = 0 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 5 bytes

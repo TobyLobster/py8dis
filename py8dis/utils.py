@@ -60,17 +60,28 @@ def note(s):
     control file."""
     print("note: %s" % (s), file=sys.stderr)
 
-def wrap_note_line(text, indent):
+def wrap_note_line(text, indent, hanging=""):
     """'text', a line of a subroutine's note (On Entry or On Exit, whose lines
     begin with 'indent'), word wrapped so that its lines end by
     config.get_word_wrap_comment_column(), as other comments do (see
     mainformatter.format_comment()), counting the note's comment's indent
     (one level), the comment prefix (e.g. '; ') and 'indent', unless a word
-    is longer. Lines after the first begin with 'indent'."""
+    is longer. Lines after the first begin with 'indent' (then 'hanging',
+    e.g. spaces to line them up after 'A: ')."""
     prefix = config.get_indent_string() + config.get_assembler().comment_prefix() + " " + indent
     width = max(20, config.get_word_wrap_comment_column() - len(prefix))
-    lines = textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False) or [""]
+    lines = textwrap.wrap(text, width, subsequent_indent=hanging, break_long_words=False, break_on_hyphens=False) or [""]
     return ("\n" + indent).join(lines)
+
+def declared_number(text):
+    """The number a description is (e.g. a subroutine()'s on_exit value for
+    a register, see Cpu6502.declared_exits()), if it's just a number:
+    decimal (e.g. '0'), or hex with '$', '&' or '0x' (e.g. '$ff');
+    otherwise None."""
+    m = re.match(r"^(\$|&|0x)?([0-9a-f]+)$", str(text).strip().lower())
+    if m is None or (m.group(1) is None and not m.group(2).isdigit()):
+        return None
+    return int(m.group(2), 10 if m.group(1) is None else 16)
 
 def ordinal(n):
     """n (an int) as an ordinal: '1st', '2nd', '3rd', '4th', '11th',

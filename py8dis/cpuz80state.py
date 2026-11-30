@@ -211,10 +211,19 @@ class CpuState:
     def show(self):
         """The CPU state, for config.set_show_cpu_state(True), e.g.
         'A:41 BC:12-- DE:---- HL:---- IX:---- IY:---- SP:---- sZh-nc': each
-        register (or pair) in hex ('--' for a byte that's not known), then
-        each flag (S, Z, H, P/V, N, C) as an upper case letter if set, lower
-        case if clear, or '-' if not known. (The alternate set and I aren't
-        shown, but are in the JSON.)"""
+        register (or pair) in hex ('--' for a byte that's not known; a pair
+        known to be one of up to 4 values gives them, e.g. 'HL:4000/5800'),
+        then each flag (S, Z, H, P/V, N, C) as an upper case letter if set,
+        lower case if clear, or '-' if not known. (The alternate set and I
+        aren't shown, but are in the JSON.)"""
+        def pair(name):
+            """A register pair's four hex digits (see byte()), or the values
+            it's known to be one of, e.g. '4000/5800'."""
+            values = self.possible.get(name)
+            if values is not None and len(values) <= 4:
+                return "/".join(utils.plainhex4(v) for v in sorted(values))
+            hi, lo = PAIRS[name]
+            return byte(hi) + byte(lo)
         def byte(name):
             """A register's two hex digits, or '--' (or, for a set of
             values, e.g. '0-', with the digits they agree on: see
@@ -228,9 +237,8 @@ class CpuState:
             v = self.values[name]
             return "-" if v is None else (letter.upper() if v else letter)
         sp = self.values["sp"]
-        return "A:%s BC:%s%s DE:%s%s HL:%s%s IX:%s%s IY:%s%s SP:%s %s" % (
-            byte("a"), byte("b"), byte("c"), byte("d"), byte("e"), byte("h"), byte("l"),
-            byte("ixh"), byte("ixl"), byte("iyh"), byte("iyl"),
+        return "A:%s BC:%s DE:%s HL:%s IX:%s IY:%s SP:%s %s" % (
+            byte("a"), pair("bc"), pair("de"), pair("hl"), pair("ix"), pair("iy"),
             "----" if sp is None else utils.plainhex4(sp),
             "".join(flag(name, letter) for name, letter in zip(FLAGS, "szhpnc")))
 

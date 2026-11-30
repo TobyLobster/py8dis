@@ -3,7 +3,8 @@
 ; control file): the OS calls whose on_exit acorn.bbc() gives (OSWRCH
 ; preserves A, X and Y and clears D, OSRDCH preserves X and Y, and both
 ; write only the OS's part of zero page), a routine outside the binary, and
-; one in it that jumps through a vector. Assemble with:
+; one in it that jumps through a vector, and one outside it that leaves A
+; and Y with values. Assemble with:
 ;
 ;   acme -o ../orig/declared_exits.orig declared_exits.asm
 ;
@@ -76,7 +77,16 @@ start
     jsr osword
     lda $80
     beq +
-+   rts
+
+    ; 7. A routine outside the binary that the control file declares
+    ;    leaves A 0 and Y 5 (on_exit={'a': "0", 'y': "$05"}): so they're
+    ;    known after it, and X isn't
++   ldx #1
+    jsr $3010
+    sta $75                 ; A=0
+    sty $76                 ; Y=5
+    stx $77
+    rts
 
 vectored
     jmp ($0230)

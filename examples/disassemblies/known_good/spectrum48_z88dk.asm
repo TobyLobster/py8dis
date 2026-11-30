@@ -97,12 +97,11 @@ error_1:
 
 ; ***************************************************************************************
 ; Print a character
-; 
-; On Entry:
-;     A: the character
 ; ***************************************************************************************
 ; $10 referenced 21 times by $07ad, $07b6, $0c3d, $1341, $1359, $1838, $187c, $196c, $1ffa, $201e, $2020, $2022, $2042, $205e, $220d, $220f, $2df0, $2df6, $2f64, $2f75, $2f85
 print_a:
+    ; On Entry:
+    ;     A: the character
     ; On Exit:
     ;     HL' is preserved
     jp print_a_2                                                      ; 0010: c3 f2 15    ... 10 cycles
@@ -111,12 +110,11 @@ print_a:
 
 ; ***************************************************************************************
 ; Get the current BASIC character
-; 
-; On Exit:
-;     A: the character, at CH_ADD
 ; ***************************************************************************************
 ; $18 referenced 48 times by $0652, $06e4, $12dd, $1805, $180b, $1b32, $1b6c, $1b6f, $1bf4, $1cd5, $1df5, $1e10, $1e1e, $1fdf, $1ffc, $204e, $20ce, $21bf, $21ca, $21e6, $2320, $2382, $24fb, $252a, $25b3, $2695, $26b5, $2712, $273a, $27dc, $2879, $2886, $28b6, $2935, $2942, $29aa, $29ba, $29c4, $29e0, $29f2, $2a1b, $2a3c, $2a64, $2a72, $2a8d, $2c41, $2cda, $3600
 get_char:
+    ; On Exit:
+    ;     A: the character, at CH_ADD
     ld hl,(ch_add)                                                    ; 0018: 2a 5d 5c    *]\ 16 cycles
     ld a,(hl)                                                         ; 001b: 7e          ~   7 cycles
 ; $1c referenced 1 time by $23
@@ -125,12 +123,11 @@ test_char:
     ret nc                                                            ; 001f: d0          .   5/11 cycles
 ; ***************************************************************************************
 ; Get the next BASIC character
-; 
-; On Exit:
-;     A: the character, at CH_ADD
 ; ***************************************************************************************
 ; $20 referenced 83 times by $065f, $0693, $0698, $06ac, $06cf, $06f5, $072a, $1814, $1992, $1a02, $1b28, $1b42, $1b74, $1c79, $1c81, $1d07, $1d73, $1d79, $1d7c, $1dec, $1e34, $1f73, $1f7c, $1f81, $1f8d, $1f93, $1fa3, $1faa, $1faf, $2012, $2067, $2074, $20ca, $20d4, $20dc, $21e1, $21fa, $2326, $238d, $2522, $25af, $25e8, $25f1, $2630, $2637, $266e, $2678, $2681, $270e, $2720, $2791, $27c2, $27c9, $27cf, $27d4, $27e1, $27e9, $27f7, $27fb, $2801, $2802, $287e, $289a, $289b, $28a7, $28c1, $28db, $28de, $2948, $29d6, $29eb, $2a22, $2a48, $2a58, $2a82, $2c2e, $2c4a, $2ca2, $2cc3, $2ccb, $2ce8, $2cf4, $2cfe
 next_char:
+    ; On Exit:
+    ;     A: the character, at CH_ADD
     call ch_add_plus_1                                                ; 0020: cd 74 00    .t. 17 cycles
     jr test_char                                                      ; 0023: 18 f7       ..  12 cycles
 
@@ -144,16 +141,14 @@ fp_calc:
 
 ; ***************************************************************************************
 ; Make space in the workspace
-; 
-; On Entry:
-;     BC: the number of bytes
-; 
-; On Exit:
-;     DE: the first byte
-;     HL: the last byte
 ; ***************************************************************************************
 ; $30 referenced 12 times by $0621, $08be, $211c, $256f, $25c8, $265b, $2b83, $35ab, $35d4, $35ec, $3622, $365d
 bc_spaces:
+    ; On Entry:
+    ;     BC: the number of bytes
+    ; On Exit:
+    ;     DE: the first byte
+    ;     HL: the last byte
     push bc                                                           ; 0030: c5          .   11 cycles
     ld hl,(worksp)                                                    ; 0031: 2a 61 5c    *a\ 16 cycles
     push hl                                                           ; 0034: e5          .   11 cycles
@@ -362,12 +357,11 @@ main_keys:
 
 ; ***************************************************************************************
 ; Scan the keyboard
-; 
-; On Exit:
-;     DE: the keys pressed (E the key, D a shift key, $FF if none)
 ; ***************************************************************************************
 ; $028e referenced 2 times by $02bf, $2646
 key_scan:
+    ; On Exit:
+    ;     DE: the keys pressed (E the key, D a shift key, $FF if none)
     ld l,$2f                                                          ; 028e: 2e 2f       ./  7 cycles
     ld de,$ffff                                                       ; 0290: 11 ff ff    ... 10 cycles
     ld bc,$fefe                                                       ; 0293: 01 fe fe    ... 10 cycles
@@ -609,13 +603,12 @@ k_at_char:
 
 ; ***************************************************************************************
 ; Make a sound
-; 
-; On Entry:
-;     DE: the duration (frequency times seconds)
-;     HL: the period (437500 / frequency - 30.125)
 ; ***************************************************************************************
 ; $03b5 referenced 4 times by $0469, $0f44, $1091, $116f
 beeper:
+    ; On Entry:
+    ;     DE: the duration (frequency times seconds)
+    ;     HL: the period (437500 / frequency - 30.125)
     di                                                                ; 03b5: f3          .   4 cycles
     ld a,l                                                            ; 03b6: 7d          }   4 cycles
     srl l                                                             ; 03b7: cb 3d       .=  8 cycles
@@ -790,14 +783,13 @@ zx81_name:
 
 ; ***************************************************************************************
 ; Save bytes to tape
-; 
-; On Entry:
-;     IX: the start
-;     DE: the length
-;     A: the flag byte ($00 for a header, $FF for data)
 ; ***************************************************************************************
 ; $04c2 referenced 2 times by $098a, $099e
 sa_bytes:
+    ; On Entry:
+    ;     IX: the start
+    ;     DE: the length
+    ;     A: the flag byte ($00 for a header, $FF for data)
     ld hl,sa_ld_ret                                                   ; 04c2: 21 3f 05    !?. 10 cycles
     push hl                                                           ; 04c5: e5          .   11 cycles
     ld hl,$1f80                                                       ; 04c6: 21 80 1f    !.. 10 cycles
@@ -929,18 +921,16 @@ sa_ld_end:
 
 ; ***************************************************************************************
 ; Load bytes from tape
-; 
-; On Entry:
-;     IX: the start
-;     DE: the length
-;     A: the flag byte ($00 for a header, $FF for data)
-;     F: carry set to load, clear to verify
-; 
-; On Exit:
-;     F: carry set if it worked
 ; ***************************************************************************************
 ; $0556 referenced 2 times by $076e, $0802
 ld_bytes:
+    ; On Entry:
+    ;     IX: the start
+    ;     DE: the length
+    ;     A: the flag byte ($00 for a header, $FF for data)
+    ;     F: carry set to load, clear to verify
+    ; On Exit:
+    ;     F: carry set if it worked
     inc d                                                             ; 0556: 14          .   4 cycles
     ex af,af'                                                         ; 0557: 08          .   4 cycles
     dec d                                                             ; 0558: 15          .   4 cycles
@@ -2134,13 +2124,12 @@ po_attr_2:
 
 ; ***************************************************************************************
 ; Print a message
-; 
-; On Entry:
-;     A: the message number
-;     DE: the message table
 ; ***************************************************************************************
 ; $0c0a referenced 6 times by $0792, $097a, $0ca4, $1299, $1346, $134d
 po_msg:
+    ; On Entry:
+    ;     A: the message number
+    ;     DE: the message table
     push hl                                                           ; 0c0a: e5          .   11 cycles
     ld h,0                                                            ; 0c0b: 26 00       &.  7 cycles
     ex (sp),hl                                                        ; 0c0d: e3          .   19 cycles
@@ -2466,13 +2455,12 @@ cl_all:
     ld bc,$1821                                                       ; 0dd6: 01 21 18    .!. 10 cycles
 ; ***************************************************************************************
 ; Set the print position
-; 
-; On Entry:
-;     B: 24 - the line
-;     C: 33 - the column
 ; ***************************************************************************************
 ; $0dd9 referenced 9 times by $0a3a, $0a5c, $0abf, $0d44, $0dad, $0ef1, $1184, $20bb, $2171
 cl_set:
+    ; On Entry:
+    ;     B: 24 - the line
+    ;     C: 33 - the column
     ld hl,$5b00                                                       ; 0dd9: 21 00 5b    !.[ 10 cycles
     bit 1,(iy+flags - err_nr)                                         ; 0ddc: fd cb 01... ... 20 cycles
     jr nz,cl_set_2                                                    ; 0de0: 20 12        .  7/12 cycles
@@ -2555,12 +2543,11 @@ cl_scr_3:
     ld b,1                                                            ; 0e42: 06 01       ..  7 cycles
 ; ***************************************************************************************
 ; Clear lines at the bottom of the display
-; 
-; On Entry:
-;     B: the number of lines
 ; ***************************************************************************************
 ; $0e44 referenced 3 times by $0d7b, $0dc6, $17a7
 cl_line:
+    ; On Entry:
+    ;     B: the number of lines
     ; On Exit:
     ;     B is preserved
     push bc                                                           ; 0e44: c5          .   11 cycles
@@ -3567,12 +3554,11 @@ init_strm:
 
 ; ***************************************************************************************
 ; Wait for a key
-; 
-; On Exit:
-;     A: the key
 ; ***************************************************************************************
 ; $15d4 referenced 7 times by $0981, $0cb3, $0f38, $0f68, $0f6c, $101e, $1021
 wait_key:
+    ; On Exit:
+    ;     A: the key
     bit 5,(iy+tv_flag - err_nr)                                       ; 15d4: fd cb 02... ... 20 cycles
     jr nz,wait_key1                                                   ; 15d8: 20 04        .  7/12 cycles
     set 3,(iy+tv_flag - err_nr)                                       ; 15da: fd cb 02... ... 23 cycles
@@ -3620,12 +3606,11 @@ call_sub:
 
 ; ***************************************************************************************
 ; Open a channel
-; 
-; On Entry:
-;     A: the stream (0 or 1 the lower screen, 2 the upper screen, 3 the printer)
 ; ***************************************************************************************
 ; $1601 referenced 16 times by $0777, $0973, $0c7a, $0c9d, $0cc7, $0d96, $0dbe, $0fd6, $1073, $12ae, $1802, $1fd2, $2084, $2090, $362d, $3651
 chan_open:
+    ; On Entry:
+    ;     A: the stream (0 or 1 the lower screen, 2 the upper screen, 3 the printer)
     add a,a                                                           ; 1601: 87          .   4 cycles
     add a,$16                                                         ; 1602: c6 16       ..  7 cycles
     ld l,a                                                            ; 1604: 6f          o   4 cycles
@@ -4531,12 +4516,11 @@ e_l_1:
 
 ; ***************************************************************************************
 ; Print a number from 0 to 9999
-; 
-; On Entry:
-;     BC: the number
 ; ***************************************************************************************
 ; $1a1b referenced 3 times by $1354, $135f, $2f88
 out_num_1:
+    ; On Entry:
+    ;     BC: the number
     push de                                                           ; 1a1b: d5          .   11 cycles
     push hl                                                           ; 1a1c: e5          .   11 cycles
     xor a                                                             ; 1a1d: af          .   4 cycles
@@ -5486,23 +5470,21 @@ two_p_1:
 
 ; ***************************************************************************************
 ; Get a number from the calculator stack
-; 
-; On Exit:
-;     A: the number (0-255)
 ; ***************************************************************************************
 ; $1e94 referenced 8 times by $0443, $171e, $207c, $2208, $2294, $2371, $2376, $3645
 find_int1:
+    ; On Exit:
+    ;     A: the number (0-255)
     call fp_to_a                                                      ; 1e94: cd d5 2d    ..- 17 cycles    ; Get a number from the calculator stack
     jr find_i_1                                                       ; 1e97: 18 03       ..  12 cycles
 
 ; ***************************************************************************************
 ; Get a number from the calculator stack
-; 
-; On Exit:
-;     BC: the number (0-65535)
 ; ***************************************************************************************
 ; $1e99 referenced 17 times by $045b, $045f, $06fc, $0705, $0731, $1825, $1e42, $1e4f, $1e67, $1e8f, $1eac, $1f3a, $2019, $2ada, $34a5, $34ac, $34b3
 find_int2:
+    ; On Exit:
+    ;     BC: the number (0-65535)
     call fp_to_bc                                                     ; 1e99: cd a2 2d    ..- 17 cycles    ; Get a number from the calculator stack
 ; $1e9c referenced 1 time by $1e97
 find_i_1:
@@ -5648,14 +5630,13 @@ pause_end:
 
 ; ***************************************************************************************
 ; Test for the BREAK key
-; 
-; On Exit:
-;     F: carry clear if pressed
 ; ***************************************************************************************
 ; $1f54 referenced 2 times by $0efd, $1b76
 break_key:
     ; On Entry:
     ;     carry is an input
+    ; On Exit:
+    ;     F: carry clear if pressed
     ld a,$7f                                                          ; 1f54: 3e 7f       >.  7 cycles
     in a,(ula_port)                                                   ; 1f56: db fe       ..  11 cycles    ; Read the keyboard (SPACE-B)
     rra                                                               ; 1f58: 1f          .   4 cycles
@@ -5818,13 +5799,12 @@ pr_item_3:
     jp nz,print_fp                                                    ; 2039: c2 e3 2d    ..- 10 cycles    ; Print the number on the calculator stack
 ; ***************************************************************************************
 ; Print a string
-; 
-; On Entry:
-;     DE: the string
-;     BC: its length
 ; ***************************************************************************************
 ; $203c referenced 1 time by $2043
 pr_string:
+    ; On Entry:
+    ;     DE: the string
+    ;     BC: its length
     ld a,b                                                            ; 203c: 78          x   4 cycles
     or c                                                              ; 203d: b1          .   4 cycles
     dec bc                                                            ; 203e: 0b          .   6 cycles
@@ -6278,17 +6258,15 @@ border_1:
 
 ; ***************************************************************************************
 ; Get the screen address of a pixel
-; 
-; On Entry:
-;     B: y (0 at the bottom)
-;     C: x
-; 
-; On Exit:
-;     HL: the address
-;     A: the pixel's bit (0-7, from the left)
 ; ***************************************************************************************
 ; $22aa referenced 2 times by $22ce, $22e9
 pixel_add:
+    ; On Entry:
+    ;     B: y (0 at the bottom)
+    ;     C: x
+    ; On Exit:
+    ;     HL: the address
+    ;     A: the pixel's bit (0-7, from the left)
     ld a,$af                                                          ; 22aa: 3e af       >.  7 cycles
     sub b                                                             ; 22ac: 90          .   4 cycles
     jp c,report_bc                                                    ; 22ad: da f9 24    ..$ 10 cycles
@@ -6339,13 +6317,12 @@ plot:
 
 ; ***************************************************************************************
 ; Plot a pixel
-; 
-; On Entry:
-;     B: y (0 at the bottom)
-;     C: x
 ; ***************************************************************************************
 ; $22e5 referenced 2 times by $22df, $24ee
 plot_sub:
+    ; On Entry:
+    ;     B: y (0 at the bottom)
+    ;     C: x
     ; On Exit:
     ;     BC', DE' and HL' are preserved
     ld (coords),bc                                                    ; 22e5: ed 43 7d... .C} 20 cycles
@@ -6774,15 +6751,14 @@ draw_save:
 
 ; ***************************************************************************************
 ; Draw a line
-; 
-; On Entry:
-;     B: the distance in y
-;     C: the distance in x
-;     D: the sign of y (1 or -1)
-;     E: the sign of x (1 or -1)
 ; ***************************************************************************************
 ; $24b7 referenced 2 times by $2459, $2477
 draw_line:
+    ; On Entry:
+    ;     B: the distance in y
+    ;     C: the distance in x
+    ;     D: the sign of y (1 or -1)
+    ;     E: the sign of x (1 or -1)
     call stk_to_bc                                                    ; 24b7: cd 07 23    ..# 17 cycles
     ld a,c                                                            ; 24ba: 79          y   4 cycles
     cp b                                                              ; 24bb: b8          .   4 cycles
@@ -8261,13 +8237,12 @@ l_first:
 
 ; ***************************************************************************************
 ; Get a string from the calculator stack
-; 
-; On Exit:
-;     DE: its start
-;     BC: its length
 ; ***************************************************************************************
 ; $2bf1 referenced 16 times by $04b7, $0631, $175e, $1c3d, $2036, $2a55, $2b8e, $2bc7, $34bc, $355b, $3560, $359c, $35a1, $35e7, $3669, $3674
 stk_fetch:
+    ; On Exit:
+    ;     DE: its start
+    ;     BC: its length
     ld hl,(stkend)                                                    ; 2bf1: 2a 65 5c    *e\ 16 cycles
     dec hl                                                            ; 2bf4: 2b          +   6 cycles
     ld b,(hl)                                                         ; 2bf5: 46          F   7 cycles
@@ -8541,22 +8516,20 @@ stk_digit:
     sub $30                                                           ; 2d26: d6 30       .0  7 cycles
 ; ***************************************************************************************
 ; Put A on the calculator stack
-; 
-; On Entry:
-;     A: the number
 ; ***************************************************************************************
 ; $2d28 referenced 12 times by $22d9, $240b, $2416, $2444, $2453, $2467, $2471, $2498, $2593, $34b0, $3671, $3722
 stack_a:
+    ; On Entry:
+    ;     A: the number
     ld c,a                                                            ; 2d28: 4f          O   4 cycles
     ld b,0                                                            ; 2d29: 06 00       ..  7 cycles
 ; ***************************************************************************************
 ; Put BC on the calculator stack
-; 
-; On Entry:
-;     BC: the number
 ; ***************************************************************************************
 ; $2d2b referenced 4 times by $2601, $2cb5, $34e4, $3677
 stack_bc:
+    ; On Entry:
+    ;     BC: the number
     ld iy,$5c3a                                                       ; 2d2b: fd 21 3a... .!: 14 cycles
     xor a                                                             ; 2d2f: af          .   4 cycles
     ld e,a                                                            ; 2d30: 5f          _   4 cycles
@@ -8698,13 +8671,12 @@ int_store:
 
 ; ***************************************************************************************
 ; Get a number from the calculator stack
-; 
-; On Exit:
-;     BC: the number
-;     F: carry set if too big
 ; ***************************************************************************************
 ; $2da2 referenced 4 times by $1a0c, $1e99, $2617, $2dd5
 fp_to_bc:
+    ; On Exit:
+    ;     BC: the number
+    ;     F: carry set if too big
     rst $28                                                           ; 2da2: ef          .   11 cycles
     db $38                                                            ; 2da3: 38          8   ; end-calc
 
@@ -8759,13 +8731,12 @@ log_2_pow_a:
 
 ; ***************************************************************************************
 ; Get a number from the calculator stack
-; 
-; On Exit:
-;     A: the number
-;     F: carry set if too big
 ; ***************************************************************************************
 ; $2dd5 referenced 8 times by $1e85, $1e94, $2314, $248a, $2d08, $2e40, $35c9, $36f9
 fp_to_a:
+    ; On Exit:
+    ;     A: the number
+    ;     F: carry set if too big
     call fp_to_bc                                                     ; 2dd5: cd a2 2d    ..- 17 cycles    ; Get a number from the calculator stack
     ret c                                                             ; 2dd8: d8          .   5/11 cycles
     push af                                                           ; 2dd9: f5          .   11 cycles

@@ -464,7 +464,7 @@ class CpuStateDisposition:
         declares what it leaves (see Cpu6502.declared_exits()): the
         registers and flags in 'preserved' (a set of 'axynvdizc') are as
         they were ('pending' becomes unknown), the rest are unknown, then the
-        flags in 'values' (a dict) have those values. What a flag says
+        registers and flags in 'values' (a dict) have those values. What a flag says
         about the registers (z_from, n_from, c_from) is kept if the flag and
         the registers are preserved. What's known about zero page is kept,
         except for the addresses in 'zero_page_written' (a frozenset), or
@@ -475,8 +475,12 @@ class CpuStateDisposition:
         for flag in "nvdizc":
             if flag not in preserved or self._d[flag] == "pending":
                 self._d[flag] = None
-        for flag, value in values.items():
-            self._d[flag] = value
+        for name, value in values.items():
+            if name in "axy":
+                self._d[name].clear()
+                self._d[name].value = value
+            else:
+                self._d[name] = value
         def kept(flag, regs):
             return flag in preserved and all(r in preserved for r in regs)
         if self.z_from is not None and not kept("z", self.z_from[0]):
@@ -1863,7 +1867,8 @@ class Cpu6502(cpu.Cpu):
         subroutine takes (e.g. 'X=channel', from its on_entry), the call
         with the subroutine's title, and the next use after the call of each
         register it returns (from its on_exit). Descriptions in brackets
-        aren't used (see is_private_register_description())."""
+        aren't used (see is_private_register_description()), nor is a value
+        on exit (e.g. '0': see declared_exits())."""
         # Look for where we set up registers before the subroutine call
         for reg in ('a', 'x', 'y'):
             reg_addr = state.optimistic[reg].previous_adjust
@@ -1883,7 +1888,10 @@ class Cpu6502(cpu.Cpu):
                     # The register may be used after the call without the
                     # subroutine saying anything about it on exit.
                     com = subroutine.on_exit.get(reg)
-                    if not com or self.is_private_register_description(com):
+                    if not com or self.is_private_register_description(com) or self._register_value(str(com)) is not None:
+                        # (A value, e.g. '0', is what py8dis knows after the
+                        # call, and its own comments say so: see
+                        # declared_exits())
                         continue
                     next_use = state.next_use[reg]
                     if next_use is not None:
@@ -4321,9 +4329,9 @@ class Cpu6502(cpu.Cpu):
         about which nothing more is known, e.g. 'A and X are inputs'; and
         the same for the bytes of zero page it reads (named as the code
         names them), e.g. 'count: 3', with those about which nothing more is
-        known on a line of their own, e.g. 'ptr and ptr+1 are inputs'. Not
-        for a subroutine whose 'On Entry' notes are given with
-        subroutine(). A byte of zero page is named as the subroutine names it
+        known on a line of their own, e.g. 'ptr and ptr+1 are inputs'. For
+        a subroutine whose subroutine() gives on_entry, that's written
+        instead (see commands.declared_note_sections()). A byte of zero page is named as the subroutine names it
         (see zp_name()), since the same byte can have different names in
         different parts of the code (e.g. a local label).
 
@@ -4338,8 +4346,8 @@ class Cpu6502(cpu.Cpu):
         noted). Something it leaves that no caller uses isn't noted, unless
         config.get_subroutine_notes_all(), when everything it leaves is
         noted, and how much of the stack it uses (see stack_use()), e.g.
-        'Stack: 6 bytes'. Not for a subroutine whose 'On Exit' notes are
-        given with subroutine().
+        'Stack: 6 bytes'. For a subroutine whose subroutine() gives on_exit,
+        that's written instead.
 
         With config.set_subroutine_exit_uses(True), the notes also say where
         each thing noted is read: for 'On Entry', the instruction that
@@ -4543,9 +4551,13 @@ class Cpu6502(cpu.Cpu):
             mnemonic = classification.get_classification(binary_addr).mnemonic
             return "{0} {1}".format(assembler.hex(movemanager.b2r(BinaryAddr(binary_addr))), mnemonic.lower() if config.get_lower_case() else mnemonic.upper())
 
+        import commands
         for entry in sorted(set(callers) | set(self.subroutine_exits)):
             runtime_addr = movemanager.b2r(BinaryAddr(entry))
             subroutine = declared.get(runtime_addr)
+            # (What its subroutine() gives for On Entry and On Exit, which
+            # are given instead of what's worked out)
+            declared_sections = commands.declared_note_sections(subroutine) if subroutine is not None else (None, None)
             move_id = session.current().moves.move_id_for_binary_addr[entry]
             sections = []
             use_sections = []
@@ -4617,9 +4629,15 @@ class Cpu6502(cpu.Cpu):
                     if zp_use_lines:
                         use_lines.append(SortedNoteLines(zp_use_lines, indent))
                     use_sections.append(joined(["Used on entry:\n", joined([joined([indent, line]) for line in use_lines], "\n")]))
+            else:
+                # (As its subroutine() gives it)
+                sections.append(declared_sections[0])
 
             # On Exit: what it leaves that the code after the calls reads
-            if entry in self.subroutine_exits and (subroutine is None or not subroutine.on_exit):
+            if subroutine is not None and subroutine.on_exit:
+                # (As its subroutine() gives it)
+                sections.append(declared_sections[1])
+            elif entry in self.subroutine_exits:
                 summary, at_exit = self.subroutine_exits[entry]
                 # What each call's code after it reads, and where
                 uses = []
@@ -4704,12 +4722,15 @@ class Cpu6502(cpu.Cpu):
             if not sections:
                 continue
             text = joined(sections, "\n")
-            if config.get_subroutine_exit_uses():
+            if config.get_subroutine_exit_uses() and use_sections:
                 text = joined([text, "\n\n", joined(use_sections, "\n")])
             # (After the subroutine's label, indented, before any other
             # comments there)
             binary_loc = movemanager.BinaryLocation(BinaryAddr(entry), move_id)
             disassembly.comment_binary(binary_loc, text, word_wrap=False, indent=1, align=Align.AFTER_LABEL, auto_generated=True, priority=-1)
+            # (Its subroutine()'s On Entry and On Exit are done: see
+            # cpu.Cpu.comment_declared_notes())
+            self.declared_notes_done.add(runtime_addr)
 
     def _changed_by(self, c, binary_addr, writes, run_before=None):
         """Which of 'writes' (the registers and flags the instruction c at
@@ -5431,16 +5452,26 @@ class Cpu6502(cpu.Cpu):
     _PRESERVED_DESCRIPTION = "(preserved)"
     _FLAG_VALUE_DESCRIPTIONS = {"(clear)": False, "(set)": True}
 
+    @staticmethod
+    def _register_value(description):
+        """The value an on_exit description gives a register (see
+        declared_exits()), if it's just a number from 0 to 255: decimal
+        (e.g. '0'), or hex with '$', '&' or '0x' (e.g. '$ff'); otherwise
+        None."""
+        value = utils.declared_number(description)
+        return value if value is not None and value <= 0xff else None
+
     def declared_exits(self):
         """What the subroutines given with subroutine() (see
         trace.add_subroutine()) declare they leave behind, by runtime
         address: (the registers and flags it preserves, as a set of
-        'axynvdizc', the flags' values, as a dict, and the zero page
-        addresses it may write, as a frozenset, or None if that isn't
-        given), from on_exit descriptions of exactly '(preserved)' (for a
-        register or a flag), or '(clear)' or '(set)' (for a flag), e.g.
-        on_exit={'x': '(preserved)', 'c': '(clear)'}, and from its
-        zero_page_written. (E.g. acorn.mos_labels() declares that OSWRCH
+        'axynvdizc', the values of the registers and flags it gives, as a
+        dict, and the zero page addresses it may write, as a frozenset, or
+        None if that isn't given), from on_exit descriptions of exactly
+        '(preserved)' (for a register or a flag), '(clear)' or '(set)' (for
+        a flag), or a number (for a register: its value, see
+        _register_value()), e.g. on_exit={'x': '(preserved)', 'c':
+        '(clear)', 'a': '0'}, and from its zero_page_written. (E.g. acorn.mos_labels() declares that OSWRCH
         preserves A, X and Y, clears D, and writes only the OS's part of
         zero page.) Only those that declare something are included. (Worked
         out again only when a subroutine has been added since.)"""
@@ -5461,6 +5492,8 @@ class Cpu6502(cpu.Cpu):
                     preserved.add(name)
                 elif name in "nvdizc" and description in self._FLAG_VALUE_DESCRIPTIONS:
                     values[name] = self._FLAG_VALUE_DESCRIPTIONS[description]
+                elif name in "axy" and self._register_value(description) is not None:
+                    values[name] = self._register_value(description)
             zero_page = sub.zero_page_written
             if preserved or values or zero_page is not None:
                 old_preserved, old_values, old_zero_page = result.get(sub.runtime_addr, (set(), {}, None))
@@ -6219,9 +6252,16 @@ class Cpu6502(cpu.Cpu):
             # returns
             unwritten = before.equal.difference(written) if before.equal is not None else None
             result.equal = CpuStateDisposition.merged_equal(unwritten if unwritten is not None and len(unwritten) > 1 else None, at_exit.equal)
-            # (And the flags its subroutine() says it leaves set or clear)
-            for flag, value in declared.get(movemanager.b2r(BinaryAddr(callee)), (set(), {}, None))[1].items():
-                result[flag] = value
+            # (And the registers and flags its subroutine() says it leaves
+            # with values, e.g. C clear or A 0)
+            for name, value in declared.get(movemanager.b2r(BinaryAddr(callee)), (set(), {}, None))[1].items():
+                if name in "axy":
+                    reg = RegState()
+                    reg.value = value
+                    result[name] = reg
+                    result.forget_equal((name,))
+                else:
+                    result[name] = value
             # Zero page: what the subroutine writes is what's known at all its
             # returns (where only what it stored is known), and the rest is as
             # before the call

@@ -16,17 +16,15 @@ OSWRCH                  = $ffee
 // substitution, and subroutine headers. It outputs some characters then reuses a
 // variable to count some bits. It doesn't really make sense as a program in its own
 // right. It also shows the subroutine header.
-// 
-// On Entry:
-//     A: (ignored)
-//     X: (ignored)
-// 
-// On Exit:
-//     X: Holds the number of bits set.
-//     Y is preserved
 // ***************************************************************************************
 pydis_start
 test_for_local_labels
+    // On Entry:
+    //     A: (ignored)
+    //     X: (ignored)
+    // On Exit:
+    //     X: Holds the number of bits set.
+    //     Y is preserved
     lda #5                                                            // 2000: a9 05       ..
     sta char_to_print                                                 // 2002: 85 70       .p
 // output some characters

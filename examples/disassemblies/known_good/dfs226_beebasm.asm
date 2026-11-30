@@ -10024,8 +10024,9 @@ lb6ce = cb6cd+1
     rts                                                               ; b6d5: 60          `
 
 ; A table of 4 bytes, indexed by Y (16 to 19), read at &b6bc
-    equb &f0, &e0, &d0, &c0, &3f, &7f, &bf, &ff                       ; b6d6: f0 e0 d0... ...
+    equb &f0, &e0, &d0, &c0                                           ; b6d6: f0 e0 d0... ...
 ; A table of 4 bytes, indexed by Y (16 to 19), read at &b6b3
+    equb &3f, &7f, &bf, &ff                                           ; b6da: 3f 7f bf... ?..
     equb &10                                                          ; b6de: 10          .
     equs " 0@"                                                        ; b6df: 20 30 40     0@
     equb &80, &40, 0, &c0                                             ; b6e2: 80 40 00... .@.

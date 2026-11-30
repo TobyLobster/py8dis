@@ -1423,20 +1423,18 @@ sub_cf7ec
     ldx #$d4                                                          ; f7ec: a2 d4       ..  ; X=zero page address
 ; ***************************************************************************************
 ; Print the four bytes at X in hex: X+1, X, a space, X+3, X+2 and a space
-; 
-; On Entry:
-;     X: zero page address
 ; ***************************************************************************************
 print_hex_4_bytes
+    ; On Entry:
+    ;     X: zero page address
     jsr print_hex_2_bytes                                             ; f7ee: 20 f1 f7     .. ; Print the two bytes at X in hex, high byte first, and a space
 ; ***************************************************************************************
 ; Print the two bytes at X in hex, high byte first, and a space
-; 
-; On Entry:
-;     X: zero page address
 ; ***************************************************************************************
 ; $f7f1 referenced 2 times by $f7ee, $fa55
 print_hex_2_bytes
+    ; On Entry:
+    ;     X: zero page address
     lda basic_line_number,x                                           ; f7f1: b5 01       ..  ; A=byte to print
     jsr print_hex                                                     ; f7f3: 20 02 f8     .. ; Print A in hex
     inx                                                               ; f7f6: e8          .
@@ -1444,11 +1442,10 @@ print_hex_2_bytes
     lda printer_ignore_char,x                                         ; f7f8: b5 fe       ..  ; A=byte to print
 ; ***************************************************************************************
 ; Print A in hex, and a space
-; 
-; On Entry:
-;     A: byte to print
 ; ***************************************************************************************
 print_hex_space
+    ; On Entry:
+    ;     A: byte to print
     jsr print_hex                                                     ; f7fa: 20 02 f8     .. ; Print A in hex
 ; ***************************************************************************************
 ; Print a space
@@ -1462,12 +1459,11 @@ print_space
 
 ; ***************************************************************************************
 ; Print A in hex
-; 
-; On Entry:
-;     A: byte to print
 ; ***************************************************************************************
 ; $f802 referenced 3 times by $f7f3, $f7fa, $fa5a
 print_hex
+    ; On Entry:
+    ;     A: byte to print
     ; On Exit:
     ;     X is preserved
     pha                                                               ; f802: 48          H
@@ -1479,12 +1475,11 @@ print_hex
     pla                                                               ; f80a: 68          h   ; A=value to print (bits 0-3)
 ; ***************************************************************************************
 ; Print the low four bits of A as a hex digit
-; 
-; On Entry:
-;     A: value to print (bits 0-3)
 ; ***************************************************************************************
 ; $f80b referenced 1 time by $f807
 print_hex_digit
+    ; On Entry:
+    ;     A: value to print (bits 0-3)
     and #$0f                                                          ; f80b: 29 0f       ).
     cmp #$0a                                                          ; f80d: c9 0a       ..
     bcc cf813                                                         ; f80f: 90 02       ..
@@ -1575,12 +1570,11 @@ loop_cf875
     iny                                                               ; f875: c8          .   ; Y=offset in the input buffer
 ; ***************************************************************************************
 ; Skip spaces in the input buffer from #0100+Y (A is the next character)
-; 
-; On Entry:
-;     Y: offset in the input buffer
 ; ***************************************************************************************
 ; $f876 referenced 4 times by $f818, $f89b, $f8f6, $fa76
 skip_input_buffer_spaces
+    ; On Entry:
+    ;     Y: offset in the input buffer
     ; On Exit:
     ;     X is preserved
     lda input_buffer,y                                                ; f876: b9 00 01    ...
@@ -2939,14 +2933,13 @@ loop_cfec4
     dex                                                               ; fec4: ca          .   ; X=index to search down from (#0A for OSWRCH's control codes, #17 for OSRDCH's keys)
 ; ***************************************************************************************
 ; Find A in the table of control codes and keys at #FECB, from X down (X is its index)
-; 
-; On Entry:
-;     A: character
-;     X: index to search down from (#0A for OSWRCH's control codes, #17 for OSRDCH's
-;        keys)
 ; ***************************************************************************************
 ; $fec5 referenced 2 times by $fd03, $feb4
 find_control_code
+    ; On Entry:
+    ;     A: character
+    ;     X: index to search down from (#0A for OSWRCH's control codes, #17 for
+    ;        OSRDCH's keys)
     ; On Exit:
     ;     A and Y are preserved
     cmp wrch_control_codes,x                                          ; fec5: dd cb fe    ...
@@ -2989,12 +2982,11 @@ rdch_key_handlers
 ; ***************************************************************************************
 ; Send A to the printer if it's on (2 turns it on and 3 off; the character at #FE isn't
 ; sent)
-; 
-; On Entry:
-;     A: character
 ; ***************************************************************************************
 ; $fefb referenced 1 time by $fe52
 send_to_printer
+    ; On Entry:
+    ;     A: character
     ; On Exit:
     ;     A, X and Y are preserved
     pha                                                               ; fefb: 48          H
@@ -3135,20 +3127,18 @@ OSFIND
     jmp (fndvec)                                                      ; ffce: 6c 18 02    l.. ; Open a file (for input if C=1, output if C=0)
 
 ; ***************************************************************************************
-; On Exit:
-;     X and Y are preserved
-; ***************************************************************************************
 ; $ffd1 referenced 7 times by $faa1, $faa9, $fb46, $fb4e, $fb5b, $fb6c, $fb75
 OSBPUT
+    ; On Exit:
+    ;     X and Y are preserved
     jmp (bptvec)                                                      ; ffd1: 6c 16 02    l.. ; Write byte A to file Y
 
 ; ***************************************************************************************
-; On Exit:
-;     A: the byte read
-;     X and Y are preserved
-; ***************************************************************************************
 ; $ffd4 referenced 5 times by $f93b, $f9e9, $f9f6, $fbc9, $fbe4
 OSBGET
+    ; On Exit:
+    ;     A: the byte read
+    ;     X and Y are preserved
     jmp (bgtvec)                                                      ; ffd4: 6c 14 02    l.. ; Read a byte from file Y
 
 ; ***************************************************************************************
@@ -3168,47 +3158,42 @@ OSLOAD
     jmp (lodvec)                                                      ; ffe0: 6c 0c 02    l.. ; Load a file
 
 ; ***************************************************************************************
-; On Exit:
-;     A: the byte read
-;     X and Y are preserved
-; ***************************************************************************************
 ; $ffe3 referenced 2 times by $fc76, $ffe6
 OSRDCH
+    ; On Exit:
+    ;     A: the byte read
+    ;     X and Y are preserved
     jmp (rdcvec)                                                      ; ffe3: 6c 0a 02    l.. ; Read a character
 
 ; ***************************************************************************************
-; On Exit:
-;     A: the byte read
-;     X and Y are preserved
-; ***************************************************************************************
 OSECHO
+    ; On Exit:
+    ;     A: the byte read
+    ;     X and Y are preserved
     jsr OSRDCH                                                        ; ffe6: 20 e3 ff     .. ; Read a character ; Read a character and write it
 ; ***************************************************************************************
-; On Exit:
-;     A, X and Y are preserved
-; ***************************************************************************************
 OSASCI
+    ; On Exit:
+    ;     A, X and Y are preserved
     cmp #$0d                                                          ; ffe9: c9 0d       ..  ; A=character read ; Write character
     bne OSWRCH                                                        ; ffeb: d0 07       ..  ; Write character
 ; ***************************************************************************************
-; On Exit:
-;     A: #0D
-;     N: clear
-;     Z: clear
-;     X and Y are preserved
-; ***************************************************************************************
 ; $ffed referenced 4 times by $f9c2, $fa5d, $fa62, $fc79
 OSCRLF
+    ; On Exit:
+    ;     A: #0D
+    ;     N: clear
+    ;     Z: clear
+    ;     X and Y are preserved
     ; Move the cursor down one line
     lda #$0a                                                          ; ffed: a9 0a       ..  ; Write newline (characters 10 and 13)
     jsr OSWRCH                                                        ; ffef: 20 f4 ff     .. ; Write character 10
     lda #$0d                                                          ; fff2: a9 0d       ..
 ; ***************************************************************************************
-; On Exit:
-;     A, X and Y are preserved
-; ***************************************************************************************
 ; $fff4 referenced 6 times by $f7e3, $f7ff, $f815, $f98e, $ffeb, $ffef
 OSWRCH
+    ; On Exit:
+    ;     A, X and Y are preserved
     jmp (wrcvec)                                                      ; fff4: 6c 08 02    l.. ; Write character 13
 
 ; ***************************************************************************************

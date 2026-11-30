@@ -240,23 +240,24 @@ On the 6502, py8dis finds many of these subroutines itself, without a hook (see 
 
 `subroutine(runtime_addr, name=None, title=None, description=None, on_entry=None, on_exit=None, hook=None, move_id=None, is_entry_point=True, zero_page_written=None)`
 
-Describes a subroutine. All but the address are optional. py8dis writes a header comment before it, and comments the code that calls it:
+Describes a subroutine. All but the address are optional. py8dis writes a header comment before it, with its title and description (if it has a name, title or description), and its registers on entry and exit after its label, indented, as py8dis's own notes are (see [cpus.md](cpus.md#what-py8dis-knows-about-the-registers)), and comments the code that calls it:
 
 ```
 ; ***************************************************************************************
 ; Print a byte as hexadecimal
 ;
 ; Prints a two digit hex number 00-FF.
-;
-; On Entry:
-;     A: number to print
-;
-; On Exit:
-;     A: corrupted
 ; ***************************************************************************************
+print_hex
+    ; On Entry:
+    ;     A: number to print
+    ; On Exit:
+    ;     A: corrupted
 ```
 
-- `on_entry` and `on_exit` are dictionaries of a description for each register, e.g. `on_entry={'a': "number to print"}`. A description in brackets, e.g. `{'x': "(preserved)"}`, goes in the header but not in the comments on calls. In the header, the registers and flags whose description is `(preserved)` are together on one line after the others, e.g. `X and Y are preserved` (as in py8dis's own "On Exit" notes), and a flag's `(clear)` or `(set)` is written `D: clear`. On the 6502, some `on_exit` descriptions also say what's known after a call: exactly `(preserved)` (for a register or a flag: `a`, `x`, `y`, `n`, `v`, `d`, `i`, `z` or `c`) says it's as it was before the call, and `(clear)` or `(set)` (for a flag) what it is after it. These are taken as true wherever the subroutine is, even outside the binary (see [cpus.md](cpus.md#what-py8dis-knows-about-the-registers)).
+What `on_entry` or `on_exit` gives is written in place of what py8dis works out for that part of the notes (e.g. the On Exit lines above, in place of what py8dis finds the code after the calls relies on), with the other part, and any lines saying where each is used (see `config.set_subroutine_exit_uses()`), as py8dis works them out. A line too long for the comment column is wrapped, lined up after its register's name.
+
+- `on_entry` and `on_exit` are dictionaries of a description for each register, e.g. `on_entry={'a': "number to print"}`. A description in brackets, e.g. `{'x': "(preserved)"}`, goes in the notes but not in the comments on calls. In the notes, the registers and flags whose description is `(preserved)` are together on one line after the others, e.g. `X and Y are preserved` (as in py8dis's own "On Exit" notes), and a flag's `(clear)` or `(set)` is written `D: clear`. On the 6502, some `on_exit` descriptions also say what's known after a call: exactly `(preserved)` (for a register or a flag: `a`, `x`, `y`, `n`, `v`, `d`, `i`, `z` or `c`) says it's as it was before the call, `(clear)` or `(set)` (for a flag) what it is after it, and a number from 0 to 255 (for `a`, `x` or `y`: decimal, e.g. `"0"`, or hex with `$`, `&` or `0x`, e.g. `"$ff"`) the register's value after it, e.g. `on_exit={'a': "0", 'y': "0"}`. (A value isn't used in the comments on the code after calls, since py8dis's own comments give what it knows.) On the Z80, `(preserved)` can be given for a register, a register pair (e.g. `'hl'`), `'f'` (the flags) or a flag, `(clear)` or `(set)` for a flag, and a number for a register (0 to 255) or a pair (0 to $ffff), e.g. `on_exit={'bc': "(preserved)", 'a': "0", 'carry': "(clear)"}`, with those of the alternate set as e.g. `"hl'"`; a flag is named by its word (`'carry'`, `'zero'`, `'sign'`, `'parity/overflow'`, `'half carry'`, `'subtract'`) or its short name (`'cy'`, `'z'`, `'s'`, `'pv'`, `'hc'`, `'n'`), since `'c'` and `'h'` are registers, and the notes write it as the word is given, e.g. `carry: clear`. These are taken as true wherever the subroutine is, even outside the binary (see [cpus.md](cpus.md#what-py8dis-knows-about-the-registers)).
 - `zero_page_written` (6502 only) is the zero page addresses the subroutine may write, e.g. `range(0x90, 0x100)`, if it isn't all of them: what's known about the rest of zero page is kept after a call to it, even if it's outside the binary (otherwise nothing is). For a subroutine in the binary, py8dis works out what it writes itself, and this limits it (see [cpus.md](cpus.md#what-py8dis-knows-about-the-registers)).
 - `is_entry_point` (True by default) traces the subroutine as code.
 - `hook` decides how calls are commented. By default, each call is commented with the title, and for the 6502, the instructions that set the registers before each call are commented with the descriptions (e.g. `; A=number to print`). `hook=False` turns this off. A hook of your own is called as `hook(runtime_addr, state, subroutine)` for each call to the subroutine (for the 8080 and Z80, a CALL, RST or jump to it) and for the code at its address, with the CPU's state before the instruction (see [cpus.md](cpus.md#what-py8dis-knows-about-the-registers)).

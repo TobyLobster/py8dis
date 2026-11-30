@@ -27,12 +27,11 @@ section pydis, org = &2000, filename = "subroutine_test_baron"
 ; Print welcome message
 ; 
 ; Displays the welcome message at the start of the code. Only used once.
-; 
-; On Exit:
-;     X: Length of the message just printed
-;     Y is preserved
 ; ***************************************************************************************
 .print_message
+    ; On Exit:
+    ;     X: Length of the message just printed
+    ;     Y is preserved
     ldx #0                                                            ; 2010: a2 00       ..
 .print_loop
     lda welcome_message,x                                             ; 2012: bd 1e 20    ..
@@ -48,11 +47,10 @@ section pydis, org = &2000, filename = "subroutine_test_baron"
 
 ; ***************************************************************************************
 ; Print a byte as a decimal number 000-255
-; 
-; On Entry:
-;     A: number to print
 ; ***************************************************************************************
 .print_decimal_number
+    ; On Entry:
+    ;     A: number to print
     ldy #2                                                            ; 2029: a0 02       ..
 .loop_next_decimal_digit
     ldx #'0'                                                          ; 202b: a2 30       .0
@@ -79,15 +77,13 @@ section pydis, org = &2000, filename = "subroutine_test_baron"
 ; Print a byte as hexadecimal
 ; 
 ; Prints a two digit hex number 00-FF.
-; 
-; On Entry:
-;     A: number to print
-; 
-; On Exit:
-;     A: (corrupted)
-;     X and Y are preserved
 ; ***************************************************************************************
 .print_hex_number
+    ; On Entry:
+    ;     A: number to print
+    ; On Exit:
+    ;     A: (corrupted)
+    ;     X and Y are preserved
     pha                                                               ; 2045: 48          H
     lsr a                                                             ; 2046: 4a          J
     lsr a                                                             ; 2047: 4a          J

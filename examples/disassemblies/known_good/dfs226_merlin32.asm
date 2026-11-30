@@ -9966,8 +9966,9 @@ cb6d2
     rts                                                               ; b6d5: 60          `
 
 ; A table of 4 bytes, indexed by Y (16 to 19), read at $b6bc
-    dfb $f0, $e0, $d0, $c0, $3f, $7f, $bf, $ff                        ; b6d6: f0 e0 d0... ...
+    dfb $f0, $e0, $d0, $c0                                            ; b6d6: f0 e0 d0... ...
 ; A table of 4 bytes, indexed by Y (16 to 19), read at $b6b3
+    dfb $3f, $7f, $bf, $ff                                            ; b6da: 3f 7f bf... ?..
     dfb $10                                                           ; b6de: 10          .
     asc ' 0@'                                                         ; b6df: 20 30 40     0@
     dfb $80, $40, 0, $c0                                              ; b6e2: 80 40 00... .@.

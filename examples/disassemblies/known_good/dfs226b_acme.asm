@@ -9968,8 +9968,9 @@ cb6d2
     rts                                                               ; 56d5: 60          `   :b6d5[1]
 
 ; A table of 4 bytes, indexed by Y (16 to 19), read at $b6bc
-    !byte $f0, $e0, $d0, $c0, $3f, $7f, $bf, $ff                      ; 56d6: f0 e0 d0... ... :b6d6[1]
+    !byte $f0, $e0, $d0, $c0                                          ; 56d6: f0 e0 d0... ... :b6d6[1]
 ; A table of 4 bytes, indexed by Y (16 to 19), read at $b6b3
+    !byte $3f, $7f, $bf, $ff                                          ; 56da: 3f 7f bf... ?.. :b6da[1]
     !byte $10                                                         ; 56de: 10          .   :b6de[1]
     !text " 0@"                                                       ; 56df: 20 30 40     0@ :b6df[1]
     !byte $80, $40, 0, $c0                                            ; 56e2: 80 40 00... .@. :b6e2[1]

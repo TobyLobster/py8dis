@@ -578,8 +578,10 @@ def _comment_registers(runtime_addr, state, subroutine, entry=True, exit=True, r
     the 'lda #15' before it. With entry=False or exit=False, those
     comments are left out (for a hook that makes its own); only the
     'registers' are commented on entry. A description in brackets (e.g.
-    '(preserved)') isn't. Nothing is commented for the subroutine's own
+    '(preserved)') isn't, nor is a value on exit (e.g. '0', which py8dis's
+    own comments give, see Cpu6502.declared_exits()). Nothing is commented for the subroutine's own
     code (runtime_addr being the subroutine's address)."""
+    import cpu6502
     if subroutine.runtime_addr == runtime_addr:
         return
     def wanted(text):
@@ -596,7 +598,9 @@ def _comment_registers(runtime_addr, state, subroutine, entry=True, exit=True, r
         for reg in ('a', 'x', 'y'):
             text = subroutine.on_exit.get(reg)
             next_use = state.next_use[reg]
-            if next_use is not None and wanted(text):
+            # (A value, e.g. '0', is what py8dis knows after the call, and
+            # its own comments say so)
+            if next_use is not None and wanted(text) and cpu6502.Cpu6502._register_value(text) is None:
                 disassembly.comment(movemanager.b2r(next_use), reg.upper() + "=" + text, align=Align.INLINE, auto_generated=True)
 
 def _comment_call(runtime_addr, subroutine, text):

@@ -5344,73 +5344,63 @@ lfc8a = cfc89+1
 ; ***************************************************************************************
 ; Read or set the Kernal vectors (carry set: read them into the list at X/Y; carry
 ; clear: set them from it)
-; 
-; On Entry:
-;     X: vector list address (low byte)
-;     Y: vector list address (high byte)
 ; ***************************************************************************************
 .VECTOR
+    ; On Entry:
+    ;     X: vector list address (low byte)
+    ;     Y: vector list address (high byte)
     jmp cfd1a                                                         ; ff8d: 4c 1a fd    l..
 
 ; ***************************************************************************************
 ; Set which Kernal messages are shown (bit 7: control messages, bit 6: error messages)
-; 
-; On Entry:
-;     A: message flags
-; 
-; On Exit:
-;     X and Y are preserved
 ; ***************************************************************************************
 .SETMSG
+    ; On Entry:
+    ;     A: message flags
+    ; On Exit:
+    ;     X and Y are preserved
     jmp ce51e                                                         ; ff90: 4c 1e e5    l..
 
 ; ***************************************************************************************
 ; Send a secondary address to a device commanded to listen
-; 
-; On Entry:
-;     A: secondary address
-; 
-; On Exit:
-;     X and Y are preserved
 ; ***************************************************************************************
 .SECOND
+    ; On Entry:
+    ;     A: secondary address
+    ; On Exit:
+    ;     X and Y are preserved
     jmp ce6b7                                                         ; ff93: 4c b7 e6    l..
 
 ; ***************************************************************************************
 ; Send a secondary address to a device commanded to talk
-; 
-; On Entry:
-;     A: secondary address
 ; ***************************************************************************************
 .TKSA
+    ; On Entry:
+    ;     A: secondary address
     jmp cf388                                                         ; ff96: 4c 88 f3    l..
 
 ; ***************************************************************************************
 ; Read or set the top of memory (carry set: read it into X/Y; carry clear: set it from
 ; X/Y)
-; 
-; On Entry:
-;     X: top of memory (low byte)
-;     Y: top of memory (high byte)
-; 
-; On Exit:
-;     A is preserved
 ; ***************************************************************************************
 .MEMTOP
+    ; On Entry:
+    ;     X: top of memory (low byte)
+    ;     Y: top of memory (high byte)
+    ; On Exit:
+    ;     A is preserved
     jmp cfe25                                                         ; ff99: 4c 25 fe    l%.
 
 ; ***************************************************************************************
 ; Read or set the bottom of memory (carry set: read it into X/Y; carry clear: set it
 ; from X/Y)
-; 
-; On Entry:
-;     X: bottom of memory (low byte)
-;     Y: bottom of memory (high byte)
-; 
-; On Exit:
-;     A is preserved
 ; ***************************************************************************************
 .MEMBOT
+    ; On Entry:
+    ;     X: bottom of memory (low byte)
+    ;     Y: bottom of memory (high byte)
+    ; On Exit:
+    ;     A is preserved
     jmp cf241                                                         ; ff9c: 4c 41 f2    la.
 
 ; ***************************************************************************************
@@ -5424,35 +5414,31 @@ lfc8a = cfc89+1
 
 ; ***************************************************************************************
 ; Set the IEEE bus timeout
-; 
-; On Entry:
-;     A: timeout flag
 ; ***************************************************************************************
 .SETTMO
+    ; On Entry:
+    ;     A: timeout flag
     jmp cfd8c                                                         ; ffa2: 4c 8c fd    l..
 
 ; ***************************************************************************************
 ; Read a byte from the serial bus
-; 
-; On Exit:
-;     A: byte read
-;     Y is preserved
 ; ***************************************************************************************
 ; &ffa5 referenced 1 time by &f7b4
 .ACPTR
+    ; On Exit:
+    ;     A: byte read
+    ;     Y is preserved
     jmp cf888                                                         ; ffa5: 4c 88 f8    l..
 
 ; ***************************************************************************************
 ; Send a byte over the serial bus
-; 
-; On Entry:
-;     A: byte to send
-; 
-; On Exit:
-;     A, X and Y are preserved
 ; ***************************************************************************************
 ; &ffa8 referenced 1 time by &f919
 .CIOUT
+    ; On Entry:
+    ;     A: byte to send
+    ; On Exit:
+    ;     A, X and Y are preserved
     jmp cfa09                                                         ; ffa8: 4c 09 fa    l..
 
 ; ***************************************************************************************
@@ -5469,61 +5455,53 @@ lfc8a = cfc89+1
 
 ; ***************************************************************************************
 ; Command a device on the serial bus to listen
-; 
-; On Entry:
-;     A: device number
-; 
-; On Exit:
-;     X and Y are preserved
 ; ***************************************************************************************
 .LISTEN
+    ; On Entry:
+    ;     A: device number
+    ; On Exit:
+    ;     X and Y are preserved
     jmp cf4cd                                                         ; ffb1: 4c cd f4    lM.
 
 ; ***************************************************************************************
 ; Command a device on the serial bus to talk
-; 
-; On Entry:
-;     A: device number
 ; ***************************************************************************************
 .TALK
+    ; On Entry:
+    ;     A: device number
     jmp cf3f7                                                         ; ffb4: 4c f7 f3    l..
 
 ; ***************************************************************************************
 ; Read the I/O status
-; 
-; On Exit:
-;     A: I/O status
-;     X and Y are preserved
 ; ***************************************************************************************
 .READST
+    ; On Exit:
+    ;     A: I/O status
+    ;     X and Y are preserved
     jmp cf8d7                                                         ; ffb7: 4c d7 f8    lW.
 
 ; ***************************************************************************************
 ; Set the logical file number, device number and secondary address
-; 
-; On Entry:
-;     A: logical file number
-;     X: device number
-;     Y: secondary address
-; 
-; On Exit:
-;     A, X and Y are preserved
 ; ***************************************************************************************
 .SETLFS
+    ; On Entry:
+    ;     A: logical file number
+    ;     X: device number
+    ;     Y: secondary address
+    ; On Exit:
+    ;     A, X and Y are preserved
     jmp cf7f6                                                         ; ffba: 4c f6 f7    l..
 
 ; ***************************************************************************************
 ; Set the filename
-; 
-; On Entry:
-;     A: filename length
-;     X: filename address (low byte)
-;     Y: filename address (high byte)
-; 
-; On Exit:
-;     A, X and Y are preserved
 ; ***************************************************************************************
 .SETNAM
+    ; On Entry:
+    ;     A: filename length
+    ;     X: filename address (low byte)
+    ;     Y: filename address (high byte)
+    ; On Exit:
+    ;     A, X and Y are preserved
     jmp cf7fd                                                         ; ffbd: 4c fd f7    l..
 
 ; ***************************************************************************************
@@ -5534,109 +5512,97 @@ lfc8a = cfc89+1
 
 ; ***************************************************************************************
 ; Close a logical file
-; 
-; On Entry:
-;     A: logical file number
 ; ***************************************************************************************
 ; &ffc3 referenced 1 time by &fa98
 .CLOSE
+    ; On Entry:
+    ;     A: logical file number
     jmp (close_vector)                                                ; ffc3: 6c 1c 03    ...
 
 ; ***************************************************************************************
 ; Open a channel for input
-; 
-; On Entry:
-;     X: logical file number
 ; ***************************************************************************************
 .CHKIN
+    ; On Entry:
+    ;     X: logical file number
     jmp (chkin_vector)                                                ; ffc6: 6c 1e 03    ...
 
 ; ***************************************************************************************
 ; Open a channel for output
-; 
-; On Entry:
-;     X: logical file number
 ; ***************************************************************************************
 .CHKOUT
+    ; On Entry:
+    ;     X: logical file number
     jmp (chkout_vector)                                               ; ffc9: 6c 20 03    . .
 
 ; ***************************************************************************************
 ; Restore the default input and output channels
-; 
-; On Exit:
-;     Y is preserved
 ; ***************************************************************************************
 .CLRCHN
+    ; On Exit:
+    ;     Y is preserved
     jmp (clrchn_vector)                                               ; ffcc: 6c 22 03    .".
 
 ; ***************************************************************************************
 ; Read a character from the input channel
-; 
-; On Exit:
-;     A: character read
 ; ***************************************************************************************
 .CHRIN
+    ; On Exit:
+    ;     A: character read
     jmp (chrin_vector)                                                ; ffcf: 6c 24 03    .$.
 
 ; ***************************************************************************************
 ; Output a character
-; 
-; On Entry:
-;     A: character to output
-; 
-; On Exit:
-;     X and Y are preserved
 ; ***************************************************************************************
 ; &ffd2 referenced 8 times by &e605, &e96d, &e978, &f7c3, &fafc, &fb08, &fedd, &ff34
 .CHROUT
+    ; On Entry:
+    ;     A: character to output
+    ; On Exit:
+    ;     X and Y are preserved
     jmp (chrout_vector)                                               ; ffd2: 6c 26 03    .&.
 
 ; ***************************************************************************************
 ; Load or verify a file (set up with SETLFS and SETNAM)
-; 
-; On Entry:
-;     A: 0 to load, 1 to verify
-;     X: load address if the secondary address is 0 (low byte)
-;     Y: load address if the secondary address is 0 (high byte)
-; 
-; On Exit:
-;     X: end address of the data loaded (low byte)
-;     Y: end address of the data loaded (high byte)
 ; ***************************************************************************************
 .LOAD
+    ; On Entry:
+    ;     A: 0 to load, 1 to verify
+    ;     X: load address if the secondary address is 0 (low byte)
+    ;     Y: load address if the secondary address is 0 (high byte)
+    ; On Exit:
+    ;     X: end address of the data loaded (low byte)
+    ;     Y: end address of the data loaded (high byte)
     jmp cf49e                                                         ; ffd5: 4c 9e f4    l..
 
 ; ***************************************************************************************
 ; Save memory to a file (set up with SETLFS and SETNAM)
-; 
-; On Entry:
-;     A: zero page address of the start address
-;     X: end address + 1 (low byte)
-;     Y: end address + 1 (high byte)
 ; ***************************************************************************************
 .SAVE
+    ; On Entry:
+    ;     A: zero page address of the start address
+    ;     X: end address + 1 (low byte)
+    ;     Y: end address + 1 (high byte)
     jmp cf5dd                                                         ; ffd8: 4c dd f5    l..
 
 ; ***************************************************************************************
 ; Set the jiffy clock
-; 
-; On Entry:
-;     A: jiffy clock (high byte)
-;     X: jiffy clock (middle byte)
-;     Y: jiffy clock (low byte)
 ; ***************************************************************************************
 .SETTIM
+    ; On Entry:
+    ;     A: jiffy clock (high byte)
+    ;     X: jiffy clock (middle byte)
+    ;     Y: jiffy clock (low byte)
     jmp cf2bf                                                         ; ffdb: 4c bf f2    l..
 
 ; ***************************************************************************************
 ; Read the jiffy clock
-; 
-; On Exit:
-;     A: jiffy clock (high byte)
-;     X: jiffy clock (middle byte)
-;     Y: jiffy clock (low byte)
 ; ***************************************************************************************
 .RDTIM
+    ; On Exit:
+    ;     A: jiffy clock (high byte)
+    ;     X: jiffy clock (middle byte)
+    ;     Y: jiffy clock (low byte)
     jmp cf844                                                         ; ffde: 4c 44 f8    ld.
 
 ; ***************************************************************************************
@@ -5648,20 +5614,18 @@ lfc8a = cfc89+1
 
 ; ***************************************************************************************
 ; Get a character from the input channel (from the keyboard, 0 if there's none)
-; 
-; On Exit:
-;     A: character read
 ; ***************************************************************************************
 .GETIN
+    ; On Exit:
+    ;     A: character read
     jmp (getin_vector)                                                ; ffe4: 6c 2a 03    .*.
 
 ; ***************************************************************************************
 ; Close all files
-; 
-; On Exit:
-;     Y is preserved
 ; ***************************************************************************************
 .CLALL
+    ; On Exit:
+    ;     Y is preserved
     jmp (clall_vector)                                                ; ffe7: 6c 2c 03    .,.
 
 ; ***************************************************************************************
@@ -5675,35 +5639,32 @@ lfc8a = cfc89+1
 
 ; ***************************************************************************************
 ; Read the screen size
-; 
-; On Exit:
-;     X: number of columns
-;     Y: number of rows
-;     A is preserved
 ; ***************************************************************************************
 .SCREEN
+    ; On Exit:
+    ;     X: number of columns
+    ;     Y: number of rows
+    ;     A is preserved
     jmp ce5c9                                                         ; ffed: 4c c9 e5    lI.
 
 ; ***************************************************************************************
 ; Read or set the cursor position (carry set: read it into X/Y; carry clear: set it
 ; from X/Y)
-; 
-; On Entry:
-;     X: cursor row
-;     Y: cursor column
 ; ***************************************************************************************
 .PLOT
+    ; On Entry:
+    ;     X: cursor row
+    ;     Y: cursor column
     jmp ce50a                                                         ; fff0: 4c 0a e5    l..
 
 ; ***************************************************************************************
 ; Read the address of the I/O devices
-; 
-; On Exit:
-;     X: I/O base address (low byte)
-;     Y: I/O base address (high byte)
-;     A is preserved
 ; ***************************************************************************************
 .IOBASE
+    ; On Exit:
+    ;     X: I/O base address (low byte)
+    ;     Y: I/O base address (high byte)
+    ;     A is preserved
     ldy #&dc                                                          ; fff3: a0 dc       ..
     ldx #0                                                            ; fff5: a2 00       ..
     rts                                                               ; fff7: 60          .

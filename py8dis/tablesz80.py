@@ -88,7 +88,7 @@ class _SymbolicRun:
     table of one-byte offsets, each from itself to where it points); or
     None."""
 
-    def __init__(self, state):
+    def __init__(self, state, fixed=None):
         import valuesets
         self.regs = {}
         for name in _REG8:
@@ -100,6 +100,10 @@ class _SymbolicRun:
                 # jr nc,big', can be an index's)
                 possible = state.possible.get(name, valuesets.FULL)
                 self.regs[name] = ("i", None if possible == valuesets.FULL else tuple(valuesets.values(possible)), name)
+        # (A register pair taken to hold one of the values it's known to be
+        # one of, see Z80Tables._address_sets())
+        for pair, value in (fixed or {}).items():
+            self.set16(pair, ("C", value, None))
         self.stack = []
         # The value of the last 'cp n' on an index in A (until the flags
         # change), for a conditional jump on the carry after it
@@ -177,7 +181,45 @@ class Z80Tables:
     # ********************************************************************************************
     # Following the runs
 
-    def _follow_run(self, run, on_instruction=None, taken=()):
+    def _address_sets(self, binary_addr):
+        """The register pairs known to be one of a few values before the
+        instruction at binary_addr (see cpuz80state.CpuState.
+        get_pair_possible()), where those values could be addresses (one is
+        $100 or more: a pair whose values are all less is an index, from its
+        halves, see _SymbolicRun), as {pair: the values, in order}, for
+        following a run once for each of them (see _follow_run()), e.g. HL
+        after 'ld hl,table1 : ... ld hl,table2', then code that can come from
+        either."""
+        state = self.state_before(binary_addr)
+        return {pair: sorted(values) for pair, values in state.possible.items()
+                if pair in _PAIRS and max(values) >= 0x100}
+
+    def _pair_loads(self, pair, value):
+        """The origins (see _SymbolicRun) of the 'ld rr,nn' instructions in
+        the code that load the value into the register pair, as a set of
+        (the operand's binary address, its value), so that those that load
+        a table's address can be written as its label, when it's found from
+        a pair known to be one of a few values (see _address_sets())."""
+        import cpuz80
+        import inlinez80
+        loads = getattr(self, "_pair_loads_cache", None)
+        if loads is None:
+            import collections
+            loads = self._pair_loads_cache = collections.defaultdict(set)
+            memory_binary = session.current().memory.binary
+            for run in self.straight_runs():
+                for binary_addr in run:
+                    c = classification.get_classification(binary_addr)
+                    if c.mnemonic != "ld":
+                        continue
+                    text = inlinez80._text(c)
+                    if text[:2] in _PAIRS and text[2:] == ",NNNN":
+                        offset = binary_addr + c.part(cpuz80.Imm16).offset
+                        n = memory_binary[offset] | memory_binary[offset + 1] << 8
+                        loads[(text[:2], n)].add((offset, n))
+        return loads.get((pair, value), set())
+
+    def _follow_run(self, run, on_instruction=None, taken=(), fixed=None):
         """Follow the straight run (a list of binary addresses) with
         _SymbolicRun, calling on_instruction(binary address, the
         instruction, its operand's text (see inlinez80._text()), the
@@ -185,12 +227,14 @@ class Z80Tables:
         _SymbolicRun after the last. The run goes on after a conditional
         jump or return with its condition not met, unless the jump's
         binary address is in 'taken' (then the jump's target is the next
-        instruction in the run, see _jump_table_dispatches())."""
+        instruction in the run, see _jump_table_dispatches()). 'fixed'
+        gives values for register pairs at the start ({pair: value}, see
+        _address_sets())."""
         import cpuz80
         import inlinez80
         import analysisz80
         memory_binary = session.current().memory.binary
-        s = _SymbolicRun(self.state_before(run[0]))
+        s = _SymbolicRun(self.state_before(run[0]), fixed)
         for i, binary_addr in enumerate(run):
             c = classification.get_classification(binary_addr)
             text = inlinez80._text(c)
@@ -440,6 +484,8 @@ class Z80Tables:
         with the run it's in up to there), e.g. for 'ld hl,table1 : jr
         dispatch' and 'ld hl,table2 : dispatch: ...'."""
         runs = list(self.straight_runs())
+        # (The code may have changed since the last time, see _pair_loads())
+        self._pair_loads_cache = None
         # (Where each instruction is: its run, and its place in it)
         where = {binary_addr: (run, i) for run in runs for i, binary_addr in enumerate(run)}
         labels = session.current().labels.labels
@@ -493,6 +539,10 @@ class Z80Tables:
             if not ways:
                 if alone is not None:
                     result[(run[-1], alone[0])] = (alone[1], alone[2], alone[3], what, alone[4])
+                elif before:
+                    # (A table whose address is one of a few, from code
+                    # further back, e.g. before a call: see _address_sets())
+                    self._add_tables(result, run[-1], what, self._tables_from_address_sets(before, pair) or [], False)
                 continue
             if alone is not None:
                 # (The table is the same whichever way the code comes, but
@@ -504,32 +554,50 @@ class Z80Tables:
             # (Each way can be to a different table, with an index that can
             # be what it can be that way: but if code can come some way that
             # isn't known, the index can be anything)
-            tables = {}
-            for way in ways:
-                if way is None:
-                    other_way = True
+            if all(way is None for way in ways) and before:
+                # (Or the table's address is one of a few, from code further
+                # back: see _address_sets())
+                forked = self._tables_from_address_sets(before, pair)
+                if forked is not None:
+                    self._add_tables(result, run[-1], what, forked, False)
                     continue
-                lo, hi, values, name, origins = way
-                if lo in tables:
-                    origins = origins | tables[lo][3]
-                    if tables[lo][1] is None or values is None:
-                        values = None
-                    else:
-                        values = tuple(sorted(set(tables[lo][1]) | set(values)))
-                tables[lo] = (hi, values, name, origins)
-            for lo, (hi, values, name, origins) in tables.items():
-                result[(run[-1], lo)] = (hi, None if other_way else values, name, what, origins)
+            self._add_tables(result, run[-1], what, ways, other_way)
         return result
 
-    def _table_at(self, path, taken, pair):
+    @staticmethod
+    def _add_tables(result, jump, what, ways, other_way):
+        """Add the tables of addresses that the jump at the binary address
+        'jump' goes through, one for each way into its run (each as
+        _table_at() gives it, or None for a way it isn't known), to
+        'result' (see _jump_table_dispatches()). Each way can be to a
+        different table, with an index that can be what it can be that way;
+        but if code can come some way that isn't known (other_way, or a way
+        that's None), the index can be anything."""
+        tables = {}
+        for way in ways:
+            if way is None:
+                other_way = True
+                continue
+            lo, hi, values, name, origins = way
+            if lo in tables:
+                origins = origins | tables[lo][3]
+                if tables[lo][1] is None or values is None:
+                    values = None
+                else:
+                    values = tuple(sorted(set(tables[lo][1]) | set(values)))
+            tables[lo] = (hi, values, name, origins)
+        for lo, (hi, values, name, origins) in tables.items():
+            result[(jump, lo)] = (hi, None if other_way else values, name, what, origins)
+
+    def _table_at(self, path, taken, pair, fixed=None):
         """The table of addresses whose entry the register pair holds after
-        the path (see _follow_run()), or for "stack", what was last pushed,
-        as (the low bytes' runtime address, the high bytes', the index's
-        values or None, the index's register, the origins of the values its
-        addresses were worked out from, see _SymbolicRun), or None. For a
-        table of one-byte offsets (see _SymbolicRun's 'R'), the high bytes'
-        address is None."""
-        s = self._follow_run(path, taken=taken)
+        the path (see _follow_run(), and its 'fixed'), or for "stack", what
+        was last pushed, as (the low bytes' runtime address, the high
+        bytes', the index's values or None, the index's register, the
+        origins of the values its addresses were worked out from, see
+        _SymbolicRun), or None. For a table of one-byte offsets (see
+        _SymbolicRun's 'R'), the high bytes' address is None."""
+        s = self._follow_run(path, taken=taken, fixed=fixed)
         if pair == "stack":
             symbol = s.stack[-1][1] if s.stack and s.stack[-1][0] == "rr" else None
         else:
@@ -542,6 +610,20 @@ class Z80Tables:
             return symbol[1], symbol[2], symbol[3], symbol[4], set(symbol[5]) - {None}
         if symbol[0] == "R":
             return symbol[1], None, symbol[2], symbol[3], {symbol[4]} - {None}
+        return None
+
+    def _tables_from_address_sets(self, path, pair):
+        """The tables of addresses whose entry the register pair holds after
+        the path, when the path starts with a register pair known to be one
+        of a few addresses (see _address_sets()): following the path once
+        for each of them, the tables (each as _table_at() gives it), if
+        each of them gives one, for the first such pair that does; or
+        None."""
+        for start_pair, values in self._address_sets(path[0]).items():
+            tables = [self._table_at(path, (), pair, {start_pair: value}) for value in values]
+            if all(table is not None for table in tables):
+                # (With the loads of the values as origins)
+                return [table[:4] + (table[4] | self._pair_loads(start_pair, value),) for table, value in zip(tables, values)]
         return None
 
     def _returns_to_stack(self, target):
@@ -824,6 +906,7 @@ class Z80Tables:
         uses = collections.defaultdict(list)
         # (The origins of the tables' addresses, see _SymbolicRun)
         self._data_table_origins = set()
+        self._pair_loads_cache = None
         memory_operand = ("(hl)", "(bc)", "(de)", "(IDX)")
 
         def on_instruction(binary_addr, c, text, s):
@@ -856,6 +939,17 @@ class Z80Tables:
 
         for run in self.straight_runs():
             self._follow_run(run, on_instruction)
+            # (And once for each address a register pair could hold at the
+            # start, for a table whose address is one of a few: see
+            # _address_sets())
+            for pair, values in self._address_sets(run[0]).items():
+                for value in values:
+                    self._follow_run(run, on_instruction, fixed={pair: value})
+                    self._data_table_origins |= self._pair_loads(pair, value)
+        # (Without the same use twice, from following a run more than once)
+        for table, table_uses in uses.items():
+            uses[table] = list(dict.fromkeys((b, name, tuple(values), kind) for b, name, values, kind in table_uses))
+            uses[table] = [(b, name, list(values), kind) for b, name, values, kind in uses[table]]
         return uses, {}
 
     def find_data_tables(self):

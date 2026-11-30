@@ -166,6 +166,11 @@ entry(0xfff1, acorn.os_call_name("osword"))
 
 entry(0xff51)
 
+# The routine that prints the string after the JSR to it and returns after
+# the string (and its second entry, which takes Y as a flag), with A and Y 0
+subroutine(0xfa46, on_exit={'a': "0", 'y': "0"}, is_entry_point=False)
+subroutine(0xfa4a, on_exit={'a': "0", 'y': "0"}, is_entry_point=False)
+
 # Use all the information provided to actually disassemble the program.
 config.set_label_references(True)
 go()
