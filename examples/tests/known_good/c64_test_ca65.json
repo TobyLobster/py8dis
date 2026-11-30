@@ -45,7 +45,7 @@
   {"runtime_addr": 65469, "name": "SETNAM", "title": "Set the filename", "on_entry": {"a": "filename length", "x": "filename address (low byte)", "y": "filename address (high byte)"}, "on_exit": {"a": "(preserved)", "x": "(preserved)", "y": "(preserved)"}, "source": {"file": "c64_test.py", "line": 11}},
   {"runtime_addr": 65472, "name": "OPEN", "title": "Open a logical file (set up with SETLFS and SETNAM)", "source": {"file": "c64_test.py", "line": 11}},
   {"runtime_addr": 65475, "name": "CLOSE", "title": "Close a logical file", "on_entry": {"a": "logical file number"}, "source": {"file": "c64_test.py", "line": 11}},
-  {"runtime_addr": 65478, "name": "CHKIN", "title": "Open a channel for input", "on_entry": {"x": "logical file number"}, "on_exit": {"y": "(preserved)"}, "source": {"file": "c64_test.py", "line": 11}},
+  {"runtime_addr": 65478, "name": "CHKIN", "title": "Open a channel for input", "on_entry": {"x": "logical file number"}, "source": {"file": "c64_test.py", "line": 11}},
   {"runtime_addr": 65484, "name": "CLRCHN", "title": "Restore the default input and output channels", "on_exit": {"y": "(preserved)"}, "source": {"file": "c64_test.py", "line": 11}},
   {"runtime_addr": 65487, "name": "CHRIN", "title": "Read a character from the input channel", "on_exit": {"a": "character read"}, "source": {"file": "c64_test.py", "line": 11}},
   {"runtime_addr": 65490, "name": "CHROUT", "title": "Output a character", "on_entry": {"a": "character to output"}, "on_exit": {"x": "(preserved)", "y": "(preserved)"}, "source": {"file": "c64_test.py", "line": 11}},

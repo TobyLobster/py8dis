@@ -6059,15 +6059,32 @@ class Cpu6502(cpu.Cpu):
         # config.set_subroutine_entry_states(True), a JSR, JMP or BRA to it
         # is a 'jump': see the docstring)
         entry_states = config.get_subroutine_entry_states()
+        # A call to a subroutine with a hook goes on where the hook says,
+        # e.g. after the string that follows it (or nowhere: None), as a
+        # 'fall' from the JSR, so what's known after the call goes on there
+        hooks = getattr(self, "subroutine_hooks", {})
+        hooked_continuation = {}
+        continued_from = collections.defaultdict(list)
+        for b in nodes:
+            c = classification.get_classification(b)
+            if isinstance(c, self.OpcodeJsr) and c.target(b) in hooks and b in self.jsr_continuations:
+                cont = self.jsr_continuations[b]
+                hooked_continuation[b] = cont
+                if cont is not None and cont in node_set:
+                    continued_from[cont].append(b)
         ways_in = {}
         previous = None
         for b in nodes:
             ways = []
-            if previous is not None and previous + classification.get_classification(previous).length() == b and not classification.get_classification(previous).is_block_end():
+            if (previous is not None and previous + classification.get_classification(previous).length() == b and not classification.get_classification(previous).is_block_end()
+                    and hooked_continuation.get(previous, b) == b):
                 ways.append((previous, "fall"))
             elif previous is not None and previous + 2 == b and isinstance(classification.get_classification(previous), self.OpcodeBrk) and self.brk_returns(previous) is True:
                 # (A BRK that returns two bytes on: see brk_returns())
                 ways.append((previous, "brk"))
+            for p in continued_from.get(b, ()):
+                if (p, "fall") not in ways:
+                    ways.append((p, "fall"))
             previous = b
             runtime_addr = movemanager.b2r(BinaryAddr(b))
             if runtime_addr in labels:

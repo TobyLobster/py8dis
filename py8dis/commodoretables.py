@@ -513,11 +513,11 @@ kernal_jump_table = [
 # give. As on_exit descriptions of '(preserved)', which py8dis takes as
 # what's known after a call (see Cpu6502.declared_exits()). These calls also
 # write only the Kernal's part of zero page, $90 to $ff (BASIC has $02 to
-# $8f), as kernal_zero_page.
+# $8f), as kernal_zero_page. (CHKIN and CHKOUT aren't here: on an error,
+# such as a file that isn't open, they go through the Kernal's error
+# handler, which sets Y to 0, in Commodore's source.)
 kernal_preserved_registers = {
     "acptr":  "y",
-    "chkin":  "y",
-    "chkout": "y",
     "chrout": "xy",
     "ciout":  "axy",
     "clall":  "y",
@@ -534,6 +534,101 @@ kernal_preserved_registers = {
     "setnam": "axy",
 }
 kernal_zero_page = range(0x90, 0x100)
+
+# Likewise for the C128: the registers that neither the C128 Programmer's
+# Reference Guide (each call's "Registers" under its results: those it
+# returns a value in or says are "used") nor Commodore's source for the
+# C128's Kernal and screen editor (318020-06) says the call changes, on any
+# of its paths (e.g. BASIN: A, says the guide, and A and Y, says the code,
+# whose cassette path leaves Y as the buffer's index, so X is preserved;
+# SCNKEY changes all three, though the guide gives none, so it isn't
+# here). The C128's own calls are included (PRIMM preserves all three).
+# The Kernal and the editor use $90 to $ff of zero page, as on the C64 (and
+# JSRFAR, which isn't here, $02 to $09).
+c128_kernal_preserved_registers = {
+    "acptr":      "xy",
+    "chrin":      "x",
+    "chrout":     "xy",
+    "ciout":      "xy",
+    "clall":      "y",
+    "clrchn":     "y",
+    "dma_call":   "y",
+    "getcfg":     "xy",
+    "indcmp":     "ay",
+    "indfet":     "y",
+    "indsta":     "ay",
+    "iobase":     "a",
+    "listen":     "xy",
+    "membot":     "a",
+    "memtop":     "a",
+    "primm":      "axy",
+    "readst":     "xy",
+    "second":     "xy",
+    "setbnk":     "axy",
+    "setlfs":     "axy",
+    "setmsg":     "axy",
+    "setnam":     "axy",
+    "settim":     "axy",
+    "spin_spout": "xy",
+    "stop":       "y",
+    "talk":       "xy",
+    "tksa":       "xy",
+    "udtim":      "y",
+    "unlsn":      "xy",
+    "untlk":      "xy",
+    "vector":     "x",
+}
+
+# Likewise for the Plus/4 (and the C16): the registers that neither the
+# Programmer's Reference Guide for the Commodore Plus/4 (Merten and Meyer,
+# 1986: each call's "Registers Altered") nor Commodore's source for the TED
+# Kernal (revision 5) says the call changes, on any of its paths, both to
+# the serial bus and to the 1551's parallel port (e.g. CLOSE: A and X, says
+# the guide, and A, X and Y, says the code, so it isn't here). PRIMM, which
+# the guide doesn't cover, is as the C128's guide gives it, and its code
+# (which says "protect a,x,y") agrees. The Kernal uses $90 to $ff of zero
+# page, as on the C64.
+plus4_kernal_preserved_registers = {
+    "acptr":  "xy",
+    "chrin":  "xy",
+    "chrout": "xy",
+    "ciout":  "axy",
+    "clall":  "y",
+    "clrchn": "y",
+    "iobase": "a",
+    "listen": "xy",
+    "membot": "a",
+    "memtop": "a",
+    "primm":  "axy",
+    "readst": "xy",
+    "screen": "a",
+    "second": "xy",
+    "setlfs": "axy",
+    "setmsg": "xy",
+    "setnam": "axy",
+    "settim": "axy",
+    "settmo": "axy",
+    "stop":   "y",
+    "talk":   "xy",
+    "tksa":   "xy",
+    "udtim":  "y",
+    "unlsn":  "xy",
+    "untlk":  "xy",
+    "vector": "x",
+}
+
+# Likewise for the PET, whose few calls are documented only as the later
+# machines' are: the C64's (above) where the code of each of the PET's
+# Kernals (Commodore's source for BASIC 1, 2 and 4, and the 80-column
+# editor's) agrees. (Its STOP jumps into BASIC's STOP, which doesn't return
+# if the key is pressed.) Its Kernal's zero page is $e0 to $ff with BASIC 1,
+# and $8d to $ff with BASIC 2 and 4, as pet_kernal_zero_page.
+pet_kernal_preserved_registers = {
+    "chrout": "xy",
+    "clall":  "y",
+    "clrchn": "y",
+}
+pet_kernal_zero_page = {1: range(0xe0, 0x100), 2: range(0x8d, 0x100), 4: range(0x8d, 0x100)}
 
 # ************************************************************************************************
 # Well known routines inside the C64's ROMs that programs call, with

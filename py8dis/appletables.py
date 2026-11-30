@@ -105,6 +105,31 @@ apple2_monitor_routines = [
     (0xff69, "MONZ",     "monitor_no_beep",           "Enter the Monitor",                              None, None),
 ]
 
+# What the Monitor's routines above leave unchanged, by address: the
+# registers that neither the Apple II Reference Manual (1979, "Some useful
+# Monitor subroutines", e.g. "WAIT returns with the A register zeroed and
+# the X and Y registers undisturbed") nor the Monitor's code (the II+'s
+# Autostart ROM, the IIc's ROM and, as far as its listing goes, the IIe's)
+# says the routine changes. Only routines the manual describes, and none
+# that prints through COUT (and so CSW, which DOS, ProDOS or a card can
+# redirect anywhere). BELL1 isn't here: the manual says it changes A and X,
+# its code A and Y. As on_exit descriptions of '(preserved)' (see
+# apple._routine()).
+apple2_monitor_preserved_registers = {
+    0xf800: "xy",   # PLOT
+    0xf819: "x",    # HLINE
+    0xf828: "xy",   # VLINE
+    0xf832: "x",    # CLRSCR
+    0xf836: "x",    # CLRTOP
+    0xf871: "xy",   # SCRN
+    0xfb1e: "x",    # PREAD
+    0xfca8: "xy",   # WAIT
+    0xfdf0: "axy",  # COUT1
+    0xfe80: "ax",   # SETINV
+    0xfe84: "ax",   # SETNORM
+    0xff4a: "y",    # SAVE
+}
+
 # The IIe's firmware routines in its slot 3 ROM (the 80-column firmware,
 # from $C300): (address, Apple's name, descriptive name, title, on_entry,
 # on_exit), as for the Monitor's.

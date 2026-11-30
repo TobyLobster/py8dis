@@ -1116,9 +1116,14 @@ def applesoft_program(runtime_addr=APPLESOFT_START):
 
 def _routine(addr, apple_name, descriptive_name, title, on_entry, on_exit):
     """Name a ROM routine, as an optional label, with its title, registers
-    and hook (its own from _HOOKS or _DOS33_HOOKS, or the 6502's
-    default)."""
+    (with those it leaves unchanged, see
+    apple2_monitor_preserved_registers) and hook (its own from _HOOKS or
+    _DOS33_HOOKS, or the 6502's default)."""
     hook = _HOOKS.get(addr, _DOS33_HOOKS.get(addr))
+    if addr in apple2_monitor_preserved_registers:
+        on_exit = dict(on_exit or {})
+        for reg in apple2_monitor_preserved_registers[addr]:
+            on_exit.setdefault(reg, "(preserved)")
     subroutine(addr, _name(apple_name, descriptive_name), title, None, on_entry, on_exit, hook=hook, is_entry_point=False)
 
 def _workspace():

@@ -92,7 +92,8 @@ class Machine:
     def __init__(self, name, *, locations, hardware_locations, rom_locations, rom_routines,
                  rom_label_tables, jump_table, inline_string_calls, vectors, colours, colour_registers,
                  control_codes, io_ranges, basic_start, cartridge, basic_rom_addr, regions,
-                 basic_tokens=None, basic_prefixed_tokens=None, call_hooks=None, brk_returns=False):
+                 basic_tokens=None, basic_prefixed_tokens=None, call_hooks=None, brk_returns=False,
+                 preserved_registers=None, kernal_zero_page=None):
         self.name = name
         self.basic_tokens = basic_tokens or basic_v2_tokens   # BASIC's keywords, by token from $80 (None for a prefix)
         self.basic_prefixed_tokens = basic_prefixed_tokens or {}  # {prefix: {second byte: keyword}}, for two-byte tokens
@@ -114,6 +115,8 @@ class Machine:
         self.basic_rom_addr = basic_rom_addr        # where the BASIC ROM starts (None if basic_rom() isn't supported)
         self.regions = regions                      # [(start, end, name)]: the memory regions (see memory_region())
         self.brk_returns = brk_returns              # what a BRK does (see config.set_brk_returns()): False for the computers, whose BRK goes to a warm start of BASIC or the monitor
+        self.preserved_registers = preserved_registers or {}  # {jump table name: the registers the call leaves unchanged, e.g. "xy"} (see kernal_preserved_registers)
+        self.kernal_zero_page = kernal_zero_page    # the zero page those calls may write (None: any of it)
 
 def _kernal_vectors():
     """The Kernal's RAM vectors ($0314-$0333), as Locations, for the C64's
@@ -159,7 +162,8 @@ def c64_machine():
             # The 6502's NMI, reset and IRQ vectors follow (a region named by
             # the CPU)
             (0xff81, 0xfffa, "Kernal entry points"),
-        ])
+        ],
+        preserved_registers=kernal_preserved_registers, kernal_zero_page=kernal_zero_page)
 
 # The VIC-20's RAM expansions (the expansion argument of vic20())
 VIC20_EXPANSIONS = ("none", "3k", "8k")
@@ -215,7 +219,8 @@ def vic20_machine(expansion="none"):
             (0xc000, 0xe000, "BASIC ROM"),
             (0xe000, 0xff8a, "Kernal ROM"),
             (0xff8a, 0xfffa, "Kernal entry points"),
-        ])
+        ],
+        preserved_registers=kernal_preserved_registers, kernal_zero_page=kernal_zero_page)
 
 def c128_machine():
     """The C128 in C128 mode (in C64 mode, it's a C64), as it is with the
@@ -269,7 +274,8 @@ def c128_machine():
             (0xff00, 0xff05, "MMU"),
             (0xff05, 0xff47, "Kernal ROM"),
             (0xff47, 0xfffa, "Kernal entry points"),
-        ])
+        ],
+        preserved_registers=c128_kernal_preserved_registers, kernal_zero_page=kernal_zero_page)
 
 def plus4_machine():
     """The Plus/4 (or C16, or C116, which have the same ROMs), with its
@@ -307,7 +313,8 @@ def plus4_machine():
             (0xfd00, 0xff00, "I/O"),
             (0xff00, 0xff40, "TED"),
             (0xff40, 0xfffa, "Kernal entry points"),
-        ])
+        ],
+        preserved_registers=plus4_kernal_preserved_registers, kernal_zero_page=kernal_zero_page)
 
 # The PET's BASIC versions and screen widths (the basic and columns arguments
 # of pet())
@@ -370,7 +377,8 @@ def pet_machine(basic=4, columns=40):
         ] + ([(0xe880, 0xe882, "CRTC")] if columns == 80 else []) + [
             (0xf000, 0xffc0, "Kernal ROM"),
             (0xffc0, 0xfffa, "Kernal entry points"),
-        ])
+        ],
+        preserved_registers=pet_kernal_preserved_registers, kernal_zero_page=pet_kernal_zero_page[basic])
 
 # The 1541's DOS ROMs (the rom argument of drive1541())
 DRIVE1541_ROMS = ("1541", "1541-ii")
@@ -2441,12 +2449,12 @@ def _set_up(command, machine, names, rom_labels):
     for call in machine.jump_table:
         hooks = _hooks if machine.call_hooks is None else machine.call_hooks
         on_exit, zero_page = call.on_exit, None
-        if machine.name in ("c64", "vic20") and call.name in kernal_preserved_registers:
+        if call.name in machine.preserved_registers:
             # (What the call leaves unchanged: see kernal_preserved_registers)
             on_exit = dict(on_exit or {})
-            for reg in kernal_preserved_registers[call.name]:
+            for reg in machine.preserved_registers[call.name]:
                 on_exit.setdefault(reg, "(preserved)")
-            zero_page = kernal_zero_page
+            zero_page = machine.kernal_zero_page
         subroutine(call.addr, official_name(call.name), call.title, None, call.on_entry, on_exit, hook=_unless_mapped_out(hooks.get(call.name, default_hook)),
                    is_entry_point=False, zero_page_written=zero_page)
     # A call that prints the string after it (PRIMM) continues after the

@@ -5543,9 +5543,6 @@ lfc8a = cfc89+1
 ; 
 ; On Entry:
 ;     X: logical file number
-; 
-; On Exit:
-;     Y is preserved
 ; ***************************************************************************************
 .CHKIN
     jmp (chkin_vector)                                                ; ffc6: 6c 1e 03    ...
@@ -5555,9 +5552,6 @@ lfc8a = cfc89+1
 ; 
 ; On Entry:
 ;     X: logical file number
-; 
-; On Exit:
-;     Y is preserved
 ; ***************************************************************************************
 .CHKOUT
     jmp (chkout_vector)                                               ; ffc9: 6c 20 03    . .

@@ -57,7 +57,7 @@ Some calls get more:
 - SETNAM's filename, and the string printed by BASIC's STROUT, are marked as PETSCII strings;
 - SAVE's zero page pointer is named.
 
-On the C64 and VIC-20, the Kernal calls also say what they leave unchanged, which py8dis takes as known after a call (see [cpus.md](../cpus.md#what-py8dis-knows-about-the-registers)): the registers that neither the C64 Programmer's Reference Guide ("Registers affected") nor the Kernal's code changes, e.g. X and Y for CHROUT (so a loop that prints with CHROUT keeps its counter), Y for CHKIN, CHKOUT and CLRCHN, and all three for SETLFS, SETNAM and CIOUT; and that these calls write only the Kernal's part of zero page ($90 to $ff), so what's known about the rest is kept. (Not CHRIN, GETIN or PLOT, which the two sources disagree about, nor OPEN, CLOSE, LOAD or SAVE, which may change anything.)
+On the C64 and VIC-20, the Kernal calls also say what they leave unchanged, which py8dis takes as known after a call (see [cpus.md](../cpus.md#what-py8dis-knows-about-the-registers)): the registers that neither the C64 Programmer's Reference Guide ("Registers affected") nor the Kernal's code changes, e.g. X and Y for CHROUT (so a loop that prints with CHROUT keeps its counter), Y for CLRCHN, and all three for SETLFS, SETNAM and CIOUT; and that these calls write only the Kernal's part of zero page ($90 to $ff), so what's known about the rest is kept. (Not CHRIN, GETIN or PLOT, which the two sources disagree about; nor CHKIN or CHKOUT, which on an error, such as a file that isn't open, set Y to 0 in the Kernal's error handler; nor OPEN, CLOSE, LOAD or SAVE, which may change anything.) The C128, Plus/4 and PET's calls do the same, from their own documentation and code (see below). The table of each is in `py8dis/commodoretables.py` (`kernal_preserved_registers` etc.).
 
 **Names the ROMs' routines** that programs call (e.g. `jmp kernal_irq_handler` for $ea31, `basic_print_string` for STROUT), and all the labels in Commodore's source for the Kernal and BASIC ROMs. A program that replaces the ROMs should use `commodore.c64(rom_labels=False)`. Where a Kernal label in Commodore's source has the same name as a jump table entry or another name (e.g. PLOT, the routine at $e50a that `PLOT` at $fff0 jumps to), it has `_ROM` added (`PLOT_ROM`), and a BASIC label with the same name as another has `_BASIC` added (e.g. `STOP_BASIC`, BASIC's STOP command).
 
@@ -118,6 +118,8 @@ The same for the C128 in C128 mode, with the usual bank 15 (the ROMs, and the I/
     !pet "hello, c128", $0d, 0
 ```
 
+**What the Kernal calls leave unchanged**, as on the C64 (see above), from the C128 Programmer's Reference Guide (the registers each call's results give) and Commodore's source for its Kernal and screen editor: e.g. X for BASIN (CHRIN), whose cassette path changes Y; X and Y for CHROUT, ACPTR, CIOUT, LISTEN, TALK, SECOND, TKSA, UNLSN, UNTLK, READST and GETCFG; Y for CLRCHN, CLALL, STOP, UDTIM, INDFET and DMA_CALL; A and Y for INDSTA and INDCMP; and all three for PRIMM, SETBNK, SETLFS, SETNAM, SETMSG and SETTIM. (Not SCNKEY, which changes all three, though the guide seems to say none.)
+
 **Calls to other banks.** A call to another bank with JSRFAR or JMPFAR, whose bank and address are set up at $02-$04 with known values (in any order, with any registers and other instructions between them and the call), is commented, e.g. `; Call far_call_target in bank 0`. If the address is in the program, in a bank that has RAM 0 there, where the program is (banks 0 and 2, and below their ROMs, 4, 6, 8, 10 and 12-15), it's traced as code, named `far_call_target` (or `far_jump_target`, then `_2` etc.) unless it already has a name, and the set-up uses its name:
 
 ```
@@ -155,6 +157,8 @@ Says that the code from `start` to `end` (runtime addresses, `end` not included)
 
 The same for the Plus/4 (and the C16 and C116, which have the same ROMs): its workspace, the TED at $ff00-$ff3f (the timers, video, sound, keyboard latch, interrupts, and the ROM switch at $ff3e/$ff3f: `ted_rom_select`, `ted_ram_select`), the ACIA at $fd00, the 6529 ports, the screen and its attributes, a BASIC program at $1001, and the labels in Commodore's source for its BASIC and Kernal. Its jump table is the C64's with `PRINT`, `PRIMM` (as on the C128) and `MONITR`. The TED's colours include their luminance, so they aren't named as constants.
 
+**What the Kernal calls leave unchanged**, as on the C64 (see above), from the *Programmer's Reference Guide for the Commodore Plus/4* (Merten and Meyer, 1986: each call's "Registers Altered") and Commodore's source for its Kernal (both to the serial bus and to the 1551's parallel port): e.g. X and Y for BASIN (CHRIN), CHROUT, ACPTR, LISTEN, TALK, SECOND, TKSA, UNLSN, UNTLK and READST; Y for CLRCHN, CLALL, STOP and UDTIM; and all three for CIOUT, PRIMM, SETLFS, SETNAM, SETTIM and SETTMO. (Not CLOSE, whose code changes Y, though the guide gives only A and X.)
+
 ## PET
 
 `commodore.pet(basic=4, columns=40, names="descriptive", rom_labels=True)`
@@ -165,6 +169,8 @@ The same for the PET (and the CBM 3000, 4000 and 8000 series), with BASIC 1 (the
 - the Kernal's jump table at $ffc0-$ffea (`OPEN`, `CHKIN`, `CHROUT`, `GETIN`, `STOP`, `UDTIM`...). Only `CHROUT` has its own comments (`Output $93 (clear screen)`): `LOAD`, `SAVE`, `VERIFY` and `SYS` there are BASIC's commands, which read their parameters from the BASIC text, not the C64's Kernal calls;
 - its ROM routines (`basic_print_string`, `basic_print_number`, `kernal_irq_handler`, the IRQ handler programs end with, e.g. $e455 with BASIC 4...) and the labels in Commodore's source for its BASIC and Kernal (Martin Hoffmann-Vetter's reconstructions, which assemble to the ROMs VICE uses). BASIC 4's screen editor at $e000 is different for each model, so its labels are left out;
 - a BASIC program at $0401, listed with that version's keywords (BASIC 4's disk commands, e.g. `CATALOG`, too), and code that sets the IRQ, BRK or NMI vector.
+
+**What the Kernal calls leave unchanged**, where the PET's Kernals (BASIC 1, 2 and 4, and the 80-column screen editor) agree with what the C64's documentation gives for the same calls (see above): X and Y for CHROUT, and Y for CLRCHN and CLALL; and that they write only the Kernal's part of zero page, $e0 to $ff with BASIC 1 and $8d to $ff with BASIC 2 and 4. (Not STOP, which jumps into BASIC's STOP, and doesn't return if the key is pressed.)
 
 The PET has no colours. `is_cartridge()` and `basic_rom()` aren't supported for it, since its expansion ROMs and BASIC ROM have no standard header or vectors.
 

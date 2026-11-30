@@ -12533,7 +12533,7 @@ lf1a4 = lf1a3+1
 
 ; &f9c4 referenced 1 time by &f9b5
 .cf9c4
-    sta l00ba                                                         ; f9c4: 85 ba       ..  ; A=0
+    sta l00ba                                                         ; f9c4: 85 ba       ..
     ldx #&ff                                                          ; f9c6: a2 ff       ..
     lda l00c1                                                         ; f9c8: a5 c1       ..
     bne cf9d9                                                         ; f9ca: d0 0d       ..
