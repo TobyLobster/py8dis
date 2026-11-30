@@ -188,8 +188,8 @@ return_1
 ; $a15b referenced 2 times by $a3e3, $a3ea
 ca15b
     ; On Entry:
-    ;     basic_string_descriptor_ptr, basic_strings_bottom and
-    ;     basic_strings_bottom+1 are inputs
+    ;     basic_string_descriptor_ptr, basic_strings_bottom and basic_strings_bottom+1
+    ;     are inputs
     clc                                                               ; a15b: 18          .
     lda basic_strings_bottom                                          ; a15c: a5 33       .3
     adc basic_string_descriptor_ptr                                   ; a15e: 65 50       .p
@@ -354,8 +354,8 @@ ca239
 sub_ca259
     ; On Entry:
     ;     Y is an input
-    ;     basic_index2, basic_index2+1, basic_multiply_result,
-    ;     basic_multiply_result+1 and basic_multiply_result+3 are inputs
+    ;     basic_index2, basic_index2+1, basic_multiply_result, basic_multiply_result+1
+    ;     and basic_multiply_result+3 are inputs
     sty basic_multiply_result+4                                       ; a259: 84 2a       .*
     sec                                                               ; a25b: 38          8
     lda basic_index2                                                  ; a25c: a5 24       .$
@@ -605,8 +605,8 @@ ca44f
 sub_ca454
     ; On Entry:
     ;     basic_arrays_end, basic_arrays_end+1, basic_strings_bottom,
-    ;     basic_strings_bottom+1, fac1_exponent, fac1_mantissa and
-    ;     fac1_mantissa+1 are inputs
+    ;     basic_strings_bottom+1, fac1_exponent, fac1_mantissa and fac1_mantissa+1 are
+    ;     inputs
     sec                                                               ; a454: 38          8
     lda basic_strings_bottom                                          ; a455: a5 33       .3
     sbc basic_arrays_end                                              ; a457: e5 31       .1
@@ -2585,9 +2585,8 @@ cb1bd
 ; $b1c0 referenced 2 times by $a612, $ad47
 sub_cb1c0
     ; On Entry:
-    ;     basic_index2, basic_index2+1, basic_multiply_result,
-    ;     basic_multiply_result+1, basic_multiply_result+2 and
-    ;     basic_multiply_result+3 are inputs
+    ;     basic_index2, basic_index2+1, basic_multiply_result, basic_multiply_result+1,
+    ;     basic_multiply_result+2 and basic_multiply_result+3 are inputs
     ldy basic_multiply_result+2                                       ; b1c0: a4 28       .(
     jsr sub_ca259                                                     ; b1c2: 20 59 a2     y.
     jmp le1b0                                                         ; b1c5: 4c b0 e1    l..
@@ -2837,9 +2836,9 @@ cb4ce
 ; $b4d3 referenced 1 time by $bf0b
 sub_cb4d3
     ; On Entry:
-    ;     basic_arrays_end, basic_arrays_end+1, basic_memory_top,
-    ;     basic_memory_top+1, basic_strings_bottom, basic_strings_bottom+1,
-    ;     basic_text_ptr, basic_variable_ptr and basic_variable_ptr+1 are inputs
+    ;     basic_arrays_end, basic_arrays_end+1, basic_memory_top, basic_memory_top+1,
+    ;     basic_strings_bottom, basic_strings_bottom+1, basic_text_ptr,
+    ;     basic_variable_ptr and basic_variable_ptr+1 are inputs
     lda #0                                                            ; b4d3: a9 00       ..
 ; $b4d5 referenced 1 time by $b51b
 cb4d5

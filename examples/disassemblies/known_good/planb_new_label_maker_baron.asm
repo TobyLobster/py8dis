@@ -11925,8 +11925,7 @@ screen_addr_high = opcode10+2
 ; and top bit for left/right direction, bytes two and three are the X,Y position
 .handle_fire_key_pressed
     ; On Entry:
-    ;     number_of_arrows_in_flight, player_sprite, player_x and player_y are
-    ;     inputs
+    ;     number_of_arrows_in_flight, player_sprite, player_x and player_y are inputs
     ldy #0                                                            ; 486b: a0 00       ..
 .find_free_arrow_slot_loop
     lda arrow_slots,y                                                 ; 486d: b9 80 05    ...
@@ -11973,8 +11972,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .handle_z_pressed
     ; On Entry:
-    ;     current_room, player_sprite, player_x, player_y and stack_ptr are
-    ;     inputs
+    ;     current_room, player_sprite, player_x, player_y and stack_ptr are inputs
     lda player_sprite                                                 ; 48b4: a5 1c       ..
     cmp #&41                                                          ; 48b6: c9 41       .A
     bcs skip_turn_left                                                ; 48b8: b0 06       ..
@@ -12004,8 +12002,7 @@ screen_addr_high = opcode10+2
 ; ***************************************************************************************
 .handle_x_pressed
     ; On Entry:
-    ;     current_room, player_sprite, player_x, player_y and stack_ptr are
-    ;     inputs
+    ;     current_room, player_sprite, player_x, player_y and stack_ptr are inputs
     lda player_sprite                                                 ; 48df: a5 1c       ..
     cmp #&41                                                          ; 48e1: c9 41       .A
     bcc skip_turn_right                                               ; 48e3: 90 06       ..
@@ -12164,9 +12161,9 @@ screen_addr_high = opcode10+2
     ;     Y is an input
     ;     computer_bar_level, energy_bar_level, number_of_arrows_in_flight,
     ;     number_of_dying_items, offset_to_start_of_collectibles,
-    ;     offset_to_start_of_computers, score_digits_0, score_digits_1,
-    ;     score_digits_2, score_digits_3, score_digits_4, score_digits_5,
-    ;     score_digits_6 and stack_ptr are inputs
+    ;     offset_to_start_of_computers, score_digits_0, score_digits_1, score_digits_2,
+    ;     score_digits_3, score_digits_4, score_digits_5, score_digits_6 and stack_ptr
+    ;     are inputs
     sty temp_loop_counter                                             ; 49b9: 84 21       .!
     ldx arrow_slots + 2,y                                             ; 49bb: be 82 05    ...
     lda arrow_slots + 1,y                                             ; 49be: b9 81 05    ...

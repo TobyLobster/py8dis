@@ -11922,8 +11922,7 @@ check_fire_key_done
 // and top bit for left/right direction, bytes two and three are the X,Y position
 handle_fire_key_pressed
     // On Entry:
-    //     number_of_arrows_in_flight, player_sprite, player_x and player_y are
-    //     inputs
+    //     number_of_arrows_in_flight, player_sprite, player_x and player_y are inputs
     ldy #0                                                            // 486b: a0 00       ..
 find_free_arrow_slot_loop
     lda arrow_slots,y                                                 // 486d: b9 80 05    ...
@@ -11970,8 +11969,7 @@ return_18
 // ***************************************************************************************
 handle_z_pressed
     // On Entry:
-    //     current_room, player_sprite, player_x, player_y and stack_ptr are
-    //     inputs
+    //     current_room, player_sprite, player_x, player_y and stack_ptr are inputs
     lda player_sprite                                                 // 48b4: a5 1c       ..
     cmp #$41                                                          // 48b6: c9 41       .A
     bcs skip_turn_left                                                // 48b8: b0 06       ..
@@ -12001,8 +11999,7 @@ change_room_local
 // ***************************************************************************************
 handle_x_pressed
     // On Entry:
-    //     current_room, player_sprite, player_x, player_y and stack_ptr are
-    //     inputs
+    //     current_room, player_sprite, player_x, player_y and stack_ptr are inputs
     lda player_sprite                                                 // 48df: a5 1c       ..
     cmp #$41                                                          // 48e1: c9 41       .A
     bcc skip_turn_right                                               // 48e3: 90 06       ..

@@ -44,7 +44,8 @@ loop_c804e:
 
 sub_c8055:
     ; On Exit:
-    ;     A, BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry and subtract are preserved
+    ;     A, BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry and
+    ;     subtract are preserved
     ;     Stack: 2 bytes
     push bc                                                           ; 8055: c5          .
     ld b,0                                                            ; 8056: 06 00       ..  ; Redundant instruction?
@@ -71,7 +72,8 @@ sub_c805d:
     ;     HL: $4000
     ; On Exit:
     ;     B: 0
-    ;     A, C, DE, IX, IY, carry, zero, sign, parity/overflow, half carry and subtract are preserved
+    ;     A, C, DE, IX, IY, carry, zero, sign, parity/overflow, half carry and subtract
+    ;     are preserved
     ;     Stack: 0 bytes
     ld b,$10                                                          ; 805d: 06 10       ..
     ; Clear 16 bytes of memory from l4000 onwards
@@ -86,7 +88,8 @@ sub_c8065:
     ;     B: 5
     ; On Exit:
     ;     A: 5
-    ;     BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry and subtract are preserved
+    ;     BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry and
+    ;     subtract are preserved
     ;     Stack: 0 bytes
     ld a,b                                                            ; 8065: 78          x
     ret                                                               ; 8066: c9          .
@@ -94,7 +97,9 @@ sub_c8065:
 sub_c8067:
     ; On Exit:
     ;     DE': 0
-    ;     A, BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry, subtract, A', BC', HL', carry', zero', sign', parity/overflow', half carry' and subtract' are preserved
+    ;     A, BC, DE, HL, IX, IY, carry, zero, sign, parity/overflow, half carry,
+    ;     subtract, A', BC', HL', carry', zero', sign', parity/overflow', half carry'
+    ;     and subtract' are preserved
     ;     Stack: 0 bytes
     exx                                                               ; 8067: d9          .
     ld de,0                                                           ; 8068: 11 00 00    ...

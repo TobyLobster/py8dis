@@ -1023,10 +1023,9 @@ sub_cc465
 ; $c46a referenced 2 times by $c30e, $c8f8
 sub_cc46a
     ; On Entry:
-    ;     basic_error_handler, l000d, l000e, l000f, l0057, l0058, l0059, l005a,
-    ;     l005b, l005c, l005d, l005e, parsing_ptr, parsing_ptr_offset, rnd_seed,
-    ;     rnd_seed+1, rnd_seed+2, rnd_seed+3 and workspace_stack_pointer are
-    ;     inputs
+    ;     basic_error_handler, l000d, l000e, l000f, l0057, l0058, l0059, l005a, l005b,
+    ;     l005c, l005d, l005e, parsing_ptr, parsing_ptr_offset, rnd_seed, rnd_seed+1,
+    ;     rnd_seed+2, rnd_seed+3 and workspace_stack_pointer are inputs
 lc46b equ sub_cc46a+1
     ldx #0                                                            ; c46a: a2 00       ..
 ; overlapping: brk                                                    ; c46b: 00          .
@@ -1252,9 +1251,8 @@ cc57d
 print_line_number
     ; On Entry:
     ;     X is an input
-    ;     int_workspace_stack_high, int_workspace_stack_low,
-    ;     int_workspace_stack_mid1, int_workspace_stack_mid2 and l0007 are
-    ;     inputs
+    ;     int_workspace_stack_high, int_workspace_stack_low, int_workspace_stack_mid1,
+    ;     int_workspace_stack_mid2 and l0007 are inputs
     lda int_workspace_stack_high                                      ; c589: a5 43       .C
     sta int_workspace_stack_mid1+2                                    ; c58b: 85 27       .'
     bpl cc593                                                         ; c58d: 10 04       ..
@@ -2038,10 +2036,10 @@ loop_cc988
 cc99f
     ; On Entry:
     ;     Y: 8, $52, $57 or $5b
-    ;     basic_error_handler, l000d, l000e, l000f, l0052, l0053, l0054, l0055,
-    ;     l0057, l0058, l0059, l005a, l005b, l005c, l005d, l005e,
-    ;     parsing_ptr_offset, rnd_seed, rnd_seed+1, rnd_seed+2, rnd_seed+3 and
-    ;     workspace_stack_pointer are inputs
+    ;     basic_error_handler, l000d, l000e, l000f, l0052, l0053, l0054, l0055, l0057,
+    ;     l0058, l0059, l005a, l005b, l005c, l005d, l005e, parsing_ptr_offset,
+    ;     rnd_seed, rnd_seed+1, rnd_seed+2, rnd_seed+3 and workspace_stack_pointer are
+    ;     inputs
     ; On Exit:
     ;     A: 0
     ldx workspace_stack_pointer                                       ; c99f: a6 04       ..
@@ -2049,10 +2047,9 @@ cc99f
 sub_cc9a1
     ; On Entry:
     ;     X and Y are inputs
-    ;     basic_error_handler, l000d, l000e, l000f, l0052, l0053, l0054, l0055,
-    ;     l0057, l0058, l0059, l005a, l005b, l005c, l005d, l005e,
-    ;     parsing_ptr_offset, rnd_seed, rnd_seed+1, rnd_seed+2 and rnd_seed+3
-    ;     are inputs
+    ;     basic_error_handler, l000d, l000e, l000f, l0052, l0053, l0054, l0055, l0057,
+    ;     l0058, l0059, l005a, l005b, l005c, l005d, l005e, parsing_ptr_offset,
+    ;     rnd_seed, rnd_seed+1, rnd_seed+2 and rnd_seed+3 are inputs
     ; On Exit:
     ;     A: 0
     ;     Z: set

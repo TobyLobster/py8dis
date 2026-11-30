@@ -20,7 +20,7 @@ Each setting belongs to the current session, so `reset()` puts them all back to 
 | `config.set_loop_limit(i)`                 | 32        | A label that's only used by a branch back to it from up to this many bytes later is a loop, and named e.g. `loop_c2002`. |
 | `config.set_indent_loops(b)`               | False     | Indent the code inside those loops. |
 | `config.set_inline_comment_column(n)`      | 70        | The column where comments at the end of a line start. |
-| `config.set_word_wrap_comment_column(n)`   | 87        | The column where comments are word wrapped. |
+| `config.set_word_wrap_comment_column(n)`   | 87        | The column where comments are word wrapped (including the lines of inputs and of those preserved in a subroutine's On Entry and On Exit notes). |
 | `config.set_blank_line_at_block_end(b)`    | True      | A blank line after the end of a block of code (e.g. after a jump or return). |
 | `config.set_subroutine_header(s)`          | 87 `*`s   | The dividing line at the start of a subroutine's header comment (see `subroutine()`). |
 | `config.set_subroutine_footer(s)`          | 87 `*`s   | The dividing line at its end. |

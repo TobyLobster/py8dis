@@ -409,28 +409,28 @@ open_bracket_function
 
 evaluate_float_operand
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     ; Group 1, the operands: unary plus, minus and close bracket
     clc                                                               ; d0eb: 18          .
 evaluate_operand_but_flt_is_error_if_carry_set
     ; On Entry:
     ;     C is an input
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     ror flt_is_an_error_flag                                          ; d0ec: 66 73       fs
     ldx #keyword_table_unary_plus_operator - keyword_table            ; d0ee: a2 ac       ..
     bne operator                                                      ; d0f0: d0 19       ..  ; ALWAYS branch
 
 push_float8A_and_evaluate_expression_group_3
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr push_float8A_onto_workspace_stack                             ; d0f2: 20 5d d8     ].
 evaluate_expression_group_3
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     jsr evaluate_expression_group_2                                   ; d0f5: 20 06 d1     ..
 cd0f8
     ldx #keyword_table_multiply - keyword_table                       ; d0f8: a2 a1       ..
@@ -438,8 +438,8 @@ cd0f8
 
 evaluate_expression_group_4
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     jsr evaluate_expression_group_3                                   ; d0fc: 20 f5 d0     ..
 evaluate_expression_group_4_only
     ldx #keyword_table_add - keyword_table                            ; d0ff: a2 9a       ..
@@ -447,13 +447,13 @@ evaluate_expression_group_4_only
 
 push_float8A_and_evaluate_expression_group_2
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr push_float8A_onto_workspace_stack                             ; d103: 20 5d d8     ].
 evaluate_expression_group_2
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     jsr evaluate_float_operand                                        ; d106: 20 eb d0     ..
 evaluate_expression_group_2_with_operand
     ldx #keyword_table_raise_to_the_power - keyword_table             ; d109: a2 a8       ..
@@ -581,8 +581,8 @@ negate_unary_operator
     jsr unary_plus_operator                                           ; d1bc: 20 cb d1     ..
 invert_float8A_sign_with_zero_check
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding and float8A_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding and
+    ;     float8A_sign are inputs
     jsr three_way_sign_of_float8A                                     ; d1bf: 20 86 d6     ..
     beq return_1                                                      ; d1c2: f0 06       ..
 invert_float8A_sign
@@ -656,8 +656,8 @@ acs_function
 
 asn_function
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     jsr evaluate_float_operand                                        ; d224: 20 eb d0     ..
     jsr three_way_sign_of_float8A                                     ; d227: 20 86 d6     ..
     bpl cd236                                                         ; d22a: 10 0a       ..
@@ -668,8 +668,8 @@ asn_function
 
 cd236
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr pack_float8A_into_float3_setting_floatptr                     ; d236: 20 2c d8     ,.
     jsr multiply_float8A_by_floatptr                                  ; d239: 20 45 da     E.
     jsr pack_float8A_into_float1_setting_floatptr                     ; d23c: 20 31 d8     1.
@@ -1091,8 +1091,8 @@ digit_not_found
 
 float8A_to_ascii
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign and output_buffer are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign and output_buffer are inputs
     lda #0                                                            ; d4d0: a9 00       ..
     sta floatptr_low                                                  ; d4d2: 85 6f       .o
     jsr three_way_sign_of_float8A                                     ; d4d4: 20 86 d6     ..
@@ -1327,8 +1327,8 @@ return_5
 adc_accumulator_to_float8A_mantissa_without_overflow_check
     ; On Entry:
     ;     A and C are inputs
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
-    ;     float8A_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and float8A_rounding
+    ;     are inputs
     ; On Exit:
     ;     Y is preserved
     ldx #5                                                            ; d636: a2 05       ..
@@ -1343,9 +1343,9 @@ loop_cd638
 adc_mantissa8B_to_mantissa8A
     ; On Entry:
     ;     C is an input
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8B_man1, float8B_man2, float8B_man3,
-    ;     float8B_man4 and float8B_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8B_man1, float8B_man2, float8B_man3, float8B_man4 and float8B_rounding
+    ;     are inputs
     ; On Exit:
     ;     Y is preserved
     ldx #5                                                            ; d642: a2 05       ..
@@ -1359,8 +1359,8 @@ copy_mantissa_loop3
 
 float8A_mantissa_times_equals_ten
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
-    ;     float8A_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and float8A_rounding
+    ;     are inputs
     ; On Exit:
     ;     Y is preserved
     ldx #5                                                            ; d64e: a2 05       ..
@@ -1408,8 +1408,8 @@ get_next_output_buffer_character
 
 three_way_sign_of_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding and float8A_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding and
+    ;     float8A_sign are inputs
     lda float8A_man1                                                  ; d686: a5 5a       .Z
     ora float8A_man2                                                  ; d688: 05 5b       .[
     ora float8A_man3                                                  ; d68a: 05 5c       .\
@@ -1430,9 +1430,8 @@ return_6
 
 multiply_float8A_by_ten
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow, float8A_rounding and float8A_sign are
-    ;     inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
     clc                                                               ; d6a0: 18          .
     lda float8A_exponent                                              ; d6a1: a5 59       .Y
     adc #3                                                            ; d6a3: 69 03       i.
@@ -1446,10 +1445,9 @@ skip4
 add_mantissa8B_to_mantissa8A_fixing_exponent_and_overflow
     ; On Entry:
     ;     C is an input
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow, float8A_rounding, float8B_man1,
-    ;     float8B_man2, float8B_man3, float8B_man4 and float8B_rounding are
-    ;     inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow, float8A_rounding, float8B_man1, float8B_man2, float8B_man3,
+    ;     float8B_man4 and float8B_rounding are inputs
     jsr adc_mantissa8B_to_mantissa8A                                  ; d6b4: 20 42 d6     B.
 fix_float8A_exponent_and_overflow
     bcc return_7                                                      ; d6b7: 90 09       ..
@@ -1462,9 +1460,8 @@ return_7
 
 set_float8B_equal_to_float8A
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow, float8A_rounding and float8A_sign are
-    ;     inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
     ldx #8                                                            ; d6c3: a2 08       ..
 copy_float_loop
     lda float8A_sign - 1,x                                            ; d6c5: b5 56       .V
@@ -1475,8 +1472,8 @@ copy_float_loop
 
 shift_mantissa_up_one_bit
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
-    ;     float8A_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and float8A_rounding
+    ;     are inputs
     ; On Exit:
     ;     X is preserved
     asl float8A_rounding                                              ; d6cd: 06 5e       .^
@@ -1489,8 +1486,8 @@ shift_mantissa_up_one_bit
 shift_mantissa_down_one_bit
     ; On Entry:
     ;     C is an input
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
-    ;     float8A_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4 and float8A_rounding
+    ;     are inputs
     ; On Exit:
     ;     X is preserved
     ror float8A_man1                                                  ; d6d8: 66 5a       fZ
@@ -1515,14 +1512,13 @@ shift_mantissa_down_eight_bits
 
 float8B_equals_half_float8A
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow, float8A_rounding and float8A_sign are
-    ;     inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
     jsr set_float8B_equal_to_float8A                                  ; d6f8: 20 c3 d6     ..
 halve_float8B_mantissa
     ; On Entry:
-    ;     float8B_man1, float8B_man2, float8B_man3, float8B_man4 and
-    ;     float8B_rounding are inputs
+    ;     float8B_man1, float8B_man2, float8B_man3, float8B_man4 and float8B_rounding
+    ;     are inputs
     ; On Exit:
     ;     X and Y are preserved
     lsr float8B_man1                                                  ; d6fb: 46 62       Fb
@@ -1537,9 +1533,8 @@ halve_float8B_mantissa
 
 divide_float8A_by_ten
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow, float8A_rounding and float8A_sign are
-    ;     inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
     sec                                                               ; d71b: 38          8
     lda float8A_exponent                                              ; d71c: a5 59       .Y
     sbc #4                                                            ; d71e: e9 04       ..
@@ -1585,8 +1580,8 @@ skip5
 adc_accumulator_to_float8A_mantissa
     ; On Entry:
     ;     A and C are inputs
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow and float8A_rounding are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow and float8A_rounding are inputs
     jsr adc_accumulator_to_float8A_mantissa_without_overflow_check    ; d772: 20 36 d6     6.
     jmp fix_float8A_exponent_and_overflow                             ; d775: 4c b7 d6    L..
 
@@ -1660,8 +1655,8 @@ save_mantissa
     sta float8A_exponent                                              ; d7c6: 85 59       .Y
 normalise_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding and float8A_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding and
+    ;     float8A_sign are inputs
     jsr three_way_sign_of_float8A                                     ; d7c8: 20 86 d6     ..
     beq return_8                                                      ; d7cb: f0 e4       ..
 normalise_by_bytes_loop
@@ -1723,22 +1718,22 @@ return_9
 
 pack_float8A_into_float2_setting_floatptr
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr point_floatptr_at_float2                                      ; d827: 20 a2 db     ..
     bne pack_float8A_into_floatptr                                    ; d82a: d0 11       ..  ; ALWAYS branch
 
 pack_float8A_into_float3_setting_floatptr
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr point_floatptr_at_float3                                      ; d82c: 20 a6 db     ..
     bne pack_float8A_into_floatptr                                    ; d82f: d0 0c       ..  ; ALWAYS branch
 
 pack_float8A_into_float1_setting_floatptr
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr point_floatptr_at_float1                                      ; d831: 20 aa db     ..
     bne pack_float8A_into_floatptr                                    ; d834: d0 07       ..  ; ALWAYS branch
 
@@ -1750,8 +1745,8 @@ sub_cd836
     jsr basic_copy_from_workspace_stack_to_zp_y                       ; d83a: 20 cd c3     ..
 pack_float8A_into_floatptr
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_sign and floatptr are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_sign and floatptr are inputs
     ldy #0                                                            ; d83d: a0 00       ..
     lda float8A_exponent                                              ; d83f: a5 59       .Y
     sta (floatptr_low),y                                              ; d841: 91 6f       .o
@@ -1773,8 +1768,8 @@ loop_cd852
 
 push_float8A_onto_workspace_stack
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     ldy #$52                                                          ; d85d: a0 52       .R
     sty floatptr_low                                                  ; d85f: 84 6f       .o
     lda #0                                                            ; d861: a9 00       ..
@@ -1801,8 +1796,8 @@ read_floatptr_from_workspace_stack
 
 apply_rounding
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow and float8A_rounding are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow and float8A_rounding are inputs
     lda float8A_rounding                                              ; d880: a5 5e       .^
     cmp #$80                                                          ; d882: c9 80       ..
     bcc zero_rounding_byte                                            ; d884: 90 07       ..
@@ -1822,8 +1817,8 @@ midpoint_round_mantissa
 
 convert_float8A_to_integer_in_mantissa
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr zero_float8B_bugged                                           ; d89a: 20 c7 d8     ..
     beq shift_float8A_down                                            ; d89d: f0 06       ..  ; ALWAYS branch! ; ALWAYS branch
 
@@ -1922,9 +1917,9 @@ decrement_float8A_mantissa
 
 copy_float8B_mantissa_to_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_man1, float8B_man2,
-    ;     float8B_man3, float8B_man4 and float8B_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_man1, float8B_man2, float8B_man3, float8B_man4 and
+    ;     float8B_rounding are inputs
     ldx #5                                                            ; d913: a2 05       ..
 copy_mantissa_loop4
     lda float8B_man1 - 1,x                                            ; d915: b5 61       .a
@@ -1940,8 +1935,8 @@ swap_float8A_and_floatptr
     ; On Entry:
     ;     floatptr_high: 3
     ;     floatptr_low: $c5, $ca, $cf or $d4
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_sign and float8B_man1 are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_sign and float8B_man1 are inputs
     jsr unpack_from_floatptr_into_float8B                             ; d923: 20 04 d8     ..
     jsr pack_float8A_into_floatptr                                    ; d926: 20 3d d8     =.
 copy_float8B_to_float8A
@@ -1960,21 +1955,20 @@ subtract_floatptr_from_float8A
 
 float8A_equals_floatptr_minus_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_man1 and floatptr are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_man1 and floatptr are inputs
     jsr invert_float8A_sign_with_zero_check                           ; d939: 20 bf d1     ..
 add_floatptr_to_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_man1 and floatptr are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_man1 and floatptr are inputs
     jsr unpack_from_floatptr_into_float8B                             ; d93c: 20 04 d8     ..
     beq return_12                                                     ; d93f: f0 f1       ..
 add_float8B_to_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_exponent, float8B_man1,
-    ;     float8B_man2, float8B_man3, float8B_man4, float8B_overflow,
-    ;     float8B_rounding and float8B_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_exponent, float8B_man1, float8B_man2, float8B_man3,
+    ;     float8B_man4, float8B_overflow, float8B_rounding and float8B_sign are inputs
     jsr three_way_sign_of_float8A                                     ; d941: 20 86 d6     ..
     beq copy_float8B_to_float8A                                       ; d944: f0 e3       ..
     lda float8A_exponent                                              ; d946: a5 59       .Y
@@ -2076,8 +2070,8 @@ float8A_minus_equals_float8B_mantissa
 
 sub_cd9eb
     ; On Entry:
-    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr,
-    ;     parsing_ptr_offset and workspace_stack_pointer are inputs
+    ;     flt_is_an_error_flag, output_buffer_high, parsing_ptr, parsing_ptr_offset and
+    ;     workspace_stack_pointer are inputs
     jsr evaluate_expression_group_4                                   ; d9eb: 20 fc d0     ..
     lda #$c7                                                          ; d9ee: a9 c7       ..
     pha                                                               ; d9f0: 48          H
@@ -2146,9 +2140,9 @@ cda3d
 
 multiply_float8A_by_floatptr
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_man1, floatptr, result_man1,
-    ;     result_man2, result_man3, result_man4 and result_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_man1, floatptr, result_man1, result_man2, result_man3,
+    ;     result_man4 and result_rounding are inputs
     jsr three_way_sign_of_float8A                                     ; da45: 20 86 d6     ..
     beq return_13                                                     ; da48: f0 f2       ..
     jsr unpack_from_floatptr_into_float8B                             ; da4a: 20 04 d8     ..
@@ -2201,8 +2195,8 @@ normalise_round_and_overflow
     jsr normalise_float8A                                             ; da98: 20 c8 d7     ..
 apply_rounding_and_overflow
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_overflow and float8A_rounding are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_overflow and float8A_rounding are inputs
     jsr apply_rounding                                                ; da9b: 20 80 d8     ..
     lda float8A_overflow                                              ; da9e: a5 58       .X
     beq return_14                                                     ; daa0: f0 0b       ..
@@ -2225,8 +2219,8 @@ return_14
 
 reciprocate_float8A
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr pack_float8A_into_float1_setting_floatptr                     ; daae: 20 31 d8     1.
     jsr set_float8A_to_one                                            ; dab1: 20 8d de     ..
     bne divide_float8A_by_floatptr                                    ; dab4: d0 26       .&  ; ALWAYS branch
@@ -2234,9 +2228,9 @@ reciprocate_float8A
 float8A_equals_floatptr_divided_by_float8A
     ; On Entry:
     ;     floatptr_high: 0 or 3
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, floatptr_low, result_man1,
-    ;     result_man2, result_man3, result_man4 and result_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, floatptr_low, result_man1, result_man2, result_man3,
+    ;     result_man4 and result_rounding are inputs
     jsr three_way_sign_of_float8A                                     ; dab6: 20 86 d6     ..
     beq error3                                                        ; dab9: f0 ec       ..
     jsr set_float8B_equal_to_float8A                                  ; dabb: 20 c3 d6     ..
@@ -2255,9 +2249,9 @@ tan_function
     jsr point_floatptr_at_float4                                      ; dad9: 20 9e db     ..
 divide_float8A_by_floatptr
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign, float8B_man1, floatptr, result_man1,
-    ;     result_man2, result_man3, result_man4 and result_rounding are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign, float8B_man1, floatptr, result_man1, result_man2, result_man3,
+    ;     result_man4 and result_rounding are inputs
     jsr three_way_sign_of_float8A                                     ; dadc: 20 86 d6     ..
     beq return_14                                                     ; dadf: f0 cc       ..
     jsr unpack_from_floatptr_into_float8B                             ; dae1: 20 04 d8     ..
@@ -2343,8 +2337,8 @@ sqr_function
     jsr evaluate_float_operand                                        ; db6f: 20 eb d0     ..
 sub_cdb72
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding and float8A_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding and
+    ;     float8A_sign are inputs
     jsr three_way_sign_of_float8A                                     ; db72: 20 86 d6     ..
     beq return_15                                                     ; db75: f0 26       .&
     bpl non_negative_sqr                                              ; db77: 10 01       ..
@@ -2405,8 +2399,8 @@ log_function
     jsr evaluate_float_operand                                        ; dbb3: 20 eb d0     ..
 sub_cdbb6
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding and float8A_sign are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding and
+    ;     float8A_sign are inputs
     jsr three_way_sign_of_float8A                                     ; dbb6: 20 86 d6     ..
     beq log_range_error                                               ; dbb9: f0 02       ..
     bpl log_function_within_valid_range                               ; dbbb: 10 01       ..
@@ -2459,8 +2453,8 @@ series_evaluator
     ; On Entry:
     ;     Y: $db, $dc, $dd or $de
     ;     A is an input
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     sta series_low                                                    ; dc27: 85 71       .q
     sty series_high                                                   ; dc29: 84 72       .r
     jsr pack_float8A_into_float1_setting_floatptr                     ; dc2b: 20 31 d8     1.
@@ -2510,8 +2504,8 @@ return_16
 
 atn_positive
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     lda float8A_exponent                                              ; dc7a: a5 59       .Y
     cmp #$81                                                          ; dc7c: c9 81       ..
     bcc atn_less_than_one                                             ; dc7e: 90 0c       ..
@@ -2519,15 +2513,15 @@ atn_positive
     jsr atn_less_than_one                                             ; dc83: 20 8c dc     ..
 half_pi_minus_float8A
     ; On Entry:
-    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4,
-    ;     float8A_rounding, float8A_sign and float8B_man1 are inputs
+    ;     float8A_man1, float8A_man2, float8A_man3, float8A_man4, float8A_rounding,
+    ;     float8A_sign and float8B_man1 are inputs
     jsr prepare_half_pi                                               ; dc86: 20 93 dd     ..
     jmp float8A_equals_floatptr_minus_float8A                         ; dc89: 4c 39 d9    L9.
 
 atn_less_than_one
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     lda float8A_exponent                                              ; dc8c: a5 59       .Y
     cmp #$73                                                          ; dc8e: c9 73       .s
     bcc return_16                                                     ; dc90: 90 e7       ..
@@ -2580,8 +2574,8 @@ quadrant_0_or_2
 
 quadrant_0
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     jsr pack_float8A_into_float3_setting_floatptr                     ; dd05: 20 2c d8     ,.
     jsr prepare_half_pi                                               ; dd08: 20 93 dd     ..
     jsr unpack_from_floatptr_into_float8B                             ; dd0b: 20 04 d8     ..
@@ -2597,8 +2591,8 @@ quadrant_0
 
 find_angle_quadrant
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     lda float8A_exponent                                              ; dd24: a5 59       .Y
     cmp #$98                                                          ; dd26: c9 98       ..
     bcs accuracy_lost_error                                           ; dd28: b0 54       .T
@@ -2680,8 +2674,8 @@ exp_function
     jsr evaluate_float_operand                                        ; ddd4: 20 eb d0     ..
 exp_float8A
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4, float8A_rounding and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
+    ;     float8A_rounding and float8A_sign are inputs
     lda float8A_exponent                                              ; ddd7: a5 59       .Y
     cmp #$87                                                          ; ddd9: c9 87       ..
     bcc exp_with_small_exponent                                       ; dddb: 90 10       ..
@@ -2720,8 +2714,8 @@ exp_with_small_exponent
 
 evaluate_exp_series
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     lda #<exp_series                                                  ; de1c: a9 28       .(
     ldy #>exp_series                                                  ; de1e: a0 de       ..
     jmp series_evaluator                                              ; de20: 4c 27 dc    L'.
@@ -2742,8 +2736,8 @@ exp_series
 exponentiate_to_integer_a
     ; On Entry:
     ;     A is an input
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     tax                                                               ; de51: aa          .
     bpl exponentiate_to_non_negative_integer_a                        ; de52: 10 09       ..
     dex                                                               ; de54: ca          .
@@ -2779,8 +2773,8 @@ htn_function
 
 cde83
     ; On Entry:
-    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3,
-    ;     float8A_man4 and float8A_sign are inputs
+    ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4 and
+    ;     float8A_sign are inputs
     lda float8A_exponent                                              ; de83: a5 59       .Y
     cmp #$81                                                          ; de85: c9 81       ..
     bcc cdebc                                                         ; de87: 90 33       .3

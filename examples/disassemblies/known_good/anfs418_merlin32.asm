@@ -4694,8 +4694,8 @@ loop_c998c
 ; $9998 referenced 2 times by $9987, $9f52
 sub_c9998
     ; On Entry:
-    ;     $c9, $ca, $cb, l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7
-    ;     and l00c8 are inputs
+    ;     $c9, $ca, $cb, l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7 and
+    ;     l00c8 are inputs
     jsr sub_c92a4                                                     ; 9998: 20 a4 92     ..
     beq return_18                                                     ; 999b: f0 25       .%
     lda #$92                                                          ; 999d: a9 92       ..
@@ -4926,8 +4926,7 @@ c9a96
 sub_c9a9a
     ; On Entry:
     ;     A is an input
-    ;     l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7 and l00bc are
-    ;     inputs
+    ;     l00b0, l00b1, l00b2, l00b3, l00b4, l00b5, l00b6, l00b7 and l00bc are inputs
     pha                                                               ; 9a9a: 48          H
     jsr sub_c92a4                                                     ; 9a9b: 20 a4 92     ..
     beq c9a96                                                         ; 9a9e: f0 f6       ..
@@ -5820,8 +5819,7 @@ c9fa4
 ; $9fd0 referenced 2 times by $9f80, $a048
 c9fd0
     ; On Entry:
-    ;     l009c, l009c+1, l00a9, l00b0, l00b1, l00b2, l00be and l00be+1 are
-    ;     inputs
+    ;     l009c, l009c+1, l00a9, l00b0, l00b1, l00b2, l00be and l00be+1 are inputs
     lda l00a9                                                         ; 9fd0: a5 a9       ..
     bne c9fe5                                                         ; 9fd2: d0 11       ..
     ldx l00b0                                                         ; 9fd4: a6 b0       ..

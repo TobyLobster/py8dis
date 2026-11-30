@@ -2241,8 +2241,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .handleplayercontrols
     ; On Entry:
     ;     jumpdir, jumpfalldist, keys, lift1y, liftflag, liftx, movementtype,
-    ;     playerchary, playerfracx, playerspritenum, playerx, playery and
-    ;     whichlift are inputs
+    ;     playerchary, playerfracx, playerspritenum, playerx, playery and whichlift are
+    ;     inputs
     lda #0                                                            ; 1e63: a9 00       ..
     sta movementx                                                     ; 1e65: 85 46       .F
     sta movementy                                                     ; 1e67: 85 47       .G
@@ -2905,8 +2905,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; ----------------------------------------------------------------------------------
 .tryhorizontalmovement
     ; On Entry:
-    ;     movementx, movementy, playercharx, playerchary, playerfracx,
-    ;     playerfracy and playerx are inputs
+    ;     movementx, movementy, playercharx, playerchary, playerfracx, playerfracy and
+    ;     playerx are inputs
     lda movementx                                                     ; 2276: a5 46       .F
     bmi tryleftmovement                                               ; 2278: 30 04       0.
     bne tryrightmovement                                              ; 227a: d0 41       .A
@@ -3231,8 +3231,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ; On Entry:
     ;     bigbirdanim, bigbirdflag, bigbirdxpos, bigbirdxspeed, bigbirdypos,
     ;     bigbirdyspeed, birdwalkingspeed, currentbirdindex, numbirds,
-    ;     playerdataoffset, playerx, playery, stalltime and updatetimer are
-    ;     inputs
+    ;     playerdataoffset, playerx, playery, stalltime and updatetimer are inputs
     inc updatetimer                                                   ; 2407: e6 38       .8
     lda updatetimer                                                   ; 2409: a5 38       .8
     cmp #8                                                            ; 240b: c9 08       ..
@@ -3742,8 +3741,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; ----------------------------------------------------------------------------------
 .checkcollisions
     ; On Entry:
-    ;     bigbirdflag, bigbirdxpos, bigbirdypos, numbirds, playerdieflag,
-    ;     playerx and playery are inputs
+    ;     bigbirdflag, bigbirdxpos, bigbirdypos, numbirds, playerdieflag, playerx and
+    ;     playery are inputs
     lda numbirds                                                      ; 2728: a5 57       .W
     beq checkcollisionbigbird                                         ; 272a: f0 2c       .,
     lda #0                                                            ; 272c: a9 00       ..
@@ -4870,8 +4869,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .saveplayerdata
     ; On Entry:
     ;     &29, &2a, &2b, &2c, &2d, &2e, &2f, bonus, bonus + 1, bonus + 2,
-    ;     bonusexpiredflag, level, playerdataoffset, playernum and score are
-    ;     inputs
+    ;     bonusexpiredflag, level, playerdataoffset, playernum and score are inputs
     ldx playernum                                                     ; 2e75: a6 5d       .]
     lda level                                                         ; 2e77: a5 50       .P
     sta playerlevel,x                                                 ; 2e79: 95 24       .$

@@ -29,6 +29,7 @@ import linecache
 import os
 import re
 import sys
+import textwrap
 
 import config
 
@@ -58,6 +59,18 @@ def note(s):
     """Print a note, 'note: ...' (to stderr), e.g. a suggestion for the
     control file."""
     print("note: %s" % (s), file=sys.stderr)
+
+def wrap_note_line(text, indent):
+    """'text', a line of a subroutine's note (On Entry or On Exit, whose lines
+    begin with 'indent'), word wrapped so that its lines end by
+    config.get_word_wrap_comment_column(), as other comments do (see
+    mainformatter.format_comment()), counting the note's comment's indent
+    (one level), the comment prefix (e.g. '; ') and 'indent', unless a word
+    is longer. Lines after the first begin with 'indent'."""
+    prefix = config.get_indent_string() + config.get_assembler().comment_prefix() + " " + indent
+    width = max(20, config.get_word_wrap_comment_column() - len(prefix))
+    lines = textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False) or [""]
+    return ("\n" + indent).join(lines)
 
 def ordinal(n):
     """n (an int) as an ordinal: '1st', '2nd', '3rd', '4th', '11th',

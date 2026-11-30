@@ -82,7 +82,6 @@ import re
 import cpu
 import utils
 import textencoding
-import textwrap
 import inline6502
 import valuesets
 from align import Align
@@ -1000,10 +999,9 @@ class WrappedText(utils.LazyString):
     """A line of a note made of parts (strings, and labels that aren't named
     yet), word wrapped once the labels are named: lines after the first
     begin with 'indent', for a note whose lines begin with it (see
-    Cpu6502.comment_subroutine_notes()). Lines are at most WIDTH
-    characters, after the indent, unless a word is longer."""
-
-    WIDTH = 70
+    Cpu6502.comment_subroutine_notes()). Lines end by the column other
+    comments are word wrapped at (see utils.wrap_note_line()), unless a word
+    is longer."""
 
     def __init__(self, parts, indent):
         super().__init__("%s" * len(parts), *parts)
@@ -1011,9 +1009,7 @@ class WrappedText(utils.LazyString):
 
     def __str__(self):
         if self.resolved is None:
-            text = super().__str__()
-            lines = textwrap.wrap(text, self.WIDTH, break_long_words=False, break_on_hyphens=False) or [""]
-            self.resolved = ("\n" + self.indent).join(lines)
+            self.resolved = utils.wrap_note_line(super().__str__(), self.indent)
         return self.resolved
 
 
@@ -1115,8 +1111,7 @@ class ZeroPageNoteLines(utils.LazyString):
                     text = names[0] + " " + self.singular
                 else:
                     text = ", ".join(names[:-1]) + " and " + names[-1] + " " + self.plural
-                lines = textwrap.wrap(text, WrappedText.WIDTH, break_long_words=False, break_on_hyphens=False) or [""]
-                self.resolved = ("\n" + self.indent).join(lines)
+                self.resolved = utils.wrap_note_line(text, self.indent)
         return self.resolved
 
 

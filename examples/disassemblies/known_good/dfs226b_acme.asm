@@ -2339,8 +2339,8 @@ c8a82
 ; $2ab3 referenced 2 times by $8a9d[1], $a50a[1]
 sub_c8ab3
     ; On Entry:
-    ;     $cb, l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6,
-    ;     l00c7, l00c8, l00c9, l00ca and l00cc are inputs
+    ;     $cb, l00bc, l00bd, l00be, l00bf, l00c0, l00c1, l00c4, l00c5, l00c6, l00c7,
+    ;     l00c8, l00c9, l00ca and l00cc are inputs
     lda #0                                                            ; 2ab3: a9 00       ..  :8ab3[1]
     sta l00c2                                                         ; 2ab5: 85 c2       ..  :8ab5[1]
     lda #2                                                            ; 2ab7: a9 02       ..  :8ab7[1]
@@ -2767,8 +2767,8 @@ loop_c8d17
 ; $2d1a referenced 1 time by $8c0f[1]
 sub_c8d1a
     ; On Entry:
-    ;     l00a1, l00a2, l00a3, l00a4, l00b0, l00b0+1, l00b2, l00b3, l00b4,
-    ;     l00b5, l00b6, l00cd and l00ff are inputs
+    ;     l00a1, l00a2, l00a3, l00a4, l00b0, l00b0+1, l00b2, l00b3, l00b4, l00b5,
+    ;     l00b6, l00cd and l00ff are inputs
     jsr sub_c8eff                                                     ; 2d1a: 20 ff 8e     .. :8d1a[1]
     bne return_13                                                     ; 2d1d: d0 f4       ..  :8d1d[1]
     ldy #6                                                            ; 2d1f: a0 06       ..  :8d1f[1]
@@ -10107,8 +10107,8 @@ lb774
 cb795
     ; On Entry:
     ;     C is an input
-    ;     l00b8, l00b8+1, l00ba, l00bb, l00bc, l00bd, l00be, l00bf and
-    ;     romsel_copy are inputs
+    ;     l00b8, l00b8+1, l00ba, l00bb, l00bc, l00bd, l00be, l00bf and romsel_copy are
+    ;     inputs
     ldy #$f1                                                          ; 5795: a0 f1       ..  :b795[1]
     lda (l00b8),y                                                     ; 5797: b1 b8       ..  :b797[1]
     sta l00b0                                                         ; 5799: 85 b0       ..  :b799[1]

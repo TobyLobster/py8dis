@@ -1492,8 +1492,12 @@ class Z80Analysis:
             return None
 
         def names_line(texts, singular, plural):
+            """e.g. 'A is an input' or 'BC and DE are preserved', word wrapped
+            (see utils.wrap_note_line()), keeping a name of two words (e.g.
+            'half carry') on one line."""
+            texts = [text.replace(" ", "\u00a0") for text in texts]
             text = texts[0] if len(texts) == 1 else ", ".join(texts[:-1]) + " and " + texts[-1]
-            return text + " " + (singular if len(texts) == 1 else plural)
+            return utils.wrap_note_line(text + " " + (singular if len(texts) == 1 else plural), indent).replace("\u00a0", " ")
 
         def step(binary_addr):
             c = classification.get_classification(binary_addr)
@@ -1559,7 +1563,7 @@ class Z80Analysis:
                     lines.append(names_line(preserved, "is preserved", "are preserved"))
                 if notes_all:
                     used, complete = self.stack_use(entry)
-                    lines.append("Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses"))
+                    lines.append(utils.wrap_note_line("Stack: {0} byte{1}{2}".format(used, "" if used == 1 else "s", "" if complete else ", and what the code it calls outside the program uses"), indent))
                 if lines:
                     sections.append("On Exit:\n" + "\n".join(indent + line for line in lines))
                     use_lines = []

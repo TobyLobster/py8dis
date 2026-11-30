@@ -527,8 +527,8 @@ sub_c12a3
     // On Entry:
     //     $4c, $4d, $4f, $50, basic_fn_ptr, basic_string_descriptor_ptr+1,
     //     basic_string_descriptor_ptr+2, chewing, dots, fleeingscore, frame,
-    //     fruitflag, fruitlevel, fruittimer, jiffy_clock+2, penalty and
-    //     ppillflag are inputs
+    //     fruitflag, fruitlevel, fruittimer, jiffy_clock+2, penalty and ppillflag are
+    //     inputs
     lda fruitflag                                                     // 12a3: a5 3a       .:
     bne c12cb                                                         // 12a5: d0 24       P$
     lda dots                                                          // 12a7: a5 4a       .j
@@ -1337,9 +1337,8 @@ c174f
 sub_c1758
     // On Entry:
     //     X is an input
-    //     rs232_input_buffer_ptr, rs232_input_buffer_ptr+1,
-    //     rs232_output_buffer_ptr, rs232_output_buffer_ptr+1 and usr_address are
-    //     inputs
+    //     rs232_input_buffer_ptr, rs232_input_buffer_ptr+1, rs232_output_buffer_ptr,
+    //     rs232_output_buffer_ptr+1 and usr_address are inputs
     ldy #0                                                            // 1758: a0 00       ..
     lda (rs232_input_buffer_ptr),y                                    // 175a: b1 f7       ..
     pha                                                               // 175c: 48          h
@@ -1533,8 +1532,8 @@ sub_c185b
     // On Entry:
     //     basic_float_to_ascii_temp, free_zero_page+1, free_zero_page+2,
     //     free_zero_page+3, rs232_input_buffer_ptr, rs232_input_buffer_ptr+1,
-    //     rs232_output_buffer_ptr, rs232_output_buffer_ptr+1, usr_address and
-    //     usr_jmp are inputs
+    //     rs232_output_buffer_ptr, rs232_output_buffer_ptr+1, usr_address and usr_jmp
+    //     are inputs
     lda usr_address                                                   // 185b: a5 01       ..
     ldy #0                                                            // 185d: a0 00       ..
     sta (rs232_input_buffer_ptr),y                                    // 185f: 91 f7       ..

@@ -1868,8 +1868,8 @@ ced98
 sub_ced9a
     ; On Entry:
     ;     char_under_cursor, colour_ram_line_ptr, colour_ram_line_ptr+1,
-    ;     cursor_blink_disable, cursor_blink_phase, cursor_blink_timer,
-    ;     cursor_column, screen_line_ptr and screen_line_ptr+1 are inputs
+    ;     cursor_blink_disable, cursor_blink_phase, cursor_blink_timer, cursor_column,
+    ;     screen_line_ptr and screen_line_ptr+1 are inputs
     lda cursor_blink_disable                                          ; ed9a: a5 cc       .L
     bne return_9                                                      ; ed9c: d0 43       Pc
     dec cursor_blink_timer                                            ; ed9e: c6 cd       FM
@@ -1893,16 +1893,16 @@ sub_ced9a
 sub_cedc1
     ; On Entry:
     ;     char_under_cursor, colour_ram_line_ptr, colour_ram_line_ptr+1,
-    ;     cursor_blink_phase, cursor_column, screen_line_ptr and
-    ;     screen_line_ptr+1 are inputs
+    ;     cursor_blink_phase, cursor_column, screen_line_ptr and screen_line_ptr+1 are
+    ;     inputs
     lda #$80                                                          ; edc1: a9 80       ..
     sta cursor_blink_disable                                          ; edc3: 85 cc       .L
 ; $edc5 referenced 2 times by $ede2, $f69d
 sub_cedc5
     ; On Entry:
     ;     char_under_cursor, colour_ram_line_ptr, colour_ram_line_ptr+1,
-    ;     cursor_blink_phase, cursor_column, screen_line_ptr and
-    ;     screen_line_ptr+1 are inputs
+    ;     cursor_blink_phase, cursor_column, screen_line_ptr and screen_line_ptr+1 are
+    ;     inputs
     lda #$ff                                                          ; edc5: a9 ff       ..
     sta cursor_blink_timer                                            ; edc7: 85 cd       .M
     lda cursor_blink_phase                                            ; edc9: a5 cf       .O
@@ -1978,8 +1978,8 @@ cee25
 ; $ee2b referenced 2 times by $efee, $f025
 sub_cee2b
     ; On Entry:
-    ;     load_address_temp, load_address_temp+1, tape_sync_number and
-    ;     tape_timing are inputs
+    ;     load_address_temp, load_address_temp+1, tape_sync_number and tape_timing are
+    ;     inputs
     lda #0                                                            ; ee2b: a9 00       ..
     sta rs232_input_parity                                            ; ee2d: 85 ab       ..
     sta tape_pass2_errors                                             ; ee2f: 85 9f       ..
@@ -2107,8 +2107,8 @@ ceeca
 sub_ceece
     ; On Entry:
     ;     load_address_temp, load_address_temp+1, rs232_input_parity,
-    ;     tape_pass1_errors, tape_pass2_errors, tape_sync_number and tape_timing
-    ;     are inputs
+    ;     tape_pass1_errors, tape_pass2_errors, tape_sync_number and tape_timing are
+    ;     inputs
     ldy #9                                                            ; eece: a0 09       ..
     jsr cea15                                                         ; eed0: 20 15 ea     ..
     bcs return_10                                                     ; eed3: b0 34       .4
@@ -2156,8 +2156,7 @@ return_10
 ; $ef0a referenced 1 time by $eedf
 sub_cef0a
     ; On Entry:
-    ;     load_address_temp, load_address_temp+1 and tape_pass2_errors are
-    ;     inputs
+    ;     load_address_temp, load_address_temp+1 and tape_pass2_errors are inputs
     ldx tape_pass2_errors                                             ; ef0a: a6 9f       ..
     lda l0100,x                                                       ; ef0c: bd 00 01    ...
     cmp load_address_temp                                             ; ef0f: c5 c3       EC
@@ -3324,8 +3323,8 @@ cf622
 cf632
     ; On Entry:
     ;     Y is an input
-    ;     colour_ram_line_ptr, colour_ram_line_ptr+1, cursor_column,
-    ;     insert_count, screen_line_ptr and screen_line_ptr+1 are inputs
+    ;     colour_ram_line_ptr, colour_ram_line_ptr+1, cursor_column, insert_count,
+    ;     screen_line_ptr and screen_line_ptr+1 are inputs
     dey                                                               ; f632: 88          .
     lda (colour_ram_line_ptr),y                                       ; f633: b1 f3       ..
     iny                                                               ; f635: c8          H
@@ -5136,8 +5135,8 @@ return_22
 ; $fec0 referenced 3 times by $e9e9, $f02d, $f0a9
 sub_cfec0
     ; On Entry:
-    ;     io_end_ptr, io_end_ptr+1, load_address_temp and load_address_temp+1
-    ;     are inputs
+    ;     io_end_ptr, io_end_ptr+1, load_address_temp and load_address_temp+1 are
+    ;     inputs
     ; On Exit:
     ;     Y is preserved
     lda load_address_temp+1                                           ; fec0: a5 c4       .D

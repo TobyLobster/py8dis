@@ -1456,8 +1456,8 @@ lc4ab = lc4aa+1
 .cc4c0
     ; On Entry:
     ;     A is an input
-    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1
-    ;     are inputs
+    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1 are
+    ;     inputs
     ; 
     ; Used on entry:
     ;     A: &c4d1 cmp
@@ -3541,8 +3541,8 @@ lc4ab = lc4aa+1
 .sub_ccfb7
     ; On Entry:
     ;     A is an input
-    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1
-    ;     are inputs
+    ;     l00d0, l00d2, l00d3, l00d8, l00d8+1, l00de, l00de+1, l00e0 and l00e0+1 are
+    ;     inputs
     ; 
     ; Used on entry:
     ;     A: &cfbc jsr -> &d03e asl
@@ -11521,8 +11521,8 @@ lf1a4 = lf1a3+1
 ; &f588 referenced 2 times by &dcb0, &fae2
 .cf588
     ; On Entry:
-    ;     l00b0, l00b0+1, l00b2, l00b3, l00bc, l00bd, l00be, l00bf, l00c0,
-    ;     l00c2, l00c6, l00ca, l00cb, l00f5 and romsel_copy are inputs
+    ;     l00b0, l00b0+1, l00b2, l00b3, l00bc, l00bd, l00be, l00bf, l00c0, l00c2,
+    ;     l00c6, l00ca, l00cb, l00f5 and romsel_copy are inputs
     ; 
     ; Used on entry:
     ;     l00b0: &f5fe sta
