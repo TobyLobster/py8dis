@@ -8,10 +8,14 @@ DE is 0 to 7 (an index), HL holds 'table + 0 to 7', and after 'ld a,(hl) :
 inc hl : ld h,(hl) : ld l,a', the word at that address. Then:
 
 - a jump through such a word, with JP (HL), JP (IX) or JP (IY), or with
-  'push hl : ret', is a jump table (see find_jump_tables_z80()), which is
-  marked if what the index can be is known (e.g. after 'cp 5 : jr nc,bad',
-  or 'and 7'), or otherwise gets a note with the control file lines that
-  would mark it (see suggest_jump_tables_z80());
+  'push hl : ret' (or a RET, or a jump to a subroutine that returns, with
+  the address pushed before), is a jump table (see find_jump_tables_z80()),
+  which is marked if what the index can be is known (e.g. after 'cp 5 : jr
+  nc,bad', or 'and 7'), or otherwise gets a note with the control file
+  lines that would mark it (see suggest_jump_tables_z80()). A table can
+  also be of one-byte offsets, each from itself to where it points (after
+  'ld e,(hl) : ld d,0 : add hl,de', as in the ZX Spectrum's ROM: see
+  _mark_offset_table());
 - a byte read, written or changed at such an address, where what the index
   can be is known, is part of a table of data, which is marked as for the
   6502 (see cpu.Cpu._size_data_tables(), and _table_uses()).
@@ -76,7 +80,13 @@ class _SymbolicRun:
     values, name, origin), the word (low byte first) at address plus an
     index; ('S', low_address, high_address, values, name, (low origin, high
     origin)), the address whose low byte is at low_address plus an index,
-    and whose high byte is at high_address plus the same index; or None."""
+    and whose high byte is at high_address plus the same index; ('B',
+    address, values, name, origin), the byte at address plus an index, as
+    a 16 bit value (e.g. DE after 'ld e,(hl) : ld d,0'); ('R', address,
+    values, name, origin), the address of the byte at address plus an
+    index, plus that byte (e.g. HL after 'ld e,(hl) : add hl,de', as in a
+    table of one-byte offsets, each from itself to where it points); or
+    None."""
 
     def __init__(self, state):
         import valuesets
@@ -107,6 +117,8 @@ class _SymbolicRun:
             return ("C", h[1] << 8 | l[1], origin)
         if h[0] == "c" and h[1] == 0 and l[0] == "i":
             return ("I", l[1], l[2])
+        if h[0] == "c" and h[1] == 0 and l[0] == "m":
+            return ("B", l[1], l[2], l[3], l[4])
         if h[0] == "m" and l[0] == "m" and h[2] == l[2]:
             if h[1] == (l[1] + 1) & 0xffff:
                 return ("W", l[1], l[2], l[3], l[4])
@@ -379,6 +391,12 @@ class Z80Tables:
             return ("P", (a[1] + b[1]) & 0xffff, b[2], b[3], b[4] or a[2])
         if a_pair == b_pair and a[0] == "I":
             return ("I", None if a[1] is None else tuple(2 * v for v in a[1]), a_pair)
+        if b[0] == "P":
+            a, b = b, a
+        if a[0] == "P" and b[0] == "B" and a[1:4] == b[1:4]:
+            # (The address of a byte in a table, plus that byte: a table of
+            # one-byte offsets, each from itself)
+            return ("R", a[1], a[2], a[3], a[4] or b[4])
         return None
 
     def _after_call(self, s, c, binary_addr, next_binary_addr):
@@ -433,12 +451,18 @@ class Z80Tables:
             elif last.mnemonic == "ret" and len(last.key) == 1 and len(run) >= 2:
                 c = classification.get_classification(run[-2])
                 if c.mnemonic == "push" and c.operands[0] != "af":
-                    pair = c.operands[0]
+                    pair, before = c.operands[0], run[:-2]
                 elif c.mnemonic == "ex" and c.operands[0].startswith("(sp),"):
-                    pair = c.operands[0][5:]
+                    pair, before = c.operands[0][5:], run[:-2]
                 else:
-                    continue
-                what, before = "RET", run[:-2]
+                    # (What was pushed before, e.g. 'push hl : ld hl,(k_cur)
+                    # : ret')
+                    pair, before = "stack", run[:-1]
+                what = "RET"
+            elif last.kind in ("jp", "jr") and self._returns_to_stack(last.target(BinaryAddr(run[-1]))):
+                # (A jump to a subroutine, which returns to what was pushed
+                # before, e.g. 'push hl : jp po_fetch')
+                pair, what, before = "stack", "JP", run[:-1]
             else:
                 continue
             # The table from the run alone
@@ -499,18 +523,78 @@ class Z80Tables:
 
     def _table_at(self, path, taken, pair):
         """The table of addresses whose entry the register pair holds after
-        the path (see _follow_run()), as (the low bytes' runtime address, the
-        high bytes', the index's values or None, the index's register, the
-        origins of the values its addresses were worked out from, see
-        _SymbolicRun), or None."""
-        symbol = self._follow_run(path, taken=taken).get16(pair)
+        the path (see _follow_run()), or for "stack", what was last pushed,
+        as (the low bytes' runtime address, the high bytes', the index's
+        values or None, the index's register, the origins of the values its
+        addresses were worked out from, see _SymbolicRun), or None. For a
+        table of one-byte offsets (see _SymbolicRun's 'R'), the high bytes'
+        address is None."""
+        s = self._follow_run(path, taken=taken)
+        if pair == "stack":
+            symbol = s.stack[-1][1] if s.stack and s.stack[-1][0] == "rr" else None
+        else:
+            symbol = s.get16(pair)
         if symbol is None:
             return None
         if symbol[0] == "W":
             return symbol[1], (symbol[1] + 1) & 0xffff, symbol[2], symbol[3], {symbol[4]} - {None}
         if symbol[0] == "S":
             return symbol[1], symbol[2], symbol[3], symbol[4], set(symbol[5]) - {None}
+        if symbol[0] == "R":
+            return symbol[1], None, symbol[2], symbol[3], {symbol[4]} - {None}
         return None
+
+    def _returns_to_stack(self, target):
+        """Whether a jump to the runtime address 'target' goes to a
+        subroutine that returns to what's on the stack (one whose use of the
+        stack is known, see analysisz80.py), so that it returns to what was
+        pushed before the jump."""
+        if target is None:
+            return False
+        callee, _ = movemanager.r2b(target)
+        return callee is not None and callee in self.subroutine_exits
+
+    def _offset_entries(self, table, values):
+        """The entries of a table of one-byte offsets (see _SymbolicRun's
+        'R'), at table + each of the values, each the offset from itself to
+        where it points (unsigned, so forwards), as [(its runtime address,
+        its binary address, where it points as a runtime address)], if
+        they're all loaded and none is classified or has an expression;
+        otherwise why not, as a string: 'not loaded' or 'marked' (as for
+        cpu.Cpu._table_entries())."""
+        memory_binary = session.current().memory.binary
+        expressions = session.current().classifications.expressions
+        entries = []
+        for v in values:
+            runtime_addr = table + v
+            if runtime_addr > 0xffff:
+                return "not loaded"
+            binary_addr, _ = movemanager.r2b(RuntimeAddr(runtime_addr))
+            if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+                return "not loaded"
+            if classification.is_classified(binary_addr) or binary_addr in expressions:
+                return "marked"
+            entries.append((runtime_addr, binary_addr, (runtime_addr + memory_binary[binary_addr]) & 0xffff))
+        return entries
+
+    def _mark_offset_table(self, entries, code, what):
+        """Mark the entries of a table of one-byte offsets (see
+        _offset_entries()): each as a byte written as 'label - $' (where it
+        points, less its own address), with the code there traced if
+        'code', with a comment before the table, e.g. 'A jump table of 9
+        offsets (for the RET at $0f9f)', from 'what' (e.g. 'jump table of 9
+        offsets (for ...)')."""
+        import commands
+        from binaryaddrtype import BinaryAddrType
+        for runtime_addr, binary_addr, target in entries:
+            commands.byte(runtime_addr)
+            if code:
+                label = commands.entry(target, warn=False)
+            else:
+                label = disassembly.get_label(RuntimeAddr(target), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            commands.expr(runtime_addr, label + " - $")
+        text = what[0].upper() + what[1:] + ", each the offset from itself to where it points"
+        disassembly.comment_binary(min(entry[1] for entry in entries), text, align=Align.BEFORE_LABEL, auto_generated=True)
 
     def find_jump_tables_z80(self):
         """Mark the jump tables (see the module's docs) whose index's values
@@ -533,6 +617,21 @@ class Z80Tables:
                 reason = "unknown index"
             elif len(values) > self.MAX_JUMP_TABLE_ENTRIES:
                 reason = "too many"
+            elif hi is None:
+                # (A table of one-byte offsets)
+                entries = self._offset_entries(lo, values)
+                if isinstance(entries, str):
+                    reason = entries
+                else:
+                    table_bytes = set(entry[1] for entry in entries)
+                    for _, _, target in entries:
+                        code_binary, _ = movemanager.r2b(RuntimeAddr(target))
+                        if code_binary is not None and memorymanager.is_data_loaded_at_binary_addr(code_binary):
+                            c = classification.get_classification(code_binary)
+                            if code_binary in table_bytes:
+                                reason = "into table"
+                            elif not (c is None or c.is_code(code_binary)):
+                                reason = "into data"
             else:
                 entries = self._table_entries(lo, hi, values)
                 if isinstance(entries, str):
@@ -550,6 +649,15 @@ class Z80Tables:
                                 reason = "into data"
             self.jump_table_candidates[(dispatch, lo)] = (hi, values, name, what, reason)
             if reason is not None:
+                continue
+            if hi is None:
+                n = len(entries)
+                where = config.get_assembler().hex(movemanager.b2r(BinaryAddr(dispatch)))
+                self._mark_offset_table(entries, True, "a jump table of {0} {1} (for the {2} at {3})".format(
+                    n, "offset" if n == 1 else "offsets", what, where))
+                self.jump_tables_marked.add((dispatch, lo))
+                if min(values) == 0:
+                    self._name_table_operands(origins, {lo})
                 continue
             for (lo_runtime, _), (hi_runtime, _) in entries:
                 commands.code_ptr(lo_runtime, hi_runtime)
@@ -589,7 +697,7 @@ class Z80Tables:
             return
         hex = config.get_assembler().hex
         for (dispatch, lo), (hi, values, name, what, reason) in sorted(self.jump_table_candidates.items()):
-            if (dispatch, lo) in self.jump_tables_marked or reason not in ("unknown index", "too many"):
+            if (dispatch, lo) in self.jump_tables_marked or reason not in ("unknown index", "too many") or hi is None:
                 continue
             indexes = self._jump_table_entries(lo, hi, values, 0)
             # (A table can't run into another one)
@@ -624,7 +732,10 @@ class Z80Tables:
         with a comment before the table, e.g. 'A table of 4 pointers (for
         the LD at $8115)', and the 'ld rr,nn' that loads the table's address
         written as its label. As for jump tables, the low and high bytes can
-        be in tables of their own, or together as words. A table isn't
+        be in tables of their own, or together as words; or it can be a
+        table of one-byte offsets, each from itself to where it points
+        (e.g. 'ld hl,table : add hl,de : ld e,(hl) : add hl,de : ld a,(hl)',
+        see _mark_offset_table()). A table isn't
         marked if any of its bytes is already classified (e.g. the control
         file marked it) or has an expression, or if its entries overlap."""
         import commands
@@ -647,10 +758,13 @@ class Z80Tables:
                 pairs.append("de")
             for pair in pairs:
                 symbol = s.get16(pair)
-                if symbol is None or symbol[0] not in ("W", "S"):
+                if symbol is None or symbol[0] not in ("W", "S", "R"):
                     continue
                 if symbol[0] == "W":
                     lo, hi, values, origins = symbol[1], (symbol[1] + 1) & 0xffff, symbol[2], {symbol[4]}
+                elif symbol[0] == "R":
+                    # (A table of one-byte offsets)
+                    lo, hi, values, origins = symbol[1], None, symbol[2], {symbol[4]}
                 else:
                     lo, hi, values, origins = symbol[1], symbol[2], symbol[3], set(symbol[5])
                 if values is None or len(values) > self.MAX_JUMP_TABLE_ENTRIES:
@@ -662,7 +776,21 @@ class Z80Tables:
 
         for run in self.straight_runs():
             self._follow_run(run, on_instruction)
-        for (lo, hi), (values, origins, users) in sorted(found.items()):
+        for (lo, hi), (values, origins, users) in sorted(found.items(), key=lambda item: (item[0][0], item[0][1] or 0)):
+            first = min(users)
+            user = "{0} at {1}".format(classification.get_classification(first).mnemonic.upper(), hex(movemanager.b2r(BinaryAddr(first))))
+            if hi is None:
+                entries = self._offset_entries(lo, sorted(values))
+                if isinstance(entries, str):
+                    continue
+                table_bytes = set(entry[1] for entry in entries)
+                if any(movemanager.r2b(RuntimeAddr(target))[0] in table_bytes for _, _, target in entries):
+                    continue
+                n = len(entries)
+                self._mark_offset_table(entries, False, "a table of {0} {1} (for the {2})".format(n, "offset" if n == 1 else "offsets", user))
+                if min(values) == 0:
+                    self._name_table_operands(origins, {lo})
+                continue
             entries = self._table_entries(lo, hi, sorted(values))
             if isinstance(entries, str):
                 continue
@@ -676,8 +804,6 @@ class Z80Tables:
             for (lo_runtime, _), (hi_runtime, _) in entries:
                 commands.data_ptr(lo_runtime, hi_runtime)
             n = len(entries)
-            first = min(users)
-            user = "{0} at {1}".format(classification.get_classification(first).mnemonic.upper(), hex(movemanager.b2r(BinaryAddr(first))))
             self._comment_address_table(entries, "a table of {0} {1} (for the {2})".format(n, "pointer" if n == 1 else "pointers", user), "table of pointers")
             self._name_table_operands(origins, {lo, hi})
 

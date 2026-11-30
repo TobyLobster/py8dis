@@ -1826,7 +1826,7 @@ po_tv_1:
 ; $0a80 referenced 2 times by $0a73, $0a8a
 po_change:
     ; On Entry:
-    ;     DE is an input
+    ;     DE: $09f4, $0a6d or $0a87
     ; On Exit:
     ;     A is preserved
     ld hl,(curchl)                                                    ; 0a80: 2a 51 5c    *Q\ 16 cycles
@@ -4266,7 +4266,7 @@ out_c_2:
 ; $190f referenced 2 times by $0ffc, $184e
 ln_fetch:
     ; On Entry:
-    ;     HL is an input
+    ;     HL: $5c49 or $5c6c
     ld e,(hl)                                                         ; 190f: 5e          ^   7 cycles
     inc hl                                                            ; 1910: 23          #   6 cycles
     ld d,(hl)                                                         ; 1911: 56          V   7 cycles

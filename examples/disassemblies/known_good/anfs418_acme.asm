@@ -2566,10 +2566,11 @@ sub_c8d17
     ;     l00a8, os_text_ptr and l00f3 are inputs
     ldy l00a8                                                         ; 8d17: a4 a8       ..
     ldx #5                                                            ; 8d19: a2 05       ..
+    ; Compare up to 251 bytes from (os_text_ptr)+Y with l8d3d, until one differs
 ; $8d1b referenced 1 time by $8d24
 loop_c8d1b
     lda (os_text_ptr),y                                               ; 8d1b: b1 f2       ..
-    cmp l8d38,x                                                       ; 8d1d: dd 38 8d    .8.
+    cmp l8d3d - 5,x                                                   ; 8d1d: dd 38 8d    .8.
     bne c8d26                                                         ; 8d20: d0 04       ..
     iny                                                               ; 8d22: c8          .
     inx                                                               ; 8d23: e8          .
@@ -2593,7 +2594,9 @@ return_8
 ; $8d38 referenced 2 times by $8d1d, $8d2c
 l8d38
     !byte $0d                                                         ; 8d38: 0d          .
-    !text "The authors of ANFS are;"                                  ; 8d39: 54 68 65... The
+    !text "The "                                                      ; 8d39: 54 68 65... The
+l8d3d
+    !text "authors of ANFS are;"                                      ; 8d3d: 61 75 74... aut
     !byte $0d                                                         ; 8d51: 0d          .
     !text "B Cockburn"                                                ; 8d52: 42 20 43... B C
     !byte $0d                                                         ; 8d5c: 0d          .
@@ -6915,16 +6918,17 @@ sub_ca62e
 return_24
     rts                                                               ; a63b: 60          `
 
+; A table of 19 bytes, indexed by X (0 to 18), read at $a637
 ; $a63c referenced 1 time by $a637
 la63c
-    !byte $5f, $72, 6, $12                                            ; a63c: 5f 72 06... _r.
-    !text "'-3C"                                                      ; a640: 27 2d 33... '-3
-    !byte $e3, $ec, $fa, 1, $e7, $ea, 6, $0e, $19, $24                ; a644: e3 ec fa... ...
+    !byte $5f, $72, 6, $12, $27, $2d, $33, $43, $e3, $ec, $fa, 1      ; a63c: 5f 72 06... _r.
+    !byte $e7, $ea, 6, $0e, $19, $24                                  ; a648: e7 ea 06... ...
+; A table of 19 bytes, indexed by X (0 to 18), read at $a633
 ; $a64e referenced 1 time by $a633
 la64e
     !byte $a6, $a6, $a7, $a7, $a7, $a7, $a7, $a7, $a7, $a7, $a7, $a8  ; a64e: a6 a6 a7... ...
-    !byte $a6, $a6, $a8, $a8, $a8, $a8, $2c, $6c, $0d, $30,   3, $4c  ; a65a: a6 a6 a8... ...
-    !byte $49, $a7                                                    ; a666: 49 a7       I.
+    !byte $a6, $a6, $a8, $a8, $a8, $a8, $2c                           ; a65a: a6 a6 a8... ...
+    !byte $6c, $0d, $30, 3, $4c, $49, $a7                             ; a661: 6c 0d 30... l.0
 
 ; Copy 2 bytes of memory from l0e00
     ldy #2                                                            ; a668: a0 02       ..
@@ -11799,6 +11803,9 @@ pydis_end
 !if (l1072 - 1) != $1071 {
     !error "Assertion failed: l1072 - 1 == $1071"
 }
+!if (l8d3d - 5) != $8d38 {
+    !error "Assertion failed: l8d3d - 5 == $8d38"
+}
 !if (l8f49 - 1) != $8f48 {
     !error "Assertion failed: l8f49 - 1 == $8f48"
 }
@@ -14198,6 +14205,7 @@ pydis_end
 ;     l8002
 ;     l8004
 ;     l8d38
+;     l8d3d
 ;     l8e54
 ;     l8e61
 ;     l8f49
@@ -14755,8 +14763,8 @@ pydis_end
 ;     Data                     = 1977 bytes (12%)
 ;
 ;     Number of instructions   = 7074
-;     Number of data bytes     = 757 bytes
+;     Number of data bytes     = 761 bytes
 ;     Number of data words     = 60 bytes
-;     Number of string bytes   = 1160 bytes
+;     Number of string bytes   = 1156 bytes
 ;     Number of strings        = 147
 

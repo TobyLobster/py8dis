@@ -43,6 +43,14 @@ def exact(value):
     return 1 << (value & 0xff)
 
 
+def from_values(values):
+    """The set of the values given (an iterable of 8 bit values)."""
+    result = 0
+    for v in values:
+        result |= 1 << (v & 0xff)
+    return result
+
+
 def from_range(lo, hi):
     """The set of the values from lo to hi (empty if hi < lo)."""
     if hi < lo:

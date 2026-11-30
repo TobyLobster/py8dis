@@ -189,8 +189,20 @@ class Z80Loops:
         binary_addr = run[i]
         state = self.state_before(binary_addr)
         hl, de, bc = self._pair(state, "hl"), self._pair(state, "de"), self._pair(state, "bc")
-        if hl is None and de is None and bc is None:
+        # (A count that's one of a few values, e.g. '16 or 32 bytes')
+        bc_values = None
+        if bc is None and state is not None:
+            possible = state.get_pair_possible("bc")
+            if possible is not None and 2 <= len(possible) <= 4 and 0 not in possible:
+                bc_values = sorted(possible)
+        if hl is None and de is None and bc is None and bc_values is None:
             return
+
+        def or_text(values):
+            return ", ".join(str(v) for v in values[:-1]) + " or " + str(values[-1])
+
+        bc_text = "BC" if bc_values is None else or_text(bc_values)
+        bc_plus_text = "BC+1" if bc_values is None else or_text([v + 1 for v in bc_values])
         step = -1 if c.mnemonic in ("lddr", "cpdr") else 1
         count = None if bc is None else (bc or 0x10000)
         names = {}
@@ -198,7 +210,7 @@ class Z80Loops:
             a = state["a"]
             where = self._bytes(hl, "hl", 0, step, count, binary_addr, names)
             what = "A" if a is None else self._number(a)
-            text = utils.LazyString("Search %s %s for %s%s", self._count(count, "BC", ("byte", "bytes")), self._range(where, False), what,
+            text = utils.LazyString("Search %s %s for %s%s", self._count(count, bc_text, ("byte", "bytes")), self._range(where, False), what,
                                     ", last byte first" if step < 0 else "")
         elif hl is not None and de is not None and de == (hl + step) & 0xffff:
             # Each byte is copied to the next (or the one before): the byte
@@ -207,7 +219,7 @@ class Z80Loops:
             n = None if count is None else count + 1
             where = self._bytes(hl, "hl", 0, step, n, binary_addr, names)
             names["de"] = (names["hl"][0], names["hl"][1] + step)
-            n_text = self._count(n, "BC+1")
+            n_text = self._count(n, bc_plus_text)
             if value == 0:
                 text = utils.LazyString("Clear %s %s", n_text, self._range(where))
             elif value is not None:
@@ -217,7 +229,7 @@ class Z80Loops:
         else:
             source = self._bytes(hl, "hl", 0, step, count, binary_addr, names)
             dest = self._bytes(de, "de", 0, step, count, binary_addr, names)
-            text = self._copy_text(self._count(count, "BC"), source, dest, step)
+            text = self._copy_text(self._count(count, bc_text), source, dest, step)
         self._comment_loop(binary_addr, text)
         self._name_operands(run[:i], names)
 

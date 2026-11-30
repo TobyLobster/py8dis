@@ -243,7 +243,8 @@ loop19
 found19
 
     ; 20. X counts up from 5 until it's 0 again: more likely a match that
-    ; runs until the bytes differ than a count, so no comment
+    ; runs until the bytes differ than a count, so it says so ('Compare up
+    ; to 251 bytes from (ptr2)+Y with table2 + 5, until one differs')
     ldy $61
     ldx #5
 loop20

@@ -16,7 +16,8 @@ EX (SP),HL, conditional jumps forwards (JR cc, JP cc), DJNZ loops, CALL and
 CALL cc, RET cc, and jumps into a later subroutine (tail calls). Each is
 traced by py8dis, then run from random states (the registers, the flags
 and the alternate set): at each instruction run, everything py8dis says it
-knows for certain before it must be so. The instructions that don't change
+knows for certain before it must be so (a value, a register's set of values,
+or the few values a register pair can have). The instructions that don't change
 the way on are run with cpuz80state.update_state() (with everything known,
 it's exact: see claude/z80-plan-2026-10-30.md); jumps, calls, returns and
 the stack are run here.
@@ -33,6 +34,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "py8dis"))
 
 failures = []
+
+# How many times a register pair known to be one of a few values was checked
+pair_checks = [0]
 
 
 def fail(message):
@@ -334,10 +338,20 @@ def run(cpu, program, rng, checks):
                     return
             # (And a register known to be one of a set of values is one of
             # them)
+            # (and a register pair known to be one of a few values is one of
+            # them)
             import valuesets
+            import cpuz80state
             for name, possible in known.possible.items():
                 checks[0] += 1
-                if not possible >> state[name] & 1:
+                if name in cpuz80state.PAIRS:
+                    hi, lo = cpuz80state.PAIRS[name]
+                    pair_checks[0] += 1
+                    if (state[hi] << 8 | state[lo]) not in possible:
+                        fail("program %s: at $%04x, py8dis says %s is one of %s, but it's %04x" % (
+                            program.hex(), b, name, " ".join("%04x" % v for v in sorted(possible)), state[hi] << 8 | state[lo]))
+                        return
+                elif not possible >> state[name] & 1:
                     fail("program %s: at $%04x, py8dis says %s is %s, but it's %s" % (program.hex(), b, name, valuesets.describe(possible), state[name]))
                     return
         c = classification.get_classification(b)
@@ -415,7 +429,7 @@ def main():
     if failures:
         print("Z80 state tests: %d failed" % len(failures))
         sys.exit(1)
-    print("Z80 state tests: all passed (%d values checked)" % checks)
+    print("Z80 state tests: all passed (%d values checked, %d of them register pairs known to be one of a few values)" % (checks, pair_checks[0]))
 
 
 if __name__ == "__main__":

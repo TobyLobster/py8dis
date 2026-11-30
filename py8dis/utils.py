@@ -59,6 +59,13 @@ def note(s):
     control file."""
     print("note: %s" % (s), file=sys.stderr)
 
+def ordinal(n):
+    """n (an int) as an ordinal: '1st', '2nd', '3rd', '4th', '11th',
+    '112th', '115th' etc."""
+    if n % 100 in (11, 12, 13):
+        return "%dth" % n
+    return "%d%s" % (n, {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
 def and_list(items):
     """The items (strings) as English: 'a', 'a and b', or 'a, b and c'."""
     items = list(items)

@@ -88,6 +88,7 @@ class Settings:
         self.subroutine_notes_all                  = False
         self.subroutine_entry_states               = True
         self.find_inline_data                      = True
+        self.untraced_code_notes                   = True
         self.upper_case_os_calls                   = True
         self.brk_returns                           = None       # (only if brk_returns_given: see get_brk_returns())
 
@@ -362,6 +363,18 @@ def set_jump_table_suggestions(b):
     how many entries it seems to have, with the control file lines that
     would mark them (see Cpu6502.suggest_jump_tables() and tablesz80.py)."""
     session.current().settings.jump_table_suggestions = b
+
+def get_untraced_code_notes():
+    """Whether py8dis prints a note of the bytes that look like code that
+    nothing traced reaches (see cpu.Cpu.note_untraced_code())."""
+    return session.current().settings.untraced_code_notes
+
+def set_untraced_code_notes(b):
+    """Print a note (to stderr) listing the runs of bytes that look like
+    6502 or Z80 code that nothing traced reaches (e.g. code that a table of
+    addresses the control file doesn't mark points to), with the entry()
+    lines that would trace them (see cpu.Cpu.note_untraced_code())."""
+    session.current().settings.untraced_code_notes = b
 
 def get_find_data_tables():
     """Whether py8dis marks 6502 and Z80 tables of data that the code

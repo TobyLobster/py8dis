@@ -514,6 +514,9 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cp
         # tables of data the code indexes (see tablesz80.py)
         self.code_analysis_fns.append(self.suggest_jump_tables_z80)
         self.code_analysis_fns.append(self.find_data_tables)
+        # Notes for bytes that look like code that nothing traced reaches
+        # (see cpu.Cpu.note_untraced_code())
+        self.code_analysis_fns.append(self.note_untraced_code)
 
         # Functions that find code addresses from what the code does, each
         # returning a list of (the binary address of an instruction, of its
@@ -914,6 +917,49 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cp
         instruction isn't commented."""
         if subroutine.title and subroutine.runtime_addr != runtime_addr:
             disassembly.comment(runtime_addr, subroutine.title, align=Align.INLINE, word_wrap=False, auto_generated=True)
+
+    # The bytes that could end the code before where other code starts (see
+    # cpu.Cpu.note_untraced_code()): RET or a zero (e.g. the end of a
+    # string) just before it, JR two bytes before, or JP three bytes before
+    _UNTRACED_ENDS = {1: (0xc9, 0x00), 2: (0x18,), 3: (0xc3,)}
+
+    def _untraced_instruction(self, binary_addr):
+        """The instruction at binary_addr, for cpu.Cpu.note_untraced_code(),
+        as (its length, its kind and the runtime address it goes to, or None)
+        if it's a documented instruction other than NOP or RST $38 (0 and
+        $FF, which are more likely to be padding), otherwise None. The kind
+        is 'call' (CALL, CALL cc or RST), 'branch' (JR cc, DJNZ or JP cc),
+        'branch_end' (JR), 'jump' (JP), 'end' (RET, RETI, RETN or JP (HL))
+        or 'next' (including RET cc)."""
+        memory_binary = session.current().memory.binary
+        if memory_binary[binary_addr] in (0x00, 0xff):
+            return None
+        opcode = self.opcode_at(binary_addr)
+        if opcode is None or opcode.undocumented is not None:
+            return None
+        length = opcode.length()
+        if binary_addr + length > 0x10000 or any(memory_binary[binary_addr + i] is None for i in range(length)):
+            return None
+        kind = opcode.kind
+        if kind in (FLOW_CALL, FLOW_RST):
+            return length, "call", opcode.target(memorymanager.BinaryAddr(binary_addr))
+        if kind in (FLOW_JR_CC, FLOW_JP_CC):
+            return length, "branch", opcode.target(memorymanager.BinaryAddr(binary_addr))
+        if kind == FLOW_JR:
+            return length, "branch_end", opcode.target(memorymanager.BinaryAddr(binary_addr))
+        if kind == FLOW_JP:
+            return length, "jump", opcode.target(memorymanager.BinaryAddr(binary_addr))
+        if kind in (FLOW_RET, FLOW_JP_IND):
+            return length, "end", None
+        return length, "next", None
+
+    def _call_target(self, c, binary_addr):
+        """The runtime address the traced instruction c at binary_addr calls,
+        if it's a CALL, CALL cc or RST, otherwise None (see
+        cpu.Cpu.note_untraced_code())."""
+        if c.kind in (FLOW_CALL, FLOW_RST):
+            return c.target(memorymanager.BinaryAddr(binary_addr))
+        return None
 
     def opcode_at(self, binary_addr):
         """The opcode at binary_addr (an Opcode), found from its prefix and

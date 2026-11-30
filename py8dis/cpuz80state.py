@@ -14,7 +14,10 @@ isn't known exactly can be the set of values it could have (see
 valuesets.py, and CpuState.get_possible()): e.g. after 'and $0f', A is 0 to
 15, and after 'cp 10 : jr nc,big', A is 0 to 9 if the jump isn't taken (see
 CpuState.assume(), which knows which register the flags were set from). The register pairs are kept as their two
-halves, so e.g. B can be known when C isn't, and BC is known when both are.
+halves, so e.g. B can be known when C isn't, and BC is known when both are;
+and a pair can be known to be one of a few 16 bit values (see
+CpuState.get_pair_possible()), e.g. HL is $4000 or $5800 where two ways
+into a label load each (see analysisz80.join()).
 Memory isn't tracked, so a value read from memory (or an I/O port) isn't
 known. Undocumented flag bits 3 and 5, R, the interrupt mode and the
 interrupt flip-flops aren't tracked.
@@ -59,6 +62,16 @@ ALL = REGISTERS + FLAGS + ALTERNATE_REGISTERS + ALTERNATE_FLAGS
 # CpuState.get_possible())
 REG8 = tuple(r for r in REGISTERS + ALTERNATE_REGISTERS if r != "sp")
 
+# The register pairs, as their halves, which can be known as a few 16 bit
+# values (see CpuState.get_pair_possible()), and the pair each half is in
+PAIRS = {"bc": ("b", "c"), "de": ("d", "e"), "hl": ("h", "l"), "ix": ("ixh", "ixl"), "iy": ("iyh", "iyl"),
+         "bc'": ("b'", "c'"), "de'": ("d'", "e'"), "hl'": ("h'", "l'")}
+PAIR_OF = {half: pair for pair, halves in PAIRS.items() for half in halves}
+
+# The most values a register pair is known to be one of (more, and only
+# what's known about its halves is kept)
+MAX_PAIR_VALUES = 8
+
 
 class CpuState:
     """What's known for certain about the registers and flags (see the module
@@ -66,7 +79,11 @@ class CpuState:
 
     'values' holds them all, by name (see ALL). 'possible' holds, for an 8
     bit register that isn't known exactly but is known to be one of a set of
-    values, that set (see valuesets.py and get_possible()). 'flag_source'
+    values, that set (see valuesets.py and get_possible()); and for a
+    register pair (see PAIRS) known to be one of a few 16 bit values (2 to
+    MAX_PAIR_VALUES), those values, as a frozenset, by the pair's name
+    (e.g. "hl"), as well as what's known about its halves (see
+    get_pair_possible()). 'flag_source'
     says what the flags were set from, so that a condition that's met (or
     not) says something about a register (see assume()): ('cp', register,
     n) after 'cp n' (or 'cp r' with r known), or ('result', register) after
@@ -115,6 +132,10 @@ class CpuState:
         self.values[key] = value
         if self.possible:
             self.possible.pop(key, None)
+            # (And what's known about the pair it's half of)
+            pair = PAIR_OF.get(key)
+            if pair is not None:
+                self.possible.pop(pair, None)
         source = self.flag_source
         if source is not None and (key in FLAGS or key == source[1]):
             self.flag_source = None
@@ -134,6 +155,31 @@ class CpuState:
         self[name] = value
         if value is None and s != FULL:
             self.possible[name] = s
+
+    def get_pair_possible(self, pair):
+        """The 16 bit values a register pair (e.g. "hl", see PAIRS) could
+        have, as a frozenset: just its value, if both halves are known, or
+        the few values it's known to be one of; otherwise None."""
+        hi, lo = PAIRS[pair]
+        h, l = self.values[hi], self.values[lo]
+        if h is not None and l is not None:
+            return frozenset((h << 8 | l,))
+        return self.possible.get(pair)
+
+    def set_pair_possible(self, pair, values):
+        """Set a register pair (see PAIRS) to be one of the 16 bit values
+        (an iterable), or not known (None): each half to the set of its
+        bytes, and the pair to the values, if there are 2 to
+        MAX_PAIR_VALUES of them."""
+        hi, lo = PAIRS[pair]
+        if values is None:
+            self[hi] = self[lo] = None
+            return
+        values = frozenset(v & 0xffff for v in values)
+        self.set_possible(hi, valuesets.from_values(v >> 8 for v in values))
+        self.set_possible(lo, valuesets.from_values(v & 0xff for v in values))
+        if 2 <= len(values) <= MAX_PAIR_VALUES and (self.values[hi] is None or self.values[lo] is None):
+            self.possible[pair] = values
 
     def assume(self, flag, value):
         """Record that a flag is True or False (e.g. because a conditional
@@ -290,6 +336,33 @@ class _Machine:
         else:
             self.state[names[0]] = (value >> 8) & 0xff
             self.state[names[1]] = value & 0xff
+
+    def pair_key(self, p):
+        """The name of register pair p (BC, DE, HL, or IX or IY after a
+        prefix) as PAIRS names it, or None for SP."""
+        if p == 3:
+            return None
+        if p == 2:
+            return self.index or "hl"
+        return ("bc", "de")[p]
+
+    def get16_set(self, p):
+        """The values register pair p could have (see
+        CpuState.get_pair_possible()), or None if they aren't known."""
+        key = self.pair_key(p)
+        if key is None:
+            sp = self.state["sp"]
+            return None if sp is None else frozenset((sp,))
+        return self.state.get_pair_possible(key)
+
+    def set16_set(self, p, values):
+        """Set register pair p to be one of the values (an iterable of 16 bit
+        values, wrapping round), or not known (None)."""
+        key = self.pair_key(p)
+        if key is None:
+            self.set16(p, None if values is None or len(values) != 1 else next(iter(values)))
+        else:
+            self.state.set_pair_possible(key, values)
 
     def forget_pair(self, names):
         """Forget the registers named (e.g. a pair's, from pair_names())."""
@@ -577,6 +650,24 @@ class _Machine:
         if full:
             self.set_flags(s=result & 0x8000, z=result == 0, pv=overflow)
 
+    def add16_sets(self, p_dest, p_source):
+        """ADD HL,rp (or IX, IY), where either pair can be one of a few
+        values (see CpuState.get_pair_possible()): the sums, with H and C
+        known where every sum agrees on them; or as add16() if both are
+        known exactly, or either isn't known at all."""
+        dests, sources = self.get16_set(p_dest), self.get16_set(p_source)
+        if dests is None or sources is None or (len(dests) == 1 and len(sources) == 1):
+            self.add16(p_dest, self.get16(p_source))
+            return
+        results, hcs, cys = set(), set(), set()
+        for dest in dests:
+            for value in sources:
+                results.add((dest + value) & 0xffff)
+                hcs.add((dest & 0xfff) + (value & 0xfff) > 0xfff)
+                cys.add(dest + value > 0xffff)
+        self.set_flags(n=False, hc=hcs.pop() if len(hcs) == 1 else None, cy=cys.pop() if len(cys) == 1 else None)
+        self.set16_set(p_dest, results if len(results) <= 4 * MAX_PAIR_VALUES else None)
+
     def daa(self):
         """DAA: adjust A to BCD after an addition or subtraction (N says
         which), as the Z80 does: add or subtract 6 if the low four bits are
@@ -689,7 +780,7 @@ def _main(m, op, operands, next_addr):
             if q == 0:                                  # LD rp,nn
                 m.set16(p, imm16)
             else:                                       # ADD HL,rp
-                m.add16(2, m.get16(p))
+                m.add16_sets(2, p)
         elif z == 2:
             # (The stores, LD (BC),A, LD (DE),A, LD (nn),HL and LD (nn),A,
             # change nothing tracked)
@@ -700,8 +791,9 @@ def _main(m, op, operands, next_addr):
                     state["a"] = None
         elif z == 3:                                    # INC rp, DEC rp
             # (No flags are changed)
-            v = m.get16(p)
-            m.set16(p, None if v is None else v + (1 if q == 0 else -1))
+            vs = m.get16_set(p)
+            step = 1 if q == 0 else -1
+            m.set16_set(p, None if vs is None else {(v + step) & 0xffff for v in vs})
         elif z in (4, 5):                               # INC r, DEC r
             m.inc_dec8(y, z == 5)
         elif z == 6:                                    # LD r,n
@@ -759,7 +851,13 @@ def _main(m, op, operands, next_addr):
         elif p == 0:                                    # RET
             state.block_end = True
         elif p == 1:                                    # EXX
+            pairs = {pair: state.possible.get(pair) for pair in ("bc", "de", "hl", "bc'", "de'", "hl'")}
             m.swap(("b", "c", "d", "e", "h", "l"))
+            # (And the few values each pair could be)
+            for pair in ("bc", "de", "hl"):
+                for mine, theirs in ((pair, pair + "'"), (pair + "'", pair)):
+                    if pairs[theirs] is not None:
+                        state.possible[mine] = pairs[theirs]
         elif p == 2:                                    # JP (HL)
             state.block_end = True
         else:                                           # LD SP,HL
@@ -776,10 +874,16 @@ def _main(m, op, operands, next_addr):
         elif y == 4:                                    # EX (SP),HL
             m.set16(2, None)
         elif y == 5:                                    # EX DE,HL (never IX or IY)
+            de, hl = state.possible.get("de"), state.possible.get("hl")
             for a, b in (("d", "h"), ("e", "l")):
                 sa, sb = state.get_possible(a), state.get_possible(b)
                 state.set_possible(a, sb)
                 state.set_possible(b, sa)
+            # (And the few values each pair could be)
+            if hl is not None:
+                state.possible["de"] = hl
+            if de is not None:
+                state.possible["hl"] = de
         # (OUT (n),A, DI, EI change nothing tracked)
     elif z == 4 or (z == 5 and q == 1) or z == 7:
         # CALL cc,nn, CALL nn, RST: the subroutine could change anything

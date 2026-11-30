@@ -232,6 +232,9 @@ class _Follower:
         self.executed = set()
         self.data_end = self.after
         self.memory_binary = session.current().memory.binary
+        # (The binary's bytes by runtime address, kept for all the follows,
+        # since what's loaded where doesn't change while the code is traced)
+        self.byte_cache = cpu.__dict__.setdefault("inline_byte_cache", {})
         self.io_ranges = session.current().disassembly.io_ranges
         self.hooks = cpu.subroutine_hooks
         self.declared = cpu.declared_exits()
@@ -242,10 +245,13 @@ class _Follower:
     def loaded_byte(self, addr):
         """The byte of the binary at runtime address addr, or None if
         nothing's loaded there."""
+        cache = self.byte_cache
+        if addr in cache:
+            return cache[addr]
         binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(addr))
-        if binary_addr is None:
-            return None
-        return self.memory_binary[binary_addr]
+        value = None if binary_addr is None else self.memory_binary[binary_addr]
+        cache[addr] = value
+        return value
 
     def is_loaded(self, addr):
         return self.loaded_byte(addr) is not None

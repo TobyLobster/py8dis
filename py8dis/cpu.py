@@ -473,6 +473,309 @@ class Cpu:
                     table_bytes.add(movemanager.r2b(memorymanager.RuntimeAddr(table + v))[0])
         return indexes
 
+    # How much evidence a run of bytes needs to look like code (see
+    # note_untraced_code()): at least this many instructions, and this score
+    # (2 for each call to a subroutine that the code calls, or jump to code,
+    # 1 for each branch to code)
+    _UNTRACED_MIN_INSTRUCTIONS = 4
+    _UNTRACED_MIN_SCORE = 3
+
+    # The bytes that could end the code before where other code starts (see
+    # note_untraced_code()): {how many bytes before it: the values}
+    _UNTRACED_ENDS = {}
+
+    def _untraced_instruction(self, binary_addr):
+        """The instruction at binary_addr, for note_untraced_code(), as (its
+        length, its kind and the runtime address it goes to, or None), or
+        None if it isn't one that code is likely to have (e.g. an
+        undocumented one, or one that's more likely to be padding). The kind
+        is 'call', 'branch' (conditional: the code goes on), 'branch_end'
+        (an unconditional relative jump), 'jump' (an unconditional one that
+        isn't relative), 'end' (a return, or a jump whose target isn't
+        known) or 'next'. None for every instruction here."""
+        return None
+
+    def _call_target(self, c, binary_addr):
+        """The runtime address the traced instruction c at binary_addr calls,
+        if it's a call, otherwise None. None here."""
+        return None
+
+    def note_untraced_code(self):
+        """Print a note listing the runs of bytes that nothing traced reaches
+        but that look like code, with the entry() for each, so that the
+        control file can trace them (e.g. the code that a table of addresses
+        the control file doesn't mark points to). Turned off with
+        config.set_untraced_code_notes(False).
+
+        A run is bytes that aren't classified (and have no expression),
+        decoded one instruction after another (see _untraced_instruction())
+        from where code could start: at a label (e.g. one the control file
+        gives), after a byte that could end some code (see _UNTRACED_ENDS:
+        e.g. an RTS, or a JMP three bytes before), after something
+        classified (not an instruction that runs on), or where another such
+        run ends. It looks like code if each is an instruction that code is
+        likely to have, each branch goes to the run or to the start of an
+        instruction, it ends with a return or an unconditional jump (going
+        on past one that a branch before it jumps over), or runs on into
+        code, and it has at least _UNTRACED_MIN_INSTRUCTIONS instructions
+        and a score of _UNTRACED_MIN_SCORE from calling subroutines that the
+        code calls (a call to one counts 2), jumping to code (2) and
+        branching to code (1). A call or jump into another run that looks
+        like code counts too, so this is worked out until it settles."""
+        if not config.get_untraced_code_notes():
+            return
+        memory_binary = session.current().memory.binary
+        classifications = session.current().classifications.classifications
+        expressions = session.current().classifications.expressions
+        labels = session.current().labels.labels
+
+        # The starts of the instructions, and the subroutines called, as
+        # runtime addresses
+        code_starts = set()
+        called = set()
+        for binary_addr in self.traced_entry_points:
+            c = classifications[binary_addr] if binary_addr <= 0xffff else None
+            if isinstance(c, self.Opcode):
+                code_starts.add(movemanager.b2r(BinaryAddr(binary_addr)))
+                target = self._call_target(c, binary_addr)
+                if target is not None:
+                    called.add(target)
+        if not code_starts:
+            return
+
+        def owner(binary_addr):
+            while classifications[binary_addr] is classification.INSIDE_A_CLASSIFICATION:
+                binary_addr -= 1
+            return classifications[binary_addr]
+
+        def unknown(binary_addr):
+            return memory_binary[binary_addr] is not None and classifications[binary_addr] is None and binary_addr not in expressions
+
+        # The runs of bytes that aren't classified, as (start, end) binary
+        # addresses (end exclusive)
+        runs = []
+        for start, end in memorymanager.loaded_ranges():
+            b = start
+            while b < end:
+                if not unknown(b):
+                    b += 1
+                    continue
+                run_start = b
+                while b < end and unknown(b):
+                    b += 1
+                runs.append((run_start, b))
+
+        ends = sorted(self._UNTRACED_ENDS.items())
+
+        def after_end(p, run_start, previous_end):
+            """Whether code could start at p (see above)."""
+            if p == previous_end or movemanager.b2r(BinaryAddr(p)) in labels:
+                return True
+            if p == run_start and p > 0:
+                c = owner(p - 1)
+                if c is not None and not (isinstance(c, self.Opcode) and (not c.is_block_end() or c.mnemonic.lower() == "brk")):
+                    return True
+            return any(p >= back and memory_binary[p - back] in values for back, values in ends)
+
+        def decode(p, run_start, run_end, other_starts, other_entries):
+            """If the bytes from p look like code, (the binary address after
+            them, how many instructions, the runtime addresses of the
+            subroutines called, those of the code jumped or branched to,
+            the runtime addresses of the instructions), otherwise None."""
+            q = p
+            n = 0
+            score = 0
+            calls = []
+            jumps = []
+            starts = set()
+            skipped = set()
+            while True:
+                if q >= run_end:
+                    # (It runs on into code)
+                    if q == run_end and q < 0x10000 and memory_binary[q] is not None and movemanager.b2r(BinaryAddr(q)) in code_starts:
+                        break
+                    return None
+                instruction = self._untraced_instruction(q)
+                if instruction is None:
+                    return None
+                length, kind, target = instruction
+                if q + length > run_end:
+                    return None
+                starts.add(movemanager.b2r(BinaryAddr(q)))
+                if kind in ("branch", "branch_end"):
+                    target_binary, _ = movemanager.r2b(memorymanager.RuntimeAddr(target))
+                    if target in code_starts:
+                        score += 1
+                        jumps.append(target)
+                    elif target_binary is not None and run_start <= target_binary < run_end:
+                        if target_binary > q:
+                            skipped.add(target_binary)
+                    else:
+                        return None
+                elif kind == "call":
+                    if target in called or target in other_entries or target in other_starts:
+                        score += 2
+                        calls.append(target)
+                elif kind == "jump":
+                    if target in code_starts or target in other_starts:
+                        score += 2
+                        jumps.append(target)
+                q += length
+                n += 1
+                if kind not in ("branch_end", "jump", "end"):
+                    continue
+                # (The end, unless a branch before it jumps over it)
+                if q in skipped and q < run_end:
+                    continue
+                break
+            if n < self._UNTRACED_MIN_INSTRUCTIONS or score < self._UNTRACED_MIN_SCORE:
+                return None
+            return q, n, calls, jumps, starts
+
+        found = []
+        for _ in range(4):
+            other_starts = set()
+            for item in found:
+                other_starts |= item[5]
+            other_entries = set(movemanager.b2r(BinaryAddr(item[0])) for item in found)
+            new_found = []
+            for run_start, run_end in runs:
+                p = run_start
+                previous_end = None
+                while p < run_end:
+                    result = decode(p, run_start, run_end, other_starts, other_entries) if after_end(p, run_start, previous_end) else None
+                    if result is None:
+                        p += 1
+                        continue
+                    new_found.append((p,) + result)
+                    p = previous_end = result[0]
+            settled = [item[:2] for item in new_found] == [item[:2] for item in found]
+            found = new_found
+            if settled:
+                break
+        if not found:
+            return
+
+        hex = config.get_assembler().hex
+        lines = []
+        for p, q, n, calls, jumps, starts in found:
+            runtime_addr = movemanager.b2r(BinaryAddr(p))
+            # (Only where the runtime address is just this code's)
+            if movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))[0] != p:
+                continue
+            what = []
+            if calls:
+                what.append("calls " + utils.and_list(hex(a) for a in sorted(set(calls))))
+            if jumps:
+                what.append("goes to " + utils.and_list(hex(a) for a in sorted(set(jumps))))
+            line = "entry(0x{0:04x})".format(runtime_addr)
+            lines.append("    {0:<16}# to {1}: {2}".format(line, hex(movemanager.b2r(BinaryAddr(q - 1))), ", and ".join(what)))
+        if not lines:
+            return
+        utils.note("these bytes look like code, but nothing traced reaches them (they call subroutines that the code calls, "
+                   "or jump or branch to code). If they're code, put this in the control file to trace them:\n" + "\n".join(lines))
+
+    def _address_table_run(self, binary_addr, code_starts):
+        """If binary_addr is in a table of addresses that's already marked
+        (e.g. by wordentry() or code_ptr() in the control file, or a jump
+        table py8dis found), (the binary address of its first byte, that of
+        the byte after it, and the size of its entries: 2 for words, 1 for a
+        table of the low or high bytes), otherwise None. The table is the
+        entries one after another that are: a word whose value (or one
+        more, for the RTS trick) is the start of an instruction (in
+        'code_starts', runtime addresses) and that has an expression; or a
+        byte whose expression is the low or high byte of something."""
+        memory_binary = session.current().memory.binary
+        classifications = session.current().classifications.classifications
+        expressions = session.current().classifications.expressions
+
+        def owner(b):
+            while classifications[b] is classification.INSIDE_A_CLASSIFICATION:
+                b -= 1
+            return b, classifications[b]
+
+        def entry_size(b):
+            """The size of the entry that starts at b, or None if there
+            isn't one."""
+            if not (0 <= b <= 0xffff) or b not in expressions:
+                return None
+            start, c = owner(b)
+            if isinstance(c, classification.Word) and (b - start) % 2 == 0:
+                value = memory_binary[b] | (memory_binary[b + 1] << 8)
+                if value in code_starts or ((value + 1) & 0xffff) in code_starts:
+                    return 2
+            elif isinstance(c, classification.Byte):
+                e = expressions[b]
+                if isinstance(e, expression.Unary) and e.generic_op() in ("<", ">"):
+                    return 1
+            return None
+
+        if not (0 <= binary_addr <= 0xffff) or classifications[binary_addr] is None:
+            return None
+        start, c = owner(binary_addr)
+        entry = binary_addr - (binary_addr - start) % 2 if isinstance(c, classification.Word) else binary_addr
+        size = entry_size(entry)
+        if size is None:
+            return None
+        first = entry
+        while entry_size(first - size) == size:
+            first -= size
+        after = entry + size
+        while entry_size(after) == size:
+            after += size
+        return first, after, size
+
+    def _note_tables_running_into_data(self, uses):
+        """Print a note for each table of addresses that's already marked
+        (see _address_table_run()) that seems to be too long: one that the
+        code reads a table of data from (with an index whose values are
+        known, see _table_uses()) starting inside it, at an entry other than
+        the first, and running on past its end, with more of that table past
+        its end than in it, into bytes that aren't classified. E.g. basic4's
+        control file marked 117 entries from &8826, where 'cmp l8909,x', with
+        X 1 to 69, reads a table from &890a: the table of addresses has 114
+        entries, and the other 3 traced data as code. (Most likely the
+        control file guessed its size.)"""
+        if not uses:
+            return
+        hex = config.get_assembler().hex
+        classifications = session.current().classifications.classifications
+        code_starts = set()
+        for b in self.traced_entry_points:
+            if b <= 0xffff:
+                c = classifications[b]
+                if c is not None and c is not classification.INSIDE_A_CLASSIFICATION and c.is_code(b):
+                    code_starts.add(movemanager.b2r(BinaryAddr(b)))
+        noted = set()
+        for base in sorted(uses):
+            table_uses = uses[base]
+            values = sorted(set(v for use in table_uses for v in use[2]))
+            start, end = base + values[0], base + values[-1]
+            if end > 0xffff:
+                continue
+            start_binary, _ = movemanager.r2b(memorymanager.RuntimeAddr(start))
+            if start_binary is None:
+                continue
+            run = self._address_table_run(start_binary, code_starts)
+            if run is None:
+                continue
+            first, after, size = run
+            inside = after - start_binary
+            outside = (end - start + 1) - inside
+            if (first in noted or start_binary == first or (start_binary - first) % size or outside <= inside
+                    or after > 0xffff or classification.is_classified(after)):
+                continue
+            noted.add(first)
+            binary_addr, reg = sorted(table_uses)[0][:2]
+            marked = (after - first) // size
+            entries = (start_binary - first) // size
+            what = "table of addresses" if size == 2 else "table of address bytes"
+            utils.note("{0}: the {1} marked from here may be too long: it has {2} entries, but the code reads {3} (its "
+                       "{4} entry) to {5}, past its end, as a table of data (at {6}, with {7} {8} to {9}). If the table "
+                       "ends at {3}, it has {10} entries.".format(
+                           hex(movemanager.b2r(BinaryAddr(first))), what, marked, hex(start), utils.ordinal(entries + 1),
+                           hex(end), hex(movemanager.b2r(BinaryAddr(binary_addr))), reg.upper(), values[0], values[-1], entries))
+
     def _size_data_tables(self):
         """Mark the tables of bytes that the code reads, writes or changes
         with 'table,x' or 'table,y' (or '(ptr),y', where the pointer in
@@ -521,6 +824,7 @@ class Cpu:
             return binary_addr
 
         uses, pointer_uses = self._table_uses()
+        self._note_tables_running_into_data(uses)
 
         def describe_values(values):
             """The values an index can have, as text, e.g. '0 to 7', '0 or
@@ -799,7 +1103,9 @@ class Cpu:
         anyway. If more than one move puts code there (e.g. several banks of
         code that all run at $8000), and the instruction isn't in one of
         them, which one it reaches isn't known: it isn't traced from here,
-        with a warning."""
+        with a warning (unless the address is an entry point in each of
+        those moves, e.g. from entry() in a 'with' block for each, so that
+        the control file has traced them all itself)."""
         own_binary_addr = None
         if prefer_own_move:
             own_binary_addr, _ = movemanager.r2b(target_runtime_addr, binary_loc.move_id)
@@ -812,6 +1118,9 @@ class Cpu:
             return [own_binary_addr]
         h = config.get_assembler().hex
         move_ids = sorted(movemanager.move_ids_for_runtime_addr(target_runtime_addr))
+        if all(movemanager.r2b(target_runtime_addr, move_id)[0] in self.explicit_entry_points for move_id in move_ids):
+            # (The control file traces the code there in each move itself)
+            return []
         utils.warn("{0}: the jump or call to {1} isn't traced, since more than one move puts code there (moves {2}): trace the right one with entry() in a 'with' block for its move".format(
             h(movemanager.b2r(binary_loc.binary_addr)), h(target_runtime_addr), utils.and_list([str(m) for m in move_ids])))
         return []

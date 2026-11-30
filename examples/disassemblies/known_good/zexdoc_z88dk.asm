@@ -1437,7 +1437,8 @@ nsb1:
 clrmem:
     ; On Entry:
     ;     BC: $28
-    ;     A and HL are inputs
+    ;     HL: $1cda or $1d02
+    ;     A is an input
     ; On Exit:
     ;     DE is preserved
     push af                                                           ; 1c38: f5          .
@@ -1460,7 +1461,8 @@ clrmem:
 ; $1c49 referenced 2 times by $1af4, $1b00
 initmask:
     ; On Entry:
-    ;     A, DE and HL are inputs
+    ;     DE: $1cda or $1d02
+    ;     A and HL are inputs
     push de                                                           ; 1c49: d5          .
     ex de,hl                                                          ; 1c4a: eb          .
     ld bc,$28                                                         ; 1c4b: 01 28 00    .(.

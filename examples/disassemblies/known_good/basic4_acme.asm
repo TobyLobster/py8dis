@@ -104,10 +104,6 @@ l004b       = $4b
 l004c       = $4c
 l004d       = $4d
 l004e       = $4e
-l0066       = $66
-l00c1       = $c1
-l00e1       = $e1
-l00e6       = $e6
 os_text_ptr = $f2
 romsel_copy = $f4
 l00fd       = $fd
@@ -136,7 +132,6 @@ l0440   = $0440
 l0441   = $0441
 l0460   = $0460
 l0464   = $0464
-l0469   = $0469
 l046c   = $046c
 l0480   = $0480
 l04ff   = $04ff
@@ -170,14 +165,8 @@ l0700   = $0700
 l07f0   = $07f0
 
 ; User memory ($0e00-$7fff)
-l0e4e   = $0e4e
-l4e4e   = $4e4e
-l5252   = $5252
 l7f0e   = $7f0e
 l7f13   = $7f13
-
-; MOS ROM ($c000-$fbff)
-le09c   = $e09c
 
 ; MOS entry points ($ffb3-$fff9)
 OSFIND  = $ffce
@@ -855,7 +844,6 @@ sub_c8349
     ;     X is an input
     ;     l0030, l0031, l0032, l0033 and l0034 are inputs
     stz l003d                                                         ; 8349: 64 3d       d=
-sub_c834b
     ldy l0031                                                         ; 834b: a4 31       .1
     bra c8353                                                         ; 834d: 80 04       ..
 
@@ -1458,72 +1446,40 @@ l8909 = l8826+227
     !word     cb522, sub_cb78b,     c98dc, sub_c9880, sub_c9250       ; 88e4: 22 b5 8b... "..
     !word sub_c97a9,     cb9ad,     c9073, sub_cba88, sub_c98c3       ; 88ee: a9 97 ad... ...
     !word sub_cb97d, sub_cb737, sub_c8fd7, sub_c9149, sub_c9824       ; 88f8: 7d b9 37... }.7
-    !word sub_c970b, sub_cba47, sub_cb351, sub_cbec7, sub_c834b       ; 8902: 0b 97 47... ..G
-    !word sub_c8984, sub_cb896                                        ; 890c: 84 89 96... ...
+    !word sub_c970b, sub_cba47, sub_cb351, sub_cbec7                  ; 8902: 0b 97 47... ..G
 ; $8909 referenced 1 time by $8ae3
-    !byte $b9, $d8, $d9, $f0, 1, $10, $81, $90, $89, $93, $a3, $a4    ; 8910: b9 d8 d9... ...
-    !byte $a9                                                         ; 891c: a9          .
-    !text "89x"                                                       ; 891d: 38 39 78    89x
-    !byte   1, $13, $21, $a1, $c1, $19, $18, $99, $98, $63, $73, $b1  ; 8920: 01 13 21... ..!
-    !byte $a9, $c5, $0c, $c3, $d3, $41, $c4, $f2, $41, $83, $b0, $81  ; 892c: a9 c5 0c... ...
-    !text "Clr"                                                       ; 8938: 43 6c 72    Clr
-    !byte $ec, $f2, $a3, $c3, $92, $9a, $18, $19                      ; 893b: ec f2 a3... ...
-    !text "bB4"                                                       ; 8943: 62 42 34    bB4
+; A table of 69 bytes, indexed by X (1 to 69), read at $8ae3
+    !byte $4b, $83, $84, $89, $96, $b8, $b9, $d8, $d9, $f0,   1, $10  ; 890a: 4b 83 84... K..
+    !byte $81, $90, $89, $93, $a3, $a4, $a9, $38, $39, $78,   1, $13  ; 8916: 81 90 89... ...
+    !byte $21, $a1, $c1, $19, $18, $99, $98, $63, $73, $b1, $a9, $c5  ; 8922: 21 a1 c1... !..
+    !byte $0c, $c3, $d3, $41, $c4, $f2, $41, $83, $b0, $81, $43, $6c  ; 892e: 0c c3 d3... ...
+    !byte $72, $ec, $f2, $a3, $c3, $92, $9a, $18, $19, $62, $42, $34  ; 893a: 72 ec f2... r..
     !byte $b0, $72, $98, $99, $81, $98, $99, $14                      ; 8946: b0 72 98... .r.
 ; $894e referenced 1 time by $8ae8
 l894e
-    !byte $35, $0a, $0d, $0d, $0d, $0d, $10, $10                      ; 894e: 35 0a 0d... 5..
+    !byte $35                                                         ; 894e: 35          5
+; A table of 69 bytes, indexed by X (1 to 69), read at $8ae8
+    !byte $0a, $0d, $0d, $0d, $0d, $10, $10                           ; 894f: 0a 0d 0d... ...
     !text "%%9AAAAJJLLLPPRSSS"                                        ; 8956: 25 25 39... %%9
     !byte $10                                                         ; 8968: 10          .
     !text "%AAAA"                                                     ; 8969: 25 41 41... %AA
     !byte   8,   8, 8, 9, 9, $0a, $0a, $0a, $0a, 5, $15, $3e, 4, $0d  ; 896e: 08 08 08... ...
     !byte $30, $4c, 6                                                 ; 897c: 30 4c 06    0L.
     !text "2II"                                                       ; 897f: 32 49 49    2II
-    !byte $10, $25                                                    ; 8982: 10 25       .%
-
-sub_c8984
-    ora l0e4e                                                         ; 8984: 0d 4e 0e    .N.
-    asl l5252                                                         ; 8987: 0e 52 52    .RR
-    ora #$29 ; ')'                                                    ; 898a: 09 29       .)
-    rol                                                               ; 898c: 2a          *
-    bmi c89bf                                                         ; 898d: 30 30       00
-    lsr l4e4e                                                         ; 898f: 4e 4e 4e    NNN
-c8992
-l8993 = c8992+1
-    rol+2 l0016,x                                                     ; 8992: 3e 16 00    >..
+    !byte $10, $25, $0d, $4e, $0e, $0e, $52, $52, 9                   ; 8982: 10 25 0d... .%.
+    !text ")*00NNN>"                                                  ; 898b: 29 2a 30... )*0
 ; $8993 referenced 1 time by $8b10
-    clc                                                               ; 8995: 18          .
-    cld                                                               ; 8996: d8          .
-    cli                                                               ; 8997: 58          X
-    clv                                                               ; 8998: b8          .
-    dex                                                               ; 8999: ca          .
-    dey                                                               ; 899a: 88          .
-    inx                                                               ; 899b: e8          .
-    iny                                                               ; 899c: c8          .
-    nop                                                               ; 899d: ea          .
-    pha                                                               ; 899e: 48          H
-    php                                                               ; 899f: 08          .
-    pla                                                               ; 89a0: 68          h
-    plp                                                               ; 89a1: 28          (
-    rti                                                               ; 89a2: 40          @
-
-    !byte $60, $38, $f8, $78, $aa, $a8, $ba, $8a, $9a, $98, $3a, $1a  ; 89a3: 60 38 f8... `8.
-    !byte $5a, $da, $7a, $fa, $90, $b0, $f0, $30, $d0, $10, $50, $70  ; 89af: 5a da 7a... Z.z
-    !byte $80, $21, $41,   1                                          ; 89bb: 80 21 41... .!A
-
-; $89bf referenced 1 time by $898d
-c89bf
-    adc (l00c1,x)                                                     ; 89bf: 61 c1       a.
-    lda (l00e1,x)                                                     ; 89c1: a1 e1       ..
-    asl l0046                                                         ; 89c3: 06 46       .F
-    rol l0066                                                         ; 89c5: 26 66       &f
-    dec l00e6                                                         ; 89c7: c6 e6       ..
-    stz le09c                                                         ; 89c9: 9c 9c e0    ...
-    cpy #0                                                            ; 89cc: c0 00       ..
-    bpl c89f4                                                         ; 89ce: 10 24       .$
-    jmp ca220                                                         ; 89d0: 4c 20 a2    L .
-
-    !byte $a0, $81, $86, $84                                          ; 89d3: a0 81 86... ...
+l8993
+    !byte $16                                                         ; 8993: 16          .
+    !byte 0, $18, $d8, $58, $b8, $ca, $88, $e8, $c8, $ea, $48, 8      ; 8994: 00 18 d8... ...
+    !text "h(@`8"                                                     ; 89a0: 68 28 40... h(@
+    !byte $f8, $78, $aa, $a8, $ba, $8a, $9a, $98, $3a, $1a, $5a, $da  ; 89a5: f8 78 aa... .x.
+    !byte $7a, $fa, $90, $b0, $f0, $30, $d0, $10, $50, $70, $80, $21  ; 89b1: 7a fa 90... z..
+    !byte $41,   1, $61, $c1, $a1, $e1,   6                           ; 89bd: 41 01 61... A.a
+    !text "F&f"                                                       ; 89c4: 46 26 66    F&f
+    !byte $c6, $e6, $9c, $9c, $e0, $c0, 0, $10                        ; 89c7: c6 e6 9c... ...
+    !text "$L "                                                       ; 89cf: 24 4c 20    $L
+    !byte $a2, $a0, $81, $86, $84                                     ; 89d2: a2 a0 81... ...
 
 ; $89d7 referenced 1 time by $89e2
 loop_c89d7
@@ -1543,13 +1499,8 @@ c89dd
     lda l0028                                                         ; 89ee: a5 28       .(
     lsr                                                               ; 89f0: 4a          J
     bcc c8a6b                                                         ; 89f1: 90 78       .x
-; overlapping: lda l001e                                              ; 89f3: a5 1e       ..
-    !byte $a5                                                         ; 89f3: a5          .
-
-; $89f4 referenced 1 time by $89ce
-c89f4
-    asl l0469,x                                                       ; 89f4: 1e 69 04    .i.
-; overlapping: adc #4                                                 ; 89f5: 69 04       i.
+    lda l001e                                                         ; 89f3: a5 1e       ..
+    adc #4                                                            ; 89f5: 69 04       i.  ; Carry is set, so adding 5
     sta l003f                                                         ; 89f7: 85 3f       .?
     lda l0038                                                         ; 89f9: a5 38       .8
     jsr sub_cbdac                                                     ; 89fb: 20 ac bd     ..
@@ -4615,7 +4566,7 @@ c99fa
     lda l001b                                                         ; 9a01: a5 1b       ..
     tax                                                               ; 9a03: aa          .
     bne c9a0e                                                         ; 9a04: d0 08       ..
-    dec                                                               ; 9a06: 3a          :
+    dec                                                               ; 9a06: 3a          :   ; A=$ff
     adc l0019                                                         ; 9a07: 65 19       e.
     bcs c9a14                                                         ; 9a09: b0 09       ..
     dey                                                               ; 9a0b: 88          .
@@ -6243,7 +6194,7 @@ ca212
 ca21c
     cmp #1                                                            ; a21c: c9 01       ..
     beq ca261                                                         ; a21e: f0 41       .A
-; $a220 referenced 2 times by $89d0, $a1e3
+; $a220 referenced 1 time by $a1e3
 ca220
     jsr ca72b                                                         ; a220: 20 2b a7     +.
     stz l0048                                                         ; a223: 64 48       dH
@@ -10576,7 +10527,6 @@ cb87f
     sta l004c                                                         ; b890: 85 4c       .L
     php                                                               ; b892: 08          .
     jsr cbc66                                                         ; b893: 20 66 bc     f.
-sub_cb896
     ldy l004c                                                         ; b896: a4 4c       .L  ; Y=file handle
     jsr OSBGET                                                        ; b898: 20 d7 ff     .. ; Read a single byte from an open file Y
     sta l0027                                                         ; b89b: 85 27       .'
@@ -12101,12 +12051,6 @@ pydis_end
 !if (lbf72 - 1) != $bf71 {
     !error "Assertion failed: lbf72 - 1 == $bf71"
 }
-!if (sub_c834b) != $834b {
-    !error "Assertion failed: sub_c834b == $834b"
-}
-!if (sub_c8984) != $8984 {
-    !error "Assertion failed: sub_c8984 == $8984"
-}
 !if (sub_c8fc0) != $8fc0 {
     !error "Assertion failed: sub_c8fc0 == $8fc0"
 }
@@ -12392,9 +12336,6 @@ pydis_end
 !if (sub_cb78b) != $b78b {
     !error "Assertion failed: sub_cb78b == $b78b"
 }
-!if (sub_cb896) != $b896 {
-    !error "Assertion failed: sub_cb896 == $b896"
-}
 !if (sub_cb8e6) != $b8e6 {
     !error "Assertion failed: sub_cb8e6 == $b8e6"
 }
@@ -12494,6 +12435,7 @@ pydis_end
 ;     sub_c9be2:           10
 ;     c90d0:                9
 ;     l000f:                9
+;     l001e:                9
 ;     l001f:                9
 ;     l05ff:                9
 ;     sub_c8e5f:            9
@@ -12506,7 +12448,6 @@ pydis_end
 ;     l0000:                8
 ;     l0001:                8
 ;     l0006:                8
-;     l001e:                8
 ;     l0047:                8
 ;     l004b:                8
 ;     sub_c8d86:            8
@@ -12605,10 +12546,8 @@ pydis_end
 ;     cbdd2:                4
 ;     cbeeb:                4
 ;     l0011:                4
-;     l0016:                4
 ;     l001c:                4
 ;     l001d:                4
-;     l0046:                4
 ;     l00fd:                4
 ;     l0100:                4
 ;     l0440:                4
@@ -12686,8 +12625,10 @@ pydis_end
 ;     cbd3a:                3
 ;     l0008:                3
 ;     l0009:                3
+;     l0016:                3
 ;     l0017:                3
 ;     l0023:                3
+;     l0046:                3
 ;     l0401:                3
 ;     l046c:                3
 ;     l051d:                3
@@ -12813,7 +12754,6 @@ pydis_end
 ;     ca19b:                2
 ;     ca19d:                2
 ;     ca1d4:                2
-;     ca220:                2
 ;     ca2d6:                2
 ;     ca303:                2
 ;     ca357:                2
@@ -13016,8 +12956,6 @@ pydis_end
 ;     c8491:                1
 ;     c84ad:                1
 ;     c84f4:                1
-;     c89bf:                1
-;     c89f4:                1
 ;     c8a0b:                1
 ;     c8a1e:                1
 ;     c8a28:                1
@@ -13257,6 +13195,7 @@ pydis_end
 ;     ca204:                1
 ;     ca212:                1
 ;     ca21c:                1
+;     ca220:                1
 ;     ca22a:                1
 ;     ca23e:                1
 ;     ca24a:                1
@@ -13532,10 +13471,6 @@ pydis_end
 ;     copy_to_stack_loop:   1
 ;     l0043:                1
 ;     l0045:                1
-;     l0066:                1
-;     l00c1:                1
-;     l00e1:                1
-;     l00e6:                1
 ;     l00fe:                1
 ;     l00ff:                1
 ;     l0106:                1
@@ -13543,7 +13478,6 @@ pydis_end
 ;     l040c:                1
 ;     l0460:                1
 ;     l0464:                1
-;     l0469:                1
 ;     l04ff:                1
 ;     l0500:                1
 ;     l0513:                1
@@ -13555,9 +13489,6 @@ pydis_end
 ;     l05cc:                1
 ;     l05e5:                1
 ;     l05e6:                1
-;     l0e4e:                1
-;     l4e4e:                1
-;     l5252:                1
 ;     l7f0e:                1
 ;     l7f13:                1
 ;     l80c2:                1
@@ -13571,7 +13502,6 @@ pydis_end
 ;     language_handler:     1
 ;     lb3be:                1
 ;     lbefe:                1
-;     le09c:                1
 ;     loop_c8057:           1
 ;     loop_c8091:           1
 ;     loop_c8176:           1
@@ -13913,10 +13843,7 @@ pydis_end
 ;     c84ad
 ;     c84ce
 ;     c84f4
-;     c8992
-;     c89bf
 ;     c89dd
-;     c89f4
 ;     c8a0b
 ;     c8a1e
 ;     c8a28
@@ -14757,10 +14684,6 @@ pydis_end
 ;     l004c
 ;     l004d
 ;     l004e
-;     l0066
-;     l00c1
-;     l00e1
-;     l00e6
 ;     l00fd
 ;     l00fe
 ;     l00ff
@@ -14779,7 +14702,6 @@ pydis_end
 ;     l0441
 ;     l0460
 ;     l0464
-;     l0469
 ;     l046c
 ;     l0480
 ;     l04ff
@@ -14811,9 +14733,6 @@ pydis_end
 ;     l0601
 ;     l0700
 ;     l07f0
-;     l0e4e
-;     l4e4e
-;     l5252
 ;     l7f0e
 ;     l7f13
 ;     l80c2
@@ -14828,7 +14747,6 @@ pydis_end
 ;     lb3be
 ;     lbefe
 ;     lbf72
-;     le09c
 ;     loop_c8057
 ;     loop_c8091
 ;     loop_c8176
@@ -15058,13 +14976,11 @@ pydis_end
 ;     sub_c828a
 ;     sub_c82e6
 ;     sub_c8349
-;     sub_c834b
 ;     sub_c834f
 ;     sub_c83aa
 ;     sub_c83c2
 ;     sub_c83d3
 ;     sub_c8429
-;     sub_c8984
 ;     sub_c8aa8
 ;     sub_c8d86
 ;     sub_c8d89
@@ -15314,7 +15230,6 @@ pydis_end
 ;     sub_cb78b
 ;     sub_cb84d
 ;     sub_cb85a
-;     sub_cb896
 ;     sub_cb8e6
 ;     sub_cb97d
 ;     sub_cb9dc
@@ -15377,12 +15292,12 @@ pydis_end
 ; Stats:
 ;
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 14491 bytes (88%)
-;     Data                     = 1893 bytes (12%)
+;     Code                     = 14441 bytes (88%)
+;     Data                     = 1943 bytes (12%)
 ;
-;     Number of instructions   = 7287
-;     Number of data bytes     = 665 bytes
-;     Number of data words     = 234 bytes
-;     Number of string bytes   = 994 bytes
-;     Number of strings        = 184
+;     Number of instructions   = 7258
+;     Number of data bytes     = 711 bytes
+;     Number of data words     = 228 bytes
+;     Number of string bytes   = 1004 bytes
+;     Number of strings        = 185
 

@@ -17,7 +17,9 @@ acorn.master()
 acorn.is_sideways_rom()
 
 # A table of the addresses of routines, which tracing doesn't find by itself
-wordentry(0x8826, 117) # XXX: table size is a guess
+# (114 of them: the assembler's table of mnemonics, which 'cmp l8909,x' reads
+# with X from 1 to 69, starts straight after it, at &890a)
+wordentry(0x8826, 114)
 
 # As an example, label maker can change the label name referenced at a given address
 # (But in this case a local_label() could be used instead)

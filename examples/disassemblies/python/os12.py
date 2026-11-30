@@ -1,11 +1,12 @@
 """The BBC Micro's MOS 1.20, its operating system ROM (&c000-&ffff), as a test
 on a large real program, with acorn.bbc(). Most of the code is only reached
 through tables of addresses (the default vectors, OSBYTE, OSWORD and VDU,
-and the routines for plotting lines), so the control file reads each table
-with get_u16_binary() or get_u8_binary(), traces each routine with entry()
-and names it, and writes the table's entries as those names with expr().
-The character set at the start is shown in picture binary, and the text
-hidden under the I/O area at &fc00 as a string."""
+the routines for plotting lines, and the * commands), so the control file
+reads each table with get_u16_binary() or get_u8_binary(), traces each
+routine with entry() (or code_ptr()) and names it, and writes the table's
+entries as those names with expr(). The character set at the start is shown
+in picture binary, and the text hidden under the I/O area at &fc00 as a
+string."""
 
 from commands import *
 import acorn
@@ -115,6 +116,30 @@ for i in range(0, 4):
     expr(low_addr, "<{0}".format(name))
     expr(high_addr, ">{0}".format(name))
 
+
+# The * commands (OSCLI): each command's name, then the address of its
+# routine, high byte first (the routine is entered with RTI, so it's the
+# address itself), then a byte that the routine is given in A. The last
+# entry, with no name, matches any other command (and passes it to the
+# filing system), and a zero ends the table.
+label(0xdf10, "starCommandTable")
+star_command_names = {
+    0xe018: "starBASICEntryPoint", 0xe031: "fscvJumper", 0xe23c: "starLOADEntryPoint", 0xe23e: "starSAVEEntryPoint",
+    0xe281: "starSPOOLEntryPoint", 0xe327: "starKEYEntryPoint", 0xe342: "starFXEntryPoint",
+    0xe348: "starOsbyteCommandEntryPoint", 0xf0b9: "starHELPEntryPoint", 0xf68d: "starEXECEntryPoint",
+}
+addr = 0xdf10
+while get_u8_binary(addr) != 0:
+    name_start = addr
+    while get_u8_binary(addr) < 0x80:
+        addr += 1
+    if addr > name_start:
+        string(name_start, addr - name_start)
+    routine = get_u16_be_binary(addr)
+    code_ptr(addr + 1, addr, label_name=star_command_names.pop(routine, None))
+    byte(addr + 2)
+    addr += 3
+byte(addr)
 
 # Output initial section as bytes, in picture binary format (the character
 # set, 8 bytes for each character, one byte to a line)

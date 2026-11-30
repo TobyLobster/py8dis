@@ -1872,7 +1872,7 @@ l0a6d:
 ; $0a70 referenced 2 times by $0a63, $0a8a
 l0a70:
     ; On Entry:
-    ;     DE is an input
+    ;     DE: $09f4, $0a5d or $0a87
     ; On Exit:
     ;     A is preserved
     ld hl,(curchl)                                                    ; 0a70: 2a 51 5c    *Q\
@@ -12120,7 +12120,8 @@ l3c7d:
 ; $3ca0 referenced 4 times by $3c81, $3c87, $3c8d, $3c92
 l3ca0:
     ; On Entry:
-    ;     BC, DE and HL are inputs
+    ;     BC: $d8f0, $fc18, $ff9c or $fff6
+    ;     DE and HL are inputs
     ; On Exit:
     ;     B is preserved
     xor a                                                             ; 3ca0: af          .

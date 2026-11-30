@@ -31,7 +31,9 @@ run by run_tests.py -c when all the tests are run.
    another instruction between them (e.g. 'cmp #5 : lda #9 : bcs', where
    what CMP said about A no longer holds). And some programs check what's
    known where py8dis's comments rely on it (e.g. X is 0 to 16 at the start
-   of a 'dex : bpl' loop that starts with 'ldx #16', and $ff after it).
+   of a 'dex : bpl' loop that starts with 'ldx #16', and $ff after it, and X
+   is 0 to 2 after 'tax : cmp #3 : bcs', but not after 'tax : inx : cmp #3
+   : bcs').
 
    Then zero page (see Cpu6502.update_zero_page()): each instruction that
    uses memory in each addressing mode that can reach zero page (loads,
@@ -56,7 +58,10 @@ run by run_tests.py -c when all the tests are run.
    page). At each instruction run, what py8dis says it knows for certain
    after it (about the registers, the flags and zero page) must be so
    (after a branch, only when it isn't taken, and a branch it says is
-   always taken must be).
+   always taken must be). This is done again (at the end) with programs of
+   mostly transfers, compares and instructions that change one register, to
+   check what py8dis knows about registers that hold the same value (e.g.
+   that X is 0 to 2 after 'tax : cmp #3 : bcs skip').
 
 4. What subroutines leave behind (see Cpu6502.subroutine_summaries()):
    random programs with subroutines, which call each other, jump to each
@@ -763,6 +768,18 @@ EXAMPLES = [
     # $70 : done: ldx $70 : rts. $70 is 1 or 2 at 'done'
     ("joining zero page 1 and 2", "a5803006a9018570d004a9028570a67060",
      [(0x200e, "x", valuesets.exact(1) | valuesets.exact(2))]),
+    # lda $70 : tax : cmp #3 : bcs skip : nop : skip: rts. X holds what A
+    # does, so it's 0 to 2 after BCS, as A is
+    ("tax : cmp #3 : bcs", "a570aac903b001ea60",
+     [(0x2005, "x", valuesets.from_range(0, 2)), (0x2005, "a", valuesets.from_range(0, 2))]),
+    # lda $70 : tax : inx : cmp #3 : bcs skip : nop : skip: rts. X changed
+    # after TAX, so the compare says nothing about it
+    ("tax : inx : cmp #3 : bcs", "a570aae8c903b001ea60",
+     [(0x2006, "x", valuesets.FULL), (0x2006, "a", valuesets.from_range(0, 2))]),
+    # ldx $70 : txa : tay : cpy #4 : bcs skip : nop : skip: rts. X, A and Y
+    # all hold the same value, so they're all 0 to 3 after BCS
+    ("txa : tay : cpy #4 : bcs", "a6708aa8c004b001ea60",
+     [(0x2006, "x", valuesets.from_range(0, 3)), (0x2006, "a", valuesets.from_range(0, 3)), (0x2006, "y", valuesets.from_range(0, 3))]),
 ]
 
 def traced(program_bytes):
@@ -779,6 +796,8 @@ def traced(program_bytes):
         session.new_session(assembler="acme")
         commands.load(0x2000, filename, "6502")
         commands.entry(0x2000)
+        # (Not the notes about code that nothing traced reaches)
+        commands.config.set_untraced_code_notes(False)
         cpu = session.current().cpu
         cpu.trace()
     finally:
@@ -813,24 +832,37 @@ PROGRAM_ZP = [0xa5, 0xa6, 0xa4, 0x85, 0x86, 0x84, 0x85, 0x86, 0x84, 0xe6, 0xc6, 
 PROGRAM_ZP_ABS = [0xad, 0x8d]
 PROGRAM_BRANCHES = [b[0] for b in BRANCHES]
 
+# The instructions of the random programs that check registers known to hold
+# the same value (see CpuStateDisposition.equal): mostly transfers, compares
+# and what changes one register, so that what a branch shows about one
+# register (e.g. after 'tax : cmp #3 : bcs') is checked for the others
+EQUAL_IMMEDIATE = [0xc9, 0xe0, 0xc0, 0xc9, 0xe0, 0xc0, 0x29, 0xa9, 0xa2, 0xa0]
+EQUAL_IMPLIED = [0xaa, 0xa8, 0x8a, 0x98, 0xaa, 0xa8, 0x8a, 0x98, 0xe8, 0xca, 0xc8, 0x88, 0x0a, 0x4a]
+EQUAL_ZP = [0xa5, 0xa6, 0xa4, 0xb5]
+
 def pointer_setup(rng):
     """Instructions (opcode, operand) that set the pointer at $72 to a byte
     of zero page that the programs use (so '(zp),Y' writes there)."""
     return [(0xa9, 0x70 + rng.randrange(4)), (0x85, 0x72), (0xa9, 0), (0x85, 0x73)]
 
-def random_program(rng, slots=24):
+def random_program(rng, slots=24, immediate=None, implied=None, zp=None):
     """A random program at $2000: a list of instructions (as lists of
     bytes), ending with RTS. Branch and jump targets are other
-    instructions (filled in once the addresses are known)."""
+    instructions (filled in once the addresses are known). The immediate,
+    implied and zero page instructions are chosen from PROGRAM_IMMEDIATE,
+    PROGRAM_IMPLIED and PROGRAM_ZP, or the lists given."""
+    immediate = immediate or PROGRAM_IMMEDIATE
+    implied = implied or PROGRAM_IMPLIED
+    zp = zp or PROGRAM_ZP
     kinds = []
     for i in range(slots - 1):
         r = rng.random()
         if r < 0.25:
-            kinds.append(("imm", rng.choice(PROGRAM_IMMEDIATE), rng.choice([0, 1, 2, 3, 7, 0x0f, 0x10, 0x7f, 0x80, 0xfe, 0xff, rng.randrange(256)])))
+            kinds.append(("imm", rng.choice(immediate), rng.choice([0, 1, 2, 3, 7, 0x0f, 0x10, 0x7f, 0x80, 0xfe, 0xff, rng.randrange(256)])))
         elif r < 0.55:
-            kinds.append(("implied", rng.choice(PROGRAM_IMPLIED)))
+            kinds.append(("implied", rng.choice(implied)))
         elif r < 0.66:
-            kinds.append(("zp", rng.choice(PROGRAM_ZP), 0x70 + rng.randrange(4)))
+            kinds.append(("zp", rng.choice(zp), 0x70 + rng.randrange(4)))
         elif r < 0.68:
             kinds.append(("zpabs", rng.choice(PROGRAM_ZP_ABS), 0x70 + rng.randrange(4)))
         elif r < 0.70:
@@ -904,14 +936,17 @@ def run(program_bytes, s, memory, steps=300):
             pc += 2 if op in PROGRAM_IMMEDIATE else 1
         yield here, None
 
-def test_joining(rng, programs=150):
+def test_joining(rng, programs=150, **mix):
+    """Part 3 (see the top of this file), with random_program()'s
+    instructions, or those of 'mix' (its immediate, implied and zp
+    lists)."""
     import commands
     import os
     import session
     import tempfile
     count = 0
     for n in range(programs):
-        program = random_program(rng)
+        program = random_program(rng, **mix)
         program_bytes = [b for instruction in program for b in instruction]
         with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
             f.write(bytes(program_bytes))
@@ -920,6 +955,8 @@ def test_joining(rng, programs=150):
             session.new_session(assembler="acme")
             commands.load(0x2000, filename, "6502")
             commands.entry(0x2000)
+            # (Not the notes about code that nothing traced reaches)
+            commands.config.set_untraced_code_notes(False)
             cpu = session.current().cpu
             cpu.trace()
         finally:
@@ -1251,6 +1288,8 @@ def test_subroutines(rng, programs=200):
             session.new_session(assembler="acme")
             commands.load(0x2000, filename, "6502")
             commands.entry(0x2000)
+            # (Not the notes about code that nothing traced reaches)
+            commands.config.set_untraced_code_notes(False)
             cpu = session.current().cpu
             cpu.trace()
         finally:
@@ -1295,6 +1334,7 @@ def main():
     count += test_joining(rng)
     count += test_sequences(rng)
     count += test_subroutines(rng)
+    count += test_joining(rng, immediate=EQUAL_IMMEDIATE, implied=EQUAL_IMPLIED, zp=EQUAL_ZP)
     if failures:
         print("%d failed" % len(failures))
         sys.exit(1)

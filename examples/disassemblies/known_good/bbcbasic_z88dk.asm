@@ -4732,7 +4732,8 @@ ldop:
 ; $1c20 referenced 2 times by $19d3, $1b9c
 find_exec:
     ; On Entry:
-    ;     HL and IY are inputs
+    ;     HL: $1c7b, $1dc2 or $1e07
+    ;     IY is an input
     ; On Exit:
     ;     IX and A' are preserved
     call skip                                                         ; 1c20: cd 69 1c    .i.
@@ -5993,6 +5994,7 @@ gets:
     ; On Entry:
     ;     HL and carry are inputs
     ; On Exit:
+    ;     DE: $3d00 or $3d01
     ;     BC is preserved
     call osrdch                                                       ; 2398: cd f6 39    ..9
 ; $239b referenced 1 time by $2396
@@ -8250,7 +8252,10 @@ scale:
 ; $2ef9 referenced 1 time by $2ad5
 mod48:
     ; On Entry:
-    ;     BC, DE, HL, BC', DE' and HL' are inputs
+    ;     DE: $3172 or $490f
+    ;     BC': $2169 or $d1cf
+    ;     DE': $17f7 or $daa2
+    ;     BC, HL and HL' are inputs
     set 7,d                                                           ; 2ef9: cb fa       ..
     set 7,h                                                           ; 2efb: cb fc       ..
     ld a,c                                                            ; 2efd: 79          y
@@ -10789,7 +10794,8 @@ toggle:
 ; $3ab7 referenced 2 times by $01d6, $143b
 osline:
     ; On Entry:
-    ;     B, HL and carry are inputs
+    ;     HL: $3d00 or $3e00
+    ;     B and carry are inputs
     ld ix,$3bfe                                                       ; 3ab7: dd 21 fe... .!.
     ld a,(flags)                                                      ; 3abb: 3a 13 3c    :.<
     bit 3,a                                                           ; 3abe: cb 5f       ._

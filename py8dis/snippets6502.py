@@ -1062,9 +1062,12 @@ def comment_compare_two_register_loop(p):
     dey : dex : bpl loop' ('Compare 7 bytes from a+Y-6 with b'). The count
     is the register the branch back tests (or that's compared, if there's
     a compare), whose first value must be known (see _loop_run()); it must
-    count down, or up to a compare (not round to zero from somewhere else,
-    which is more likely a compare that runs until the bytes differ, e.g.
-    a match against a table of names). The other register's runs are given
+    count down, or up to a compare. One that counts up round to zero from
+    somewhere else is more likely a compare that runs until the bytes
+    differ (e.g. a match against a table of names, as ANFS's &8d1b, 'ldx #5
+    : loop lda (os_text_ptr),y : cmp l8d38,x : bne differ : iny : inx : bne
+    loop'), so it says so: 'Compare up to 251 bytes from (os_text_ptr)+Y
+    with l8d3d, until one differs'. The other register's runs are given
     from its first value if that's known, otherwise in terms of it, e.g.
     'a+Y'. If one register counts up and the other down, the second run
     is compared in reverse ('Compare 4 bytes from a+Y with b, in reverse').
@@ -1088,10 +1091,28 @@ def comment_compare_two_register_loop(p):
     else:
         # (The update just before the branch sets the flags it tests)
         count_reg = updates[-1][0]
+    count_start = state[count_reg].value
     if steps[count_reg] == 1 and not has_compare:
+        # (Counting up round to zero: a compare until a byte differs)
+        other_reg = 'y' if count_reg == 'x' else 'x'
+        if count_start is None or count_start == 0 or branch != OPCODE_BNE:
+            return
+        other_start = state[other_reg].value
+        def first_byte(name, kind, reg):
+            if reg == count_reg:
+                return _first_byte(p, state, name, kind, count_start)
+            if other_start is None:
+                return _from_register(p, name, kind, reg, 0) if steps[reg] == 1 else None
+            return _first_byte(p, state, name, kind, other_start) if steps[reg] == 1 else None
+        first_text = first_byte(*first, reg1)
+        second_text = first_byte(*second, reg2)
+        if first_text is None or second_text is None:
+            return
+        _comment_loop(p.get_start_loc(), utils.LazyString("Compare up to %s from %s with %s, until one differs",
+                                                          utils.count_with_units(0x100 - count_start, "byte", "bytes"), first_text, second_text))
+        _name_pointer_loads(p, state, [first, second])
         return
     keep_going = _keep_going(p, branch, has_compare)
-    count_start = state[count_reg].value
     if keep_going is None or count_start is None:
         return
     run = _loop_run(count_start, steps[count_reg], keep_going)

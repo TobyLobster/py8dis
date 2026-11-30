@@ -383,6 +383,14 @@ class CpuStateDisposition:
         # Cpu6502.c_source().)
         self.c_from = None
 
+        # The registers known to hold the same value, if any: a frozenset of
+        # two or three of 'a', 'x' and 'y' (e.g. {'a', 'x'} after TAX), while
+        # none of them has changed since; otherwise None. So what a branch
+        # shows about one of them is true of the others too (see
+        # set_inferred()): e.g. X is less than $13 after 'tax : cmp #$13 :
+        # bcs addr'. (See update_equal().)
+        self.equal = None
+
         # What's known about the bytes of zero page: the set of values each
         # could have (see valuesets.py), by address, for those that anything
         # is known about (see Cpu6502.update_zero_page()): a byte that could
@@ -401,6 +409,7 @@ class CpuStateDisposition:
         result.z_from = self.z_from
         result.n_from = self.n_from
         result.c_from = self.c_from
+        result.equal = self.equal
         result.zp = self.zp
         return result
 
@@ -432,6 +441,7 @@ class CpuStateDisposition:
         self.z_from = None
         self.n_from = None
         self.c_from = None
+        self.equal = None
         self.zp = {}
 
     def __getitem__(self, key):
@@ -476,6 +486,7 @@ class CpuStateDisposition:
             self.n_from = None
         if self.c_from is not None and not kept("c", (self.c_from[0],)):
             self.c_from = None
+        self.forget_equal(tuple(reg for reg in "axy" if reg not in preserved))
         # (The subroutine may write anywhere in zero page, unless it's
         # declared where it may)
         if zero_page_written is None:
@@ -524,9 +535,10 @@ class CpuStateDisposition:
         the values it could have in either; a flag is
         known where both know it and agree ('pending' isn't kept); a byte of
         zero page could have any of the values it could have in either (if
-        both know something about it); and z_from,
+        both know something about it); z_from,
         n_from and c_from, and where a register was loaded, are kept where
-        they're the same."""
+        they're the same; and registers are equal where they're equal in
+        both."""
         result = CpuStateDisposition()
         for reg in "axy":
             a, b = self._d[reg], other._d[reg]
@@ -542,6 +554,9 @@ class CpuStateDisposition:
         result.z_from = self.z_from if self.z_from == other.z_from else None
         result.n_from = self.n_from if self.n_from == other.n_from else None
         result.c_from = self.c_from if self.c_from == other.c_from else None
+        if self.equal is not None and other.equal is not None:
+            equal = self.equal & other.equal
+            result.equal = equal if len(equal) > 1 else None
         result.zp = {}
         for address, possible in self.zp.items():
             if address in other.zp:
@@ -602,7 +617,8 @@ class CpuStateDisposition:
             if not a._d[reg].same(b._d[reg]):
                 return False
         return (all(a._d[flag] == b._d[flag] for flag in "nvdizc")
-                and a.z_from == b.z_from and a.n_from == b.n_from and a.c_from == b.c_from and a.zp == b.zp)
+                and a.z_from == b.z_from and a.n_from == b.n_from and a.c_from == b.c_from
+                and a.equal == b.equal and a.zp == b.zp)
 
     def carry(self):
         """The C flag as True or False, or None if it isn't known (or is
@@ -879,17 +895,64 @@ class CpuStateDisposition:
         be reached that way, and what was known is kept.) If that makes its
         value known, no instruction set it to that value: it's only that
         value after the branch, so comments on its use (e.g. a VDU command)
-        go where it's used."""
-        r = self[reg]
-        was_known = r.value is not None
-        narrowed = r.possible & possible
-        if narrowed == 0:
-            return
-        r.possible = narrowed
-        if r.value is not None and not was_known:
-            r.previous_load_imm = None
-            r.previous_load = None
-            r.previous_adjust = None
+        go where it's used. The same goes for the registers known to be
+        equal to it (see 'equal')."""
+        regs = self.equal if self.equal is not None and reg in self.equal else (reg,)
+        for reg in regs:
+            r = self[reg]
+            was_known = r.value is not None
+            narrowed = r.possible & possible
+            if narrowed == 0:
+                continue
+            r.possible = narrowed
+            if r.value is not None and not was_known:
+                r.previous_load_imm = None
+                r.previous_load = None
+                r.previous_adjust = None
+
+    # The transfers between registers (source, destination), and the
+    # instructions that load A and X with the same value (see update_equal())
+    _TRANSFERS = {"tax": ("a", "x"), "tay": ("a", "y"), "txa": ("x", "a"), "tya": ("y", "a")}
+    _LOADS_A_AND_X = ("lax", "lxa", "las")
+
+    def forget_equal(self, regs):
+        """The registers in 'regs' (a sequence of 'a', 'x' and 'y') have
+        changed, so they're no longer known to equal the others (see
+        'equal')."""
+        if self.equal is not None and regs:
+            rest = self.equal.difference(regs)
+            self.equal = rest if len(rest) > 1 else None
+
+    def update_equal(self, mnemonic, reg_changes):
+        """Which registers are known to be equal after an instruction (see
+        'equal'): a transfer (e.g. TAX) makes its destination equal to its
+        source (and to any equal to that), LAX and the like make A and X
+        equal, and otherwise each register that the instruction changes
+        (see Opcode.reg_changes) is no longer known to equal the others."""
+        if mnemonic in self._TRANSFERS:
+            src, dest = self._TRANSFERS[mnemonic]
+            self.forget_equal((dest,))
+            if self.equal is not None and src in self.equal:
+                self.equal = self.equal | {dest}
+            else:
+                self.equal = frozenset((src, dest))
+        elif mnemonic in self._LOADS_A_AND_X:
+            self.equal = frozenset(("a", "x"))
+        elif self.equal is not None:
+            self.forget_equal(tuple(reg for reg in "axy" if reg_changes[reg] in "AOT"))
+
+    @staticmethod
+    def merged_equal(first, second):
+        """Two sets of registers known to be equal (see 'equal', either of
+        them None) as one: both together if they share a register, otherwise
+        whichever has more than one (with three registers, only one can)."""
+        if first is None:
+            return second
+        if second is None:
+            return first
+        if first & second:
+            return first | second
+        return first if len(first) > 1 else second
 
     def show(self):
         """The state as text, e.g. 'A:05 X:-- Y:00 nvdIzc [70]:12 [71]:2-':
@@ -1287,6 +1350,7 @@ class Cpu6502(cpu.Cpu):
         self.code_analysis_fns.append(self.comment_subroutine_notes)    # 'On Entry' and 'On Exit' notes for what subroutines read and leave
         self.code_analysis_fns.append(self.suggest_jump_tables)         # Control file lines for jump tables that weren't marked
         self.code_analysis_fns.append(self.find_data_tables)            # Tables of pointers, and the sizes of tables the code indexes
+        self.code_analysis_fns.append(self.note_untraced_code)          # Notes for bytes that look like code that nothing traced reaches
 
         # For labelling rts instructions numerically (see label_maker()): the
         # last number used, and the number of each RTS, by binary address
@@ -1870,6 +1934,7 @@ class Cpu6502(cpu.Cpu):
                     disposition.z_from = None
                     disposition.n_from = None
                     disposition.c_from = None
+                    disposition.update_equal(self.mnemonic.lower(), self.reg_changes)
             else:
                 self.regular_update(binary_addr, state)
                 before = cpu.zero_page_snapshot(self, binary_addr, state)
@@ -1898,6 +1963,10 @@ class Cpu6502(cpu.Cpu):
                         disposition.c_from = None
                 # What it reads from or writes to zero page
                 cpu.update_zero_page(self, binary_addr, state, before)
+                # Which registers are equal (e.g. after TAX)
+                mnemonic = self.mnemonic.lower()
+                for disposition in state.dispositions:
+                    disposition.update_equal(mnemonic, self.reg_changes)
                 # Code that jumps into the middle of this instruction (the
                 # BIT trick, e.g. 'bit $02a9' skipping 'lda #2') runs another
                 # instruction there, then continues after this one, so
@@ -5869,6 +5938,11 @@ class Cpu6502(cpu.Cpu):
                     if value is not None and any(r in written for r in regs_of(value)):
                         value = None
                     setattr(result, name, value)
+            # Registers known to be equal: those the subroutine doesn't
+            # change that were equal before the call, and those equal at its
+            # returns
+            unwritten = before.equal.difference(written) if before.equal is not None else None
+            result.equal = CpuStateDisposition.merged_equal(unwritten if unwritten is not None and len(unwritten) > 1 else None, at_exit.equal)
             # (And the flags its subroutine() says it leaves set or clear)
             for flag, value in declared.get(movemanager.b2r(BinaryAddr(callee)), (set(), {}, None))[1].items():
                 result[flag] = value
@@ -6052,6 +6126,10 @@ class Cpu6502(cpu.Cpu):
         - storing the address and jumping through it: 'lda lo,x : sta ptr :
           lda hi,x : sta ptr+1 : jmp (ptr)';
         - storing the address in the operand of a JSR or JMP that follows;
+        - storing the address in a vector that a 'jmp (vector)' elsewhere
+          jumps through (e.g. OS 1.20's 'lda lc4aa,x : sta l035d : lda
+          lc4ab,x : sta l035e', for its 'jmp (l035d)'), if the code uses the
+          vector for nothing else (see _vector_jump_tables());
         - the 65C02's 'jmp (table,x)'.
 
         The low and high bytes can be in tables of their own, or together
@@ -6110,6 +6188,90 @@ class Cpu6502(cpu.Cpu):
                     self.jump_table_candidates.pop(binary_addr, None)
                 else:
                     self.jump_table_candidates[binary_addr] = (lo_table, hi_table, reg, values, offset, reason)
+        self._vector_jump_tables()
+
+    def _jump_vectors(self):
+        """The vectors that the code jumps through, and uses for nothing
+        else, by runtime address: how many 'jmp (vector)'s there are through
+        each. A vector is used for something else if an
+        instruction does anything with either of its bytes other than store
+        to it, or load or compare it (e.g. OS 1.20's 'ldy l035e : cpy #$c5'
+        to see which code it points to): e.g. 'adc vector', 'inc
+        vector+1' or 'lda vector,x', or using it as a pointer in zero page
+        ('lda (vector),y'). (An access with an index from somewhere before
+        it, or through another pointer, isn't looked at.)"""
+        memory_binary = session.current().memory.binary
+        # (What can be done with a vector, at its address)
+        allowed = ("sta", "stx", "sty", "lda", "ldx", "ldy", "cmp", "cpx", "cpy", "bit")
+        vectors = {}
+        others = set()
+        for binary_addr in sorted(self.traced_entry_points):
+            if binary_addr > 0xffff:
+                continue
+            c = classification.get_classification(binary_addr)
+            if not isinstance(c, self.Opcode):
+                continue
+            mode = c.addr_mode
+            mnemonic = c.mnemonic.lower()
+            if mode in (self.mode_zp, self.mode_zp_indexed_x, self.mode_zp_indexed_y, self.mode_indexed_indirect,
+                        self.mode_indirect_indexed, self.mode_indirect_zp):
+                operand = memory_binary[binary_addr + 1]
+            elif mode in (self.mode_addr, self.mode_abs_indexed_x, self.mode_abs_indexed_y, self.mode_indirect_addr, self.mode_indexed_abs):
+                operand = memorymanager.get_u16_binary(binary_addr + 1)
+            else:
+                continue
+            if mnemonic == "jmp" and mode == self.mode_indirect_addr:
+                vectors[operand] = vectors.get(operand, 0) + 1
+                continue
+            if mnemonic in allowed and mode in (self.mode_zp, self.mode_addr):
+                continue
+            if mnemonic == "jmp" or mnemonic == "jsr":
+                continue
+            if mode in (self.mode_indexed_indirect, self.mode_indirect_indexed, self.mode_indirect_zp):
+                # (A pointer in zero page: both its bytes are read)
+                others.update(((operand - 1) & 0xff, operand, (operand + 1) & 0xff))
+            else:
+                others.update((operand, (operand - 1) & 0xffff))
+        return {vector: n for vector, n in vectors.items() if vector not in others}
+
+    def _vector_jump_tables(self):
+        """Mark the jump tables whose entries the code stores in a vector
+        that a 'jmp (vector)' jumps through (see find_jump_tables() and
+        _jump_vectors()): the stores to both bytes of the vector are found
+        as for a JMP through it in the same run (see _stored_jump_table()),
+        from the second of them. Unlike the others, one that can't be marked
+        isn't suggested (see suggest_jump_tables())."""
+        vectors = self._jump_vectors()
+        if not vectors:
+            return
+        memory_binary = session.current().memory.binary
+        hex = config.get_assembler().hex
+        for run in self.straight_runs():
+            for i, binary_addr in enumerate(run):
+                if binary_addr in self.jump_tables_marked:
+                    continue
+                c = classification.get_classification(binary_addr)
+                if not isinstance(c, self.Opcode) or c.mnemonic.lower() not in ("sta", "stx", "sty"):
+                    continue
+                if c.addr_mode == self.mode_zp:
+                    address = memory_binary[binary_addr + 1]
+                elif c.addr_mode == self.mode_addr:
+                    address = memorymanager.get_u16_binary(binary_addr + 1)
+                else:
+                    continue
+                for vector in (address, (address - 1) & 0xffff):
+                    if vector not in vectors:
+                        continue
+                    table = self._stored_jump_table(run, i + 1, vector)
+                    if table is None:
+                        continue
+                    lo_table, hi_table, reg, values, offset = table
+                    if values is None or len(values) > self.MAX_JUMP_TABLE_ENTRIES:
+                        continue
+                    how = " (for the {0} through {1})".format("JMP" if vectors[vector] == 1 else "JMPs", hex(vector))
+                    if self._mark_jump_table(binary_addr, lo_table, hi_table, values, offset, how=how) is None:
+                        self.jump_tables_marked.add(binary_addr)
+                    break
 
     def _last_change(self, run, i, reg):
         """The index in the run of the last instruction before run[i] that
@@ -6223,7 +6385,7 @@ class Cpu6502(cpu.Cpu):
         table = memorymanager.get_u16_binary(run[i] + 1)
         return table, (table + 1) & 0xffff, "x", self._index_values(run, i, "x"), 0
 
-    def _mark_jump_table(self, dispatch_binary_addr, lo_table, hi_table, values, offset):
+    def _mark_jump_table(self, dispatch_binary_addr, lo_table, hi_table, values, offset, how=None):
         """Mark the jump table (see find_jump_tables()): the entries at
         lo_table + each of the values (the low bytes) and hi_table + each
         (the high bytes), with the code at each entry's address plus
@@ -6231,7 +6393,9 @@ class Cpu6502(cpu.Cpu):
         (a byte of it is already classified or has an expression, e.g. from
         the control file), 'not loaded', 'overlaps' (an entry's bytes are
         another's), 'into table' or 'into data' (an entry points into the
-        table, or inside an instruction or data)."""
+        table, or inside an instruction or data). 'how' is what the comment
+        before the table says it's for, if not the instruction at
+        dispatch_binary_addr (e.g. ' (for the RTS at $1234)')."""
         import commands
         memory_binary = session.current().memory.binary
         entries = self._table_entries(lo_table, hi_table, values)
@@ -6253,7 +6417,8 @@ class Cpu6502(cpu.Cpu):
         # Say what the table is, before it
         dispatch = "{0} at {1}".format(classification.get_classification(dispatch_binary_addr).mnemonic.upper(),
                                        config.get_assembler().hex(movemanager.b2r(BinaryAddr(dispatch_binary_addr))))
-        how = " (each the address minus 1, for the {0})".format(dispatch) if offset else " (for the {0})".format(dispatch)
+        if how is None:
+            how = " (each the address minus 1, for the {0})".format(dispatch) if offset else " (for the {0})".format(dispatch)
         n = len(entries)
         self._comment_address_table(entries, "a jump table of {0} {1}{2}".format(n, "entry" if n == 1 else "entries", how), "jump table")
         return None
@@ -6395,6 +6560,54 @@ class Cpu6502(cpu.Cpu):
                 return v, "points to {0}, which is inside {1}".format(hex(code), inside)
             if c is not None and not c.is_code(code_binary):
                 return v, "points to {0}, which is data".format(hex(code))
+        return None
+
+    # The documented instructions of the 6502 and the 65C02, other than BRK
+    # (see _untraced_instruction())
+    _DOCUMENTED_MNEMONICS = frozenset("""
+        adc and asl bcc bcs beq bit bmi bne bpl bvc bvs clc cld cli clv cmp cpx cpy dec dex dey eor inc inx
+        iny jmp jsr lda ldx ldy lsr nop ora pha php pla plp rol ror rti rts sbc sec sed sei sta stx sty tax
+        tay tsx txa txs tya bra phx phy plx ply stz trb tsb""".split())
+
+    # The bytes that could end the code before where other code starts (see
+    # cpu.Cpu.note_untraced_code()): RTS, RTI or a zero (e.g. the end of an
+    # error message after a BRK) just before it, or JMP three bytes before
+    _UNTRACED_ENDS = {1: (0x60, 0x40, 0x00), 3: (0x4c, 0x6c, 0x7c)}
+
+    def _untraced_instruction(self, binary_addr):
+        """The instruction at binary_addr, for cpu.Cpu.note_untraced_code(),
+        as (its length, its kind and the runtime address it goes to, or None)
+        if it's a documented instruction other than BRK, otherwise None. The
+        kind is 'call' (JSR), 'branch' (a conditional branch), 'branch_end'
+        (BRA), 'jump' (JMP), 'end' (RTS, RTI or an indirect JMP) or
+        'next'."""
+        memory_binary = session.current().memory.binary
+        opcode = self.opcodes.get(memory_binary[binary_addr])
+        if opcode is None or memory_binary[binary_addr] == 0:
+            return None
+        mnemonic = opcode.mnemonic.lower()
+        if mnemonic not in self._DOCUMENTED_MNEMONICS:
+            return None
+        length = opcode.length()
+        if binary_addr + length > 0x10000 or any(memory_binary[binary_addr + i] is None for i in range(length)):
+            return None
+        if opcode.addr_mode == self.mode_offset:
+            offset = memory_binary[binary_addr + 1]
+            target = movemanager.b2r(BinaryAddr(binary_addr + 2 + (offset - 0x100 if offset >= 0x80 else offset)))
+            return length, "branch_end" if mnemonic == "bra" else "branch", target
+        if mnemonic == "jsr":
+            return length, "call", memorymanager.get_u16_binary(binary_addr + 1)
+        if mnemonic == "jmp" and opcode.addr_mode == self.mode_addr:
+            return length, "jump", memorymanager.get_u16_binary(binary_addr + 1)
+        if mnemonic in ("rts", "rti", "jmp"):
+            return length, "end", None
+        return length, "next", None
+
+    def _call_target(self, c, binary_addr):
+        """The runtime address the traced instruction c at binary_addr calls,
+        if it's a JSR, otherwise None (see cpu.Cpu.note_untraced_code())."""
+        if c.mnemonic.lower() == "jsr":
+            return memorymanager.get_u16_binary(binary_addr + 1)
         return None
 
     # The kinds of instruction that just read or write memory, or change the

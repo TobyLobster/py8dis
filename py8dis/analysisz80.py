@@ -37,6 +37,8 @@ from valuesets import FULL
 
 # The 8 bit registers, which can be known as sets of values
 REG8_SET = frozenset(cpuz80state.REG8)
+# The register pairs, by their halves (e.g. ("h", "l"): "hl")
+PAIR_OF_HALVES = {halves: pair for pair, halves in cpuz80state.PAIRS.items()}
 
 
 
@@ -106,9 +108,11 @@ def met(state, c, is_met=True):
 
 
 def join(a, b):
-    """What two CpuStates agree on: each value that's the same in both, and
-    for an 8 bit register, the set of values it could have in either (see
-    cpuz80state.CpuState.get_possible())."""
+    """What two CpuStates agree on: each value that's the same in both, for
+    an 8 bit register, the set of values it could have in either (see
+    cpuz80state.CpuState.get_possible()), and for a register pair, the few
+    values it could have in either (see get_pair_possible()), if there are
+    at most cpuz80state.MAX_PAIR_VALUES of them."""
     result = a.copy()
     result.block_end = False
     values = result.values
@@ -126,6 +130,17 @@ def join(a, b):
         union = sx | sy
         if union != FULL:
             possible[name] = union
+    if a_possible or b_possible or values != other:
+        for pair in cpuz80state.PAIRS:
+            sa = a.get_pair_possible(pair)
+            if sa is None:
+                continue
+            sb = b.get_pair_possible(pair)
+            if sb is None or sa == sb and len(sa) == 1:
+                continue
+            union = sa | sb
+            if len(union) <= cpuz80state.MAX_PAIR_VALUES:
+                possible[pair] = union
     for name, value in values.items():
         if value is not None and other[name] != value:
             values[name] = None
@@ -803,12 +818,19 @@ class Z80Analysis:
                 return None
             result = at_exit.copy()
             result.block_end = False
-            for name, src in zip(HOLD_NAMES, summary.exit_holds):
+            holds = dict(zip(HOLD_NAMES, summary.exit_holds))
+            for name, src in holds.items():
                 if src is not None:
                     if name in REG8_SET and src in REG8_SET:
                         result.set_possible(name, before.get_possible(src))
                     else:
                         result[name] = before[src]
+            # (A pair whose halves hold a pair's from before the call: the
+            # few values that pair could have)
+            for pair, (hi, lo) in cpuz80state.PAIRS.items():
+                src = PAIR_OF_HALVES.get((holds.get(hi), holds.get(lo)))
+                if src is not None and src in before.possible:
+                    result.possible[pair] = before.possible[src]
             result["sp"] = before["sp"]
             return result
 
@@ -1444,7 +1466,14 @@ class Z80Analysis:
                 return None
             if len(names) == 2:
                 hi, lo = state[names[0]], state[names[1]]
-                return None if hi is None or lo is None else value_text(hi << 8 | lo, 16)
+                if hi is not None and lo is not None:
+                    return value_text(hi << 8 | lo, 16)
+                # (One of a few values, e.g. '$4000 or $5800')
+                pair = PAIR_OF_HALVES.get(tuple(names))
+                values = sorted(state.possible.get(pair, ())) if pair is not None else []
+                if 2 <= len(values) <= 4:
+                    return ", ".join(value_text(v, 16) for v in values[:-1]) + " or " + value_text(values[-1], 16)
+                return None
             value = state[names[0]]
             if names[0].rstrip("'") in self._FLAG_WORDS:
                 return None if value is None else "set" if value else "clear"

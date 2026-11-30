@@ -269,6 +269,7 @@ l2088 = loop_c2086+2
 .c210f
     ldy l0061                                                         ; 210f: a4 61       .a
     ldx #5                                                            ; 2111: a2 05       ..
+    ; Compare up to 251 bytes from (l0082)+Y with table2 + 5, until one differs
 ; &2113 referenced 1 time by &211c
 .loop_c2113
     lda (l0082),y                                                     ; 2113: b1 82       ..
