@@ -61,10 +61,11 @@ carry is known (show_register_knowledge()), comment redundant instructions
 cycles they take (comment_delay_loops()) and loops that poll a byte with
 what they wait for (comment_polling_loops(), see delays6502.py), and loops
 that print with what they write (comment_print_loops(), see prints6502.py),
-and arithmetic on numbers of two or more bytes in memory, e.g. 'Add 40 to
-screen (16 bits)' (comment_arithmetic(), see arith6502.py). While tracing,
-find_jump_tables() finds the jump tables whose index's possible values are
-known, and traces the code their entries point to. straight_runs() and
+arithmetic on numbers of two or more bytes in memory, e.g. 'Add 40 to
+screen (16 bits)' (comment_arithmetic(), see arith6502.py), and code that
+multiplies by a constant, e.g. 'Multiply A by 10' (comment_multiplication()).
+While tracing, find_jump_tables() finds the jump tables whose index's
+possible values are known, and traces the code their entries point to. straight_runs() and
 memory_writes() say what straight runs of code write to memory, for effect
 patterns and the machine modules (e.g. acorn.py and commodore.py).
 """
@@ -1489,6 +1490,7 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, prints6502.Prints6502,
         self.code_analysis_fns.append(self.comment_delay_loops)         # 'Wait for 1279 cycles' for loops that only count (see delays6502.py)
         self.code_analysis_fns.append(self.comment_polling_loops)       # 'Wait until bit 6 of status is set' for loops that poll a byte (see delays6502.py)
         self.code_analysis_fns.append(self.comment_print_loops)         # 'Print "Hello"' for loops that print with the machine's routines (see prints6502.py)
+        self.code_analysis_fns.append(self.comment_multiplication)      # 'Multiply A by 10' for shifts and additions that multiply by a constant (see arith6502.py)
         self.code_analysis_fns.append(self.comment_arithmetic)          # 'Add 40 to screen (16 bits)' for arithmetic on numbers in memory (see arith6502.py)
         self.code_analysis_fns.append(self.comment_inline_data)         # Notes on subroutines that use the data after the JSRs to them
         self.code_analysis_fns.append(self.comment_subroutine_notes)    # 'On Entry' and 'On Exit' notes for what subroutines read and leave

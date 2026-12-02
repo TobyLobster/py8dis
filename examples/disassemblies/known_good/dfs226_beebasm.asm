@@ -1326,6 +1326,7 @@ l8004 = service_entry+1
 .loop_c8463
     jsr sub_c8439                                                     ; 8463: 20 39 84     9.
     bcs c8481                                                         ; 8466: b0 19       ..
+    ; Set l00b9 to l00b9 * 10 + A
     sta l00b8                                                         ; 8468: 85 b8       ..
     lda l00b9                                                         ; 846a: a5 b9       ..
     asl a                                                             ; 846c: 0a          .

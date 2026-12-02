@@ -1811,6 +1811,7 @@ updcrc:
     ld de,3                                                           ; 1e4e: 11 03 00    ...
     add hl,de                                                         ; 1e51: 19          .
     xor (hl)                                                          ; 1e52: ae          .
+    ; Set DE to A * 4 + crctab
     ld l,a                                                            ; 1e53: 6f          o
     ld h,0                                                            ; 1e54: 26 00       &.
     add hl,hl                                                         ; 1e56: 29          )

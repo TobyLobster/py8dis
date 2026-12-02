@@ -508,6 +508,8 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
         # 16-bit compares and subtractions, and arithmetic on numbers in
         # memory (see arithz80.py)
         self.code_analysis_fns.append(self.comment_arithmetic)
+        # (And code that multiplies by a constant)
+        self.code_analysis_fns.append(self.comment_multiplication)
         # Notes on subroutines that use the data after the calls to them
         # (see cpu.Cpu.inline_data_hook())
         self.code_analysis_fns.append(self.comment_inline_data)

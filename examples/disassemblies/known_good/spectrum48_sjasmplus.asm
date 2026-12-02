@@ -2011,6 +2011,7 @@ po_char_2:
     set 0,(hl)                                                        ; 0b74: cb c6       ..  15 cycles
 ; $0b76 referenced 1 time by $0b72
 po_char_3:
+    ; Set HL to A * 8 + BC
     ld h,0                                                            ; 0b76: 26 00       &.  7 cycles
     ld l,a                                                            ; 0b78: 6f          o   4 cycles
     add hl,hl                                                         ; 0b79: 29          )   11 cycles
@@ -2622,6 +2623,7 @@ cl_attr:
     or $50                                                            ; 0e8d: f6 50       .P  7 cycles
     ld h,a                                                            ; 0e8f: 67          g   4 cycles
     ex de,hl                                                          ; 0e90: eb          .   4 cycles
+    ; Set HL to B * 32
     ld h,c                                                            ; 0e91: 61          a   4 cycles
     ld l,b                                                            ; 0e92: 68          h   4 cycles
     add hl,hl                                                         ; 0e93: 29          )   11 cycles
@@ -9147,6 +9149,7 @@ ca_10_times_a_plus_c:
     ; On Exit:
     ;     B, DE and DE' are preserved
     push de                                                           ; 2f8b: d5          .   11 cycles
+    ; Set HL to A * 10 + C
     ld l,a                                                            ; 2f8c: 6f          o   4 cycles
     ld h,0                                                            ; 2f8d: 26 00       &.  7 cycles
     ld e,l                                                            ; 2f8f: 5d          ]   4 cycles

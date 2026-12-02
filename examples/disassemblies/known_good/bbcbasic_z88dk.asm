@@ -1326,6 +1326,7 @@ pbcd3:
     ld a,b                                                            ; 0a48: 78          x
     cp 5                                                              ; 0a49: fe 05       ..
     jr z,pbcd4                                                        ; 0a4b: 28 06       (.
+    ; Multiply HL by 10
     add hl,hl                                                         ; 0a4d: 29          )
     ld d,h                                                            ; 0a4e: 54          T
     ld e,l                                                            ; 0a4f: 5d          ]
@@ -8133,6 +8134,7 @@ getexp:
 getex1:
     call digitq                                                       ; 2e53: cd a4 31    ..1
     jr c,getex2                                                       ; 2e56: 38 17       8.
+    ; Multiply B by 10
     ld a,b                                                            ; 2e58: 78          x
     add a,a                                                           ; 2e59: 87          .
     add a,a                                                           ; 2e5a: 87          .

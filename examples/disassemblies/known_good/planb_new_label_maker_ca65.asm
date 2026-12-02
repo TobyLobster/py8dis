@@ -11302,6 +11302,7 @@ get_xy_screen_address:
     ; On Exit:
     ;     A is preserved
     pha                                                               ; 448b: 48          H
+    ; Set A:X to cell_x * 8 + screen_address_table,Y (16 bits)
     lda cell_x                                                        ; 448c: a5 00       ..
     ldy #0                                                            ; 448e: a0 00       ..
     sty sprite_pixel_width_minus_one                                  ; 4490: 84 02       ..

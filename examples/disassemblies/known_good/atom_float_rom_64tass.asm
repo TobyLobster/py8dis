@@ -976,6 +976,7 @@ dim_error
 sub_cd444
     jsr basic_interpreter_alphabetic_pre_test                         ; d444: 20 34 c4     4.
     bcc cd457                                                         ; d447: 90 0e       ..
+    ; Multiply int_workspace_stack_low - 1,X by 5
     lda int_workspace_stack_low - 1,x                                 ; d449: b5 15       ..
     asl a                                                             ; d44b: 0a          .
     asl a                                                             ; d44c: 0a          .
@@ -1039,6 +1040,7 @@ sub_cd49a
     ;     X is an input
     ; On Exit:
     ;     X is preserved
+    ; Multiply sneaky_pointer_high,X:int_workspace_stack_low - 1,X by 5 (16 bits)
     ldy sneaky_pointer_high,x                                         ; d49a: b4 24       .$
     lda int_workspace_stack_low - 1,x                                 ; d49c: b5 15       ..
     asl a                                                             ; d49e: 0a          .
@@ -1362,6 +1364,7 @@ float8A_mantissa_times_equals_ten
     lda #0                                                            ; d650: a9 00       ..
     sta result_man1                                                   ; d652: 85 67       .g
 times_ten_loop
+    ; Set result_man2:A to (float8A_man1 - 1,X) * 5 (16 bits)
     lda #0                                                            ; d654: a9 00       ..
     sta result_man2                                                   ; d656: 85 68       .h
     lda float8A_man1 - 1,x                                            ; d658: b5 59       .Y
@@ -1607,6 +1610,7 @@ get_first_digit
     ; remember second digit
     sta quadrant                                                      ; d794: 85 6e       .n
     jsr get_next_output_buffer_character                              ; d796: 20 7b d6     {.
+    ; Set X to X * 10 + quadrant
     txa                                                               ; d799: 8a          .
     ; multiply A by ten
     sta result_man1                                                   ; d79a: 85 67       .g

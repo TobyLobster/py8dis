@@ -2085,6 +2085,7 @@ l0b6a:
     set 0,(hl)                                                        ; 0b74: cb c6       ..
 ; $0b76 referenced 1 time by $0b72
 l0b76:
+    ; Set DE to A * 8 + BC
     ld l,a                                                            ; 0b76: 6f          o
     ld h,0                                                            ; 0b77: 26 00       &.
     add hl,hl                                                         ; 0b79: 29          )
@@ -2715,6 +2716,7 @@ l0e88:
     or $50                                                            ; 0e8d: f6 50       .P
     ld h,a                                                            ; 0e8f: 67          g
     ex de,hl                                                          ; 0e90: eb          .
+    ; Set HL to B * 32
     ld h,c                                                            ; 0e91: 61          a
     ld l,b                                                            ; 0e92: 68          h
     add hl,hl                                                         ; 0e93: 29          )
@@ -9284,6 +9286,7 @@ l2f8b:
     ;     A and C are inputs
     ; On Exit:
     ;     B, DE and DE' are preserved
+    ; Set HL to A * 10 + C
     ld h,0                                                            ; 2f8b: 26 00       &.
     ld l,a                                                            ; 2f8d: 6f          o
     push de                                                           ; 2f8e: d5          .

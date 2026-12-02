@@ -1512,13 +1512,13 @@ calcscrnaddr
 getspritedata
     ; On Entry:
     ;     A is an input
+    ; Set read to A * 4 + spritetable (16 bits)
     ldy #0                                                            ; 19db: a0 00       ..
     sty read + 1                                                      ; 19dd: 84 77       .w
     asl                                                               ; 19df: 0a          .
     rol read + 1                                                      ; 19e0: 26 77       &w
     asl                                                               ; 19e2: 0a          .
     rol read + 1                                                      ; 19e3: 26 77       &w
-    ; Set read to read + 1:A + spritetable (16 bits)
     adc #<spritetable                                                 ; 19e5: 69 00       i.
     sta read                                                          ; 19e7: 85 76       .v
     lda read + 1                                                      ; 19e9: a5 77       .w
@@ -3209,6 +3209,7 @@ calcmapaddr
     ; On Exit:
     ;     A and Y are preserved
     pha                                                               ; 23ed: 48          H
+    ; Set A to Y * 20
     sty temp7                                                         ; 23ee: 84 8e       ..
     tya                                                               ; 23f0: 98          .
     asl                                                               ; 23f1: 0a          .
@@ -3714,6 +3715,7 @@ exitdecreasebonus
 showtimedigit
     ; On Entry:
     ;     spritecolour and temp1 are inputs
+    ; Set X to temp1 * 5 + $91
     lda temp1                                                         ; 2702: a5 88       ..
     tay                                                               ; 2704: a8          .
     asl                                                               ; 2705: 0a          .
@@ -3732,6 +3734,7 @@ showtimedigit
 showbonusdigit
     ; On Entry:
     ;     spritecolour and temp1 are inputs
+    ; Set X to temp1 * 5 + $66
     lda temp1                                                         ; 2715: a5 88       ..
     tay                                                               ; 2717: a8          .
     asl                                                               ; 2718: 0a          .
@@ -3809,6 +3812,7 @@ exitcheckcollisions
 gethiscoreaddr
     ; On Entry:
     ;     X is an input
+    ; Set hiscoreaddr to (X - 1) * 16 + hiscoretab (16 bits)
     lda #0                                                            ; 277c: a9 00       ..
     sta hiscoreaddr + 1                                               ; 277e: 85 77       .w
     dex                                                               ; 2780: ca          .
@@ -3819,7 +3823,6 @@ gethiscoreaddr
     rol hiscoreaddr + 1                                               ; 2785: 26 77       &w
     asl                                                               ; 2787: 0a          .
     rol hiscoreaddr + 1                                               ; 2788: 26 77       &w
-    ; Set hiscoreaddr to hiscoreaddr + 1:A + hiscoretab (16 bits)
     clc                                                               ; 278a: 18          .              ; Redundant instruction?
     adc #<hiscoretab                                                  ; 278b: 69 30       i0
     sta hiscoreaddr                                                   ; 278d: 85 76       .v

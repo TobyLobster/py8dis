@@ -4354,6 +4354,7 @@ escape_capsule_collided_with_enemy_ship
     lda maximum_number_of_enemy_ships                                 // 3a65: ad 4f 0e    .O. :2965[1]
     sec                                                               // 3a68: 38          8   :2968[1]   // Redundant instruction?
     sbc enemy_ships_still_to_consider                                 // 3a69: ed 54 0e    .T. :2969[1]
+    // Set X to A * 11
     sta x_pixels                                                      // 3a6c: 85 7a       .z  :296c[1]
     asl                                                               // 3a6e: 0a          .   :296e[1]
     asl                                                               // 3a6f: 0a          .   :296f[1]
@@ -5531,6 +5532,7 @@ plot_enemy_ships_on_scanners_loop
     bcc skip_unplotting_enemy_ship_on_scanner                         // 415c: 90 47       .G  :305c[1]
     cmp #5                                                            // 415e: c9 05       ..  :305e[1]
     bcs skip_unplotting_enemy_ship_on_scanner                         // 4160: b0 43       .C  :3060[1]
+    // Set y_pixels to A * 10
     asl                                                               // 4162: 0a          .   :3062[1]
     sta y_pixels                                                      // 4163: 85 7b       .{  :3063[1]
     asl                                                               // 4165: 0a          .   :3065[1]
@@ -5548,6 +5550,7 @@ plot_enemy_ships_on_scanners_loop
     adc y_pixels                                                      // 4176: 65 7b       e{  :3076[1]
     adc #$41                                                          // 4178: 69 41       iA  :3078[1]
     sta y_pixels                                                      // 417a: 85 7b       .{  :307a[1]
+    // Set x_pixels to Y * 10
     tya                                                               // 417c: 98          .   :307c[1]
     asl                                                               // 417d: 0a          .   :307d[1]
     sta x_pixels                                                      // 417e: 85 7a       .z  :307e[1]
@@ -5612,6 +5615,7 @@ continue2
     bcc skip_plotting_enemy_ship_on_scanner                           // 41eb: 90 47       .G  :30eb[1]
     cmp #5                                                            // 41ed: c9 05       ..  :30ed[1]
     bcs skip_plotting_enemy_ship_on_scanner                           // 41ef: b0 43       .C  :30ef[1]
+    // Set y_pixels to A * 10
     asl                                                               // 41f1: 0a          .   :30f1[1]
     sta y_pixels                                                      // 41f2: 85 7b       .{  :30f2[1]
     asl                                                               // 41f4: 0a          .   :30f4[1]
@@ -5629,6 +5633,7 @@ continue2
     adc y_pixels                                                      // 4205: 65 7b       e{  :3105[1]
     adc #$41                                                          // 4207: 69 41       iA  :3107[1]
     sta y_pixels                                                      // 4209: 85 7b       .{  :3109[1]
+    // Set x_pixels to Y * 10
     tya                                                               // 420b: 98          .   :310b[1]
     asl                                                               // 420c: 0a          .   :310c[1]
     sta x_pixels                                                      // 420d: 85 7a       .z  :310d[1]

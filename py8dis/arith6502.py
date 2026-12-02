@@ -1,5 +1,5 @@
 """
-16-bit arithmetic on memory (6502)
+16-bit arithmetic on memory, and multiplying by a constant (6502)
 
 Arith6502, which cpu6502.Cpu6502 inherits, comments the runs of instructions
 that add to, subtract from, increment or decrement a number of two (or more)
@@ -63,6 +63,12 @@ It doesn't comment code in decimal mode (if the CPU state knows the D flag
 is set), with an operand that the code changes or that's indirect, with the
 carry not known, or with the same byte twice in a number (e.g. 'adc ptr :
 sta ptr : bcc L : inc ptr').
+
+It also comments code that multiplies by a constant, with shifts, copies
+and additions (see comment_multiplication(), and linear.py), e.g. 'Multiply
+A by 10' before 'sta t : asl a : asl a : adc t : asl a', or 'Set ptr to A *
+4 + table (16 bits)'. An addition inside such a run isn't commented as
+well.
 """
 
 import classification
@@ -70,6 +76,7 @@ import config
 import disassembly
 import expression
 import labelmanager
+import linear
 import memorymanager
 import movemanager
 import re
@@ -132,8 +139,10 @@ class Arith6502:
     def comment_arithmetic(self):
         """Comment each run of instructions that does arithmetic on a number
         in memory (see the module's docs), on a line before its first
-        instruction (after its label, if it has one)."""
+        instruction (after its label, if it has one); but not one inside a
+        run that comment_multiplication() has commented."""
         classifications = session.current().classifications.classifications
+        multiplied = getattr(self, "multiplied", set())
         for range_start, range_end in memorymanager.loaded_ranges():
             binary_addr = range_start
             while binary_addr < range_end:
@@ -141,7 +150,7 @@ class Arith6502:
                 if not isinstance(c, self.Opcode):
                     binary_addr += 1
                     continue
-                if self.cpu_states[binary_addr] is not None:
+                if self.cpu_states[binary_addr] is not None and binary_addr not in multiplied:
                     run = self._arithmetic_run(binary_addr, range_end)
                     match = self._match_arithmetic(run) if run else None
                     if match is not None:
@@ -339,6 +348,440 @@ class Arith6502:
         """Whether the CPU state knows the D flag is set before the
         instruction at binary_addr."""
         return self.state_before(binary_addr)["d"] in (True, 1)
+
+    # ********************************************************************************************
+    # Multiplying by a constant
+
+    def comment_multiplication(self):
+        """Comment each straight run of code that multiplies a byte (or a
+        16-bit number) by a constant, with shifts, copies and additions (see
+        _multiplication()): e.g. 'Multiply A by 10' before 'sta t : asl a :
+        asl a : adc t : asl a', or 'Set read to A * 4 + spritetable (16
+        bits)'. Only if the constant isn't a power of two, or the result is
+        16 bits from a byte (see linear.multiply_text()). Notes the binary
+        addresses of the instructions in 'multiplied', so that
+        comment_arithmetic() (which comes after) doesn't comment an addition
+        in the run too."""
+        classifications = session.current().classifications.classifications
+        self.multiplied = set()
+        for range_start, range_end in memorymanager.loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if not isinstance(c, self.Opcode):
+                    binary_addr += 1
+                    continue
+                if self.cpu_states[binary_addr] is not None and self._shifts_ahead(binary_addr, range_end):
+                    match = self._multiplication(binary_addr, range_end)
+                    if match is not None:
+                        # (Starting later, if the instructions before don't
+                        # change what it says, e.g. an unrelated INY)
+                        start = binary_addr
+                        while True:
+                            later = start + classification.get_classification(start).length()
+                            match_later = self._multiplication(later, range_end) if later < match[0] else None
+                            if match_later is None or match_later[0] != match[0] or match_later[2] != match[2]:
+                                break
+                            if match[3] & match_later[4]:
+                                break           # (It sets something the rest reads)
+                            start, match = later, match_later
+                        end, text = match[:2]
+                        disassembly.comment_binary(BinaryAddr(start), text, word_wrap=True, indent=1,
+                                                   align=Align.AFTER_LABEL, auto_generated=True)
+                        self.multiplied.update(range(start, end))
+                        binary_addr = end
+                        continue
+                binary_addr += c.length()
+
+    def _shifts_ahead(self, start, end):
+        """Whether two or more ASLs and ROLs come in the next few
+        instructions that _multiplication() follows (a quick check)."""
+        shifts = 0
+        binary_addr = start
+        for _ in range(_MAX_MULTIPLY_RUN):
+            if binary_addr >= end:
+                break
+            c = classification.get_classification(binary_addr)
+            if not isinstance(c, self.Opcode) or c.mnemonic.lower() not in _MULTIPLY_MNEMONICS:
+                break
+            if c.mnemonic.lower() in ("asl", "rol"):
+                shifts += 1
+                if shifts == 2:
+                    return True
+            binary_addr += c.length()
+        return False
+
+    def _multiplication(self, start, end):
+        """Follow the code from start, one instruction after another, with
+        what's in A, X, Y and memory as linear forms (see linear.Lin) of what
+        it reads before writing (its inputs): LDA, LDX, LDY, STA, STX, STY
+        (zero page or absolute, indexed or not), TAX, TAY, TXA, TYA, INX,
+        INY, DEX, DEY, CLC, SEC, ASL and ROL (of A or memory), ADC, SBC, and
+        'bcc L : inc m : L:'. Before the first ASL or ROL, an input changed
+        by a constant (INX etc., or ADC or SBC of an immediate value, with
+        the carry known) becomes an input of its own (see adjusted()), so
+        that it's e.g. '(X - 1) * 32'. It stops at anything else, at an
+        instruction that other code comes into, or after _MAX_MULTIPLY_RUN
+        instructions.
+
+        Numbers are whole numbers, as the code means them: the carry an
+        addition or shift leaves is 0, unless ROL takes it into another byte
+        ('asl a : rol hi', making a 16-bit number of hi and A), or ADC into
+        the high byte of a 16-bit addition (after the low byte's stored and
+        another byte loaded). Returns (the binary address after the longest
+        run that multiplies by a constant, its comment, and what it does,
+        the place its first instruction sets, and those it reads from before
+        it, to compare with a run that starts later), or None (see
+        linear.multiply_text())."""
+        labels = session.current().labels.labels
+        locs = {}           # what's in each place: 'a', 'x', 'y', or ('m', address, index, version)
+        inputs = {}         # each input's key: how a comment shows it
+        texts = {}          # how a comment shows each place in memory
+        versions = {"x": 0, "y": 0}
+        state = self.state_before(start)
+        carry = state["c"]
+        carry = None if carry not in (True, False, 0, 1) else int(carry)
+        candidates = []     # (the binary address after an instruction, its result's place, what's there)
+        read_constants = set()      # registers read from the state, with a value it knows
+        first_writes = frozenset()
+
+        class Stop(Exception):
+            pass
+
+        def get(loc):
+            """What's in a place, as a descriptor: ('b', Lin) for a byte;
+            ('w', Wide, 0 or 1) for the low or high byte of a 16-bit number;
+            ('pl', Lin) for the low byte of a 16-bit sum whose high byte is
+            still to be added; ('half', Wide) for the low byte of one shifted
+            left, before ROL of its high byte."""
+            if loc not in locs:
+                if isinstance(loc, str):
+                    value = state[loc].value
+                    if value is not None:
+                        read_constants.add(loc)
+                        locs[loc] = ("b", linear.Lin.constant(value))
+                    else:
+                        key = ("reg", loc)
+                        inputs[key] = loc.upper()
+                        locs[loc] = ("b", linear.Lin.input(key))
+                else:
+                    inputs[loc] = texts[loc]
+                    locs[loc] = ("b", linear.Lin.input(loc))
+            return locs[loc]
+
+        def memory_loc(binary_addr, c):
+            """The place an instruction's memory operand is."""
+            byte = self._byte(binary_addr, c)
+            if byte is None or byte.kind != "mem":
+                raise Stop()
+            loc = ("m", byte.value, byte.index, versions[byte.index] if byte.index else 0)
+            if loc not in texts:
+                texts[loc] = byte.text()
+            return loc
+
+        def operand(binary_addr, c):
+            """What an instruction's operand is (a descriptor, see get())."""
+            byte = self._byte(binary_addr, c)
+            if byte is None:
+                raise Stop()
+            if byte.kind == "imm":
+                return ("b", linear.Lin.constant(byte.value, (binary_addr + 1, 0, 1)))
+            return get(memory_loc(binary_addr, c))
+
+        wides = []
+
+        def put(loc, descriptor):
+            """Put a descriptor in a place (noting where a 16-bit number's
+            byte goes, and that a byte that was there is gone)."""
+            locs[loc] = descriptor
+            for wide in wides:
+                for part, place in wide.locs.items():
+                    if place == loc and not (descriptor[0] == "w" and descriptor[1] is wide and descriptor[2] == part):
+                        wide.locs[part] = None
+            if descriptor[0] == "w":
+                # (Where the byte is, for the comment: in memory rather than
+                # a register, if it's in both)
+                wide, part = descriptor[1], descriptor[2]
+                if wide.locs.get(part) is None or not isinstance(loc, str):
+                    wide.locs[part] = loc
+
+        def adjusted(loc, delta, amount_text):
+            """Before the first shift, a byte that's an input, changed by a
+            constant, becomes an input of its own (see linear.adjusted())."""
+            descriptor = get(loc)
+            if descriptor[0] != "b":
+                raise Stop()
+            return ("b", linear.adjusted(descriptor[1], delta, amount_text, inputs, Stop))
+
+        def new_wide(lin, low, high):
+            wide = _Wide(lin, {0: low, 1: high})
+            wides.append(wide)
+            return wide
+
+        def byte_form(descriptor):
+            if descriptor[0] != "b":
+                raise Stop()
+            return descriptor[1]
+
+        def written(register):
+            if register in versions:
+                versions[register] += 1
+
+        def low_places(descriptor):
+            """The places that hold a descriptor (the low byte of a sum), the
+            last stored first."""
+            places = [loc for loc, d in locs.items() if d is descriptor]
+            return sorted(places, key=lambda loc: isinstance(loc, str))
+
+        def complete(total, high_place, low_descriptor):
+            """A 16-bit sum, 'total', whose high byte is at high_place, and
+            low byte wherever low_descriptor is."""
+            places = low_places(low_descriptor)
+            if not places:
+                raise Stop()
+            wide = new_wide(total, places[0], high_place)
+            for loc in reversed(places):
+                put(loc, ("w", wide, 0))
+            put(high_place, ("w", wide, 1))
+
+        binary_addr = start
+        shifted = False
+        try:
+            for count in range(_MAX_MULTIPLY_RUN):
+                if binary_addr >= end:
+                    break
+                c = classification.get_classification(binary_addr)
+                if not isinstance(c, self.Opcode) or self.cpu_states[binary_addr] is None:
+                    break
+                if count > 0:
+                    label = labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
+                    if label is not None and label.references or binary_addr in self.explicit_entry_points:
+                        break
+                mnemonic = c.mnemonic.lower()
+                if not shifted and mnemonic not in _BEFORE_SHIFTS:
+                    break
+                shifted = shifted or mnemonic in ("asl", "rol")
+                if self.is_operand_modified(binary_addr, c.operand_length) if c.operand_length else False:
+                    break
+                template = c.instruction_template.upper()
+                on_a = c.operand_length == 0
+                after = binary_addr + c.length()
+                result = None
+                if mnemonic in ("clc", "sec"):
+                    carry = int(mnemonic == "sec")
+                elif mnemonic in ("lda", "ldx", "ldy"):
+                    register = mnemonic[2]
+                    put(register, operand(binary_addr, c))
+                    written(register)
+                    result = register
+                elif mnemonic in ("sta", "stx", "sty"):
+                    loc = memory_loc(binary_addr, c)
+                    put(loc, get(mnemonic[2]))
+                    result = loc
+                elif mnemonic in ("tax", "tay", "txa", "tya"):
+                    source, register = mnemonic[1], mnemonic[2]
+                    put(register, get(source))
+                    written(register)
+                    result = register
+                elif mnemonic in ("inx", "iny", "dex", "dey"):
+                    register = mnemonic[2]
+                    sign = 1 if mnemonic[0] == "i" else -1
+                    if not shifted:
+                        put(register, adjusted(register, sign, "1"))
+                    else:
+                        put(register, ("b", byte_form(get(register)).plus_constant(sign)))
+                    written(register)
+                    result = register
+                elif mnemonic in ("adc", "sbc") and not shifted:
+                    # (Adding a constant to an input before the first shift)
+                    byte = self._byte(binary_addr, c)
+                    if byte is None or byte.kind != "imm" or carry not in (0, 1):
+                        raise Stop()
+                    extra = carry if mnemonic == "adc" else 1 - carry
+                    amount = byte.value + extra
+                    amount_text = byte.text() if extra == 0 else linear.number(amount)
+                    put("a", adjusted("a", amount if mnemonic == "adc" else -amount, amount_text))
+                    carry = "out"
+                    result = "a"
+                elif mnemonic == "asl":
+                    loc = "a" if on_a else memory_loc(binary_addr, c)
+                    descriptor = get(loc)
+                    if descriptor[0] == "b":
+                        new = ("b", descriptor[1].times(2))
+                        put(loc, new)
+                        carry = ("shift", loc, new, descriptor[1])
+                    elif descriptor[0] == "w" and descriptor[2] == 0:
+                        new = ("half", descriptor[1])
+                        put(loc, new)
+                        carry = ("wshift", descriptor[1], loc, new)
+                    else:
+                        raise Stop()
+                    result = loc
+                elif mnemonic == "rol":
+                    loc = "a" if on_a else memory_loc(binary_addr, c)
+                    descriptor = get(loc)
+                    if isinstance(carry, tuple) and carry[0] == "shift" and carry[1] != loc and locs.get(carry[1]) is carry[2] and descriptor[0] == "b":
+                        # (asl lo : rol hi, making a 16-bit number)
+                        wide = new_wide(descriptor[1].times(256).plus(carry[3]).times(2), carry[1], loc)
+                        put(carry[1], ("w", wide, 0))
+                        put(loc, ("w", wide, 1))
+                        carry = "out"
+                    elif (isinstance(carry, tuple) and carry[0] == "wshift" and descriptor[0] == "w" and descriptor[1] is carry[1]
+                          and descriptor[2] == 1 and locs.get(carry[2]) is carry[3]):
+                        wide = new_wide(carry[1].lin.times(2), carry[2], loc)
+                        put(carry[2], ("w", wide, 0))
+                        put(loc, ("w", wide, 1))
+                        carry = "out"
+                    elif carry in (0, 1, "out") and descriptor[0] == "b":
+                        new = ("b", descriptor[1].times(2).plus_constant(1 if carry == 1 else 0))
+                        put(loc, new)
+                        carry = ("shift", loc, new, descriptor[1])
+                    else:
+                        raise Stop()
+                    result = loc
+                elif mnemonic in ("adc", "sbc"):
+                    a = get("a")
+                    m = operand(binary_addr, c)
+                    adding = isinstance(carry, tuple) and carry[0] == "add"
+                    if mnemonic == "adc" and adding and a is not carry[3]:
+                        # The high byte of a 16-bit addition
+                        total, included = carry[1], set(carry[2])
+                        for d in (a, m):
+                            if d[0] == "w" and d[2] == 1 and id(d[1]) in included:
+                                included.discard(id(d[1]))
+                            elif d[0] == "b":
+                                total = total.plus(d[1].times(256))
+                            else:
+                                raise Stop()
+                        if included:
+                            raise Stop()
+                        complete(total, "a", carry[3])
+                        carry = "out"
+                    elif mnemonic == "adc":
+                        if carry is None or (adding and carry[2]):
+                            raise Stop()
+                        carry_in = 1 if carry == 1 else 0
+                        if a[0] == "b" and m[0] == "b":
+                            new = ("b", a[1].plus(m[1]).plus_constant(carry_in))
+                            carry = ("add", new[1], frozenset(), new)
+                        else:
+                            low, other = (a, m) if a[0] == "w" else (m, a)
+                            if low[0] != "w" or low[2] != 0 or other[0] != "b":
+                                raise Stop()
+                            new = ("pl", low[1].lin.plus(other[1]).plus_constant(carry_in))
+                            carry = ("add", new[1], frozenset({id(low[1])}), new)
+                        put("a", new)
+                    else:
+                        if carry not in (0, 1):
+                            raise Stop()
+                        put("a", ("b", byte_form(a).plus(byte_form(m), -1).plus_constant(carry - 1)))
+                        carry = "out"
+                    result = "a"
+                elif mnemonic == "bcc":
+                    # bcc L : inc m : L:, carrying into the high byte
+                    following = classification.get_classification(after)
+                    if not (isinstance(carry, tuple) and carry[0] == "add" and isinstance(following, self.Opcode)
+                            and following.mnemonic.lower() == "inc"):
+                        raise Stop()
+                    target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+                    if target != after + following.length():
+                        raise Stop()
+                    loc = memory_loc(after, following)
+                    descriptor = get(loc)
+                    included = set(carry[2])
+                    if descriptor[0] == "w" and descriptor[2] == 1 and id(descriptor[1]) in included:
+                        included.discard(id(descriptor[1]))
+                        total = carry[1]
+                    elif descriptor[0] == "b":
+                        total = carry[1].plus(descriptor[1].times(256))
+                    else:
+                        raise Stop()
+                    if included:
+                        raise Stop()
+                    complete(total, loc, carry[3])
+                    carry = "out"
+                    result = loc
+                    after += following.length()
+                else:
+                    break
+                binary_addr = after
+                if count == 0 and result is not None:
+                    first_writes = frozenset([result])
+                if result is not None:
+                    descriptor = locs[result]
+                    snapshot = dict(descriptor[1].locs) if descriptor[0] == "w" else None
+                    candidates.append((after, result, descriptor, snapshot))
+        except Stop:
+            pass
+
+        def adjacent(high, low):
+            return (high[0] == "m" and low[0] == "m" and high[1] == low[1] + 1 and high[2:] == low[2:])
+
+        def number_name(high_text, low_text, high, low):
+            """How a comment shows a 16-bit number whose bytes are at the
+            places 'high' and 'low' (shown as high_text and low_text): by
+            its low byte, if they're next to each other in memory, else as
+            'hi:lo'; or in memory, by the name their labels share, e.g.
+            'table,Y' for 'table_low,Y' and 'table_high,Y' (see
+            _NumberName)."""
+            if adjacent(high, low):
+                otherwise = low_text
+            else:
+                otherwise = utils.LazyString("%s:%s", high_text, low_text)
+            if low[0] == "m" and high[0] == "m":
+                return _NumberName([low_text, high_text], otherwise, "", low[1])
+            return otherwise
+
+        def pair_name(high, low):
+            if high[0] == "m" and low[0] == "m":
+                return number_name(inputs[high], inputs[low], high, low)
+            return None
+
+        def key(loc):
+            return ("reg", loc) if isinstance(loc, str) else loc
+
+        def place_text(loc):
+            return loc.upper() if isinstance(loc, str) else texts[loc]
+
+        for after, result, descriptor, snapshot in reversed(candidates):
+            if descriptor[0] == "b":
+                output = (place_text(result), (key(result),))
+                text = linear.multiply_text(descriptor[1], False, output, inputs, pair_name)
+            elif descriptor[0] == "w":
+                low, high = snapshot[0], snapshot[1]
+                if low is None or high is None or low == high:
+                    continue
+                name = number_name(place_text(high), place_text(low), key(high), key(low))
+                text = linear.multiply_text(descriptor[1].lin, True, (name, (key(low), key(high))), inputs, pair_name)
+            else:
+                continue
+            if text is not None:
+                form = descriptor[1] if descriptor[0] == "b" else descriptor[1].lin
+                places = (result,) if descriptor[0] == "b" else (snapshot[0], snapshot[1])
+                signature = (tuple(sorted(form.terms.items(), key=repr)), form.const, places)
+                reads = linear.places_read(form) | read_constants
+                return after, text, signature, first_writes, reads
+        return None
+
+
+class _Wide:
+    """A 16-bit number (see Arith6502._multiplication()): its value, 'lin'
+    (a linear.Lin), and where its bytes are, 'locs' ({0: the low byte's
+    place, 1: the high byte's})."""
+
+    def __init__(self, lin, locs):
+        self.lin = lin
+        self.locs = dict(locs)
+
+
+# The mnemonics Arith6502._multiplication() follows (BCC only as 'bcc L :
+# inc m : L:'), and the most instructions it follows
+_MULTIPLY_MNEMONICS = {"lda", "ldx", "ldy", "sta", "stx", "sty", "tax", "tay", "txa", "tya", "inx", "iny", "dex", "dey",
+                       "clc", "sec", "asl", "rol", "adc", "sbc", "bcc", "inc"}
+_MAX_MULTIPLY_RUN = 16
+# The mnemonics that can come before the first ASL or ROL
+_BEFORE_SHIFTS = {"lda", "ldx", "ldy", "sta", "stx", "sty", "tax", "tay", "txa", "tya", "clc", "sec", "asl", "rol",
+                  "inx", "iny", "dex", "dey", "adc", "sbc"}
 
 
 # ************************************************************************************************

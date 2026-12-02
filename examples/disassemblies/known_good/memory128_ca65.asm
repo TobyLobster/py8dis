@@ -966,10 +966,10 @@ copy:
     ldx #0                                                            ; 25dd: a2 00       ..
 ; $25df referenced 1 time by $2612
 out_loop:
+    ; Add array,X * 4 to l00fa (16 bits)
     lda array,x                                                       ; 25df: bd ab 25    ..%
     asl                                                               ; 25e2: 0a          .
     asl                                                               ; 25e3: 0a          .
-    ; Add A to l00fa (16 bits)
     clc                                                               ; 25e4: 18          .
     adc l00fa                                                         ; 25e5: 65 fa       ..
     sta l00fa                                                         ; 25e7: 85 fa       ..

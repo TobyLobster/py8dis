@@ -3208,6 +3208,7 @@ l6721 = loop_c671f+2
     dey                                                               ; 6b30: 88          .
     dec tempBlock+15                                                  ; 6b31: c6 65       F.
     bne loop_c6b29                                                    ; 6b33: d0 f4       Pt
+    ; Set tempBlock+15 to (tempBlock+17) * 7
     lda tempBlock+17                                                  ; 6b35: a5 67       %.
     asl a                                                             ; 6b37: 0a          .
     asl a                                                             ; 6b38: 0a          .
@@ -7301,6 +7302,7 @@ l8465 = c8463+2
     bne loop_c848a                                                    ; 84a9: d0 df       P_
 ; &84ab referenced 1 time by &84a0
 .c84ab
+    ; Add (tempBlock+14) * 6 + 2 to tempBlock+12
     lda tempBlock+14                                                  ; 84ab: a5 64       %.
     asl a                                                             ; 84ad: 0a          .
     asl a                                                             ; 84ae: 0a          .
@@ -7346,6 +7348,7 @@ l8465 = c8463+2
     ; On Exit:
     ;     tempBlock+6: 0
     sty tempBlock+6                                                   ; 84dc: 84 5c       ..  ; Y=0
+    ; Set tempBlock+4 to (A - &20) * 8 + &a77d (16 bits)
     sty tempBlock+5                                                   ; 84de: 84 5b       ..
     sty tempBlock+4                                                   ; 84e0: 84 5a       ..
     sec                                                               ; 84e2: 38          .
@@ -7356,7 +7359,6 @@ l8465 = c8463+2
     rol tempBlock+5                                                   ; 84e9: 26 5b       ..
     asl a                                                             ; 84eb: 0a          .
     rol tempBlock+5                                                   ; 84ec: 26 5b       ..
-    ; Set tempBlock+4 to tempBlock+5:A + &a77d (16 bits)
     adc #&7d                                                          ; 84ee: 69 7d       ..
     sta tempBlock+4                                                   ; 84f0: 85 5a       ..
     lda #&a7 ; '''                                                    ; 84f2: a9 a7       )'

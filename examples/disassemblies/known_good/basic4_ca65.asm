@@ -4827,6 +4827,7 @@ c9b5a:
     sta l002c                                                         ; 9b5b: 85 2c       .,
     cmp #5                                                            ; 9b5d: c9 05       ..
     bne c9b78                                                         ; 9b5f: d0 17       ..
+    ; Multiply l002a by 5 (16 bits)
     ldx l002b                                                         ; 9b61: a6 2b       .+
     lda l002a                                                         ; 9b63: a5 2a       .*
     asl l002a                                                         ; 9b65: 06 2a       .*
@@ -6414,6 +6415,7 @@ ca303:
     sta l0042                                                         ; a30e: 85 42       .B
     ldx l0049                                                         ; a310: a6 49       .I
     bpl ca325                                                         ; a312: 10 11       ..
+    ; Set A to l0035 * 10 + l0042
     lda l0035                                                         ; a314: a5 35       .5
     asl                                                               ; a316: 0a          .
     asl                                                               ; a317: 0a          .
@@ -6570,6 +6572,7 @@ ca3c3:
     sbc #$2f ; '/'                                                    ; a3d4: e9 2f       ./  ; Carry is clear, so subtracting 48
     bcc ca3e5                                                         ; a3d6: 90 0d       ..
     iny                                                               ; a3d8: c8          .
+    ; Add l0049 * 10 to A
     sta l0042                                                         ; a3d9: 85 42       .B
     lda l0049                                                         ; a3db: a5 49       .I
     asl                                                               ; a3dd: 0a          .

@@ -1,5 +1,6 @@
 """
-16-bit arithmetic: compares and subtractions, and numbers in memory (Z80)
+16-bit arithmetic: compares and subtractions, numbers in memory, and
+multiplying by a constant (Z80)
 
 ArithZ80, which cpuz80.CpuZ80 inherits, comments (see comment_arithmetic()):
 
@@ -39,6 +40,10 @@ ArithZ80, which cpuz80.CpuZ80 inherits, comments (see comment_arithmetic()):
   instructions can come between, if they don't change the pair or write to
   memory (other than PUSH), and don't jump.
 
+- code that multiplies by a constant, with doublings, copies and additions
+  (see comment_multiplication(), and linear.py): e.g. 'Multiply HL by 10',
+  or 'Set HL to A * 8 + BC'.
+
 The comment is for the code run from its first instruction (another path
 may come into it part way). (16-bit arithmetic on the 6502 is in
 arith6502.py.)
@@ -47,6 +52,7 @@ arith6502.py.)
 import classification
 import config
 import disassembly
+import linear
 import memorymanager
 import movemanager
 import re
@@ -324,6 +330,266 @@ class ArithZ80:
         elif carry:
             other_text = utils.LazyString("%s + 1", other_text)
         return start, used, utils.LazyString("Subtract %s from %s", other_text, result)
+
+
+    # ********************************************************************************************
+    # Multiplying by a constant
+
+    def comment_multiplication(self):
+        """Comment each straight run of code that multiplies a byte or a
+        register pair by a constant (see _multiplication()): e.g. 'Multiply
+        HL by 10' before 'add hl,hl : ld d,h : ld e,l : add hl,hl : add
+        hl,hl : add hl,de', or 'Set HL to crctab + A * 4 (16 bits)'. Only if
+        the constant isn't a power of two, or the result is 16 bits from a
+        byte times 4 or more (see linear.multiply_text())."""
+        classifications = session.current().classifications.classifications
+        for range_start, range_end in memorymanager.loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if not isinstance(c, self.Opcode):
+                    binary_addr += 1
+                    continue
+                if self._doublings_ahead(binary_addr, range_end):
+                    match = self._multiplication(binary_addr, range_end)
+                    if match is not None:
+                        # (Starting later, if the instructions before don't
+                        # change what it says)
+                        start = binary_addr
+                        while True:
+                            later = start + classification.get_classification(start).length()
+                            match_later = self._multiplication(later, range_end) if later < match[0] else None
+                            if match_later is None or match_later[0] != match[0] or match_later[2] != match[2]:
+                                break
+                            if match[3] & match_later[4]:
+                                break           # (It sets something the rest reads)
+                            start, match = later, match_later
+                        end, text = match[:2]
+                        disassembly.comment_binary(BinaryAddr(start), text, word_wrap=True, indent=1,
+                                                   align=Align.AFTER_LABEL, auto_generated=True)
+                        binary_addr = end
+                        continue
+                binary_addr += c.length()
+
+    def _doublings_ahead(self, start, end):
+        """Whether two or more doublings ('add hl,hl', 'add a,a' or 'sla r')
+        come in the next few instructions (a quick check)."""
+        doublings = 0
+        binary_addr = start
+        for _ in range(_MAX_MULTIPLY_RUN):
+            instruction = self._instruction(binary_addr, end)
+            if instruction is None:
+                break
+            c, mnemonic, operands = instruction
+            if (mnemonic, operands) in (("add", "hl,hl"), ("add", "a,a")) or mnemonic == "sla":
+                doublings += 1
+                if doublings == 2:
+                    return True
+            elif mnemonic not in _MULTIPLY_MNEMONICS:
+                break
+            binary_addr += c.length()
+        return False
+
+    def _multiplication(self, start, end):
+        """Follow the code from start, one instruction after another, with
+        what's in the registers as linear forms (see linear.Lin) of what's
+        in them before (its inputs): LD between registers, or of an
+        immediate value; ADD HL,rr, INC rr, DEC rr, EX DE,HL; ADD A,r or n,
+        SUB r or n, SLA r, INC r and DEC r; and AND A and OR A (which only
+        set the flags) and PUSH. Before the first doubling, an input changed by a
+        constant becomes an input of its own (see linear.adjusted()). It
+        stops at anything else, at an instruction that other code comes
+        into, or after _MAX_MULTIPLY_RUN instructions. Numbers are whole
+        numbers, as the code means them (nothing overflows). Returns (the
+        binary address after the longest run that multiplies by a constant,
+        its comment, and what it does, the registers its first instruction
+        sets, and those it reads from before it, to compare with a run that
+        starts later), or None (see linear.multiply_text())."""
+        import cpuz80
+        labels = session.current().labels.labels
+        state = self.state_before(start)
+        regs = {}           # each register: ('b', Lin) for a byte, or ('w', _Wide, 0 or 1) for a byte of a pair's value
+        inputs = {}         # each input's key: how it's shown
+        wides = []
+        candidates = []
+
+        class Stop(Exception):
+            pass
+
+        read_constants = set()      # registers read from the state, with a value it knows
+
+        def get(register):
+            if register not in regs:
+                value = state[register]
+                if value is not None:
+                    read_constants.add(register)
+                    regs[register] = ("b", linear.Lin.constant(value))
+                else:
+                    key = ("reg", register)
+                    inputs[key] = register.upper()
+                    regs[register] = ("b", linear.Lin.input(key))
+            return regs[register]
+
+        def put(register, descriptor):
+            regs[register] = descriptor
+            for wide in wides:
+                for part, place in wide.locs.items():
+                    if place == register and not (descriptor[0] == "w" and descriptor[1] is wide and descriptor[2] == part):
+                        wide.locs[part] = None
+            if descriptor[0] == "w" and descriptor[1].locs.get(descriptor[2]) is None:
+                descriptor[1].locs[descriptor[2]] = register
+
+        def byte_form(register):
+            descriptor = get(register)
+            if descriptor[0] != "b":
+                raise Stop()
+            return descriptor[1]
+
+        def get_pair(pair):
+            high, low = _PAIR_REGISTERS[pair]
+            h, l = get(high), get(low)
+            if h[0] == "w" and l[0] == "w" and h[1] is l[1] and h[2] == 1 and l[2] == 0:
+                return h[1].lin
+            if h[0] == "b" and l[0] == "b":
+                return h[1].times(256).plus(l[1])
+            raise Stop()
+
+        def set_pair(pair, lin):
+            high, low = _PAIR_REGISTERS[pair]
+            wide = _Wide(lin, {0: low, 1: high})
+            wides.append(wide)
+            regs[low] = regs[high] = None
+            put(low, ("w", wide, 0))
+            put(high, ("w", wide, 1))
+
+        def immediate(binary_addr, c):
+            part = c.part(cpuz80.Imm8) or c.part(cpuz80.Imm16)
+            operand_addr = binary_addr + part.offset
+            if isinstance(part, cpuz80.Imm8):
+                value = session.current().memory.binary[operand_addr]
+                return linear.Lin.constant(value, (operand_addr, 0, 1))
+            return linear.Lin.constant(memorymanager.get_u16_binary(operand_addr), (operand_addr, 0, 2))
+
+        def adjusted(form, delta, amount_text):
+            return linear.adjusted(form, delta, amount_text, inputs, Stop)
+
+        doubled = False
+        first_writes = frozenset()
+        binary_addr = start
+        try:
+            for count in range(_MAX_MULTIPLY_RUN):
+                instruction = self._instruction(binary_addr, end)
+                if instruction is None:
+                    break
+                c, mnemonic, operands = instruction
+                if count > 0:
+                    label = labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
+                    if label is not None and label.references or binary_addr in self.explicit_entry_points:
+                        break
+                after = binary_addr + c.length()
+                result = None
+                m = re.fullmatch(r"([abcdehl]),([abcdehl]|N)", operands)
+                if mnemonic == "ld" and m is not None:
+                    put(m.group(1), get(m.group(2)) if m.group(2) != "N" else ("b", immediate(binary_addr, c)))
+                    result = m.group(1)
+                elif mnemonic == "ld" and re.fullmatch(r"(bc|de|hl),N", operands):
+                    set_pair(operands[:2], immediate(binary_addr, c))
+                    result = operands[:2]
+                elif mnemonic == "add" and operands in ("hl,bc", "hl,de", "hl,hl"):
+                    if operands == "hl,hl":
+                        doubled = True
+                    set_pair("hl", get_pair("hl").plus(get_pair(operands[3:])))
+                    result = "hl"
+                elif mnemonic in ("inc", "dec") and operands in ("bc", "de", "hl"):
+                    delta = 1 if mnemonic == "inc" else -1
+                    lin = get_pair(operands)
+                    set_pair(operands, adjusted(lin, delta, "1") if not doubled else lin.plus_constant(delta))
+                    result = operands
+                elif mnemonic == "ex" and operands == "de,hl":
+                    d, e, h, l = get("d"), get("e"), get("h"), get("l")
+                    for register in "dehl":
+                        regs[register] = None
+                    for wide in wides:
+                        wide.locs = {part: {"d": "h", "e": "l", "h": "d", "l": "e"}.get(place, place) for part, place in wide.locs.items()}
+                    regs.update({"d": h, "e": l, "h": d, "l": e})
+                    result = "de"
+                elif mnemonic == "add" and re.fullmatch(r"a,([abcdehl]|N)", operands):
+                    other = operands[2:]
+                    if other == "a":
+                        doubled = True
+                    form = immediate(binary_addr, c) if other == "N" else byte_form(other)
+                    if not doubled and other == "N":
+                        put("a", ("b", adjusted(byte_form("a"), form.const, classification.get_constant8(binary_addr + 1))))
+                    else:
+                        put("a", ("b", byte_form("a").plus(form)))
+                    result = "a"
+                elif mnemonic == "sub" and re.fullmatch(r"[abcdehl]|N", operands):
+                    form = immediate(binary_addr, c) if operands == "N" else byte_form(operands)
+                    if not doubled and operands == "N":
+                        put("a", ("b", adjusted(byte_form("a"), -form.const, classification.get_constant8(binary_addr + 1))))
+                    else:
+                        put("a", ("b", byte_form("a").plus(form, -1)))
+                    result = "a"
+                elif mnemonic == "sla" and re.fullmatch(r"[abcdehl]", operands):
+                    doubled = True
+                    put(operands, ("b", byte_form(operands).times(2)))
+                    result = operands
+                elif mnemonic in ("inc", "dec") and re.fullmatch(r"[abcdehl]", operands):
+                    delta = 1 if mnemonic == "inc" else -1
+                    form = byte_form(operands)
+                    put(operands, ("b", adjusted(form, delta, "1") if not doubled else form.plus_constant(delta)))
+                    result = operands
+                elif (mnemonic, operands) in (("and", "a"), ("or", "a")) or mnemonic == "push":
+                    pass
+                else:
+                    break
+                binary_addr = after
+                if count == 0:
+                    first_writes = frozenset(_PAIR_REGISTERS.get(result, (result,))) if result is not None else frozenset()
+                if result is not None:
+                    if len(result) == 2:
+                        candidates.append((after, result, get_pair(result), True))
+                    else:
+                        descriptor = get(result)
+                        if descriptor[0] == "b":
+                            candidates.append((after, result, descriptor[1], False))
+        except Stop:
+            pass
+
+        def pair_name(high, low):
+            if high[0] == "reg" and low[0] == "reg":
+                for pair, (h, l) in _PAIR_REGISTERS.items():
+                    if (h, l) == (high[1], low[1]):
+                        return pair.upper()
+            return None
+
+        for after, result, form, wide in reversed(candidates):
+            if wide:
+                high, low = _PAIR_REGISTERS[result]
+                output = (result.upper(), (("reg", low), ("reg", high)))
+            else:
+                output = (result.upper(), (("reg", result),))
+            text = linear.multiply_text(form, wide, output, inputs, pair_name, bits=False)
+            if text is not None:
+                signature = (tuple(sorted(form.terms.items(), key=repr)), form.const, result)
+                return after, text, signature, first_writes, linear.places_read(form) | read_constants
+        return None
+
+
+class _Wide:
+    """A register pair's value (see ArithZ80._multiplication()): 'lin' (a
+    linear.Lin), and the registers its bytes are in, 'locs' ({0: low byte,
+    1: high byte})."""
+
+    def __init__(self, lin, locs):
+        self.lin = lin
+        self.locs = dict(locs)
+
+
+# The mnemonics ArithZ80._multiplication() follows, and the most
+# instructions it follows
+_MULTIPLY_MNEMONICS = {"ld", "add", "sub", "inc", "dec", "ex", "sla", "and", "or", "push"}
+_MAX_MULTIPLY_RUN = 16
 
 
 # ************************************************************************************************
