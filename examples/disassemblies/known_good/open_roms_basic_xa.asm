@@ -176,6 +176,7 @@ basic_signature
 sub_ca14f
     ldy #0                                                            // a14f: a0 00       ..
     jsr le188                                                         // a151: 20 88 e1     ..
+    // Increment basic_text_ptr (16 bits)
     inc basic_text_ptr                                                // a154: e6 7a       ..
     bne return_1                                                      // a156: d0 02       P.
     inc basic_text_ptr+1                                              // a158: e6 7b       ..
@@ -188,6 +189,7 @@ ca15b
     // On Entry:
     //     basic_string_descriptor_ptr, basic_strings_bottom and basic_strings_bottom+1
     //     are inputs
+    // Add the byte at basic_string_descriptor_ptr to basic_strings_bottom (16 bits)
     clc                                                               // a15b: 18          .
     lda basic_strings_bottom                                          // a15c: a5 33       .3
     adc basic_string_descriptor_ptr                                   // a15e: 65 50       .p
@@ -204,6 +206,7 @@ sub_ca167
     //     A is an input
     //     basic_text_ptr and basic_text_ptr+1 are inputs
     sta basic_string_descriptor_ptr                                   // a167: 85 50       .p
+    // Subtract the byte at basic_string_descriptor_ptr from basic_text_ptr (16 bits)
     sec                                                               // a169: 38          8
     lda basic_text_ptr                                                // a16a: a5 7a       ..
     sbc basic_string_descriptor_ptr                                   // a16c: e5 50       .p
@@ -325,6 +328,8 @@ sub_ca225
     //     basic_arrays_end, basic_arrays_end+1, basic_strings_bottom and
     //     basic_strings_bottom+1 are inputs
     sta basic_string_descriptor_ptr                                   // a225: 85 50       .p
+    // Subtract the byte at basic_string_descriptor_ptr from basic_strings_bottom (16
+    // bits)
     sec                                                               // a227: 38          8
     lda basic_strings_bottom                                          // a228: a5 33       .3
     sbc basic_string_descriptor_ptr                                   // a22a: e5 50       .p
@@ -355,6 +360,7 @@ sub_ca259
     //     basic_index2, basic_index2+1, basic_multiply_result, basic_multiply_result+1
     //     and basic_multiply_result+3 are inputs
     sty basic_multiply_result+4                                       // a259: 84 2a       .*
+    // Subtract the byte at basic_multiply_result+4 from basic_index2 (16 bits)
     sec                                                               // a25b: 38          8
     lda basic_index2                                                  // a25c: a5 24       .$
     sbc basic_multiply_result+4                                       // a25e: e5 2a       .*
@@ -363,6 +369,8 @@ sub_ca259
     dec basic_index2+1                                                // a264: c6 25       F%
 // $a266 referenced 1 time by $a262
 ca266
+    // Subtract the byte at basic_multiply_result+4 from basic_multiply_result (16
+    // bits)
     sec                                                               // a266: 38          8
     lda basic_multiply_result                                         // a267: a5 26       .&
     sbc basic_multiply_result+4                                       // a269: e5 2a       .*
@@ -418,6 +426,7 @@ basic_command_stop
     cmp #$ff                                                          // a2b6: c9 ff       I.
     beq basic_command_end                                             // a2b8: f0 0c       ..
     ldx #4                                                            // a2ba: a2 04       ..
+    // Print " in "
     jsr sub_cb959                                                     // a2bc: 20 59 b9     y.
     lda basic_current_line+1                                          // a2bf: a5 3a       .:
     ldx basic_current_line                                            // a2c1: a6 39       .9
@@ -439,6 +448,8 @@ sub_ca2f0
     iny                                                               // a2f7: c8          H
     jsr le195                                                         // a2f8: 20 95 e1     ..
     sta basic_garbage_flag                                            // a2fb: 85 0f       ..
+    // Subtract basic_statement_ptr from basic_garbage_flag:basic_input_buffer_index
+    // (16 bits)
     lda basic_input_buffer_index                                      // a2fd: a5 0b       ..
     sec                                                               // a2ff: 38          8
     sbc basic_statement_ptr                                           // a300: e5 3d       .=
@@ -516,6 +527,8 @@ ca3e1
 // $a3ed referenced 1 time by $a3e1
 ca3ed
     dec basic_string_descriptor_ptr                                   // a3ed: c6 50       Fp
+    // Add the byte at basic_string_descriptor_ptr to basic_string_descriptor_ptr+1 (16
+    // bits)
     clc                                                               // a3ef: 18          .
     lda basic_string_descriptor_ptr+1                                 // a3f0: a5 51       .q
     adc basic_string_descriptor_ptr                                   // a3f2: 65 50       .p
@@ -606,6 +619,7 @@ sub_ca454
     //     basic_arrays_end, basic_arrays_end+1, basic_strings_bottom,
     //     basic_strings_bottom+1, fac1_exponent, fac1_mantissa and fac1_mantissa+1 are
     //     inputs
+    // Set basic_index2 to basic_strings_bottom - basic_arrays_end (16 bits)
     sec                                                               // a454: 38          8
     lda basic_strings_bottom                                          // a455: a5 33       .3
     sbc basic_arrays_end                                              // a457: e5 31       .1
@@ -614,6 +628,7 @@ sub_ca454
     sbc basic_arrays_end+1                                            // a45d: e5 32       .2
     sta basic_index2+1                                                // a45f: 85 25       .%
     bcc ca480                                                         // a461: 90 1d       ..
+    // Subtract fac1_mantissa from basic_index2 (16 bits)
     lda basic_index2                                                  // a463: a5 24       .$
     sbc fac1_mantissa                                                 // a465: e5 62       ..
     sta basic_index2                                                  // a467: 85 24       .$
@@ -741,6 +756,7 @@ ca505
 
 // $a50d referenced 1 time by $a508
 ca50d
+    // Set basic_text_ptr to basic_statement_ptr + 4 (16 bits)
     lda basic_statement_ptr                                           // a50d: a5 3d       .=
     clc                                                               // a50f: 18          .
     adc #4                                                            // a510: 69 04       ..
@@ -922,11 +938,13 @@ ca5ea
     sta basic_multiply_result+3                                       // a5f9: 85 29       .)
     ora basic_multiply_result+2                                       // a5fb: 05 28       .(
     beq ca615                                                         // a5fd: f0 16       ..
+    // Increment basic_multiply_result+2 (16 bits)
     inc basic_multiply_result+2                                       // a5ff: e6 28       .(
     bne ca605                                                         // a601: d0 02       P.
     inc basic_multiply_result+3                                       // a603: e6 29       .)
 // $a605 referenced 1 time by $a601
 ca605
+    // Set basic_multiply_result to basic_index2 + 7 (16 bits)
     clc                                                               // a605: 18          .
     lda basic_index2                                                  // a606: a5 24       .$
     adc #7                                                            // a608: 69 07       ..
@@ -937,6 +955,7 @@ ca605
     jsr sub_cb1c0                                                     // a612: 20 c0 b1     ..
 // $a615 referenced 1 time by $a5fd
 ca615
+    // Add 7 to basic_arrays_end (16 bits)
     clc                                                               // a615: 18          .
     lda basic_arrays_end                                              // a616: a5 31       .1
     adc #7                                                            // a618: 69 07       ..
@@ -945,6 +964,7 @@ ca615
     inc basic_arrays_end+1                                            // a61e: e6 32       .2
 // $a620 referenced 1 time by $a61c
 ca620
+    // Add 7 to basic_arrays_start (16 bits)
     clc                                                               // a620: 18          .
     lda basic_arrays_start                                            // a621: a5 2f       ./
     adc #7                                                            // a623: 69 07       ..
@@ -1136,11 +1156,13 @@ ca6ee
     tax                                                               // a6f9: aa          .
     jsr sub_cb953                                                     // a6fa: 20 53 b9     s.
     ldx #3                                                            // a6fd: a2 03       ..
+    // Print " error"
     jsr sub_cb959                                                     // a6ff: 20 59 b9     y.
     lda basic_current_line+1                                          // a702: a5 3a       .:
     cmp #$ff                                                          // a704: c9 ff       I.
     beq ca714                                                         // a706: f0 0c       ..
     ldx #4                                                            // a708: a2 04       ..
+    // Print " in "
     jsr sub_cb959                                                     // a70a: 20 59 b9     y.
     lda basic_current_line+1                                          // a70d: a5 3a       .:
     ldx basic_current_line                                            // a70f: a6 39       .9
@@ -1157,6 +1179,7 @@ ca714
 sub_ca71b
     // On Entry:
     //     basic_text_ptr and basic_text_ptr+1 are inputs
+    // Decrement basic_text_ptr (16 bits)
     lda basic_text_ptr                                                // a71b: a5 7a       ..
     sec                                                               // a71d: 38          8
     sbc #1                                                            // a71e: e9 01       ..
@@ -1598,6 +1621,9 @@ sub_cab1e
     txa                                                               // ab22: 8a          .
     pha                                                               // ab23: 48          h
     ldy #0                                                            // ab24: a0 00       ..
+    // Output $12 (reverse on)
+    // Print "?"
+    // Output $92 (reverse off)
 // $ab26 referenced 1 time by $ab32
 loop_cab26
     tya                                                               // ab26: 98          .
@@ -1703,6 +1729,9 @@ cabc3
     pha                                                               // abc4: 48          h
     lda #$88                                                          // abc5: a9 88       ..
     ldy #$af                                                          // abc7: a0 af       ..
+    // Output $12 (reverse on)
+    // Print "?"
+    // Output $92 (reverse off)
     jsr sub_cab1e                                                     // abc9: 20 1e ab     ..
     pla                                                               // abcc: 68          .
     tay                                                               // abcd: a8          .
@@ -1903,6 +1932,7 @@ cacd0
     lda basic_strings_bottom                                          // acd6: a5 33       .3
     cmp basic_text_ptr                                                // acd8: c5 7a       E.
     bne cacf6                                                         // acda: d0 1a       P.
+    // Add basic_index1 to basic_strings_bottom (16 bits)
     clc                                                               // acdc: 18          .
     lda basic_index1                                                  // acdd: a5 22       ."
     adc basic_strings_bottom                                          // acdf: 65 33       .3
@@ -1935,6 +1965,7 @@ cad03
     sta basic_multiply_result+2                                       // ad08: 85 28       .(
     lda #0                                                            // ad0a: a9 00       ..
     sta basic_multiply_result+3                                       // ad0c: 85 29       .)
+    // Add 2 to basic_multiply_result+2 (16 bits)
     clc                                                               // ad0e: 18          .
     lda basic_multiply_result+2                                       // ad0f: a5 28       .(
     adc #2                                                            // ad11: 69 02       ..
@@ -1945,6 +1976,7 @@ cad03
 cad19
     iny                                                               // ad19: c8          H
     jsr le366                                                         // ad1a: 20 66 e3     ..
+    // Add basic_multiply_result+2 to basic_index2 (16 bits)
     clc                                                               // ad1d: 18          .
     lda basic_index2                                                  // ad1e: a5 24       .$
     adc basic_multiply_result+2                                       // ad20: 65 28       .(
@@ -1952,6 +1984,7 @@ cad19
     lda basic_index2+1                                                // ad24: a5 25       .%
     adc basic_multiply_result+3                                       // ad26: 65 29       .)
     sta basic_index2+1                                                // ad28: 85 25       .%
+    // Decrement basic_index2 (16 bits)
     sec                                                               // ad2a: 38          8
     lda basic_index2                                                  // ad2b: a5 24       .$
     sbc #1                                                            // ad2d: e9 01       ..
@@ -1960,6 +1993,7 @@ cad19
     dec basic_index2+1                                                // ad33: c6 25       F%
 // $ad35 referenced 1 time by $ad31
 cad35
+    // Set basic_multiply_result to basic_index2 + basic_index1 (16 bits)
     clc                                                               // ad35: 18          .
     lda basic_index2                                                  // ad36: a5 24       .$
     adc basic_index1                                                  // ad38: 65 22       ."
@@ -1979,6 +2013,7 @@ cad35
     lda fac1_mantissa                                                 // ad58: a5 62       ..
     cmp basic_text_ptr                                                // ad5a: c5 7a       E.
     bne cad69                                                         // ad5c: d0 0b       P.
+    // Set fac1_mantissa to fac1_mantissa+1:A + basic_index1 (16 bits)
     clc                                                               // ad5e: 18          .
     adc basic_index1                                                  // ad5f: 65 22       ."
     sta fac1_mantissa                                                 // ad61: 85 62       ..
@@ -1993,6 +2028,7 @@ cad69
     lda fac2_mantissa                                                 // ad6f: a5 6a       ..
     cmp basic_text_ptr                                                // ad71: c5 7a       E.
     bne cad80                                                         // ad73: d0 0b       P.
+    // Set fac2_mantissa to fac2_mantissa+1:A + basic_index1 (16 bits)
     clc                                                               // ad75: 18          .
     adc basic_index1                                                  // ad76: 65 22       ."
     sta fac2_mantissa                                                 // ad78: 85 6a       ..
@@ -2251,6 +2287,7 @@ caedf
 loop_caee1
     inx                                                               // aee1: e8          .
     jsr sub_ca290                                                     // aee2: 20 90 a2     ..
+    // Increment basic_line_number (16 bits)
     inc basic_line_number                                             // aee5: e6 14       ..
     bne caeeb                                                         // aee7: d0 02       P.
     inc basic_line_number+1                                           // aee9: e6 15       ..
@@ -2321,6 +2358,7 @@ loop_caf14
     iny                                                               // af4f: c8          H   // Y=3
     lda basic_index1+1                                                // af50: a5 23       .#
     sta (basic_arrays_end),y                                          // af52: 91 31       .1
+    // Add the byte at fac1_sign to basic_arrays_end (16 bits)
     clc                                                               // af54: 18          .
     lda fac1_sign                                                     // af55: a5 66       ..
     adc basic_arrays_end                                              // af57: 65 31       .1
@@ -2334,11 +2372,13 @@ caf5f
 loop_caf61
     lda #0                                                            // af61: a9 00       ..
     sta (basic_arrays_end),y                                          // af63: 91 31       .1  // Offset Y=0
+    // Increment basic_arrays_end (16 bits)
     inc basic_arrays_end                                              // af65: e6 31       .1
     bne caf6b                                                         // af67: d0 02       P.
     inc basic_arrays_end+1                                            // af69: e6 32       .2
 // $af6b referenced 1 time by $af67
 caf6b
+    // Decrement fac1_mantissa (16 bits)
     sec                                                               // af6b: 38          8
     lda fac1_mantissa                                                 // af6c: a5 62       ..
     sbc #1                                                            // af6e: e9 01       ..
@@ -2758,6 +2798,7 @@ loop_cb427
     jsr sub_cbbff                                                     // b427: 20 ff bb     ..
     bcc cb43e                                                         // b42a: 90 12       ..
     inx                                                               // b42c: e8          .
+    // Subtract laabd,Y:le3ba,Y from fac1_exponent (16 bits)
     sec                                                               // b42d: 38          8   // Redundant instruction?
     lda fac1_exponent                                                 // b42e: a5 61       ..
     sbc le3ba,y                                                       // b430: f9 ba e3    ...
@@ -3028,6 +3069,7 @@ cb624
 // $b63d referenced 2 times by $b62b, $b634
 cb63d
     inc basic_index2+1                                                // b63d: e6 25       .%
+    // Subtract lb85c,Y:le4cd,Y:le265,Y from basic_index1 (24 bits)
     sec                                                               // b63f: 38          8   // Redundant instruction?
     lda basic_index1                                                  // b640: a5 22       ."
     sbc le265,y                                                       // b642: f9 65 e2    ...
@@ -3228,6 +3270,7 @@ cb81d
 loop_cb81e
     cpx #0                                                            // b81e: e0 00       ..
     beq cb83b                                                         // b820: f0 19       ..
+    // Add lb85c,Y:le4cd,Y:le265,Y to basic_index1 (24 bits)
     clc                                                               // b822: 18          .
     lda le265,y                                                       // b823: b9 65 e2    ...
     adc basic_index1                                                  // b826: 65 22       ."
@@ -3464,6 +3507,7 @@ sub_cb9eb
     sta (basic_program_start),y                                       // b9ee: 91 2b       .+
     iny                                                               // b9f0: c8          H   // Y=1
     sta (basic_program_start),y                                       // b9f1: 91 2b       .+
+    // Set basic_variables_start to basic_program_start + 2 (16 bits)
     clc                                                               // b9f3: 18          .
     lda basic_program_start                                           // b9f4: a5 2b       .+
     adc #2                                                            // b9f6: 69 02       ..
@@ -3489,6 +3533,7 @@ basic_command_clr
     sta basic_arrays_end+1                                            // ba15: 85 32       .2
     jsr le080                                                         // ba17: 20 80 e0     ..
 basic_command_restore
+    // Set basic_data_ptr to basic_program_start - 1 (16 bits)
     sec                                                               // ba1a: 38          8
     lda basic_program_start                                           // ba1b: a5 2b       .+
     sbc #1                                                            // ba1d: e9 01       ..
@@ -3536,6 +3581,7 @@ cba3d
     sta basic_line_number+1                                           // ba64: 85 15       ..
     bcs cba86                                                         // ba66: b0 1e       ..
     pla                                                               // ba68: 68          .
+    // Add A to basic_line_number (16 bits)
     clc                                                               // ba69: 18          .   // Redundant instruction?
     adc basic_line_number                                             // ba6a: 65 14       ..
     sta basic_line_number                                             // ba6c: 85 14       ..
@@ -3693,6 +3739,7 @@ loop_cbb8c
 // $bb91 referenced 1 time by $bb8a
 cbb91
     iny                                                               // bb91: c8          H
+    // Add Y to basic_string_temp_ptr (16 bits)
     tya                                                               // bb92: 98          .
     clc                                                               // bb93: 18          .
     adc basic_string_temp_ptr                                         // bb94: 65 35       .5
@@ -3758,6 +3805,7 @@ loop_cbbe5
     cmp #0                                                            // bbe8: c9 00       I.
     bne loop_cbbe5                                                    // bbea: d0 f9       P.
     clc                                                               // bbec: 18          .
+    // Add Y to basic_string_temp_ptr (16 bits)
     tya                                                               // bbed: 98          .
     adc basic_string_temp_ptr                                         // bbee: 65 35       .5
     sta basic_string_temp_ptr                                         // bbf0: 85 35       .5
@@ -4062,6 +4110,7 @@ cbd57
     lda fac1_exponent                                                 // bd67: a5 61       ..
     asl                                                               // bd69: 0a          .
     jsr sub_cbdd3                                                     // bd6a: 20 d3 bd     S.
+    // Add fac1_mantissa to basic_variable_ptr (16 bits)
     clc                                                               // bd6d: 18          .
     lda fac1_mantissa                                                 // bd6e: a5 62       ..
     adc basic_variable_ptr                                            // bd70: 65 47       .g
@@ -4161,6 +4210,7 @@ sub_cbdd3
     // On Entry:
     //     A is an input
     //     basic_variable_ptr and basic_variable_ptr+1 are inputs
+    // Add A to basic_variable_ptr (16 bits)
     clc                                                               // bdd3: 18          .
     adc basic_variable_ptr                                            // bdd4: 65 47       .g
     sta basic_variable_ptr                                            // bdd6: 85 47       .g
@@ -4493,12 +4543,14 @@ sub_cbfc4
     lda basic_statement_ptr+1                                         // bfc8: a5 3e       .>
     sta basic_multiply_result+1                                       // bfca: 85 27       .'
     clc                                                               // bfcc: 18          .
+    // Set basic_index2 to basic_multiply_result + X (16 bits)
     txa                                                               // bfcd: 8a          .
     adc basic_multiply_result                                         // bfce: 65 26       .&
     sta basic_index2                                                  // bfd0: 85 24       .$
     lda basic_multiply_result+1                                       // bfd2: a5 27       .'
     adc #0                                                            // bfd4: 69 00       ..
     sta basic_index2+1                                                // bfd6: 85 25       .%
+    // Set basic_multiply_result+2 to basic_variables_start - basic_index2 (16 bits)
     lda basic_variables_start                                         // bfd8: a5 2d       .-
     sec                                                               // bfda: 38          8
     sbc basic_index2                                                  // bfdb: e5 24       .$

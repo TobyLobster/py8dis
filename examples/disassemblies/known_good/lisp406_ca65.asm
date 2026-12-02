@@ -294,6 +294,7 @@ LOOP3:
     clc                                            ; 80d3: 18          .
     adc #>(HILISP-LISVAL)                          ; 80d4: 69 57       iW
     sta (RELBS),y                                  ; 80d6: 91 7a       .z
+    ; Add 3 to RELBS (16 bits)
     lda RELBS                                      ; 80d8: a5 7a       .z
     clc                                            ; 80da: 18          .
     adc #3                                         ; 80db: 69 03       i.  ; Next vector
@@ -684,6 +685,7 @@ POPPLE:
     ldy POPPY                                      ; 835c: a4 8d       ..  ; Fetch Y back
     bne POPPLE                                     ; 835e: d0 e1       ..  ; More bindings?
     lda (SP),y                                     ; 8360: b1 7e       .~  ; Offset Y=0
+    ; Add A to SP (16 bits)
     clc                                            ; 8362: 18          .   ; Set stack pointer
     adc SP                                         ; 8363: 65 7e       e~  ; to bottom of work-
     sta SP                                         ; 8365: 85 7e       .~  ; Space area as if
@@ -1808,6 +1810,7 @@ MKRTS:
     rts                                            ; 89d2: 60          `
 
 NEXTAD:
+    ; Increment AD (16 bits)
     inc AD                                         ; 89d3: e6 87       ..
     bne NEXTAA                                     ; 89d5: d0 02       ..
     inc AD+1                                       ; 89d7: e6 88       ..
@@ -1816,6 +1819,7 @@ NEXTAA:
     ;     AA, AA+1, AB and AB+1 are inputs
     ; On Exit:
     ;     X is preserved
+    ; Increment AA (16 bits)
     inc AA                                         ; 89d9: e6 1e       ..
     bne NAAB                                       ; 89db: d0 02       ..
     inc AA+1                                       ; 89dd: e6 1f       ..
@@ -1866,6 +1870,7 @@ CHKCLM:
     lda (CELL),y                                   ; 8a16: b1 7c       .|
     cmp ACL+1                                      ; 8a18: c5 73       .s
     bne NXTCLL                                     ; 8a1a: d0 2f       ./
+    ; Set AD to CELL + 6 (16 bits)
     lda CELL                                       ; 8a1c: a5 7c       .|
     adc #5                                         ; 8a1e: 69 05       i.  ; Carry is set, so adding 6
     sta AD                                         ; 8a20: 85 87       ..
@@ -1899,6 +1904,7 @@ NXTCLL:
     bcc CHKCLM                                     ; 8a4e: 90 c1       ..
     lda ACL+1                                      ; 8a50: a5 73       .s
     jsr ALCHAR                                     ; 8a52: 20 43 84     C.
+    ; Set AD to POINT + 6 (16 bits)
     lda POINT                                      ; 8a55: a5 7a       .z
     clc                                            ; 8a57: 18          .   ; Redundant instruction?
     adc #6                                         ; 8a58: 69 06       i.
@@ -1991,6 +1997,7 @@ GETSSP:
     sta POINT+1                                    ; 8ac2: 85 7b       .{
     ldy #0                                         ; 8ac4: a0 00       ..
     lda (POINT),y                                  ; 8ac6: b1 7a       .z
+    ; Add A to POINT (16 bits)
     clc                                            ; 8ac8: 18          .
     adc POINT                                      ; 8ac9: 65 7a       ez
     sta POINT                                      ; 8acb: 85 7a       .z
@@ -3151,6 +3158,7 @@ NXIT:
     ; On Entry:
     ;     A is an input
     ;     RELBS and RELBS+1 are inputs
+    ; Add A to RELBS (16 bits)
     clc                                            ; 9140: 18          .   ; Step to next item
     adc RELBS                                      ; 9141: 65 7a       ez
     sta RELBS                                      ; 9143: 85 7a       .z
@@ -4841,6 +4849,7 @@ RUBBSH:
     sta OLDEXT                                     ; 9b57: 85 1b       ..
     lda AREVAL+1                                   ; 9b59: ad 2e 04    ...
     sta OLDEXT+1                                   ; 9b5c: 85 1c       ..
+    ; Increment GCNO (16 bits)
     inc GCNO                                       ; 9b5e: e6 00       ..
     bne HGCA                                       ; 9b60: d0 02       ..
     inc GCNO+1                                     ; 9b62: e6 01       ..
@@ -4902,6 +4911,7 @@ STCOLL:
     bne STCOLL                                     ; 9bc3: d0 fb       ..
     lda (CELL),y                                   ; 9bc5: b1 7c       .|  ; Offset Y=0
 BOWDUN:
+    ; Add A + 1 to CELL (16 bits)
     sec                                            ; 9bc7: 38          8
     adc CELL                                       ; 9bc8: 65 7c       e|  ; +1 because carry is set
     sta CELL                                       ; 9bca: 85 7c       .|
@@ -5074,6 +5084,7 @@ ASP:
     jsr AJCELL                                     ; 9cc9: 20 f5 9d     ..
     pla                                            ; 9ccc: 68          h
 NOLEAP:
+    ; Add A + 1 to CELL (16 bits)
     sec                                            ; 9ccd: 38          8
     adc CELL                                       ; 9cce: 65 7c       e|  ; +1 because carry is set
     sta CELL                                       ; 9cd0: 85 7c       .|
@@ -5171,6 +5182,7 @@ BITMOV:
     cpy GCA                                        ; 9d62: c4 04       ..
     bcc BITMOV                                     ; 9d64: 90 f7       ..
     bne SAL                                        ; 9d66: d0 b5       ..  ; If GCA is zero loop
+    ; Add Y to AD (16 bits)
     tya                                            ; 9d68: 98          .
     clc                                            ; 9d69: 18          .
     adc AD                                         ; 9d6a: 65 87       e.
@@ -5214,6 +5226,7 @@ CLUPB:
     jsr PINT                                       ; 9daa: 20 57 8c     W.
     ldx #COLOFF                                    ; 9dad: a2 3a       .:
     jsr MESSAG                                     ; 9daf: 20 00 85     .. ; ' Bytes collected '
+    ; Set ACL to SP - AREVAL (16 bits)
     sec                                            ; 9db2: 38          8
     lda SP                                         ; 9db3: a5 7e       .~
     sbc AREVAL                                     ; 9db5: ed 2d 04    .-.
@@ -5372,6 +5385,7 @@ ERRORS:
 ERROR:
     lda #osbyte_acknowledge_escape                 ; 9e87: a9 7e       .~  ; Ack escape
     jsr OSBYTE                                     ; 9e89: 20 f4 ff     .. ; Clear escape condition and perform escape effects
+    ; Increment ERRCNT (16 bits)
     clc                                            ; 9e8c: 18          .   ; Increment error count
     lda ERRCNT                                     ; 9e8d: a5 0d       ..
     adc #1                                         ; 9e8f: 69 01       i.

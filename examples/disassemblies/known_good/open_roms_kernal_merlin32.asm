@@ -337,6 +337,7 @@ ce1db
 
 ; $e4d3 referenced 1 time by $ffea
 ce4d3
+    ; Increment jiffy_clock (24 bits, high byte first)
     inc jiffy_clock+2                                                 ; e4d3: e6 a2       ..
     bne ce4dd                                                         ; e4d5: d0 06       P.
     inc jiffy_clock+1                                                 ; e4d7: e6 a1       ..
@@ -589,6 +590,7 @@ loop_ce603
     sta io_end_ptr+1                                                  ; e62a: 85 af       ..
     lda secondary_address                                             ; e62c: a5 b9       ..
     bne ce652                                                         ; e62e: d0 22       P"
+    ; Subtract io_start_ptr from io_end_ptr (16 bits)
     sec                                                               ; e630: 38          8
     lda io_end_ptr                                                    ; e631: a5 ae       ..
     sbc io_start_ptr                                                  ; e633: e5 c1       .A
@@ -600,6 +602,7 @@ loop_ce603
     sta io_start_ptr                                                  ; e63f: 85 c1       .A
     lda load_address_temp+1                                           ; e641: a5 c4       .D
     sta io_start_ptr+1                                                ; e643: 85 c2       .B
+    ; Add io_start_ptr to io_end_ptr (16 bits)
     clc                                                               ; e645: 18          .
     lda io_end_ptr                                                    ; e646: a5 ae       ..
     adc io_start_ptr                                                  ; e648: 65 c1       .A
@@ -882,6 +885,7 @@ ce7b1
     bcs ce73e                                                         ; e7b4: b0 88       ..
     jsr sub_cfe99                                                     ; e7b6: 20 99 fe     ..
     bcs ce73e                                                         ; e7b9: b0 83       ..
+    ; Increment io_end_ptr (16 bits)
     inc io_end_ptr                                                    ; e7bb: e6 ae       ..
     bne ce7c1                                                         ; e7bd: d0 02       P.
     inc io_end_ptr+1                                                  ; e7bf: e6 af       ..
@@ -1357,6 +1361,7 @@ cea69
 
 ; $ea6c referenced 1 time by $ea5f
 cea6c
+    ; Set tape_timing_constant to l0105,X - 2 (16 bits)
     sec                                                               ; ea6c: 38          8
     lda l0105,x                                                       ; ea6d: bd 05 01    ...
     sbc #2                                                            ; ea70: e9 02       ..
@@ -1435,6 +1440,7 @@ sub_ceb48
 
 ; $eb61 referenced 1 time by $eb5b
 ceb61
+    ; Add A to keyboard_table_ptr (16 bits)
     clc                                                               ; eb61: 18          .
     adc keyboard_table_ptr                                            ; eb62: 65 f5       ..
     sta keyboard_table_ptr                                            ; eb64: 85 f5       ..
@@ -1539,6 +1545,7 @@ sub_cebf0
     beq cec0b                                                         ; ebfb: f0 0e       ..
 ; $ebfd referenced 1 time by $ec09
 loop_cebfd
+    ; Add $28 to screen_line_ptr (16 bits)
     lda #$28 ; '('                                                    ; ebfd: a9 28       .(
     clc                                                               ; ebff: 18          .
     adc screen_line_ptr                                               ; ec00: 65 d1       .Q
@@ -3446,6 +3453,7 @@ cf697
     ldy cursor_row                                                    ; f6a8: a4 d6       .V
     lda screen_line_links,y                                           ; f6aa: b9 d9 00    .Y.
     bmi cf6be                                                         ; f6ad: 30 0f       0.
+    ; Subtract $28 from input_cursor_start (16 bits)
     lda input_cursor_start                                            ; f6af: a5 c9       .I
     sec                                                               ; f6b1: 38          8
     sbc #$28 ; '('                                                    ; f6b2: e9 28       .(
@@ -3704,6 +3712,7 @@ sub_cf86a
     ;     io_end_ptr and io_end_ptr+1 are inputs
     ; On Exit:
     ;     X is preserved
+    ; Add Y + 1 to io_end_ptr (16 bits)
     tya                                                               ; f86a: 98          .
     adc io_end_ptr                                                    ; f86b: 65 ae       ..  ; +1 because carry is set
     sta io_end_ptr                                                    ; f86d: 85 ae       ..
@@ -5155,6 +5164,7 @@ sub_cfeb9
     ;     load_address_temp and load_address_temp+1 are inputs
     ; On Exit:
     ;     Y is preserved
+    ; Increment load_address_temp (16 bits)
     inc load_address_temp                                             ; feb9: e6 c3       .C
     bne return_22                                                     ; febb: d0 02       P.
     inc load_address_temp+1                                           ; febd: e6 c4       .D

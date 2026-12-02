@@ -227,14 +227,21 @@ entry(0x47b1, "start")
 # unused code
 entry(0x232a, "enable_cursor")
 
-# from level7dis
+# Positions are three bytes, low byte first, e.g. enemy_ships_x_fraction,
+# enemy_ships_x_pixels and enemy_ships_x_screens, which arithmetic comments
+# call enemy_ships_x
+byte_names("fraction", "pixels", "screens")
+
+# from level7dis (the second three bytes of each position being y, not x:
+# e.g. the code adds the cosine of an angle to them, as it does to
+# escape_capsule_y_pixels)
 mylabel(0x0400, "enemy_ships_previous_on_screen")
 mylabel(0x0401, "enemy_ships_previous_x_fraction")
 mylabel(0x0402, "enemy_ships_previous_x_pixels")
 mylabel(0x0403, "enemy_ships_previous_x_screens")
-mylabel(0x0404, "enemy_ships_previous_x_fraction")
-mylabel(0x0405, "enemy_ships_previous_x_pixels")
-mylabel(0x0406, "enemy_ships_previous_x_screens")
+mylabel(0x0404, "enemy_ships_previous_y_fraction")
+mylabel(0x0405, "enemy_ships_previous_y_pixels")
+mylabel(0x0406, "enemy_ships_previous_y_screens")
 mylabel(0x0407, "enemy_ships_previous_angle")
 mylabel(0x0408, "enemy_ships_velocity")
 mylabel(0x0409, "enemy_ships_flags_or_explosion_timer")
@@ -243,9 +250,9 @@ mylabel(0x0480, "enemy_ships_on_screen")
 mylabel(0x0481, "enemy_ships_x_fraction")
 mylabel(0x0482, "enemy_ships_x_pixels")
 mylabel(0x0483, "enemy_ships_x_screens")
-mylabel(0x0484, "enemy_ships_x_fraction")
-mylabel(0x0485, "enemy_ships_x_pixels")
-mylabel(0x0486, "enemy_ships_x_screens")
+mylabel(0x0484, "enemy_ships_y_fraction")
+mylabel(0x0485, "enemy_ships_y_pixels")
+mylabel(0x0486, "enemy_ships_y_screens")
 mylabel(0x0487, "enemy_ships_angle")
 mylabel(0x0488, "enemy_ships_temporary_behaviour_flags")
 mylabel(0x0489, "enemy_ships_energy")

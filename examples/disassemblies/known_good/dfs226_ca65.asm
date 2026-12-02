@@ -1190,6 +1190,7 @@ inc16_ae:
     ;     l00ae and l00af are inputs
     ; On Exit:
     ;     X and Y are preserved
+    ; Increment l00ae (16 bits)
     inc l00ae                                                         ; 83dc: e6 ae       ..
     bne return_6                                                      ; 83de: d0 02       ..
     inc l00af                                                         ; 83e0: e6 af       ..
@@ -2050,6 +2051,7 @@ c88f4:
     clc                                                               ; 88f9: 18          .
     lda l10d9                                                         ; 88fa: ad d9 10    ...
     tay                                                               ; 88fd: a8          .
+    ; Set l10d9 to os_text_ptr + A (16 bits)
     adc os_text_ptr                                                   ; 88fe: 65 f2       e.
     sta l10d9                                                         ; 8900: 8d d9 10    ...
     lda l00f3                                                         ; 8903: a5 f3       ..
@@ -2315,6 +2317,7 @@ c8a82:
     pha                                                               ; 8a84: 48          H
     lda l00c1                                                         ; 8a85: a5 c1       ..
     pha                                                               ; 8a87: 48          H
+    ; Set l00c4:l00c1:l00c0 to l107a:l00c3:l00c2 - l1078:l00c1:l00c0 (24 bits)
     sec                                                               ; 8a88: 38          8
     lda l00c2                                                         ; 8a89: a5 c2       ..
     sbc l00c0                                                         ; 8a8b: e5 c0       ..
@@ -2785,6 +2788,7 @@ sub_c8d1a:
     bmi c8d92                                                         ; 8d35: 30 5b       0[
     ldx l00b5                                                         ; 8d37: a6 b5       ..
     beq c8d41                                                         ; 8d39: f0 06       ..
+    ; Increment l00b3 (16 bits)
     inc l00b3                                                         ; 8d3b: e6 b3       ..
     bne c8d41                                                         ; 8d3d: d0 02       ..
     inc l00b4                                                         ; 8d3f: e6 b4       ..
@@ -2819,6 +2823,7 @@ c8d5d:
     sta nmi_lda_immXXX3+1                                             ; 8d71: 8d 4c 0d    .L.
 ; $8d74 referenced 4 times by $8d51, $8d5b, $8d61, $8d6c
 c8d74:
+    ; Subtract the byte at l00a5 from l00b3 (16 bits)
     lda l00b3                                                         ; 8d74: a5 b3       ..
     sec                                                               ; 8d76: 38          8
     sbc l00a5                                                         ; 8d77: e5 a5       ..
@@ -4018,6 +4023,7 @@ c936b:
 loop_c936f:
     lda (l00b0,x)                                                     ; 936f: a1 b0       ..             ; Offset X=0
     sta (l00b2),y                                                     ; 9371: 91 b2       ..
+    ; Increment l00b0 (16 bits)
     inc l00b0                                                         ; 9373: e6 b0       ..
     bne c9379                                                         ; 9375: d0 02       ..
     inc l00b1                                                         ; 9377: e6 b1       ..
@@ -4120,6 +4126,7 @@ sub_c93d8:
 ; $93da referenced 1 time by $93e3
 loop_c93da:
     sta (l00b4),y                                                     ; 93da: 91 b4       ..             ; Offset Y=0
+    ; Increment l00b4 (16 bits)
     inc l00b4                                                         ; 93dc: e6 b4       ..
     bne c93e2                                                         ; 93de: d0 02       ..
     inc l00b5                                                         ; 93e0: e6 b5       ..
@@ -6084,6 +6091,7 @@ c9ec2:
     txa                                                               ; 9ed7: 8a          .
     sta l1110,y                                                       ; 9ed8: 99 10 11    ...
     bne c9ef1                                                         ; 9edb: d0 14       ..
+    ; Increment l1111,Y (16 bits)
     clc                                                               ; 9edd: 18          .
     lda l1111,y                                                       ; 9ede: b9 11 11    ...
     adc #1                                                            ; 9ee1: 69 01       i.
@@ -6310,6 +6318,7 @@ ca021:
     sta l1110,y                                                       ; a03c: 99 10 11    ...
     bne ca054                                                         ; a03f: d0 13       ..
     jsr sub_c9f14                                                     ; a041: 20 14 9f     ..
+    ; Increment l1111,Y (16 bits)
     lda l1111,y                                                       ; a044: b9 11 11    ...
     adc #1                                                            ; a047: 69 01       i.
     sta l1111,y                                                       ; a049: 99 11 11    ...
@@ -6667,6 +6676,7 @@ ca2ab:
     lda l00c6                                                         ; a2de: a5 c6       ..
     cmp l00c8                                                         ; a2e0: c5 c8       ..
     bne ca2f2                                                         ; a2e2: d0 0e       ..
+    ; Set l00c8 to l00c9:A + l00c4 (16 bits)
     clc                                                               ; a2e4: 18          .
     adc l00c4                                                         ; a2e5: 65 c4       e.
     sta l00c8                                                         ; a2e7: 85 c8       ..
@@ -7035,6 +7045,7 @@ ca574:
     jsr sub_ca384                                                     ; a581: 20 84 a3     ..
     jsr sub_ca5b2                                                     ; a584: 20 b2 a5     ..
     jsr sub_c8862                                                     ; a587: 20 62 88     b.
+    ; Add the byte at l00c1 to l00c8 (16 bits)
     lda l00c1                                                         ; a58a: a5 c1       ..
     clc                                                               ; a58c: 18          .
     adc l00c8                                                         ; a58d: 65 c8       e.
@@ -7043,6 +7054,7 @@ ca574:
     inc l00c9                                                         ; a593: e6 c9       ..
 ; $a595 referenced 1 time by $a591
 ca595:
+    ; Add the byte at l00c1 to l00c6 (16 bits)
     lda l00c1                                                         ; a595: a5 c1       ..
     clc                                                               ; a597: 18          .
     adc l00c6                                                         ; a598: 65 c6       e.
@@ -7051,6 +7063,7 @@ ca595:
     inc l00c7                                                         ; a59e: e6 c7       ..
 ; $a5a0 referenced 1 time by $a59c
 ca5a0:
+    ; Subtract the byte at l00c1 from l00c4 (16 bits)
     sec                                                               ; a5a0: 38          8
     lda l00c4                                                         ; a5a1: a5 c4       ..
     sbc l00c1                                                         ; a5a3: e5 c1       ..
@@ -7321,6 +7334,7 @@ loop_ca76f:
 
 ; $a779 referenced 1 time by $a725
 sub_ca779:
+    ; Add $0a to l0f06:l0f07 (16 bits)
     lda #$0a                                                          ; a779: a9 0a       ..
     clc                                                               ; a77b: 18          .
     adc l0f07                                                         ; a77c: 6d 07 0f    m..
@@ -7498,6 +7512,7 @@ ca86b:
     jsr sub_ca8be                                                     ; a877: 20 be a8     ..
 ; $a87a referenced 2 times by $a86f, $a875
 ca87a:
+    ; Add l00c1 to l00bf (16 bits)
     lda l00c1                                                         ; a87a: a5 c1       ..
     clc                                                               ; a87c: 18          .
     adc l00bf                                                         ; a87d: 65 bf       e.
@@ -7579,6 +7594,7 @@ ca8fa:
     inc l00bc                                                         ; a900: e6 bc       ..
 ; $a902 referenced 1 time by $a8fe
 ca902:
+    ; Set l00bb to l00bc:A + the byte at l0f07,Y (16 bits)
     clc                                                               ; a902: 18          .
     adc l0f07,y                                                       ; a903: 79 07 0f    y..
     sta l00bb                                                         ; a906: 85 bb       ..
@@ -8064,6 +8080,7 @@ loop_cab80:
 cab93:
     jsr sub_caba9                                                     ; ab93: 20 a9 ab     ..
     jsr OSNEWL                                                        ; ab96: 20 e7 ff     ..            ; Write newline (characters 10 and 13)
+    ; Add 8 to l00a8 (16 bits)
     lda #8                                                            ; ab99: a9 08       ..
     clc                                                               ; ab9b: 18          .
     adc l00a8                                                         ; ab9c: 65 a8       e.
@@ -8957,6 +8974,7 @@ loop_c04a6:
     iny                                                               ; b027: c8          .   :04ae[1]
     bne loop_c04a6                                                    ; b028: d0 f5       ..  :04af[1]
     plp                                                               ; b02a: 28          (   :04b1[1]
+    ; Increment l0054 (24 bits)
     inc l0054                                                         ; b02b: e6 54       .T  :04b2[1]
     bne c04bc                                                         ; b02d: d0 06       ..  :04b4[1]
     inc l0055                                                         ; b02f: e6 55       .U  :04b6[1]
@@ -10212,6 +10230,7 @@ loop_cb7d7:
     ldx #2                                                            ; b7db: a2 02       ..
 ; $b7dd referenced 1 time by $b7ea
 loop_cb7dd:
+    ; Add the byte at l00b5 to l00b1,X (16 bits)
     lda l00b1,x                                                       ; b7dd: b5 b1       ..
     clc                                                               ; b7df: 18          .
     adc l00b5                                                         ; b7e0: 65 b5       e.
@@ -10241,6 +10260,7 @@ cb7ed:
     ldy #$be                                                          ; b7fe: a0 be       ..
     jsr sub_cb58b                                                     ; b800: 20 8b b5     ..
     bcs cb7ae                                                         ; b803: b0 a9       ..
+    ; Subtract l00b5 from l00be (16 bits)
     lda l00be                                                         ; b805: a5 be       ..
     sec                                                               ; b807: 38          8
     sbc l00b5                                                         ; b808: e5 b5       ..
@@ -10514,6 +10534,7 @@ loop_cb999:
     ldx l00bf                                                         ; b9a1: a6 bf       ..
     cmp lb87e,x                                                       ; b9a3: dd 7e b8    .~.            ; A=byte read
     bne cb9ee                                                         ; b9a6: d0 46       .F
+    ; Increment osrdsc_ptr (16 bits)
     inc osrdsc_ptr                                                    ; b9a8: e6 f6       ..
     bne cb9ae                                                         ; b9aa: d0 02       ..
     inc l00f7                                                         ; b9ac: e6 f7       ..
@@ -11555,6 +11576,7 @@ cbeee:
     bpl cbee8                                                         ; bf08: 10 de       ..
     jsr OSNEWL                                                        ; bf0a: 20 e7 ff     ..            ; Write newline (characters 10 and 13)
     ldx #0                                                            ; bf0d: a2 00       ..
+    ; Print "Acorn OS "
     jsr sub_cbf7c                                                     ; bf0f: 20 7c bf     |.
     lda #$fd                                                          ; bf12: a9 fd       ..
     jsr sub_cbf82                                                     ; bf14: 20 82 bf     ..
@@ -11593,6 +11615,8 @@ cbf33:
     tax                                                               ; bf3d: aa          .
     jsr sub_cbf7c                                                     ; bf3e: 20 7c bf     |.
     ldx #$0a                                                          ; bf41: a2 0a       ..
+    ; Print "K"
+    ; Make a short beep
     jsr sub_cbf7c                                                     ; bf43: 20 7c bf     |.
 ; $bf46 referenced 1 time by $bf17
 cbf46:

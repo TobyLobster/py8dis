@@ -319,8 +319,10 @@ def constant16(binary_addr):
 def format_comment(text, indent):
     """Format a standalone (i.e. not inline) multiline comment.
 
-    Text is word wrapped, at config.get_word_wrap_comment_column(). Each
-    line starts with the indent ('indent' levels) and the comment prefix.
+    Text is word wrapped, at config.get_word_wrap_comment_column(), between
+    words (not within one, at a hyphen, or if it's too long for a line, so
+    that e.g. 'table-1,X' stays whole). Each line starts with the indent
+    ('indent' levels) and the comment prefix.
     Each paragraph of the text (each line of it) is wrapped separately. A
     paragraph that starts with spaces keeps them on its wrapped lines, which
     also line up after a 'name: ' at its start (e.g. a subroutine header's
@@ -336,7 +338,8 @@ def format_comment(text, indent):
         hanging_indent = m.group(1) + " " * len(m.group(2) or "") if m else ""
         if len(hanging_indent) > text_width // 2:
             hanging_indent = ""
-        result += "\n".join([prefix + line for line in textwrap.fill(paragraph, text_width, subsequent_indent=hanging_indent).split("\n")]) + "\n"
+        wrapped = textwrap.fill(paragraph, text_width, subsequent_indent=hanging_indent, break_long_words=False, break_on_hyphens=False)
+        result += "\n".join([prefix + line for line in wrapped.split("\n")]) + "\n"
     return result[:-1]
 
 def explicit_label_with_inline_comment(name, value, offset=None, align_value_column=0, inline_comment=None, align_comment_column=0):

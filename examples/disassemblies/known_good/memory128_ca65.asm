@@ -969,6 +969,7 @@ out_loop:
     lda array,x                                                       ; 25df: bd ab 25    ..%
     asl                                                               ; 25e2: 0a          .
     asl                                                               ; 25e3: 0a          .
+    ; Add A to l00fa (16 bits)
     clc                                                               ; 25e4: 18          .
     adc l00fa                                                         ; 25e5: 65 fa       ..
     sta l00fa                                                         ; 25e7: 85 fa       ..
@@ -984,6 +985,7 @@ inner_loop:
     bne inner_loop                                                    ; 25f6: d0 f7       P.
     ldy #0                                                            ; 25f8: a0 00       ..
 inc_out_loop:
+    ; Add 4 to l00fc (16 bits)
     lda #4                                                            ; 25fa: a9 04       ..
     clc                                                               ; 25fc: 18          .
     adc l00fc                                                         ; 25fd: 65 fc       ..
@@ -1178,6 +1180,7 @@ c2677:
     ldx #$1e                                                          ; 2693: a2 1e       ..
     lda #8                                                            ; 2695: a9 08       ..
     jsr VDCOUT                                                        ; 2697: 20 cc cd     LM
+    ; Add $50 to l00fa (16 bits)
     clc                                                               ; 269a: 18          .
     lda l00fa                                                         ; 269b: a5 fa       ..
     adc #$50 ; 'p'                                                    ; 269d: 69 50       .p
@@ -1185,6 +1188,7 @@ c2677:
     lda l00fb                                                         ; 26a1: a5 fb       ..
     adc #0                                                            ; 26a3: 69 00       ..
     sta l00fb                                                         ; 26a5: 85 fb       ..
+    ; Add 8 to l00fc (16 bits)
     clc                                                               ; 26a7: 18          .
     lda l00fc                                                         ; 26a8: a5 fc       ..
     adc #8                                                            ; 26aa: 69 08       ..
@@ -1389,6 +1393,7 @@ c2817:
     ldx #$1e                                                          ; 2837: a2 1e       ..
     lda #8                                                            ; 2839: a9 08       ..
     jsr VDCOUT                                                        ; 283b: 20 cc cd     LM
+    ; Add $50 to dst (16 bits)
     clc                                                               ; 283e: 18          .
     lda dst_low                                                       ; 283f: ad 02 20    ..
     adc #$50 ; 'p'                                                    ; 2842: 69 50       .p
@@ -1396,6 +1401,7 @@ c2817:
     lda dst_high                                                      ; 2847: ad 03 20    ..
     adc #0                                                            ; 284a: 69 00       ..
     sta dst_high                                                      ; 284c: 8d 03 20    ..
+    ; Add 8 to src (16 bits)
     clc                                                               ; 284f: 18          .
     lda src_low                                                       ; 2850: ad 00 20    ..
     adc #8                                                            ; 2853: 69 08       ..

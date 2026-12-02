@@ -204,6 +204,7 @@ print_inline_string:
     ldy #0                                                            ; e01c: a0 00       ..
 ; $e01e referenced 1 time by $e02d
 loop_ce01e:
+    ; Increment nomon_flag (16 bits)
     inc nomon_flag                                                    ; e01e: e6 ea       ..
     bne ce024                                                         ; e020: d0 02       ..
     inc l00eb                                                         ; e022: e6 eb       ..
@@ -453,6 +454,7 @@ sub_ce109:
 sub_ce112:
     ; On Entry:
     ;     l009c, l009d, l00a0, l00a1, l00a2 and l00a3 are inputs
+    ; Set l00c9 to l009c - 1 (16 bits)
     lda l009c                                                         ; e112: a5 9c       ..
     sec                                                               ; e114: 38          8
     sbc #1                                                            ; e115: e9 01       ..
@@ -1362,6 +1364,7 @@ ce625:
     pha                                                               ; e627: 48          H
     lda l00a1                                                         ; e628: a5 a1       ..
     pha                                                               ; e62a: 48          H
+    ; Set l00a0 to l00a2 - l00a0 (16 bits)
     sec                                                               ; e62b: 38          8
     lda l00a2                                                         ; e62c: a5 a2       ..
     sbc l00a0                                                         ; e62e: e5 a0       ..
@@ -1762,6 +1765,7 @@ sub_ce816:
 ; $e829 referenced 2 times by $e821, $e825
 ce829:
     sta l00f1                                                         ; e829: 85 f1       ..
+    ; Subtract the byte at l00f1 from l00cb (16 bits)
     sec                                                               ; e82b: 38          8
     lda l00cb                                                         ; e82c: a5 cb       ..
     sbc l00f1                                                         ; e82e: e5 f1       ..
@@ -1844,6 +1848,7 @@ dos_nmi:
     lda fdc_command_status                                            ; e87b: ad 00 0a    ...
     and #4                                                            ; e87e: 29 04       ).
     beq ce88b                                                         ; e880: f0 09       ..
+    ; Increment nmi_buffer_address (16 bits)
     inc nmi_buffer_address                                            ; e882: e6 f6       ..
     bne ce888                                                         ; e884: d0 02       ..
     inc l00f7                                                         ; e886: e6 f7       ..
@@ -2833,6 +2838,7 @@ sub_cedb4:
     ;     l00cf and l00d0 are inputs
     ; On Exit:
     ;     Y is preserved
+    ; Subtract $28 from l00cf (16 bits)
     lda l00cf                                                         ; edb4: a5 cf       ..
     sbc #$27 ; '''                                                    ; edb6: e9 27       .'             ; Carry is clear, so subtracting 40
     sta l00cf                                                         ; edb8: 85 cf       ..
@@ -2888,6 +2894,7 @@ sub_cedf6:
     ;     A, X and Y are preserved
     pha                                                               ; edf6: 48          H
     clc                                                               ; edf7: 18          .
+    ; Set l00d4:l00d2 to l00cf + Y (16 bits)
     tya                                                               ; edf8: 98          .
     adc l00cf                                                         ; edf9: 65 cf       e.
     sta l00d2                                                         ; edfb: 85 d2       ..

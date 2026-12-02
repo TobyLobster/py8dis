@@ -1130,6 +1130,7 @@ lc46b = sub_cc46a+1
     clc                                                               ; c4f6: 18          .
 ; &c4f7 referenced 1 time by &c52e
 .cc4f7
+    ; Add Y to parsing_ptr (16 bits)
     tya                                                               ; c4f7: 98          .
     adc parsing_ptr_low                                               ; c4f8: 65 05       e.
     sta parsing_ptr_low                                               ; c4fa: 85 05       ..
@@ -1501,6 +1502,8 @@ lc596 = cc595+1
     eor #&80                                                          ; c6e8: 49 80       I.
     sta l0054                                                         ; c6ea: 85 54       .T
     ldy #0                                                            ; c6ec: a0 00       ..
+    ; Set l0056:l0055:l0053 to int_workspace_stack-1,X - int_workspace_stack,X (24
+    ; bits)
     sec                                                               ; c6ee: 38          8
     lda int_workspace_stack_low-1,x                                   ; c6ef: b5 15       ..
     sbc int_workspace_stack_low,x                                     ; c6f1: f5 16       ..
@@ -1641,6 +1644,7 @@ lc596 = cc595+1
 
 .op_add
     jsr sub_cc80b                                                     ; c79a: 20 0b c8     ..
+    ; Add int_workspace_stack-1,X to int_workspace_stack-2,X (24 bits)
     clc                                                               ; c79d: 18          .
     lda int_workspace_stack_low-2,x                                   ; c79e: b5 14       ..
     adc int_workspace_stack_low-1,x                                   ; c7a0: 75 15       u.
@@ -2264,6 +2268,7 @@ lc959 = cc958+1
     adc l026b,y                                                       ; cb0d: 79 6b 02    yk.
     sta l0372,x                                                       ; cb10: 9d 72 03    .r.
     tax                                                               ; cb13: aa          .
+    ; Subtract l028c,Y:l0281,Y:l0276,Y from l0052 (24 bits)
     lda l0052                                                         ; cb14: a5 52       .R
     sec                                                               ; cb16: 38          8
     sbc l0276,y                                                       ; cb17: f9 76 02    .v.
@@ -2698,6 +2703,7 @@ lcd10 = sub_ccd0f+1
     jsr sub_cc8e1                                                     ; cd81: 20 e1 c8     ..
     jsr evaluate_expression                                           ; cd84: 20 bc c8     ..
     dex                                                               ; cd87: ca          .
+    ; Add int_workspace_stack,X to int_workspace_stack-1,X (16 bits)
     clc                                                               ; cd88: 18          .
     lda int_workspace_stack_low,x                                     ; cd89: b5 16       ..
     adc int_workspace_stack_low-1,x                                   ; cd8b: 75 15       u.
@@ -2782,6 +2788,7 @@ lcd10 = sub_ccd0f+1
     cmp (l0052),y                                                     ; cde7: d1 52       .R
     bne loop_ccde6                                                    ; cde9: d0 fb       ..
     clc                                                               ; cdeb: 18          .
+    ; Add Y to l0052 (16 bits)
     tya                                                               ; cdec: 98          .
     adc l0052                                                         ; cded: 65 52       eR
     sta l0052                                                         ; cdef: 85 52       .R

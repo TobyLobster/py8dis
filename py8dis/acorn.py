@@ -324,15 +324,14 @@ def describe_vdu(chars, targets, single_characters=True, strict=False):
     that earlier code started'. Runs of printable characters are e.g.
     'Print "Hello"', and a single one too if 'single_characters'
     (comment_vdu_sequences() leaves those to OSWRCH's hook). [] if nothing
-    known is written. If 'strict' (for a loop's characters), None unless
-    every character is known and the parse from the first explains them
-    all, as whole commands."""
+    known is written. If 'strict' (for the characters code that prints
+    writes, see prints6502.py), None unless the parse from the first
+    explains them all, as whole commands, each of which is known (though
+    its parameters needn't be, e.g. 'MOVE 32,?')."""
     result = []
     if strict:
-        if not all(isinstance(c, int) for c in chars):
-            return None
         commands, _ = _vdu_parse(chars, 0)
-        if sum(length for _, length in commands) != len(chars):
+        if sum(length for _, length in commands) != len(chars) or not all(isinstance(chars[index], int) for index, _ in commands):
             return None
         start, covered = 0, len(chars)
     else:

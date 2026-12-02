@@ -143,6 +143,7 @@ section pydis, org = &2000, filename = "summaries_bbc_baron"
     ldy #0                                                            ; 205f: a0 00       ..  A:-- X:-- Y:00 n---Z-
 ; &2061 referenced 1 time by &206e
 .loop_c2061
+    ; Increment l0080 (16 bits)
     inc l0080                                                         ; 2061: e6 80       ..  A:-- X:-- Y:00 ------
     bne c2067                                                         ; 2063: d0 02       ..  A:-- X:-- Y:00 ----Z-
     inc l0081                                                         ; 2065: e6 81       ..  A:-- X:-- Y:00 ------

@@ -459,6 +459,7 @@ c817a
     bne c815d                                                         // 8185: d0 d6       ..
 // $8187 referenced 1 time by $8174
 c8187
+    // Add Y + 1 to l002a (16 bits)
     tya                                                               // 8187: 98          .
     adc l002a                                                         // 8188: 65 2a       e*  // +1 because carry is set
     sta l002a                                                         // 818a: 85 2a       .*
@@ -1139,6 +1140,7 @@ c84ce
     bcs c84f4                                                         // 84ce: b0 24       .$
     lda l003b                                                         // 84d0: a5 3b       .;
     sta l002e                                                         // 84d2: 85 2e       ..
+    // Set l0032 to l003e - l0032 (32 bits, high byte first)
     sec                                                               // 84d4: 38          8
     lda l0041                                                         // 84d5: a5 41       .A
     sbc l0035                                                         // 84d7: e5 35       .5
@@ -1158,6 +1160,7 @@ c84ce
 
 // $84f4 referenced 1 time by $84ce
 c84f4
+    // Subtract l003e from l0032 (32 bits, high byte first)
     lda l0035                                                         // 84f4: a5 35       .5
     sbc l0041                                                         // 84f6: e5 41       .A
     sta l0035                                                         // 84f8: 85 35       .5
@@ -1741,12 +1744,14 @@ c8b40
 // $8b4b referenced 1 time by $8b46
 c8b4b
     sta (l003a),y                                                     // 8b4b: 91 3a       .:
+    // Increment l0440 (16 bits)
     inc l0440                                                         // 8b4d: ee 40 04    .@.
     bne c8b55                                                         // 8b50: d0 03       ..
     inc l0441                                                         // 8b52: ee 41 04    .A.
 // $8b55 referenced 1 time by $8b50
 c8b55
     bcc c8b5f                                                         // 8b55: 90 08       ..
+    // Increment l043c (16 bits)
     inc l043c                                                         // 8b57: ee 3c 04    .<.
     bne c8b5f                                                         // 8b5a: d0 03       ..
     inc l043d                                                         // 8b5c: ee 3d 04    .=.
@@ -2522,6 +2527,7 @@ c8f26
 c8f32
     sec                                                               // 8f32: 38          8
     iny                                                               // 8f33: c8          .
+    // Add Y + 1 to l0039 (16 bits)
     tya                                                               // 8f34: 98          .
     adc l0039                                                         // 8f35: 65 39       e9  // +1 because carry is set
     sta l0039                                                         // 8f37: 85 39       .9
@@ -2723,6 +2729,7 @@ loop_c9024
     sta (l000b),y                                                     // 9028: 91 0b       ..
     iny                                                               // 902a: c8          .
     beq c9045                                                         // 902b: f0 18       ..
+    // Increment l0000 (16 bits)
     inc l0000                                                         // 902d: e6 00       ..
     bne c9033                                                         // 902f: d0 02       ..
     inc l0001                                                         // 9031: e6 01       ..
@@ -3497,6 +3504,7 @@ loop_c9455
     lda (l0037),y                                                     // 945b: b1 37       .7  // Offset Y=1
     sta (l003b),y                                                     // 945d: 91 3b       .;
     sec                                                               // 945f: 38          8
+    // Add 2 to l003b (16 bits)
     tya                                                               // 9460: 98          .   // A=1
     adc l003b                                                         // 9461: 65 3b       e;  // +1 because carry is set
     sta l003b                                                         // 9463: 85 3b       .;
@@ -3871,6 +3879,7 @@ c964e
     jsr sub_c95cb                                                     // 9680: 20 cb 95     ..
     pla                                                               // 9683: 68          h
     pha                                                               // 9684: 48          H
+    // Add A to l002a (16 bits)
     adc l002a                                                         // 9685: 65 2a       e*
     sta l002a                                                         // 9687: 85 2a       .*
     bcc c968d                                                         // 9689: 90 02       ..
@@ -4762,6 +4771,7 @@ c9ae6
     iny                                                               // 9b0a: c8          .
     lda (l0037),y                                                     // 9b0b: b1 37       .7
     sta l0040                                                         // 9b0d: 85 40       .@
+    // Add l0039 to l002a (16 bits)
     lda l002a                                                         // 9b0f: a5 2a       .*
     adc l0039                                                         // 9b11: 65 39       e9
     sta l002a                                                         // 9b13: 85 2a       .*
@@ -4784,6 +4794,7 @@ c9ae6
     jsr sub_cbd48                                                     // 9b35: 20 48 bd     H.
     ldy l003c                                                         // 9b38: a4 3c       .<
     jsr sub_c9b97                                                     // 9b3a: 20 97 9b     ..
+    // Add l0039 to l002a (16 bits)
     clc                                                               // 9b3d: 18          .   // Redundant instruction?
     lda l0039                                                         // 9b3e: a5 39       .9
     adc l002a                                                         // 9b40: 65 2a       e*
@@ -4833,6 +4844,7 @@ c9b80
     sta l002a                                                         // 9b83: 85 2a       .*
     bcc c9b8a                                                         // 9b85: 90 03       ..
     inc l002b                                                         // 9b87: e6 2b       .+
+    // Add l0037 to l002a (16 bits)
     clc                                                               // 9b89: 18          .
 // $9b8a referenced 1 time by $9b85
 c9b8a
@@ -5082,6 +5094,7 @@ c9c80
     // On Exit:
     //     X is preserved
     clc                                                               // 9c80: 18          .
+    // Add Y to l000b (16 bits)
     tya                                                               // 9c81: 98          .
     adc l000b                                                         // 9c82: 65 0b       e.
     sta l000b                                                         // 9c84: 85 0b       ..
@@ -5131,6 +5144,7 @@ sub_c9ca2
     jsr sub_c9d0f                                                     // 9cb3: 20 0f 9d     ..
 // $9cb6 referenced 1 time by $9caa
 c9cb6
+    // Add 3 to l000b (16 bits)
     lda #3                                                            // 9cb6: a9 03       ..
 // $9cb8 referenced 1 time by $94d9
 sub_c9cb8
@@ -6697,6 +6711,7 @@ ca47a
 
 // $a489 referenced 1 time by $84aa
 ca489
+    // Add l003d to l0031 (40 bits, high byte first)
     lda l0035                                                         // a489: a5 35       .5
     adc l0041                                                         // a48b: 65 41       eA
     sta l0035                                                         // a48d: 85 35       .5
@@ -6727,6 +6742,7 @@ ca4a9
     ror l0033                                                         // a4ad: 66 33       f3
     ror l0034                                                         // a4af: 66 34       f4
     ror l0035                                                         // a4b1: 66 35       f5
+    // Increment l002f:l0030 (16 bits)
     inc l0030                                                         // a4b3: e6 30       .0
     bne return_24                                                     // a4b5: d0 02       ..
     inc l002f                                                         // a4b7: e6 2f       ./
@@ -7183,6 +7199,7 @@ ca674
 // $a676 referenced 1 time by $a65e
 ca676
     tay                                                               // a676: a8          .
+    // Subtract l0032 from l003e (24 bits, high byte first)
     lda l0040                                                         // a677: a5 40       .@
     sbc l0034                                                         // a679: e5 34       .4
     sta l0040                                                         // a67b: 85 40       .@
@@ -7581,6 +7598,7 @@ ca841
 // $a857 referenced 2 times by $a84b, $a851
 ca857
     bcc ca875                                                         // a857: 90 1c       ..
+    // Subtract l003d from l0031 (24 bits, high byte first)
     lda l0033                                                         // a859: a5 33       .3
     sbc l003f                                                         // a85b: e5 3f       .?
     sta l0033                                                         // a85d: 85 33       .3
@@ -8400,6 +8418,7 @@ cacaf
     txa                                                               // acb1: 8a          .
     dex                                                               // acb2: ca          .
     stx l002d                                                         // acb3: 86 2d       .-
+    // Set l0037 to l0004 + A (16 bits)
     clc                                                               // acb5: 18          .
     adc l0004                                                         // acb6: 65 04       e.
     sta l0037                                                         // acb8: 85 37       .7
@@ -9242,6 +9261,7 @@ loop_cb0f2
     sta l0100,x                                                       // b0f6: 9d 00 01    ...
     cpx #$ff                                                          // b0f9: e0 ff       ..
     bne loop_cb0f2                                                    // b0fb: d0 f5       ..
+    // Add Y + 1 to l0004 (16 bits)
     tya                                                               // b0fd: 98          .
     adc l0004                                                         // b0fe: 65 04       e.  // +1 because carry is set
     sta l0004                                                         // b100: 85 04       ..
@@ -10731,6 +10751,7 @@ cb9bf
     jsr sub_c916e                                                     // b9ca: 20 6e 91     n.
 // $b9cd referenced 1 time by $b9bd
 cb9cd
+    // Set l001c to l001a:l001b + the byte at l0019 (16 bits)
     clc                                                               // b9cd: 18          .
     lda l001b                                                         // b9ce: a5 1b       ..
     adc l0019                                                         // b9d0: 65 19       e.
@@ -10931,6 +10952,7 @@ sub_cbac8
     sta l0013                                                         // bad7: 85 13       ..
     ldy #3                                                            // bad9: a0 03       ..
     lda (l0037),y                                                     // badb: b1 37       .7
+    // Add A to l0037 (16 bits)
     clc                                                               // badd: 18          .
     adc l0037                                                         // bade: 65 37       e7
     sta l0037                                                         // bae0: 85 37       .7
@@ -11102,6 +11124,7 @@ cbbaf
     lda l003f                                                         // bbc2: a5 3f       .?
     sta (l003d),y                                                     // bbc4: 91 3d       .=
     sec                                                               // bbc6: 38          8
+    // Add 4 to l003d (16 bits)
     tya                                                               // bbc7: 98          .   // A=3
     adc l003d                                                         // bbc8: 65 3d       e=  // +1 because carry is set
     sta l003d                                                         // bbca: 85 3d       .=
@@ -11441,6 +11464,7 @@ cbd3a
     //     l0004 and l0005 are inputs
     // On Exit:
     //     X is preserved
+    // Add 4 to l0004 (16 bits)
     clc                                                               // bd3a: 18          .
     lda #4                                                            // bd3b: a9 04       ..
 // $bd3d referenced 2 times by $bd10, $bd24
@@ -11907,6 +11931,7 @@ sub_cbf22
 sub_cbf2f
     // On Entry:
     //     l002a, l002b, l002c and l002d are inputs
+    // Increment l002a (32 bits)
     inc l002a                                                         // bf2f: e6 2a       .*
     bne return_38                                                     // bf31: d0 0a       ..
     inc l002b                                                         // bf33: e6 2b       .+

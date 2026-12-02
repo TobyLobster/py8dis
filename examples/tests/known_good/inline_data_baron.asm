@@ -45,6 +45,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
     sta l0071                                                         ; 202a: 85 71       .q
     ldy #0                                                            ; 202c: a0 00       ..
 .loop_c202e
+    ; Increment l0070 (16 bits)
     inc l0070                                                         ; 202e: e6 70       .p
     bne c2034                                                         ; 2030: d0 02       ..
     inc l0071                                                         ; 2032: e6 71       .q
@@ -55,6 +56,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
     jmp loop_c202e                                                    ; 203b: 4c 2e 20    L.
 
 .c203e
+    ; Increment l0070 (16 bits)
     inc l0070                                                         ; 203e: e6 70       .p
     bne c2044                                                         ; 2040: d0 02       ..
     inc l0071                                                         ; 2042: e6 71       .q
@@ -77,6 +79,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
     iny                                                               ; 2056: c8          .
     bne loop_c204f                                                    ; 2057: d0 f6       ..
 .c2059
+    ; Add Y to l0070 (16 bits)
     tya                                                               ; 2059: 98          .
     clc                                                               ; 205a: 18          .
     adc l0070                                                         ; 205b: 65 70       ep
@@ -90,6 +93,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
     ; Uses the data after each JSR to it (found by following its code), and returns
     ; after it
     tsx                                                               ; 2066: ba          .
+    ; Add 2 to l0101,X (16 bits)
     lda l0101,x                                                       ; 2067: bd 01 01    ...
     clc                                                               ; 206a: 18          .
     adc #2                                                            ; 206b: 69 02       i.

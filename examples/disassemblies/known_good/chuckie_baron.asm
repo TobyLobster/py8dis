@@ -1380,6 +1380,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .pixelclear
     dec pixelbitcounter                                               ; 1935: c6 83       ..
     bne morebitsleft                                                  ; 1937: d0 12       ..
+    ; Increment read (16 bits)
     inc read                                                          ; 1939: e6 76       .v
     bne skip1                                                         ; 193b: d0 02       ..
     inc read + 1                                                      ; 193d: e6 77       .w
@@ -1429,6 +1430,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 
 .movetonextcharrow
     sta spriteline                                                    ; 1977: 85 72       .r             ; A=0
+    ; Add &0279 to write (16 bits)
     clc                                                               ; 1979: 18          .
     lda write                                                         ; 197a: a5 70       .p
     adc #&79                                                          ; 197c: 69 79       iy
@@ -1462,6 +1464,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     rol write + 1                                                     ; 1996: 26 71       &q
     asl a                                                             ; 1998: 0a          .
     rol write + 1                                                     ; 1999: 26 71       &q
+    ; Add A to write (16 bits)
     clc                                                               ; 199b: 18          .              ; Redundant instruction?
     adc write                                                         ; 199c: 65 70       ep
     sta write                                                         ; 199e: 85 70       .p
@@ -1511,6 +1514,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     rol read + 1                                                      ; 19e0: 26 77       &w
     asl a                                                             ; 19e2: 0a          .
     rol read + 1                                                      ; 19e3: 26 77       &w
+    ; Set read to read + 1:A + spritetable (16 bits)
     adc #<spritetable                                                 ; 19e5: 69 00       i.
     sta read                                                          ; 19e7: 85 76       .v
     lda read + 1                                                      ; 19e9: a5 77       .w
@@ -3811,6 +3815,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     rol hiscoreaddr + 1                                               ; 2785: 26 77       &w
     asl a                                                             ; 2787: 0a          .
     rol hiscoreaddr + 1                                               ; 2788: 26 77       &w
+    ; Set hiscoreaddr to hiscoreaddr + 1:A + hiscoretab (16 bits)
     clc                                                               ; 278a: 18          .              ; Redundant instruction?
     adc #<hiscoretab                                                  ; 278b: 69 30       i0
     sta hiscoreaddr                                                   ; 278d: 85 76       .v
@@ -3951,6 +3956,10 @@ section pydis, org = &1100, filename = "chuckie_baron"
     sta temp3                                                         ; 283a: 85 8a       ..
     ldx #<string_highscores                                           ; 283c: a2 3f       .?
     ldy #>string_highscores                                           ; 283e: a0 29       .)
+    ; Set the graphics colour to 1 (plot action 0)
+    ; MOVE 288,800
+    ; Print "HIGH SCORES"
+    ; Set the graphics colour to 3 (plot action 0)
     jsr printstring                                                   ; 2840: 20 26 1a     &.
     lda #&c0                                                          ; 2843: a9 c0       ..
     sta hiscoreypos                                                   ; 2845: 8d 5c 29    .\)
@@ -3959,6 +3968,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .showhiscoresloop
     ldx #<string_hiscorepos                                           ; 284d: a2 57       .W
     ldy #>string_hiscorepos                                           ; 284f: a0 29       .)
+    ; MOVE 32,?
     jsr printstring                                                   ; 2851: 20 26 1a     &.
     lda #' '                                                          ; 2854: a9 20       .
     ldx temp3                                                         ; 2856: a6 8a       ..
@@ -4007,6 +4017,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     lda temp3                                                         ; 28a3: a5 8a       ..
     cmp #&0b                                                          ; 28a5: c9 0b       ..
     beq showhiscoresend                                               ; 28a7: f0 14       ..
+    ; Subtract &30 from hiscoreypos (16 bits)
     lda hiscoreypos                                                   ; 28a9: ad 5c 29    .\)
     sec                                                               ; 28ac: 38          8
     sbc #&30                                                          ; 28ad: e9 30       .0
@@ -4043,6 +4054,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     beq promptpositioned                                              ; 28d9: f0 15       ..
     tax                                                               ; 28db: aa          .
 .positionpromptloop
+    ; Subtract &30 from promptypos (16 bits)
     lda promptypos                                                    ; 28dc: ad 66 29    .f)
     sec                                                               ; 28df: 38          8
     sbc #&30                                                          ; 28e0: e9 30       .0
@@ -4055,6 +4067,15 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .promptpositioned
     ldx #<string_enteryourname                                        ; 28f0: a2 69       .i
     ldy #>string_enteryourname                                        ; 28f2: a0 29       .)
+    ; Set the graphics window to (0,0)-(1279,892)
+    ; Clear the graphics area
+    ; Restore the default windows
+    ; Set the graphics colour to 1 (plot action 0)
+    ; MOVE 160,160
+    ; Print "ENTER YOUR NAME"
+    ; MOVE 384,100
+    ; Set the graphics colour to 2 (plot action 0)
+    ; Print "Player "
     jsr printstring                                                   ; 28f4: 20 26 1a     &.
     lda playernum                                                     ; 28f7: a5 5d       .]
     clc                                                               ; 28f9: 18          .
@@ -4063,6 +4084,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jsr showhiscores                                                  ; 28ff: 20 38 28     8(
     ldx #<string_hiscoreprompt                                        ; 2902: a2 5e       .^
     ldy #>string_hiscoreprompt                                        ; 2904: a0 29       .)
+    ; Set the graphics colour to 1 (plot action 0)
+    ; MOVE 672,?
+    ; Print ">"
     jsr printstring                                                   ; 2906: 20 26 1a     &.
     lda #osbyte_set_cursor_editing                                    ; 2909: a9 04       ..
     ldx #1                                                            ; 290b: a2 01       ..
@@ -4155,9 +4179,16 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .restartplayer
     ldx #<string_getready                                             ; 29b4: a2 b2       ..
     ldy #>string_getready                                             ; 29b6: a0 2a       .*
+    ; Clear the graphics area
+    ; MOVE 352,500
+    ; Set the graphics colour to 4 (plot action 0)
+    ; Print "Get Ready"
+    ; Set the graphics colour to 8 (plot action 0)
     jsr printstring                                                   ; 29b8: 20 26 1a     &.
     ldx #<string_playerN                                              ; 29bb: a2 c9       ..
     ldy #>string_playerN                                              ; 29bd: a0 2a       .*
+    ; MOVE 384,400
+    ; Print "Player "
     jsr printstring                                                   ; 29bf: 20 26 1a     &.
     lda playernum                                                     ; 29c2: a5 5d       .]
     clc                                                               ; 29c4: 18          .
@@ -4241,9 +4272,17 @@ section pydis, org = &1100, filename = "chuckie_baron"
     bne nextplayersturn                                               ; 2a4c: d0 2c       .,
     ldx #<string_gameover                                             ; 2a4e: a2 94       ..
     ldy #>string_gameover                                             ; 2a50: a0 2a       .*
+    ; Set the graphics window to (256,336)-(1024,532)
+    ; Clear the graphics area
+    ; Restore the default windows
+    ; MOVE 352,500
+    ; Set the graphics colour to 8 (plot action 0)
+    ; Print "GAME OVER"
     jsr printstring                                                   ; 2a52: 20 26 1a     &.
     ldx #<string_playerN                                              ; 2a55: a2 c9       ..
     ldy #>string_playerN                                              ; 2a57: a0 2a       .*
+    ; MOVE 384,400
+    ; Print "Player "
     jsr printstring                                                   ; 2a59: 20 26 1a     &.
     lda playernum                                                     ; 2a5c: a5 5d       .]
     clc                                                               ; 2a5e: 18          .
@@ -4370,6 +4409,22 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jsr OSWORD                                                        ; 2b58: 20 f1 ff     ..            ; ENVELOPE command
     ldx #&0f                                                          ; 2b5b: a2 0f       ..
     stx temp1                                                         ; 2b5d: 86 88       ..
+    ; Set logical colour 15 to physical colour 3
+    ; Set logical colour 14 to physical colour 3
+    ; Set logical colour 13 to physical colour 3
+    ; Set logical colour 12 to physical colour 3
+    ; Set logical colour 11 to physical colour 6
+    ; Set logical colour 10 to physical colour 6
+    ; Set logical colour 9 to physical colour 6
+    ; Set logical colour 8 to physical colour 6
+    ; Set logical colour 7 to physical colour 3
+    ; Set logical colour 6 to physical colour 3
+    ; Set logical colour 5 to physical colour 3
+    ; Set logical colour 4 to physical colour 3
+    ; Set logical colour 3 to physical colour 2
+    ; Set logical colour 2 to physical colour 5
+    ; Set logical colour 1 to physical colour 3
+    ; Set logical colour 0 to physical colour 0
 .initpalette
     ldx temp1                                                         ; 2b5f: a6 88       ..
     stx string_vdu19_start + 1                                        ; 2b61: 8e 78 2b    .x+
@@ -4398,6 +4453,9 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .choosenumplayers
     ldx #<string_howmanyplayers                                       ; 2b8d: a2 44       .D
     ldy #>string_howmanyplayers                                       ; 2b8f: a0 2c       .,
+    ; Clear the graphics area
+    ; MOVE 32,500
+    ; Print "How many players? "
     jsr printstring                                                   ; 2b91: 20 26 1a     &.
     lda #0                                                            ; 2b94: a9 00       ..
     sta temp4                                                         ; 2b96: 85 8b       ..
@@ -4668,6 +4726,18 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .showkeyhelp
     ldx #<string_keyhelp                                              ; 2d44: a2 4c       .L
     ldy #>string_keyhelp                                              ; 2d46: a0 2d       .-
+    ; MOVE 128,100
+    ; Set the graphics colour to 4 (plot action 0)
+    ; Print "Press "
+    ; Set the graphics colour to 8 (plot action 0)
+    ; Print "S "
+    ; Set the graphics colour to 4 (plot action 0)
+    ; Print "to start"
+    ; MOVE 128,50
+    ; Set the graphics colour to 8 (plot action 0)
+    ; Print "K "
+    ; Set the graphics colour to 4 (plot action 0)
+    ; Print "to change keys"
     jsr printstring                                                   ; 2d48: 20 26 1a     &.
     rts                                                               ; 2d4b: 60          `
 

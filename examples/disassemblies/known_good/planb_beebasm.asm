@@ -9986,6 +9986,7 @@ OSBYTE  = &fff4
     ; On Entry:
     ;     cell_x, cell_y, delta_x and delta_y are inputs
     ldx cell_y                                                        ; 3cf4: a6 01       ..
+    ; Set temp_addr to collision_map_addr - 5,X + the byte at cell_x (16 bits)
     clc                                                               ; 3cf6: 18          .   ; Technically not needed, given the existing callers
     lda cell_x                                                        ; 3cf7: a5 00       ..
     adc collision_map_addr_low - 5,x                                  ; 3cf9: 7d dd 40    }.@
@@ -10035,6 +10036,7 @@ OSBYTE  = &fff4
     lda enemies_state + 1,y                                           ; 3d34: b9 01 0c    ... ; get enemy X position
     ldx enemies_state + 2,y                                           ; 3d37: be 02 0c    ... ; get enemy Y position
     dex                                                               ; 3d3a: ca          .
+    ; Set temp_addr to collision_map_addr - 5,X + A (16 bits)
     clc                                                               ; 3d3b: 18          .
     adc collision_map_addr_low - 5,x                                  ; 3d3c: 7d dd 40    }.@
     sta temp_addr_low                                                 ; 3d3f: 85 1d       ..
@@ -10150,6 +10152,7 @@ OSBYTE  = &fff4
     sty delta_y                                                       ; 3de1: 84 06       ..
     lda enemies_state + 1,y                                           ; 3de3: b9 01 0c    ...
     ldx enemies_state + 2,y                                           ; 3de6: be 02 0c    ...
+    ; Set temp_addr to collision_map_addr - 5,X + A (16 bits)
     adc collision_map_addr_low - 5,x                                  ; 3de9: 7d dd 40    }.@
     sta temp_addr_low                                                 ; 3dec: 85 1d       ..
     lda #0                                                            ; 3dee: a9 00       ..
@@ -10227,6 +10230,7 @@ OSBYTE  = &fff4
     ;     print_addr is an input
     ; On Exit:
     ;     Y is preserved
+    ; Increment print_addr (16 bits)
     inc print_addr_low                                                ; 3e6a: e6 2f       ./
     bne return_3                                                      ; 3e6c: d0 02       ..
     inc print_addr_high                                               ; 3e6e: e6 30       .0
@@ -11104,6 +11108,7 @@ routine_addr_high = opcode1+2
     pha                                                               ; 43a7: 48          H
     clc                                                               ; 43a8: 18          .
     ldy cell_y                                                        ; 43a9: a4 01       ..
+    ; Set collision_map_dest to collision_map_addr - 5,Y + the byte at cell_x (16 bits)
     lda cell_x                                                        ; 43ab: a5 00       ..
     adc collision_map_addr_low - 5,y                                  ; 43ad: 79 dd 40    y.@
     sta collision_map_dest_low                                        ; 43b0: 8d cf 43    ..C
@@ -11165,6 +11170,7 @@ play_area_screen_addr_high = clear_play_area_loop+2
     ;     cell_x and cell_y are inputs
     clc                                                               ; 4402: 18          .
     ldy cell_y                                                        ; 4403: a4 01       ..
+    ; Set temp_addr to collision_map_addr - 5,Y + the byte at cell_x (16 bits)
     lda cell_x                                                        ; 4405: a5 00       ..
     adc collision_map_addr_low - 5,y                                  ; 4407: 79 dd 40    y.@
     sta temp_addr_low                                                 ; 440a: 85 1d       ..
@@ -11420,6 +11426,7 @@ dest3_screen_addr_high = opcode6+2
     bne plot_internal_loop_clear                                      ; 454c: d0 fa       ..
     dey                                                               ; 454e: 88          .
     beq return_13                                                     ; 454f: f0 13       ..
+    ; Add &0140 to dest3_screen_addr (16 bits)
     clc                                                               ; 4551: 18          .
     lda dest3_screen_addr_low                                         ; 4552: ad 4a 45    .JE
     adc #&40                                                          ; 4555: 69 40       i@
@@ -11495,6 +11502,7 @@ dest4_screen_addr_high = opcode8+2
     sty sprite_addr_low                                               ; 45bf: 8c dd 45    ..E
     stx sprite_addr_high                                              ; 45c2: 8e de 45    ..E
     ldx sprite_mask                                                   ; 45c5: a6 3d       .=
+    ; Set sprite_mask_addr to sprite_offset_table,X + &1210 (16 bits)
     clc                                                               ; 45c7: 18          .
     lda sprite_offset_table_low,x                                     ; 45c8: bd 92 20    ..
     adc #<sprite0                                                     ; 45cb: 69 10       i.
@@ -12069,6 +12077,7 @@ screen_addr_high = opcode10+2
     ;     player_x and player_y are inputs
     ldy player_y                                                      ; 4941: a4 1b       ..
     dey                                                               ; 4943: 88          .
+    ; Set temp_addr to collision_map_addr - 5,Y + the byte at player_x (16 bits)
     lda player_x                                                      ; 4944: a5 1a       ..
     clc                                                               ; 4946: 18          .
     adc collision_map_addr_low - 5,y                                  ; 4947: 79 dd 40    y.@
@@ -12167,6 +12176,7 @@ screen_addr_high = opcode10+2
     beq arrow_finished                                                ; 49c3: f0 32       .2
     cmp #&28                                                          ; 49c5: c9 28       .(
     beq arrow_finished                                                ; 49c7: f0 2e       ..
+    ; Set temp_addr to collision_map_addr - 5,X + A (16 bits)
     clc                                                               ; 49c9: 18          .
     adc collision_map_addr_low - 5,x                                  ; 49ca: 7d dd 40    }.@
     sta temp_addr_low                                                 ; 49cd: 85 1d       ..

@@ -293,6 +293,8 @@ sub_cf08e
     rol int_workspace_stack_mid1-1,x                                  ; f099: 36 24       6$
     asl a                                                             ; f09b: 0a          .
     rol int_workspace_stack_mid1-1,x                                  ; f09c: 36 24       6$
+    ; Set int_workspace_stack-1,X to int_workspace_stack_mid1-1,X:A + l0306,Y:l02eb,Y
+    ; (16 bits)
     clc                                                               ; f09e: 18          .
     adc l02eb,y                                                       ; f09f: 79 eb 02    y..
     sta int_workspace_stack_low-1,x                                   ; f0a2: 95 15       ..
@@ -856,6 +858,7 @@ loop_cf4d9
     lda l0066,y                                                       ; f4d9: b9 66 00    .f.
     sta (l0052),y                                                     ; f4dc: 91 52       .R
     iny                                                               ; f4de: c8          .
+    ; Increment l034c:l0331 (16 bits)
     inc l0331                                                         ; f4df: ee 31 03    .1.
     bne cf4e7                                                         ; f4e2: d0 03       ..
     inc l034c                                                         ; f4e4: ee 4c 03    .L.
@@ -869,6 +872,7 @@ cf4e7
 cf4ec
     lda #2                                                            ; f4ec: a9 02       ..
     sta basic_error_number                                            ; f4ee: 85 00       ..
+    ; Subtract l034c:l0331 from l0067 (16 bits)
     sec                                                               ; f4f0: 38          8   ; Redundant instruction?
     lda l0067                                                         ; f4f1: a5 67       .g
     sbc l0331                                                         ; f4f3: ed 31 03    .1.
@@ -959,6 +963,7 @@ loop_cf576
     ldx #2                                                            ; f584: a2 02       ..
 ; $f586 referenced 1 time by $f595
 loop_cf586
+    ; Add l0052,X to l005a,X (16 bits)
     clc                                                               ; f586: 18          .
     lda l005a,x                                                       ; f587: b5 5a       .Z
     adc l0052,x                                                       ; f589: 75 52       uR
@@ -1008,6 +1013,7 @@ cf5b7
     sta l0053,x                                                       ; f5ca: 95 53       .S
     sta l0056,x                                                       ; f5cc: 95 56       .V
     bpl cf5dd                                                         ; f5ce: 10 0d       ..
+    ; Negate l0052,X (16 bits)
     lda #0                                                            ; f5d0: a9 00       ..
     sec                                                               ; f5d2: 38          8
     sbc l0052,x                                                       ; f5d3: f5 52       .R
@@ -1085,6 +1091,7 @@ sub_cf644
     ; On Entry:
     ;     $58, l0054, l0055, l0056, l0057, l0059, l005a, l005b, l005c and l005d are
     ;     inputs
+    ; Subtract l0054 from l0059:l0057 (16 bits)
     sec                                                               ; f644: 38          8
     lda l0057                                                         ; f645: a5 57       .W
     sbc l0054                                                         ; f647: e5 54       .T
@@ -1100,6 +1107,7 @@ sub_cf655
     ; On Entry:
     ;     $58, l0052, l0053, l0056, l0057, l0059, l005a, l005b, l005c and l005d are
     ;     inputs
+    ; Add l0052 to l0059:l0057 (16 bits)
     clc                                                               ; f655: 18          .
     lda l0057                                                         ; f656: a5 57       .W
     adc l0052                                                         ; f658: 65 52       eR
@@ -1112,6 +1120,7 @@ sub_cf655
 cf664
     lda l0056,x                                                       ; f664: b5 56       .V
     bpl cf671                                                         ; f666: 10 09       ..
+    ; Decrement l005a,X (16 bits)
     lda l005a,x                                                       ; f668: b5 5a       .Z
     bne cf66e                                                         ; f66a: d0 02       ..
     dec l005b,x                                                       ; f66c: d6 5b       .[
@@ -1347,6 +1356,7 @@ cf789
     rol l0060                                                         ; f790: 26 60       &`
     asl a                                                             ; f792: 0a          .
     rol l0060                                                         ; f793: 26 60       &`
+    ; Add $80:A to l005f (16 bits)
     adc l005f                                                         ; f795: 65 5f       e_
     sta l005f                                                         ; f797: 85 5f       ._
     lda l0060                                                         ; f799: a5 60       .`
@@ -1396,6 +1406,7 @@ print_inline_string
 ; $f7d7 referenced 1 time by $f7e6
 loop_cf7d7
     ldy #0                                                            ; f7d7: a0 00       ..
+    ; Increment l00e8 (16 bits)
     inc l00e8                                                         ; f7d9: e6 e8       ..
     bne cf7df                                                         ; f7db: d0 02       ..
     inc l00e9                                                         ; f7dd: e6 e9       ..
@@ -1735,6 +1746,7 @@ cf92f
 loop_cf93b
     jsr OSBGET                                                        ; f93b: 20 d4 ff     .. ; Read a byte from file Y
     sta (l00cb),y                                                     ; f93e: 91 cb       ..  ; A=byte read ; Offset Y=0
+    ; Increment l00cb (16 bits)
     inc l00cb                                                         ; f940: e6 cb       ..
     bne cf946                                                         ; f942: d0 02       ..
     inc l00cc                                                         ; f944: e6 cc       ..
@@ -1897,6 +1909,7 @@ sub_cfa08
     ;     $d7, l00cb, l00cc, l00cd, l00ce, l00d4, l00d5 and l00d6 are inputs
     ; On Exit:
     ;     Y is preserved
+    ; Increment basic_error_number,X (16 bits)
     inc basic_error_number,x                                          ; fa08: f6 00       ..
     bne cfa0e                                                         ; fa0a: d0 02       ..
     inc basic_line_number,x                                           ; fa0c: f6 01       ..
@@ -2025,6 +2038,7 @@ loop_cfa9e
 loop_cfaa7
     lda (l00cf),y                                                     ; faa7: b1 cf       ..  ; Offset Y=0
     jsr OSBPUT                                                        ; faa9: 20 d1 ff     .. ; Write byte A to file Y
+    ; Increment l00cf (16 bits)
     inc l00cf                                                         ; faac: e6 cf       ..
     bne cfab2                                                         ; faae: d0 02       ..
     inc l00d0                                                         ; fab0: e6 d0       ..
@@ -2082,6 +2096,7 @@ loop_cfafa
     bne loop_cfafa                                                    ; faff: d0 f9       ..
     stx l00d0                                                         ; fb01: 86 d0       ..  ; X=0
     stx l00d1                                                         ; fb03: 86 d1       ..
+    ; Decrement l00d5 (16 bits)
     lda l00d5                                                         ; fb05: a5 d5       ..
     bne cfb0b                                                         ; fb07: d0 02       ..
     dec l00d6                                                         ; fb09: c6 d6       ..

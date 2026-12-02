@@ -29,6 +29,7 @@ test_for_local_labels
     sta char_to_print                                                 ; 2002: 85 70       .p
 ; output some characters
     ldx #$0a                                                          ; 2004: a2 0a       ..
+    ; Print "FHJLNPRTVX"
 print_loop
     lda #'A'                                                          ; 2006: a9 41       .A
     clc                                                               ; 2008: 18          .

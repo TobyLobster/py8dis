@@ -22,6 +22,7 @@ start:
     jsr print_message                                                 ; 2000: 20 10 20     .  ; Print welcome message
     stx test_byte                                                     ; 2003: 86 70       .p  ; X=Length of the message just printed
     lda #$aa                                                          ; 2005: a9 aa       ..  ; A=number to print
+    ; Print "170"
     jsr print_decimal_number                                          ; 2007: 20 29 20     )
     lda test_byte                                                     ; 200a: a5 70       .p  ; A=number to print
     jsr print_hex_number                                              ; 200c: 20 45 20     E  ; Print a byte as hexadecimal

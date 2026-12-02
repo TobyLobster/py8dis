@@ -54,9 +54,9 @@ enemy_ships_previous_on_screen          = $0400
 enemy_ships_previous_x_fraction         = $0401
 enemy_ships_previous_x_pixels           = $0402
 enemy_ships_previous_x_screens          = $0403
-enemy_ships_previous_x_fraction1        = $0404
-enemy_ships_previous_x_pixels1          = $0405
-enemy_ships_previous_x_screens1         = $0406
+enemy_ships_previous_y_fraction         = $0404
+enemy_ships_previous_y_pixels           = $0405
+enemy_ships_previous_y_screens          = $0406
 enemy_ships_previous_angle              = $0407
 enemy_ships_velocity                    = $0408
 enemy_ships_flags_or_explosion_timer    = $0409
@@ -65,9 +65,9 @@ enemy_ships_on_screen                   = $0480
 enemy_ships_x_fraction                  = $0481
 enemy_ships_x_pixels                    = $0482
 enemy_ships_x_screens                   = $0483
-enemy_ships_x_fraction1                 = $0484
-enemy_ships_x_pixels1                   = $0485
-enemy_ships_x_screens1                  = $0486
+enemy_ships_y_fraction                  = $0484
+enemy_ships_y_pixels                    = $0485
+enemy_ships_y_screens                   = $0486
 enemy_ships_angle                       = $0487
 enemy_ships_temporary_behaviour_flags   = $0488
 enemy_ships_energy                      = $0489
@@ -423,6 +423,7 @@ update_position_for_rotation
     dey                                                               ; 2111: 88          .   :1011[1]
     dey                                                               ; 2112: 88          .   :1012[1]
     jsr multiply_torpedo_position_by_starship_rotation_cosine         ; 2113: 20 be 0f     .. :1013[1]
+    ; Set temp9 to temp8:A + output_pixels (16 bits)
     clc                                                               ; 2116: 18          .   :1016[1]
     adc output_pixels                                                 ; 2117: 65 72       er  :1017[1]
     sta temp9                                                         ; 2119: 85 76       .v  :1019[1]
@@ -577,6 +578,8 @@ apply_starship_rotation_and_velocity_to_enemy_ships
     jmp apply_starship_velocity_to_enemy_ship                         ; 2203: 4c f1 11    L.. :1103[1]
 
 starship_is_rotating
+    ; Set enemy_ships_x_pixels,X to
+    ; enemy_ships_x_screens,X:enemy_ships_previous_x_pixels,X + $80 (16 bits)
     lda enemy_ships_previous_x_pixels,x                               ; 2206: bd 02 04    ... :1106[1]
     clc                                                               ; 2209: 18          .   :1109[1]
     adc #$80                                                          ; 220a: 69 80       i.  :110a[1]
@@ -584,12 +587,14 @@ starship_is_rotating
     bcc skip1                                                         ; 220f: 90 03       ..  :110f[1]
     inc enemy_ships_x_screens,x                                       ; 2211: fe 83 04    ... :1111[1]
 skip1
-    lda enemy_ships_previous_x_pixels1,x                              ; 2214: bd 05 04    ... :1114[1]
+    ; Set enemy_ships_y_pixels,X to
+    ; enemy_ships_y_screens,X:enemy_ships_previous_y_pixels,X + $80 (16 bits)
+    lda enemy_ships_previous_y_pixels,x                               ; 2214: bd 05 04    ... :1114[1]
     clc                                                               ; 2217: 18          .   :1117[1]
     adc #$80                                                          ; 2218: 69 80       i.  :1118[1]
-    sta enemy_ships_x_pixels1,x                                       ; 221a: 9d 85 04    ... :111a[1]
+    sta enemy_ships_y_pixels,x                                        ; 221a: 9d 85 04    ... :111a[1]
     bcc skip2                                                         ; 221d: 90 03       ..  :111d[1]
-    inc enemy_ships_x_screens1,x                                      ; 221f: fe 86 04    ... :111f[1]
+    inc enemy_ships_y_screens,x                                       ; 221f: fe 86 04    ... :111f[1]
 skip2
     ldy starship_rotation                                             ; 2222: ac 02 0f    ... :1122[1]
     bmi skip_inversion1                                               ; 2225: 30 18       0.  :1125[1]
@@ -611,6 +616,7 @@ skip_inversion1
     dex                                                               ; 2246: ca          .   :1146[1]
     dex                                                               ; 2247: ca          .   :1147[1]
     jsr multiply_enemy_position_by_starship_rotation_cosine           ; 2248: 20 af 10     .. :1148[1]
+    ; Set x_pixels to temp9 + output_pixels (24 bits)
     lda temp9                                                         ; 224b: a5 76       .v  :114b[1]
     clc                                                               ; 224d: 18          .   :114d[1]
     adc output_pixels                                                 ; 224e: 65 72       er  :114e[1]
@@ -629,6 +635,7 @@ skip_inversion1
     dex                                                               ; 2267: ca          .   :1167[1]
     dex                                                               ; 2268: ca          .   :1168[1]
     dex                                                               ; 2269: ca          .   :1169[1]
+    ; Subtract output_pixels from temp9 (24 bits)
     lda temp9                                                         ; 226a: a5 76       .v  :116a[1]
     sec                                                               ; 226c: 38          8   :116c[1]
     sbc output_pixels                                                 ; 226d: e5 72       .r  :116d[1]
@@ -640,6 +647,7 @@ skip_inversion1
     sbc segment_length                                                ; 2279: e5 74       .t  :1179[1]
     sta segment_angle                                                 ; 227b: 85 78       .x  :117b[1]
     ldy starship_rotation_magnitude                                   ; 227d: ac 03 0f    ... :117d[1]
+    ; Set enemy_ships_x,X to x_pixels - rotated_x_correction,Y (24 bits)
     lda x_pixels                                                      ; 2280: a5 7a       .z  :1180[1]
     sec                                                               ; 2282: 38          8   :1182[1]
     sbc rotated_x_correction_fraction,y                               ; 2283: f9 e8 0e    ... :1183[1]
@@ -662,23 +670,26 @@ skip_inversion1
     eor #$ff                                                          ; 22b1: 49 ff       I.  :11b1[1]
     sta enemy_ships_x_screens,x                                       ; 22b3: 9d 83 04    ... :11b3[1]
 skip_uninversion1
+    ; Set enemy_ships_y,X to temp9 + rotated_y_correction,Y (24 bits)
     lda temp9                                                         ; 22b6: a5 76       .v  :11b6[1]
     clc                                                               ; 22b8: 18          .   :11b8[1]
     adc rotated_y_correction_fraction,y                               ; 22b9: 79 f4 0e    y.. :11b9[1]
-    sta enemy_ships_x_fraction1,x                                     ; 22bc: 9d 84 04    ... :11bc[1]
+    sta enemy_ships_y_fraction,x                                      ; 22bc: 9d 84 04    ... :11bc[1]
     lda temp10                                                        ; 22bf: a5 77       .w  :11bf[1]
     adc rotated_y_correction_pixels,y                                 ; 22c1: 79 fa 0e    y.. :11c1[1]
-    sta enemy_ships_x_pixels1,x                                       ; 22c4: 9d 85 04    ... :11c4[1]
+    sta enemy_ships_y_pixels,x                                        ; 22c4: 9d 85 04    ... :11c4[1]
     lda segment_angle                                                 ; 22c7: a5 78       .x  :11c7[1]
     adc rotated_y_correction_screens,y                                ; 22c9: 79 e2 0e    y.. :11c9[1]
-    sta enemy_ships_x_screens1,x                                      ; 22cc: 9d 86 04    ... :11cc[1]
-    lda enemy_ships_x_pixels1,x                                       ; 22cf: bd 85 04    ... :11cf[1]
+    sta enemy_ships_y_screens,x                                       ; 22cc: 9d 86 04    ... :11cc[1]
+    ; Subtract $80 from enemy_ships_y_pixels,X (16 bits)
+    lda enemy_ships_y_pixels,x                                        ; 22cf: bd 85 04    ... :11cf[1]
     sec                                                               ; 22d2: 38          8   :11d2[1]
     sbc #$80                                                          ; 22d3: e9 80       ..  :11d3[1]
-    sta enemy_ships_x_pixels1,x                                       ; 22d5: 9d 85 04    ... :11d5[1]
-    lda enemy_ships_x_screens1,x                                      ; 22d8: bd 86 04    ... :11d8[1]
+    sta enemy_ships_y_pixels,x                                        ; 22d5: 9d 85 04    ... :11d5[1]
+    lda enemy_ships_y_screens,x                                       ; 22d8: bd 86 04    ... :11d8[1]
     sbc #0                                                            ; 22db: e9 00       ..  :11db[1]
-    sta enemy_ships_x_screens1,x                                      ; 22dd: 9d 86 04    ... :11dd[1]
+    sta enemy_ships_y_screens,x                                       ; 22dd: 9d 86 04    ... :11dd[1]
+    ; Subtract $80 from enemy_ships_x_pixels,X (16 bits)
     lda enemy_ships_x_pixels,x                                        ; 22e0: bd 82 04    ... :11e0[1]
     sec                                                               ; 22e3: 38          8   :11e3[1]
     sbc #$80                                                          ; 22e4: e9 80       ..  :11e4[1]
@@ -687,16 +698,17 @@ skip_uninversion1
     sbc #0                                                            ; 22ec: e9 00       ..  :11ec[1]
     sta enemy_ships_x_screens,x                                       ; 22ee: 9d 83 04    ... :11ee[1]
 apply_starship_velocity_to_enemy_ship
-    lda enemy_ships_x_fraction1,x                                     ; 22f1: bd 84 04    ... :11f1[1]
+    ; Add starship_velocity (16 bits) to enemy_ships_y,X (24 bits)
+    lda enemy_ships_y_fraction,x                                      ; 22f1: bd 84 04    ... :11f1[1]
     clc                                                               ; 22f4: 18          .   :11f4[1]
     adc starship_velocity_low                                         ; 22f5: 6d 01 0f    m.. :11f5[1]
-    sta enemy_ships_x_fraction1,x                                     ; 22f8: 9d 84 04    ... :11f8[1]
-    lda enemy_ships_x_pixels1,x                                       ; 22fb: bd 85 04    ... :11fb[1]
+    sta enemy_ships_y_fraction,x                                      ; 22f8: 9d 84 04    ... :11f8[1]
+    lda enemy_ships_y_pixels,x                                        ; 22fb: bd 85 04    ... :11fb[1]
     adc starship_velocity_high                                        ; 22fe: 6d 00 0f    m.. :11fe[1]
-    sta enemy_ships_x_pixels1,x                                       ; 2301: 9d 85 04    ... :1201[1]
-    lda enemy_ships_x_screens1,x                                      ; 2304: bd 86 04    ... :1204[1]
+    sta enemy_ships_y_pixels,x                                        ; 2301: 9d 85 04    ... :1201[1]
+    lda enemy_ships_y_screens,x                                       ; 2304: bd 86 04    ... :1204[1]
     adc #0                                                            ; 2307: 69 00       i.  :1207[1]
-    sta enemy_ships_x_screens1,x                                      ; 2309: 9d 86 04    ... :1209[1]
+    sta enemy_ships_y_screens,x                                       ; 2309: 9d 86 04    ... :1209[1]
     rts                                                               ; 230c: 60          `   :120c[1]
 
 ; ----------------------------------------------------------------------------------
@@ -826,6 +838,7 @@ torpedo_still_alive
 unplot_torpedo
     jsr plot_starship_torpedo                                         ; 23d5: 20 5a 14     Z. :12d5[1]
 update_next_torpedo
+    ; Add 9 to temp0 (16 bits)
     lda temp0_low                                                     ; 23d8: a5 80       ..  :12d8[1]
     clc                                                               ; 23da: 18          .   :12da[1]
     adc #9                                                            ; 23db: 69 09       i.  :12db[1]
@@ -833,6 +846,7 @@ update_next_torpedo
     bcc skip3                                                         ; 23df: 90 02       ..  :12df[1]
     inc temp0_high                                                    ; 23e1: e6 81       ..  :12e1[1]
 skip3
+    ; Add 9 to temp1 (16 bits)
     lda temp1_low                                                     ; 23e3: a5 82       ..  :12e3[1]
     clc                                                               ; 23e5: 18          .   :12e5[1]
     adc #9                                                            ; 23e6: 69 09       i.  :12e6[1]
@@ -878,6 +892,7 @@ return3
 empty_torpedo_slot
     lda starship_torpedoes_time_to_live                               ; 2423: ad 53 0e    .S. :1323[1]
     sta (temp0_low),y                                                 ; 2426: 91 80       ..  :1326[1]   ; Offset Y=0
+    ; Set temp1 to temp0 + 4 (16 bits)
     lda temp0_low                                                     ; 2428: a5 80       ..  :1328[1]
     clc                                                               ; 242a: 18          .   :132a[1]
     adc #4                                                            ; 242b: 69 04       i.  :132b[1]
@@ -990,6 +1005,7 @@ update_stars_loop
     lda (temp0_low),y                                                 ; 24f0: b1 80       ..  :13f0[1]
     sta y_pixels                                                      ; 24f2: 85 7b       .{  :13f2[1]
     jsr eor_pixel                                                     ; 24f4: 20 64 0f     d. :13f4[1]
+    ; Add 4 to temp0 (16 bits)
     lda temp0_low                                                     ; 24f7: a5 80       ..  :13f7[1]
     clc                                                               ; 24f9: 18          .   :13f9[1]
     adc #4                                                            ; 24fa: 69 04       i.  :13fa[1]
@@ -1244,6 +1260,7 @@ enemy_torpedo_missed_starship
 enemy_torpedo_ok
     jsr plot_enemy_torpedo                                            ; 2686: 20 11 16     .. :1586[1]
 move_to_next_enemy_torpedo
+    ; Add 6 to temp0 (16 bits)
     lda temp0_low                                                     ; 2689: a5 80       ..  :1589[1]
     clc                                                               ; 268b: 18          .   :158b[1]
     adc #6                                                            ; 268c: 69 06       i.  :158c[1]
@@ -1282,7 +1299,7 @@ consider_enemy_slot
 skip_inversion_x1
     cmp size_of_enemy_ship_for_collisions_with_torpedoes              ; 26c0: cd 3a 0e    .:. :15c0[1]
     bcs move_to_next_enemy                                            ; 26c3: b0 40       .@  :15c3[1]
-    lda enemy_ships_x_pixels1,x                                       ; 26c5: bd 85 04    ... :15c5[1]
+    lda enemy_ships_y_pixels,x                                        ; 26c5: bd 85 04    ... :15c5[1]
     sec                                                               ; 26c8: 38          8   :15c8[1]
     sbc temp4                                                         ; 26c9: e5 85       ..  :15c9[1]
     bcs skip_inversion_y1                                             ; 26cb: b0 02       ..  :15cb[1]
@@ -1414,28 +1431,28 @@ cosine_bit_unset
     dey                                                               ; 27a5: 88          .   :16a5[1]
     bne loop_over_bits_of_cosine                                      ; 27a6: d0 f3       ..  :16a6[1]
     tay                                                               ; 27a8: a8          .   :16a8[1]
-    lda enemy_ships_x_fraction1,x                                     ; 27a9: bd 84 04    ... :16a9[1]
+    lda enemy_ships_y_fraction,x                                      ; 27a9: bd 84 04    ... :16a9[1]
     adc temp8                                                         ; 27ac: 65 75       eu  :16ac[1]
-    sta enemy_ships_x_fraction1,x                                     ; 27ae: 9d 84 04    ... :16ae[1]
+    sta enemy_ships_y_fraction,x                                      ; 27ae: 9d 84 04    ... :16ae[1]
     tya                                                               ; 27b1: 98          .   :16b1[1]
-    adc enemy_ships_x_pixels1,x                                       ; 27b2: 7d 85 04    }.. :16b2[1]
-    sta enemy_ships_x_pixels1,x                                       ; 27b5: 9d 85 04    ... :16b5[1]
+    adc enemy_ships_y_pixels,x                                        ; 27b2: 7d 85 04    }.. :16b2[1]
+    sta enemy_ships_y_pixels,x                                        ; 27b5: 9d 85 04    ... :16b5[1]
     bcc skip10                                                        ; 27b8: 90 03       ..  :16b8[1]
-    inc enemy_ships_x_screens1,x                                      ; 27ba: fe 86 04    ... :16ba[1]
+    inc enemy_ships_y_screens,x                                       ; 27ba: fe 86 04    ... :16ba[1]
 skip10
     ldy temp4                                                         ; 27bd: a4 85       ..  :16bd[1]
     beq skip_subtraction_cosine                                       ; 27bf: f0 0b       ..  :16bf[1]
     sec                                                               ; 27c1: 38          8   :16c1[1]
     sbc temp7                                                         ; 27c2: e5 88       ..  :16c2[1]
-    sta enemy_ships_x_pixels1,x                                       ; 27c4: 9d 85 04    ... :16c4[1]
+    sta enemy_ships_y_pixels,x                                        ; 27c4: 9d 85 04    ... :16c4[1]
     bcs skip_subtraction_cosine                                       ; 27c7: b0 03       ..  :16c7[1]
-    dec enemy_ships_x_screens1,x                                      ; 27c9: de 86 04    ... :16c9[1]
+    dec enemy_ships_y_screens,x                                       ; 27c9: de 86 04    ... :16c9[1]
 skip_subtraction_cosine
 mark_enemy_ship_as_plotted_if_on_starship_screen
     lda #$7f                                                          ; 27cc: a9 7f       ..  :16cc[1]
     cmp enemy_ships_x_screens,x                                       ; 27ce: dd 83 04    ... :16ce[1]
     bne enemy_ship_not_on_starship_screen                             ; 27d1: d0 09       ..  :16d1[1]
-    cmp enemy_ships_x_screens1,x                                      ; 27d3: dd 86 04    ... :16d3[1]
+    cmp enemy_ships_y_screens,x                                       ; 27d3: dd 86 04    ... :16d3[1]
     bne enemy_ship_not_on_starship_screen                             ; 27d6: d0 04       ..  :16d6[1]
     lda #0                                                            ; 27d8: a9 00       ..  :16d8[1]
     beq set_enemy_ships_on_screen                                     ; 27da: f0 02       ..  :16da[1]   ; ALWAYS branch
@@ -1507,8 +1524,8 @@ unplot_enemy_ship
 skip_plotting
     lda enemy_ships_angle,x                                           ; 284e: bd 87 04    ... :174e[1]
     sta enemy_ships_previous_angle,x                                  ; 2851: 9d 07 04    ... :1751[1]
-    lda enemy_ships_x_pixels1,x                                       ; 2854: bd 85 04    ... :1754[1]
-    sta enemy_ships_previous_x_pixels1,x                              ; 2857: 9d 05 04    ... :1757[1]
+    lda enemy_ships_y_pixels,x                                        ; 2854: bd 85 04    ... :1754[1]
+    sta enemy_ships_previous_y_pixels,x                               ; 2857: 9d 05 04    ... :1757[1]
     lda enemy_ships_x_pixels,x                                        ; 285a: bd 82 04    ... :175a[1]
     sta enemy_ships_previous_x_pixels,x                               ; 285d: 9d 02 04    ... :175d[1]
     lda enemy_ship_was_on_screen                                      ; 2860: ad 2f 0e    ./. :1760[1]
@@ -1522,10 +1539,10 @@ plot_enemy_ship_and_copy_position
 copy_position_without_plotting
     lda enemy_ships_on_screen,x                                       ; 2870: bd 80 04    ... :1770[1]
     sta enemy_ships_previous_on_screen,x                              ; 2873: 9d 00 04    ... :1773[1]
-    lda enemy_ships_x_screens1,x                                      ; 2876: bd 86 04    ... :1776[1]
-    sta enemy_ships_previous_x_screens1,x                             ; 2879: 9d 06 04    ... :1779[1]
-    lda enemy_ships_x_fraction1,x                                     ; 287c: bd 84 04    ... :177c[1]
-    sta enemy_ships_previous_x_fraction1,x                            ; 287f: 9d 04 04    ... :177f[1]
+    lda enemy_ships_y_screens,x                                       ; 2876: bd 86 04    ... :1776[1]
+    sta enemy_ships_previous_y_screens,x                              ; 2879: 9d 06 04    ... :1779[1]
+    lda enemy_ships_y_fraction,x                                      ; 287c: bd 84 04    ... :177c[1]
+    sta enemy_ships_previous_y_fraction,x                             ; 287f: 9d 04 04    ... :177f[1]
     lda enemy_ships_x_screens,x                                       ; 2882: bd 83 04    ... :1782[1]
     sta enemy_ships_previous_x_screens,x                              ; 2885: 9d 03 04    ... :1785[1]
     lda enemy_ships_x_fraction,x                                      ; 2888: bd 81 04    ... :1788[1]
@@ -1604,7 +1621,7 @@ starship_not_exploded
     bcs no_collision                                                  ; 290c: b0 36       .6  :180c[1]
     cmp starship_minimum_x_for_collisions_with_enemy_ships            ; 290e: cd da 25    ..% :180e[1]
     bcc no_collision                                                  ; 2911: 90 31       .1  :1811[1]
-    lda enemy_ships_x_pixels1,x                                       ; 2913: bd 85 04    ... :1813[1]
+    lda enemy_ships_y_pixels,x                                        ; 2913: bd 85 04    ... :1813[1]
     cmp starship_maximum_y_for_collisions_with_enemy_ships            ; 2916: cd db 25    ..% :1816[1]
     bcs no_collision                                                  ; 2919: b0 29       .)  :1819[1]
     cmp starship_minimum_y_for_collisions_with_enemy_ships            ; 291b: cd dc 25    ..% :181b[1]
@@ -1655,9 +1672,9 @@ skip_inversion_x2
     cmp size_of_enemy_ship_for_collisions_between_enemy_ships         ; 296a: cd 3b 0e    .;. :186a[1]
     bcs consider_next_second_enemy_ship                               ; 296d: b0 5d       .]  :186d[1]
     sta enemy_ships_collision_x_difference                            ; 296f: 8d e0 25    ..% :186f[1]
-    lda enemy_ships_x_pixels1,x                                       ; 2972: bd 85 04    ... :1872[1]
+    lda enemy_ships_y_pixels,x                                        ; 2972: bd 85 04    ... :1872[1]
     sec                                                               ; 2975: 38          8   :1875[1]
-    sbc enemy_ships_x_pixels1,y                                       ; 2976: f9 85 04    ... :1876[1]
+    sbc enemy_ships_y_pixels,y                                        ; 2976: f9 85 04    ... :1876[1]
     bcs skip_inversion_y2                                             ; 2979: b0 02       ..  :1879[1]
     eor #$ff                                                          ; 297b: 49 ff       I.  :187b[1]
 skip_inversion_y2
@@ -1867,6 +1884,7 @@ player_is_accelerating
     bmi starship_is_decelerating                                      ; 2a79: 30 26       0&  :1979[1]
     lda starship_acceleration_from_player                             ; 2a7b: ad 2f 19    ./. :197b[1]
     sta temp8                                                         ; 2a7e: 85 75       .u  :197e[1]
+    ; Add A to starship_velocity (16 bits)
     clc                                                               ; 2a80: 18          .   :1980[1]
     adc starship_velocity_low                                         ; 2a81: 6d 01 0f    m.. :1981[1]
     sta starship_velocity_low                                         ; 2a84: 8d 01 0f    ... :1984[1]
@@ -2038,6 +2056,7 @@ shields_are_active
 incur_low_damage
     ; On Entry:
     ;     A is an input
+    ; Add A to damage (16 bits)
     clc                                                               ; 2bba: 18          .   :1aba[1]
     adc damage_low                                                    ; 2bbb: 6d 1f 19    m.. :1abb[1]
     sta damage_low                                                    ; 2bbe: 8d 1f 19    ... :1abe[1]
@@ -2059,6 +2078,7 @@ unused21
 apply_damage_to_starship_energy
     ; On Entry:
     ;     screen_start_high is an input
+    ; Subtract damage from starship_energy (16 bits)
     lda starship_energy_low                                           ; 2bd1: ad 1c 19    ... :1ad1[1]
     sec                                                               ; 2bd4: 38          8   :1ad4[1]
     sbc damage_low                                                    ; 2bd5: ed 1f 19    ... :1ad5[1]
@@ -2066,6 +2086,7 @@ apply_damage_to_starship_energy
     lda starship_energy_high                                          ; 2bdb: ad 1d 19    ... :1adb[1]
     sbc damage_high                                                   ; 2bde: ed 1e 19    ... :1ade[1]
     sta starship_energy_high                                          ; 2be1: 8d 1d 19    ... :1ae1[1]
+    ; Add the byte at starship_energy_regeneration to starship_energy (16 bits)
     lda starship_energy_low                                           ; 2be4: ad 1c 19    ... :1ae4[1]
     clc                                                               ; 2be7: 18          .   :1ae7[1]
     adc starship_energy_regeneration                                  ; 2be8: 6d 23 19    m#. :1ae8[1]
@@ -2256,7 +2277,7 @@ plot_enemy_ship
 enemy_ship_isnt_cloaked
     lda enemy_ships_previous_x_pixels,x                               ; 2d0b: bd 02 04    ... :1c0b[1]
     sta temp10                                                        ; 2d0e: 85 77       .w  :1c0e[1]
-    lda enemy_ships_previous_x_pixels1,x                              ; 2d10: bd 05 04    ... :1c10[1]
+    lda enemy_ships_previous_y_pixels,x                               ; 2d10: bd 05 04    ... :1c10[1]
     sta temp9                                                         ; 2d13: 85 76       .v  :1c13[1]
     lda enemy_ships_previous_angle,x                                  ; 2d15: bd 07 04    ... :1c15[1]
     lsr a                                                             ; 2d18: 4a          J   :1c18[1]
@@ -2468,6 +2489,7 @@ plot_stars_loop
     lda (temp0_low),y                                                 ; 2e3c: b1 80       ..  :1d3c[1]
     sta y_pixels                                                      ; 2e3e: 85 7b       .{  :1d3e[1]
     jsr eor_pixel                                                     ; 2e40: 20 64 0f     d. :1d40[1]
+    ; Add 4 to temp0 (16 bits)
     lda temp0_low                                                     ; 2e43: a5 80       ..  :1d43[1]
     clc                                                               ; 2e45: 18          .   :1d45[1]
     adc #4                                                            ; 2e46: 69 04       i.  :1d46[1]
@@ -2499,6 +2521,7 @@ initialise_stars_at_random_positions_loop
     ldy #3                                                            ; 2e72: a0 03       ..  :1d72[1]
     lda rnd_2                                                         ; 2e74: ad d2 1c    ... :1d74[1]
     sta (temp0_low),y                                                 ; 2e77: 91 80       ..  :1d77[1]
+    ; Add 4 to temp0 (16 bits)
     lda temp0_low                                                     ; 2e79: a5 80       ..  :1d79[1]
     clc                                                               ; 2e7b: 18          .   :1d7b[1]
     adc #4                                                            ; 2e7c: 69 04       i.  :1d7c[1]
@@ -2544,6 +2567,7 @@ explode_starship
     sta enemy_ships_still_to_consider                                 ; 2ebc: 8d 54 0e    .T. :1dbc[1]
 plot_starship_explosion_loop
     jsr plot_starship_explosion_piece                                 ; 2ebf: 20 3d 1e     =. :1dbf[1]
+    ; Add 3 to temp0 (16 bits)
     lda temp0_low                                                     ; 2ec2: a5 80       ..  :1dc2[1]
     clc                                                               ; 2ec4: 18          .   :1dc4[1]
     adc #3                                                            ; 2ec5: 69 03       i.  :1dc5[1]
@@ -2604,6 +2628,7 @@ skip20
     sta (temp0_low),y                                                 ; 2f26: 91 80       ..  :1e26[1]
     jsr plot_starship_explosion_piece                                 ; 2f28: 20 3d 1e     =. :1e28[1]
 move_to_next_starship_explosion_piece
+    ; Add 3 to temp0 (16 bits)
     lda temp0_low                                                     ; 2f2b: a5 80       ..  :1e2b[1]
     clc                                                               ; 2f2d: 18          .   :1e2d[1]
     adc #3                                                            ; 2f2e: 69 03       i.  :1e2e[1]
@@ -2749,6 +2774,7 @@ initialise_starship_explosion_pieces
     sta enemy_ships_still_to_consider                                 ; 3016: 8d 54 0e    .T. :1f16[1]
 initialise_starship_explosion_pieces_loop
     jsr initialise_starship_explosion_piece                           ; 3019: 20 2d 1f     -. :1f19[1]
+    ; Add 3 to temp0 (16 bits)
     lda temp0_low                                                     ; 301c: a5 80       ..  :1f1c[1]
     clc                                                               ; 301e: 18          .   :1f1e[1]   ; Redundant instruction?
     adc #3                                                            ; 301f: 69 03       i.  :1f1f[1]
@@ -3011,7 +3037,7 @@ plot_enemy_ship_or_explosion_segments
     stx temp7                                                         ; 31a4: 86 88       ..  :20a4[1]
     lda enemy_ships_previous_x_pixels,x                               ; 31a6: bd 02 04    ... :20a6[1]
     sta temp10                                                        ; 31a9: 85 77       .w  :20a9[1]
-    lda enemy_ships_previous_x_pixels1,x                              ; 31ab: bd 05 04    ... :20ab[1]
+    lda enemy_ships_previous_y_pixels,x                               ; 31ab: bd 05 04    ... :20ab[1]
     sta temp9                                                         ; 31ae: 85 76       .v  :20ae[1]
     lda enemy_ships_flags_or_explosion_timer,x                        ; 31b0: bd 09 04    ... :20b0[1]
     cmp frame_of_enemy_ship_explosion_after_which_no_collisions       ; 31b3: cd 37 0e    .7. :20b3[1]
@@ -3312,7 +3338,7 @@ loop2
 plot_blank_text
     ldx #$0e                                                          ; 33c9: a2 0e       ..  :22c9[1]
     ; Position text cursor at (33,2)
-    ; Print "       "
+    ; Print 7 spaces
     ; Position text cursor at (35,5)
     ; Print "  "
     ; (read from the table last byte first)
@@ -3666,6 +3692,7 @@ play_starship_engine_sound
     clc                                                               ; 35e7: 18          .   :24e7[1]
 skip_ceiling
     eor #$ff                                                          ; 35e8: 49 ff       I.  :24e8[1]
+    ; Set sound_10_volume to $ff01 + A (16 bits)
     adc #1                                                            ; 35ea: 69 01       i.  :24ea[1]
     sta sound_10_volume_low                                           ; 35ec: 8d f2 49    ..I :24ec[1]
     lda #$ff                                                          ; 35ef: a9 ff       ..  :24ef[1]
@@ -3699,6 +3726,7 @@ skip_pitch_bend
     clc                                                               ; 3622: 18          .   :2522[1]
 skip_ceiling1
     eor #$ff                                                          ; 3623: 49 ff       I.  :2523[1]
+    ; Set sound_1_volume to $ff01 + A (16 bits)
     adc #1                                                            ; 3625: 69 01       i.  :2525[1]
     sta sound_1_volume_low                                            ; 3627: 8d d2 21    ..! :2527[1]
     lda #$ff                                                          ; 362a: a9 ff       ..  :252a[1]
@@ -3936,6 +3964,7 @@ fire_enemy_torpedo
 find_enemy_torpedo_slot_loop
     lda (temp0_low),y                                                 ; 37da: b1 80       ..  :26da[1]   ; Offset Y=0
     beq free_slot                                                     ; 37dc: f0 12       ..  :26dc[1]
+    ; Add 6 to temp0 (16 bits)
     lda temp0_low                                                     ; 37de: a5 80       ..  :26de[1]
     clc                                                               ; 37e0: 18          .   :26e0[1]
     adc #6                                                            ; 37e1: 69 06       i.  :26e1[1]
@@ -3985,7 +4014,7 @@ single_torpedo
     sta x_pixels                                                      ; 382b: 85 7a       .z  :272b[1]
     lda cosine_table,y                                                ; 382d: b9 78 0e    .x. :272d[1]
     clc                                                               ; 3830: 18          .   :2730[1]
-    adc enemy_ships_x_pixels1,x                                       ; 3831: 7d 85 04    }.. :2731[1]
+    adc enemy_ships_y_pixels,x                                        ; 3831: 7d 85 04    }.. :2731[1]
     ldy #4                                                            ; 3834: a0 04       ..  :2734[1]
     sta (temp0_low),y                                                 ; 3836: 91 80       ..  :2736[1]
     ldy #2                                                            ; 3838: a0 02       ..  :2738[1]
@@ -3996,6 +4025,7 @@ single_torpedo
     jsr plot_enemy_torpedo                                            ; 3843: 20 11 16     .. :2743[1]
     ldx temp8                                                         ; 3846: a6 75       .u  :2746[1]
     dec torpedoes_still_to_consider                                   ; 3848: ce 55 0e    .U. :2748[1]
+    ; Add 6 to temp0 (16 bits)
     lda temp0_low                                                     ; 384b: a5 80       ..  :274b[1]
     clc                                                               ; 384d: 18          .   :274d[1]
     adc #6                                                            ; 384e: 69 06       i.  :274e[1]
@@ -4389,7 +4419,7 @@ fire_enemy_torpedo_cluster
     sta output_fraction                                               ; 3ae2: 85 73       .s  :29e2[1]
     lda cosine_table,y                                                ; 3ae4: b9 78 0e    .x. :29e4[1]
     clc                                                               ; 3ae7: 18          .   :29e7[1]
-    adc enemy_ships_x_pixels1,x                                       ; 3ae8: 7d 85 04    }.. :29e8[1]
+    adc enemy_ships_y_pixels,x                                        ; 3ae8: 7d 85 04    }.. :29e8[1]
     sta output_pixels                                                 ; 3aeb: 85 72       .r  :29eb[1]
     jsr add_single_torpedo_to_enemy_torpedo_cluster                   ; 3aed: 20 13 2a     .* :29ed[1]
     dec output_fraction                                               ; 3af0: c6 73       .s  :29f0[1]
@@ -4434,6 +4464,7 @@ add_single_torpedo_to_enemy_torpedo_cluster
 find_free_torpedo_slot
     dec torpedoes_still_to_consider                                   ; 3b38: ce 55 0e    .U. :2a38[1]
     beq dont_add_any_more_torpedoes_to_cluster                        ; 3b3b: f0 10       ..  :2a3b[1]
+    ; Add 6 to temp0 (16 bits)
     lda temp0_low                                                     ; 3b3d: a5 80       ..  :2a3d[1]
     clc                                                               ; 3b3f: 18          .   :2a3f[1]
     adc #6                                                            ; 3b40: 69 06       i.  :2a40[1]
@@ -4515,7 +4546,7 @@ enemy_ship_defensive_behaviour_handling
     bne unset_retreating_flags                                        ; 3b8e: d0 5f       ._  :2a8e[1]
     lda enemy_ships_x_pixels,x                                        ; 3b90: bd 82 04    ... :2a90[1]
     sta temp10                                                        ; 3b93: 85 77       .w  :2a93[1]
-    lda enemy_ships_x_pixels1,x                                       ; 3b95: bd 85 04    ... :2a95[1]
+    lda enemy_ships_y_pixels,x                                        ; 3b95: bd 85 04    ... :2a95[1]
     sta temp9                                                         ; 3b98: 85 76       .v  :2a98[1]
     jsr calculate_enemy_ship_angle_to_starship                        ; 3b9a: 20 58 27     X' :2a9a[1]
     ldy enemy_ships_temporary_behaviour_flags,x                       ; 3b9d: bc 88 04    ... :2a9d[1]
@@ -4597,7 +4628,7 @@ skip_inversion7
     rol a                                                             ; 3c17: 2a          *   :2b17[1]
     asl y_pixels                                                      ; 3c18: 06 7b       .{  :2b18[1]
     rol a                                                             ; 3c1a: 2a          *   :2b1a[1]
-    adc enemy_ships_x_pixels1,x                                       ; 3c1b: 7d 85 04    }.. :2b1b[1]
+    adc enemy_ships_y_pixels,x                                        ; 3c1b: 7d 85 04    }.. :2b1b[1]
     bmi skip_inversion8                                               ; 3c1e: 30 02       0.  :2b1e[1]
     eor #$ff                                                          ; 3c20: 49 ff       I.  :2b20[1]
 skip_inversion8
@@ -4615,7 +4646,7 @@ get_rectilinear_distance_from_centre_of_screen
     eor #$ff                                                          ; 3c2b: 49 ff       I.  :2b2b[1]
 skip_inversion_x4
     sta x_pixels                                                      ; 3c2d: 85 7a       .z  :2b2d[1]
-    lda enemy_ships_x_pixels1,x                                       ; 3c2f: bd 85 04    ... :2b2f[1]
+    lda enemy_ships_y_pixels,x                                        ; 3c2f: bd 85 04    ... :2b2f[1]
     bmi skip_inversion_y4                                             ; 3c32: 30 02       0.  :2b32[1]
     eor #$ff                                                          ; 3c34: 49 ff       I.  :2b34[1]
 skip_inversion_y4
@@ -4636,7 +4667,7 @@ turn_enemy_ship_towards_starship_using_screens
     ;     X is preserved
     lda enemy_ships_x_screens,x                                       ; 3c47: bd 83 04    ... :2b47[1]
     sta temp10                                                        ; 3c4a: 85 77       .w  :2b4a[1]
-    lda enemy_ships_x_screens1,x                                      ; 3c4c: bd 86 04    ... :2b4c[1]
+    lda enemy_ships_y_screens,x                                       ; 3c4c: bd 86 04    ... :2b4c[1]
     sta temp9                                                         ; 3c4f: 85 76       .v  :2b4f[1]
     jmp turn_enemy_ship_towards_starship                              ; 3c51: 4c 5e 2b    L^+ :2b51[1]
 
@@ -4771,7 +4802,7 @@ unused67
 unused_routine_to_turn_enemy_ship_on_screen_towards_starship
     lda enemy_ships_x_pixels,x                                        ; 3d19: bd 82 04    ... :2c19[1]
     sta temp10                                                        ; 3d1c: 85 77       .w  :2c1c[1]
-    lda enemy_ships_x_pixels1,x                                       ; 3d1e: bd 85 04    ... :2c1e[1]
+    lda enemy_ships_y_pixels,x                                        ; 3d1e: bd 85 04    ... :2c1e[1]
     sta temp9                                                         ; 3d21: 85 76       .v  :2c21[1]
     jsr calculate_enemy_ship_angle_to_starship                        ; 3d23: 20 58 27     X' :2c23[1]
     jmp turn_enemy_ship_towards_desired_angle                         ; 3d26: 4c cf 2b    L.+ :2c26[1]
@@ -5212,8 +5243,6 @@ convert_score_as_bcd_to_score_as_digits
 ; display the characters for the score
     ldy #5                                                            ; 3f46: a0 05       ..  :2e46[1]
     ldx #$20                                                          ; 3f48: a2 20       .   :2e48[1]
-    ; Print 6 spaces
-    ; (read from the table last byte first)
 plot_score_loop
     lda score_as_digits,y                                             ; 3f4a: b9 6e 2d    .n- :2e4a[1]
     bne non_zero_digit                                                ; 3f4d: d0 04       ..  :2e4d[1]
@@ -5477,7 +5506,7 @@ plot_enemy_ships_on_scanners_loop
     cmp #$9f                                                          ; 412c: c9 9f       ..  :302c[1]
     bcs skip_unplotting_enemy_ship_on_scanner                         ; 412e: b0 75       .u  :302e[1]
     sta x_pixels                                                      ; 4130: 85 7a       .z  :3030[1]
-    lda enemy_ships_previous_x_screens1,x                             ; 4132: bd 06 04    ... :3032[1]
+    lda enemy_ships_previous_y_screens,x                              ; 4132: bd 06 04    ... :3032[1]
     cmp #$60                                                          ; 4135: c9 60       .`  :3035[1]
     bcc skip_unplotting_enemy_ship_on_scanner                         ; 4137: 90 6c       .l  :3037[1]
     cmp #$9f                                                          ; 4139: c9 9f       ..  :3039[1]
@@ -5509,7 +5538,7 @@ plot_enemy_ships_on_scanners_loop
     adc y_pixels                                                      ; 4167: 65 7b       e{  :3067[1]
     sta y_pixels                                                      ; 4169: 85 7b       .{  :3069[1]
     ldx temp8                                                         ; 416b: a6 75       .u  :306b[1]
-    lda enemy_ships_previous_x_pixels1,x                              ; 416d: bd 05 04    ... :306d[1]
+    lda enemy_ships_previous_y_pixels,x                               ; 416d: bd 05 04    ... :306d[1]
     lsr a                                                             ; 4170: 4a          J   :3070[1]
     lsr a                                                             ; 4171: 4a          J   :3071[1]
     lsr a                                                             ; 4172: 4a          J   :3072[1]
@@ -5558,7 +5587,7 @@ continue2
     cmp #$9f                                                          ; 41bb: c9 9f       ..  :30bb[1]
     bcs skip_plotting_enemy_ship_on_scanner                           ; 41bd: b0 75       .u  :30bd[1]
     sta x_pixels                                                      ; 41bf: 85 7a       .z  :30bf[1]
-    lda enemy_ships_x_screens1,x                                      ; 41c1: bd 86 04    ... :30c1[1]
+    lda enemy_ships_y_screens,x                                       ; 41c1: bd 86 04    ... :30c1[1]
     cmp #$60                                                          ; 41c4: c9 60       .`  :30c4[1]
     bcc skip_plotting_enemy_ship_on_scanner                           ; 41c6: 90 6c       .l  :30c6[1]
     cmp #$9f                                                          ; 41c8: c9 9f       ..  :30c8[1]
@@ -5590,7 +5619,7 @@ continue2
     adc y_pixels                                                      ; 41f6: 65 7b       e{  :30f6[1]
     sta y_pixels                                                      ; 41f8: 85 7b       .{  :30f8[1]
     ldx temp8                                                         ; 41fa: a6 75       .u  :30fa[1]
-    lda enemy_ships_x_pixels1,x                                       ; 41fc: bd 85 04    ... :30fc[1]
+    lda enemy_ships_y_pixels,x                                        ; 41fc: bd 85 04    ... :30fc[1]
     lsr a                                                             ; 41ff: 4a          J   :30ff[1]
     lsr a                                                             ; 4200: 4a          J   :3100[1]
     lsr a                                                             ; 4201: 4a          J   :3101[1]
@@ -5690,6 +5719,7 @@ plot_static_column_loop
     sta (temp0_low),y                                                 ; 42ab: 91 80       ..  :31ab[1]
     dey                                                               ; 42ad: 88          .   :31ad[1]
     bpl plot_static_column_loop                                       ; 42ae: 10 f9       ..  :31ae[1]
+    ; Add $0140 to temp0 (16 bits)
     lda temp0_low                                                     ; 42b0: a5 80       ..  :31b0[1]
     clc                                                               ; 42b2: 18          .   :31b2[1]
     adc #$40                                                          ; 42b3: 69 40       i@  :31b3[1]
@@ -5697,6 +5727,7 @@ plot_static_column_loop
     lda temp0_high                                                    ; 42b7: a5 81       ..  :31b7[1]
     adc #1                                                            ; 42b9: 69 01       i.  :31b9[1]
     sta temp0_high                                                    ; 42bb: 85 81       ..  :31bb[1]
+    ; Add $0140 to temp5 (16 bits)
     lda temp5                                                         ; 42bd: a5 86       ..  :31bd[1]
     clc                                                               ; 42bf: 18          .   :31bf[1]
     adc #$40                                                          ; 42c0: 69 40       i@  :31c0[1]
@@ -5729,6 +5760,7 @@ update_static_column_loop
     sta y_pixels                                                      ; 42ea: 85 7b       .{  :31ea[1]
     dey                                                               ; 42ec: 88          .   :31ec[1]
     bpl update_static_column_loop                                     ; 42ed: 10 f5       ..  :31ed[1]
+    ; Add $0140 to temp0 (16 bits)
     lda temp0_low                                                     ; 42ef: a5 80       ..  :31ef[1]
     clc                                                               ; 42f1: 18          .   :31f1[1]
     adc #$40                                                          ; 42f2: 69 40       i@  :31f2[1]
@@ -5757,6 +5789,7 @@ clear_long_range_scanner_column_loop
     sta (temp0_low),y                                                 ; 4313: 91 80       ..  :3213[1]   ; A=0
     dey                                                               ; 4315: 88          .   :3215[1]
     bpl clear_long_range_scanner_column_loop                          ; 4316: 10 fb       ..  :3216[1]
+    ; Add $0140 to temp0 (16 bits)
     lda temp0_low                                                     ; 4318: a5 80       ..  :3218[1]
     clc                                                               ; 431a: 18          .   :321a[1]
     adc #$40                                                          ; 431b: 69 40       i@  :321b[1]
@@ -5786,7 +5819,7 @@ enemy_ship_behaviour_routine0
     lda enemy_ships_x_screens,x                                       ; 4350: bd 83 04    ... :3250[1]
     cmp #$7f                                                          ; 4353: c9 7f       ..  :3253[1]
     bne not_on_screen_above                                           ; 4355: d0 3b       .;  :3255[1]
-    lda enemy_ships_x_screens1,x                                      ; 4357: bd 86 04    ... :3257[1]
+    lda enemy_ships_y_screens,x                                       ; 4357: bd 86 04    ... :3257[1]
     cmp #$7e                                                          ; 435a: c9 7e       .~  :325a[1]
     bne not_on_screen_above                                           ; 435c: d0 34       .4  :325c[1]
     lda enemy_ships_temporary_behaviour_flags,x                       ; 435e: bd 88 04    ... :325e[1]
@@ -5816,7 +5849,7 @@ not_on_screen1
 not_on_screen_above
     lda enemy_ships_x_screens,x                                       ; 4392: bd 83 04    ... :3292[1]
     sta temp10                                                        ; 4395: 85 77       .w  :3295[1]
-    lda enemy_ships_x_screens1,x                                      ; 4397: bd 86 04    ... :3297[1]
+    lda enemy_ships_y_screens,x                                       ; 4397: bd 86 04    ... :3297[1]
     clc                                                               ; 439a: 18          .   :329a[1]
     adc #1                                                            ; 439b: 69 01       i.  :329b[1]
     sta temp9                                                         ; 439d: 85 76       .v  :329d[1]
@@ -6039,7 +6072,7 @@ skip_swap1
     sta enemy_ships_x_screens,x                                       ; 450d: 9d 83 04    ... :340d[1]
     sta temp10                                                        ; 4510: 85 77       .w  :3410[1]
     lda x_pixels                                                      ; 4512: a5 7a       .z  :3412[1]
-    sta enemy_ships_x_screens1,x                                      ; 4514: 9d 86 04    ... :3414[1]
+    sta enemy_ships_y_screens,x                                       ; 4514: 9d 86 04    ... :3414[1]
     sta temp9                                                         ; 4517: 85 76       .v  :3417[1]
     jsr calculate_enemy_ship_angle_to_starship                        ; 4519: 20 58 27     X' :3419[1]
     clc                                                               ; 451c: 18          .   :341c[1]
@@ -6271,7 +6304,7 @@ plot_command_loop
 single_digit_command_number_for_move
     sty command_move_string_horizontal_pos                            ; 46cf: 8c e1 34    ..4 :35cf[1]
     ldy #5                                                            ; 46d2: a0 05       ..  :35d2[1]
-    ; MOVE 1135,129
+    ; MOVE ?,129
     ; (read from the table last byte first)
 plot_command_move_loop
     lda command_move_string,y                                         ; 46d4: b9 de 34    ..4 :35d4[1]
@@ -6428,7 +6461,7 @@ return_from_enemy_ship_behaviour_routine
     eor #$ff                                                          ; 47d7: 49 ff       I.  :36d7[1]
 skip_inversion_x5
     sta x_pixels                                                      ; 47d9: 85 7a       .z  :36d9[1]
-    lda enemy_ships_x_screens1,x                                      ; 47db: bd 86 04    ... :36db[1]
+    lda enemy_ships_y_screens,x                                       ; 47db: bd 86 04    ... :36db[1]
     bmi skip_inversion_y5                                             ; 47de: 30 02       0.  :36de[1]
     eor #$ff                                                          ; 47e0: 49 ff       I.  :36e0[1]
 skip_inversion_y5
@@ -6484,7 +6517,7 @@ enemy_ship_behaviour_routine6
     bne skip_firing1                                                  ; 4836: d0 03       ..  :3736[1]
     jsr fire_enemy_torpedo                                            ; 4838: 20 cc 26     .& :3738[1]
 skip_firing1
-    lda enemy_ships_x_pixels1,x                                       ; 483b: bd 85 04    ... :373b[1]
+    lda enemy_ships_y_pixels,x                                        ; 483b: bd 85 04    ... :373b[1]
     bpl slow_to_a_crawl                                               ; 483e: 10 0b       ..  :373e[1]
     and #$7f                                                          ; 4840: 29 7f       ).  :3740[1]
     lsr a                                                             ; 4842: 4a          J   :3742[1]
@@ -6555,7 +6588,7 @@ kamikaze_stage_one_set
     and #$1f                                                          ; 48b5: 29 1f       ).  :37b5[1]
     sta enemy_ship_desired_angle_divided_by_eight                     ; 48b7: 8d 55 26    .U& :37b7[1]
     jsr turn_enemy_ship_towards_desired_angle_accounting_for_starship_velocity; 48ba: 20 61 2b     a+ :37ba[1]
-    lda enemy_ships_x_pixels1,x                                       ; 48bd: bd 85 04    ... :37bd[1]
+    lda enemy_ships_y_pixels,x                                        ; 48bd: bd 85 04    ... :37bd[1]
     bmi return_after_changing_velocity5                               ; 48c0: 30 18       0.  :37c0[1]
     lda enemy_ships_x_pixels,x                                        ; 48c2: bd 82 04    ... :37c2[1]
     sec                                                               ; 48c5: 38          8   :37c5[1]
@@ -6810,6 +6843,7 @@ plot_combat_experience_rating_text_loop
 plot_command_number1
     ldy #5                                                            ; 4ca3: a0 05       ..  :3ba3[1]
     ldx #$1c                                                          ; 4ca5: a2 1c       ..  :3ba5[1]
+    ; Position text cursor at (28,5)
     jsr tab_to_x_y                                                    ; 4ca7: 20 30 3d     0= :3ba7[1]
     lda command_number                                                ; 4caa: ad b1 34    ..4 :3baa[1]
     lsr a                                                             ; 4cad: 4a          J   :3bad[1]
@@ -6871,6 +6905,7 @@ plot_but_collided_loop
 plot_score_in_debriefing
     ldy #$11                                                          ; 4cfc: a0 11       ..  :3bfc[1]
     ldx #$1e                                                          ; 4cfe: a2 1e       ..  :3bfe[1]
+    ; Position text cursor at (30,17)
     jsr tab_to_x_y                                                    ; 4d00: 20 30 3d     0= :3c00[1]
     ldx #$fe                                                          ; 4d03: a2 fe       ..  :3c03[1]
     ldy #5                                                            ; 4d05: a0 05       ..  :3c05[1]
@@ -6995,6 +7030,7 @@ plot_emotion_loop
     bcc player_retired                                                ; 4dda: 90 2b       .+  :3cda[1]
     ldy #$1a                                                          ; 4ddc: a0 1a       ..  :3cdc[1]
     ldx #3                                                            ; 4dde: a2 03       ..  :3cde[1]
+    ; Position text cursor at (3,26)
     jsr tab_to_x_y                                                    ; 4de0: 20 30 3d     0= :3ce0[1]
     ldy #0                                                            ; 4de3: a0 00       ..  :3ce3[1]
     lda y_pixels                                                      ; 4de5: a5 7b       .{  :3ce5[1]
@@ -7165,10 +7201,16 @@ plot_instructions_loop
 finished_plotting_instructions
 finished_plotting_instructions1
     lda #0                                                            ; 5131: a9 00       ..  :4031[1]
+    ; Position text cursor at (0,0)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5133: 20 4c 40     L@ :4033[1]
     lda #3                                                            ; 5136: a9 03       ..  :4036[1]
+    ; Position text cursor at (0,3)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5138: 20 4c 40     L@ :4038[1]
     lda #$1d                                                          ; 513b: a9 1d       ..  :403b[1]
+    ; Position text cursor at (0,29)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 513d: 20 4c 40     L@ :403d[1]
     rts                                                               ; 5140: 60          `   :4040[1]
 
@@ -7268,6 +7310,9 @@ unused98
 
 plot_selected_options
     ldx #3                                                            ; 529b: a2 03       ..  :419b[1]
+    ; 4 times:
+    ;     Position text cursor at (9,?)
+    ;     Print "-"
 plot_selected_options_loop
     ; Position text cursor at (9,?)
     lda #$1f                                                          ; 529d: a9 1f       ..  :419d[1]
@@ -7355,8 +7400,12 @@ plot_combat_preparations_loop
     bne plot_combat_preparations_loop                                 ; 532c: d0 ef       ..  :422c[1]
 finished_plotting_combat_preparations
     lda #1                                                            ; 532e: a9 01       ..  :422e[1]
+    ; Position text cursor at (0,1)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5330: 20 4c 40     L@ :4230[1]
     lda #4                                                            ; 5333: a9 04       ..  :4233[1]
+    ; Position text cursor at (0,4)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5335: 20 4c 40     L@ :4235[1]
     jsr set_foreground_colour_to_white                                ; 5338: 20 06 23     .# :4238[1]
     jsr plot_selected_options                                         ; 533b: 20 9b 41     .A :423b[1]
@@ -7466,6 +7515,12 @@ starfleet_records_screen
     lda #>starfleet_records_string                                    ; 54e8: a9 42       .B  :43e8[1]
     sta temp0_high                                                    ; 54ea: 85 81       ..  :43ea[1]
     ldy #0                                                            ; 54ec: a0 00       ..  :43ec[1]
+    ; Position text cursor at (6,1)
+    ; Print "**** STAR-FLEET RECORDS ****"
+    ; Position text cursor at (0,4)
+    ; Print "Below is a list of the most highly ratedof Star-Fleet's past commanders."
+    ; Position text cursor at (13,24)
+    ; Print "Press <RETURN>"
 plot_starfleet_records_loop
     lda (temp0_low),y                                                 ; 54ee: b1 80       ..  :43ee[1]   ; Offset Y=0
     cmp #$7e                                                          ; 54f0: c9 7e       .~  :43f0[1]
@@ -7533,10 +7588,16 @@ plot_name_loop
     bne plot_high_scores_loop                                         ; 5564: d0 9f       ..  :4464[1]
 leave_after_plotting_underscores
     lda #0                                                            ; 5566: a9 00       ..  :4466[1]
+    ; Position text cursor at (0,0)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5568: 20 4c 40     L@ :4468[1]
     lda #2                                                            ; 556b: a9 02       ..  :446b[1]
+    ; Position text cursor at (0,2)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 556d: 20 4c 40     L@ :446d[1]
     lda #$17                                                          ; 5570: a9 17       ..  :4470[1]
+    ; Position text cursor at (0,23)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 5572: 20 4c 40     L@ :4472[1]
     jsr wait_for_return                                               ; 5575: 20 bb 41     .A :4475[1]
     rts                                                               ; 5578: 60          `   :4478[1]
@@ -7644,6 +7705,11 @@ finished_moving_records
     lda #>enter_your_name_string                                      ; 563f: a9 44       .D  :453f[1]
     sta temp0_high                                                    ; 5641: 85 81       ..  :4541[1]
     ldy #0                                                            ; 5643: a0 00       ..  :4543[1]
+    ; Position text cursor at (0,10)
+    ; Print "Enter your name for Star-Fleet records."
+    ; Position text cursor at (13,16)
+    ; Print "-", 13 times
+    ; Position text cursor at (13,15)
 plot_enter_your_name_loop
     lda (temp0_low),y                                                 ; 5645: b1 80       ..  :4545[1]   ; Offset Y=0
     cmp #$7e                                                          ; 5647: c9 7e       .~  :4547[1]
@@ -7750,7 +7816,7 @@ end_of_command
     pla                                                               ; 5708: 68          h   :4608[1]
     lda enemy_ships_previous_x_fraction                               ; 5709: ad 01 04    ... :4609[1]
     sta rnd_2                                                         ; 570c: 8d d2 1c    ... :460c[1]
-    lda enemy_ships_previous_x_fraction1                              ; 570f: ad 04 04    ... :460f[1]
+    lda enemy_ships_previous_y_fraction                               ; 570f: ad 04 04    ... :460f[1]
     sta rnd_1                                                         ; 5712: 8d d1 1c    ... :4612[1]
     ; Select mode 4
     lda #$16                                                          ; 5715: a9 16       ..  :4615[1]
@@ -7850,14 +7916,28 @@ skip
     lda #$0d                                                          ; 58de: a9 0d       ..  :47de[1]
     jsr OSWRCH                                                        ; 58e0: 20 ee ff     .. :47e0[1]   ; Write character 13
     lda #0                                                            ; 58e3: a9 00       ..  :47e3[1]
+    ; Position text cursor at (0,0)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 58e5: 20 4c 40     L@ :47e5[1]
     lda #3                                                            ; 58e8: a9 03       ..  :47e8[1]
+    ; Position text cursor at (0,3)
+    ; Print "_", 40 times
     jsr plot_line_of_underscores_at_y                                 ; 58ea: 20 4c 40     L@ :47ea[1]
     lda #<the_frontiers_string                                        ; 58ed: a9 93       ..  :47ed[1]
     sta temp0_low                                                     ; 58ef: 85 80       ..  :47ef[1]
     lda #>the_frontiers_string                                        ; 58f1: a9 46       .F  :47f1[1]
     sta temp0_high                                                    ; 58f3: 85 81       ..  :47f3[1]
     ldy #0                                                            ; 58f5: a0 00       ..  :47f5[1]
+    ; Position text cursor at (0,5)
+    ; Print "  The frontiers of space are frequently penetrated  by  hostile  alien
+    ; ships .  These are tackled by battle starships ,the  command  of  which  is
+    ; given  to  deserving captains from the Star-Fleet ."
+    ; Position text cursor at (11,2)
+    ; Print "STARSHIP  COMMAND"
+    ; Position text cursor at (6,10)
+    ; Print "To begin your first command"
+    ; Position text cursor at (12,11)
+    ; Print "Press <RETURN>"
 plot_the_frontiers_loop
     lda (temp0_low),y                                                 ; 58f7: b1 80       ..  :47f7[1]   ; Offset Y=0
     cmp #$7e                                                          ; 58f9: c9 7e       .~  :47f9[1]
@@ -8232,6 +8312,7 @@ c61ca
     cpx temp4                                                         ; 61d6: e4 85       ..
     beq c61f6                                                         ; 61d8: f0 1c       ..
 c61da
+    ; Add $10001 to temp0_high:temp0_low:temp1_high:temp1_low (32 bits)
     clc                                                               ; 61da: 18          .
     lda #1                                                            ; 61db: a9 01       ..
     adc temp1_low                                                     ; 61dd: 65 82       e.

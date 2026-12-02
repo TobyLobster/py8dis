@@ -1677,6 +1677,7 @@ loop_c6143
 
 // $614d referenced 1 time by $6146
 c614d
+    // Set lb31e,X:lb31c,X to playerShipX + $0602 (16 bits)
     lda playerShipX                                                   // 614d: a5 7c       %.
     clc                                                               // 614f: 18          .   // Redundant instruction?
     adc #2                                                            // 6150: 69 02       ..
@@ -2133,6 +2134,7 @@ c63ea
     sta tempBlock+11                                                  // 6404: 85 61       ..
     jsr textOut                                                       // 6406: 20 3f 84    ...
     ldx tempBlock+16                                                  // 6409: a6 66       &.
+    // Set tempBlock+1 to $b2d9 + the byte at lace5,X (16 bits)
     lda lace5,x                                                       // 640b: bd e5 ac    =e,
     clc                                                               // 640e: 18          .
     adc #$d9 // 'Y'                                                   // 640f: 69 d9       .Y
@@ -3232,6 +3234,7 @@ uiGetHighScoreName
     jsr drawClearScreen                                               // 6b50: 20 38 7e    ...
     clc                                                               // 6b53: 18          .
     ldx tempBlock+16                                                  // 6b54: a6 66       &.
+    // Set zWorldPtr to $b2d9 + the byte at lace5,X (16 bits)
     lda #$d9 // 'Y'                                                   // 6b56: a9 d9       )Y
     adc lace5,x                                                       // 6b58: 7d e5 ac    .e,
     sta zWorldPtr                                                     // 6b5b: 85 50       ..
@@ -3751,6 +3754,7 @@ c6e9c
     jsr gameWorldMove                                                 // 6e9c: 20 38 74    ...
     lda zWorldPtr+1                                                   // 6e9f: a5 51       %.
     sta tempBlock+15                                                  // 6ea1: 85 65       ..
+    // Set tempBlock+14 to tempBlock+15:zWorldPtr - $c9 (16 bits)
     lda zWorldPtr                                                     // 6ea3: a5 50       %.
     sec                                                               // 6ea5: 38          .
     sbc #$c9 // 'I'                                                   // 6ea6: e9 c9       iI
@@ -3778,6 +3782,7 @@ editGameWorldLeft
     //     zWorldPtr+1 are inputs
     lda zWorldPtr+1                                                   // 6ec0: a5 51       %.
     sta tempBlock+15                                                  // 6ec2: 85 65       ..
+    // Set tempBlock+14 to tempBlock+15:zWorldPtr - $c9 (16 bits)
     lda zWorldPtr                                                     // 6ec4: a5 50       %.
     sec                                                               // 6ec6: 38          .
     sbc #$c9 // 'I'                                                   // 6ec7: e9 c9       iI
@@ -3802,6 +3807,7 @@ c6ed8
     beq return_8                                                      // 6ede: f0 f7       pw
 // $6ee0 referenced 1 time by $6ed5
 c6ee0
+    // Subtract 3 from zWorldPtr (16 bits)
     lda zWorldPtr                                                     // 6ee0: a5 50       %.
     sec                                                               // 6ee2: 38          .   // Redundant instruction?
     sbc #3                                                            // 6ee3: e9 03       i.
@@ -3926,6 +3932,7 @@ editDrawCursor
 // $6f9e referenced 1 time by $6fc3
 c6f9e
     ldy tempBlock+14                                                  // 6f9e: a4 64       $.
+    // Set l6fb7 to lac23,Y:lab63,Y + lad95,X:tempBlock+15 (16 bits)
     lda lab63,y                                                       // 6fa0: b9 63 ab    9.+
     clc                                                               // 6fa3: 18          .
     adc tempBlock+15                                                  // 6fa4: 65 65       ..
@@ -3958,6 +3965,7 @@ editSetTerrainBottom
     //     are inputs
     lda zWorldPtr+1                                                   // 6fc6: a5 51       %.
     sta tempBlock+5                                                   // 6fc8: 85 5b       ..
+    // Set tempBlock+4 to tempBlock+5:zWorldPtr - $60 (16 bits)
     lda zWorldPtr                                                     // 6fca: a5 50       %.
     sec                                                               // 6fcc: 38          .
     sbc #$60                                                          // 6fcd: e9 60       i.
@@ -4012,6 +4020,7 @@ editSetTerrainTop
     //     bufferDraw, playerShipX, playerShipY, zWorldPtr and zWorldPtr+1 are inputs
     lda zWorldPtr+1                                                   // 700e: a5 51       %.
     sta tempBlock+5                                                   // 7010: 85 5b       ..
+    // Set tempBlock+4 to tempBlock+5:zWorldPtr - $60 (16 bits)
     lda zWorldPtr                                                     // 7012: a5 50       %.
     sec                                                               // 7014: 38          .
     sbc #$60                                                          // 7015: e9 60       i.
@@ -4039,6 +4048,7 @@ editPreSetEnemy
     //     inputs
     lda zWorldPtr+1                                                   // 702f: a5 51       %.
     sta tempBlock+6                                                   // 7031: 85 5c       ..
+    // Set tempBlock+5 to tempBlock+6:zWorldPtr - $66 (16 bits)
     lda zWorldPtr                                                     // 7033: a5 50       %.
     sec                                                               // 7035: 38          .
     sbc #$66                                                          // 7036: e9 66       i.
@@ -4783,6 +4793,7 @@ c745e
 
 // $7477 referenced 1 time by $7450
 c7477
+    // Subtract 3 from zWorldPtr (16 bits)
     sec                                                               // 7477: 38          .
     lda zWorldPtr                                                     // 7478: a5 50       %.
     sbc #3                                                            // 747a: e9 03       i.
@@ -4840,6 +4851,7 @@ loop_c74c1
     dec tempBlock+1                                                   // 74c7: c6 57       F.
 // $74c9 referenced 1 time by $74c5
 c74c9
+    // Add 3 to zWorldPtr (16 bits)
     lda zWorldPtr                                                     // 74c9: a5 50       %.
     clc                                                               // 74cb: 18          .
     adc #3                                                            // 74cc: 69 03       ..
@@ -4872,6 +4884,7 @@ loop_c74ef
     dec tempBlock+1                                                   // 74f5: c6 57       F.
 // $74f7 referenced 1 time by $74f3
 c74f7
+    // Subtract 3 from zWorldPtr (16 bits)
     lda zWorldPtr                                                     // 74f7: a5 50       %.
     sec                                                               // 74f9: 38          .
     sbc #3                                                            // 74fa: e9 03       i.
@@ -5395,6 +5408,7 @@ terrainDrawLeftColumn
     sbc tempBlock+5                                                   // 77df: e5 5b       e.
     tax                                                               // 77e1: aa          *
     bcs c7832                                                         // 77e2: b0 4e       0.
+    // Set l77f7 to lac23,Y:lab63,Y + zVramH:zScreenCol (16 bits)
     lda lab63,y                                                       // 77e4: b9 63 ab    9.+
     adc zScreenCol                                                    // 77e7: 65 53       ..
     sta l77f7                                                         // 77e9: 8d f7 77    .w.
@@ -5453,6 +5467,7 @@ l782a = c7828+2
 c7832
     clc                                                               // 7832: 18          .
     beq c7883                                                         // 7833: f0 4e       p.
+    // Set l7848 to lac23,Y:lab63,Y + zVramH:zScreenCol (16 bits)
     lda lab63,y                                                       // 7835: b9 63 ab    9.+
     adc zScreenCol                                                    // 7838: 65 53       ..
     sta l7848                                                         // 783a: 8d 48 78    ...
@@ -5509,6 +5524,7 @@ l787b = c7879+2
 
 // $7883 referenced 1 time by $7833
 c7883
+    // Set l7896 to lac23,Y:lab63,Y + zVramH:zScreenCol (16 bits)
     lda lab63,y                                                       // 7883: b9 63 ab    9.+
     adc zScreenCol                                                    // 7886: 65 53       ..
     sta l7896                                                         // 7888: 8d 96 78    ...
@@ -5603,6 +5619,7 @@ l78f6 = c78f4+2
 
 // $78fd referenced 1 time by $78d6
 c78fd
+    // Set l7911 to lac23,Y:lab63,Y + zVramH:zScreenCol (16 bits)
     clc                                                               // 78fd: 18          .
 // $78fe referenced 1 time by $7915
 loop_c78fe
@@ -5716,6 +5733,7 @@ l7988 = c7986+2
 
 // $798f referenced 1 time by $7968
 c798f
+    // Set l79a3 to lac23,Y:lab63,Y + zVramH:zScreenCol (16 bits)
     clc                                                               // 798f: 18          .
 // $7990 referenced 1 time by $79a7
 loop_c7990
@@ -7338,6 +7356,7 @@ setFont
     rol tempBlock+5                                                   // 84e9: 26 5b       ..
     asl                                                               // 84eb: 0a          .
     rol tempBlock+5                                                   // 84ec: 26 5b       ..
+    // Set tempBlock+4 to tempBlock+5:A + $a77d (16 bits)
     adc #$7d                                                          // 84ee: 69 7d       ..
     sta tempBlock+4                                                   // 84f0: 85 5a       ..
     lda #$a7 // '''                                                   // 84f2: a9 a7       )'

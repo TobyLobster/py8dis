@@ -68,6 +68,7 @@ from maker import make_op1, make_op2, make_hex, make_lo, make_hi, make_or, make_
 # These modules are used to implement things in this file and aren't so directly
 # exposed to the user. The user can still access them using the qualified names
 # if they wish, since a control file will usually do import * from this module.
+import arith6502
 import classification
 import config
 import expression
@@ -988,6 +989,29 @@ def no_automatic_comment(runtime_addr):
     runtime_addr = _check_addr("no_automatic_comment", runtime_addr)
     binary_loc = movemanager.r2b_checked(runtime_addr)
     session.current().trace.no_auto_comment_set.add(binary_loc.binary_addr)
+
+def byte_names(*words):
+    """Name the bytes of a number, low byte first, with words that can end
+    (or start) their labels, e.g. byte_names("fraction", "pixels",
+    "screens") for labels such as 'x_fraction', 'x_pixels' and 'x_screens'.
+
+    A comment on arithmetic on a number (see arith6502.py) calls it by the
+    name its bytes' labels share, rather than naming each byte: e.g. 'Add 3
+    to x (24 bits)', not 'Add 3 to x_screens:x_pixels:x_fraction (24
+    bits)'. Words such as 'low' and 'high', 'lo' and 'hi', and 'lsb' and
+    'msb' are known already; these add more, for the program's own names. A
+    number of fewer bytes, low byte first, uses the first words (e.g.
+    'x_fraction' and 'x_pixels'). The words are matched whatever their case,
+    after the name with or without '_' between them (e.g. 'x_fraction' or
+    'xfraction'), or before it with '_' (e.g. 'fraction_x'); a single letter
+    needs the '_'. byte_names() can be called again for other sets of
+    words."""
+    if len(words) < 2 or any(not isinstance(word, str) or not _re.fullmatch(r"[A-Za-z0-9_]+", word) for word in words):
+        utils.die("byte_names({0}): give two or more words, low byte first, each of letters, digits and '_'".format(
+            ", ".join(repr(word) for word in words)))
+    if len(set(word.lower() for word in words)) != len(words):
+        utils.die("byte_names({0}): the words must be different".format(", ".join(repr(word) for word in words)))
+    arith6502.add_byte_names(words)
 
 def auto_comment(runtime_addr, text, inline=False, align=None, indent=0, show_blank=False, word_wrap=True):
     """For internal use only. Generates a comment if not inhibited.

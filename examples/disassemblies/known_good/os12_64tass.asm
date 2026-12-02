@@ -1776,6 +1776,7 @@ cc621
     stx l00db                                                         ; c621: 86 db       ..
     jsr sub_cd10d                                                     ; c623: 20 0d d1     ..
     ldx l00db                                                         ; c626: a6 db       ..
+    ; Subtract 8 from l0324,X (16 bits)
     sec                                                               ; c628: 38          8
     lda l0324,x                                                       ; c629: bd 24 03    .$.
     sbc #8                                                            ; c62c: e9 08       ..
@@ -1877,6 +1878,7 @@ cc6b6
     stx l00db                                                         ; c6b6: 86 db       ..
     jsr sub_cd10d                                                     ; c6b8: 20 0d d1     ..
     ldx l00db                                                         ; c6bb: a6 db       ..
+    ; Add 8 to l0324,X (16 bits)
     clc                                                               ; c6bd: 18          .
     lda l0324,x                                                       ; c6be: bd 24 03    .$.
     adc #8                                                            ; c6c1: 69 08       i.
@@ -1893,6 +1895,7 @@ cc6cb
     lda l0300,x                                                       ; c6d6: bd 00 03    ...
     cpx #1                                                            ; c6d9: e0 01       ..
     bcc cc6df                                                         ; c6db: 90 02       ..
+    ; Set l0324,X to l0301,X:A + 7 (16 bits)
     adc #6                                                            ; c6dd: 69 06       i.  ; Carry is set, so adding 7
 ; $c6df referenced 1 time by $c6db
 cc6df
@@ -2058,6 +2061,7 @@ loop_cc7e1
     ldx #$2c ; ','                                                    ; c7e1: a2 2c       .,
     ldy #$28 ; '('                                                    ; c7e3: a0 28       .(
     jsr sub_cd6a6                                                     ; c7e5: 20 a6 d6     ..
+    ; Decrement l032e (16 bits)
     lda l032e                                                         ; c7e8: ad 2e 03    ...
     bne cc7f0                                                         ; c7eb: d0 03       ..
     dec l032f                                                         ; c7ed: ce 2f 03    ./.
@@ -3499,6 +3503,7 @@ loop_ccf75
     jsr sub_cd0e3                                                     ; cf77: 20 e3 d0     ..
 ; $cf7a referenced 1 time by $cf75
 ccf7a
+    ; Increment l0324 (16 bits)
     inc l0324                                                         ; cf7a: ee 24 03    .$.
     bne ccf82                                                         ; cf7d: d0 03       ..
     inc l0325                                                         ; cf7f: ee 25 03    .%.
@@ -3511,6 +3516,7 @@ ccf86
     ldx #$28 ; '('                                                    ; cf86: a2 28       .(
     ldy #$24 ; '$'                                                    ; cf88: a0 24       .$
     jsr sub_cd482                                                     ; cf8a: 20 82 d4     ..
+    ; Decrement l0326 (16 bits)
     ldy l0326                                                         ; cf8d: ac 26 03    .&.
     bne ccf95                                                         ; cf90: d0 03       ..
     dec l0327                                                         ; cf92: ce 27 03    .'.
@@ -4031,6 +4037,7 @@ cd194
     sta l0303,x                                                       ; d19a: 9d 03 03    ...
     pla                                                               ; d19d: 68          h
     sta l0310,y                                                       ; d19e: 99 10 03    ...
+    ; Set l0302,X to l0303,X:A + the byte at l030c,Y (16 bits)
     clc                                                               ; d1a1: 18          .
     adc l030c,y                                                       ; d1a2: 79 0c 03    y..
     sta l0302,x                                                       ; d1a5: 9d 02 03    ...
@@ -4407,6 +4414,7 @@ cd3a0
 
 ; $d3b7 referenced 1 time by $d3ab
 cd3b7
+    ; Decrement l032c,X (16 bits)
     lda l032c,x                                                       ; d3b7: bd 2c 03    .,.
     bne cd3bf                                                         ; d3ba: d0 03       ..
     dec l032d,x                                                       ; d3bc: de 2d 03    .-.
@@ -4418,6 +4426,7 @@ cd3c2
     txa                                                               ; d3c2: 8a          .
     eor #2                                                            ; d3c3: 49 02       I.
     tax                                                               ; d3c5: aa          .
+    ; Increment l032c,X (16 bits)
     inc l032c,x                                                       ; d3c6: fe 2c 03    .,.
     bne cd3ce                                                         ; d3c9: d0 03       ..
     inc l032d,x                                                       ; d3cb: fe 2d 03    .-.
@@ -4478,6 +4487,7 @@ sub_cd3ed
     ;     Y: $d519 -> $d51c lda
     lda l0362                                                         ; d3ed: ad 62 03    .b.
     sta l00d1                                                         ; d3f0: 85 d1       ..
+    ; Add 8 to l00d6 (16 bits)
     lda l00d6                                                         ; d3f2: a5 d6       ..
     adc #7                                                            ; d3f4: 69 07       i.  ; Carry is set, so adding 8
     sta l00d6                                                         ; d3f6: 85 d6       ..
@@ -4545,6 +4555,7 @@ sub_cd418
     ; Used after the calls (call -> use):
     ;     X: $d411 -> $d414 inx
     ;     Y: $d411 -> $d416 iny
+    ; Set l0300,Y to l0304,X - l0300,X (16 bits)
     sec                                                               ; d418: 38          8
     lda l0304,x                                                       ; d419: bd 04 03    ...
     sbc l0300,x                                                       ; d41c: fd 00 03    ...
@@ -5100,6 +5111,7 @@ sub_cd658
     jsr sub_cd459                                                     ; d668: 20 59 d4     Y.
     ldy #$39 ; '9'                                                    ; d66b: a0 39       .9
     jsr sub_cd0de                                                     ; d66d: 20 de d0     ..
+    ; Set l031b to l0322 - l0326 (16 bits)
     sec                                                               ; d670: 38          8
     lda l0322                                                         ; d671: ad 22 03    .".
     sbc l0326                                                         ; d674: ed 26 03    .&.
@@ -5188,6 +5200,7 @@ cd6da
 ; $d6e9 referenced 1 time by $d6e5
 cd6e9
     ldy l00df                                                         ; d6e9: a4 df       ..
+    ; Set l00dc to l0300,Y - l0300,X (16 bits)
     sec                                                               ; d6eb: 38          8
     lda l0300,y                                                       ; d6ec: b9 00 03    ...
     sbc l0300,x                                                       ; d6ef: fd 00 03    ...
@@ -5292,11 +5305,13 @@ sub_cd774
     ; 
     ; Used on entry:
     ;     X: $d774 inc
+    ; Increment l0308,X (16 bits)
     inc l0308,x                                                       ; d774: fe 08 03    ...
     bne cd77c                                                         ; d777: d0 03       ..
     inc l0309,x                                                       ; d779: fe 09 03    ...
 ; $d77c referenced 1 time by $d777
 cd77c
+    ; Subtract l0302,X from l0300,X (16 bits)
     sec                                                               ; d77c: 38          8
     lda l0300,x                                                       ; d77d: bd 00 03    ...
     sbc l0302,x                                                       ; d780: fd 02 03    ...
@@ -5316,6 +5331,7 @@ cd791
 
 ; $d7a1 referenced 1 time by $d794
 cd7a1
+    ; Decrement l0306,X (16 bits)
     lda l0306,x                                                       ; d7a1: bd 06 03    ...
     bne cd7a9                                                         ; d7a4: d0 03       ..
     dec l0307,x                                                       ; d7a6: de 07 03    ...
@@ -5324,6 +5340,7 @@ cd7a9
     dec l0306,x                                                       ; d7a9: de 06 03    ...
 ; $d7ac referenced 2 times by $d799, $d79e
 cd7ac
+    ; Add l0304,X to l0300,X (16 bits)
     clc                                                               ; d7ac: 18          .
     lda l0300,x                                                       ; d7ad: bd 00 03    ...
     adc l0304,x                                                       ; d7b0: 7d 04 03    }..
@@ -5952,6 +5969,8 @@ cdb4d
     and l0267                                                         ; db67: 2d 67 02    -g.
     bpl cdb87                                                         ; db6a: 10 1b       ..
     ldy #2                                                            ; db6c: a0 02       ..
+    ; Start a new line
+    ; Print "BBC Computer "
     jsr sub_cdea9                                                     ; db6e: 20 a9 de     ..
     lda l028d                                                         ; db71: ad 8d 02    ...
     beq cdb82                                                         ; db74: f0 0c       ..
@@ -5965,6 +5984,9 @@ cdb7f
 ; $db82 referenced 1 time by $db74
 cdb82
     ldy #$1b                                                          ; db82: a0 1b       ..
+    ; Move the cursor back one character
+    ; Start a new line
+    ; Start a new line
     jsr sub_cdea9                                                     ; db84: 20 a9 de     ..
 ; $db87 referenced 1 time by $db6a
 cdb87
@@ -9804,6 +9826,7 @@ loop_ced66
     bne loop_ced66                                                    ; ed6d: d0 f7       ..
 ; $ed6f referenced 1 time by $ed64
 ced6f
+    ; Add the byte at lc43d,X to l083d (16 bits)
     lda l083d                                                         ; ed6f: ad 3d 08    .=.
     clc                                                               ; ed72: 18          .
     adc lc43d,x                                                       ; ed73: 7d 3d c4    }=.
@@ -11369,6 +11392,7 @@ loop_cf49b
     jsr sub_cfb8e                                                     ; f4b7: 20 8e fb     ..
     jsr sub_cfbe2                                                     ; f4ba: 20 e2 fb     ..
     jsr sub_cf7ec                                                     ; f4bd: 20 ec f7     ..
+    ; Increment l0394 (16 bits)
     inc l0394                                                         ; f4c0: ee 94 03    ...
     bne return_51                                                     ; f4c3: d0 03       ..
     inc l0395                                                         ; f4c5: ee 95 03    ...
@@ -11838,6 +11862,7 @@ cf707
     beq cf742                                                         ; f709: f0 37       .7
     cmp #$23 ; '#'                                                    ; f70b: c9 23       .#
     bne cf71e                                                         ; f70d: d0 0f       ..
+    ; Increment l03c6 (16 bits)
     inc l03c6                                                         ; f70f: ee c6 03    ...
     bne cf717                                                         ; f712: d0 03       ..
     inc l03c7                                                         ; f714: ee c7 03    ...
@@ -12398,6 +12423,7 @@ sub_cf96a
     ; Used after the calls (call -> use):
     ;     X: $f2f8 -> $f305 jsr -> $f25a stx
     ;     Y: $f2f8 -> $f305 jsr -> $f25c sty
+    ; Increment l00b1 (24 bits)
     inc l00b1                                                         ; f96a: e6 b1       ..
     bne return_57                                                     ; f96c: d0 06       ..
     inc l00b2                                                         ; f96e: e6 b2       ..
@@ -12680,6 +12706,7 @@ sub_cfa4a
     php                                                               ; fa51: 08          .
 ; $fa52 referenced 2 times by $fa60, $fa65
 cfa52
+    ; Increment l00b8 (16 bits)
     inc l00b8                                                         ; fa52: e6 b8       ..
     bne cfa58                                                         ; fa54: d0 02       ..
     inc l00b9                                                         ; fa56: e6 b9       ..
@@ -12697,6 +12724,7 @@ cfa58
 ; $fa68 referenced 1 time by $fa5c
 cfa68
     plp                                                               ; fa68: 28          (
+    ; Increment l00b8 (16 bits)
     inc l00b8                                                         ; fa69: e6 b8       ..
     bne cfa6f                                                         ; fa6b: d0 02       ..
     inc l00b9                                                         ; fa6d: e6 b9       ..

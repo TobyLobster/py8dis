@@ -935,6 +935,7 @@ error2 = cd2e3+1
     sty parsing_ptr_offset                                            ; d3f7: 84 03       ..
     pha                                                               ; d3f9: 48          H
     jsr basic_evaluate_expression                                     ; d3fa: 20 8b c7     ..
+    ; Increment sneaky_pointer_high,X:int_workspace_stack_low - 1,X (16 bits)
     inc int_workspace_stack_low - 1,x                                 ; d3fd: f6 15       ..
     bne skip1                                                         ; d3ff: d0 02       ..
     inc sneaky_pointer_high,x                                         ; d401: f6 24       .$
@@ -1021,6 +1022,8 @@ error2 = cd2e3+1
     pla                                                               ; d47f: 68          h
     tay                                                               ; d480: a8          .
     bcs error5                                                        ; d481: b0 10       ..
+    ; Add floating_point_array_addresses,Y to
+    ; sneaky_pointer_high,X:int_workspace_stack_low - 1,X (16 bits)
     lda floating_point_array_addresses_low,y                          ; d483: b9 87 28    ..(
     adc int_workspace_stack_low - 1,x                                 ; d486: 75 15       u.
     sta int_workspace_stack_low - 1,x                                 ; d488: 95 15       ..
@@ -1428,6 +1431,7 @@ error2 = cd2e3+1
     ; On Entry:
     ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
     ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
+    ; Add 3 to float8A_overflow:float8A_exponent (16 bits)
     clc                                                               ; d6a0: 18          .
     lda float8A_exponent                                              ; d6a1: a5 59       .Y
     adc #3                                                            ; d6a3: 69 03       i.
@@ -1448,6 +1452,7 @@ error2 = cd2e3+1
 .fix_float8A_exponent_and_overflow
     bcc return_7                                                      ; d6b7: 90 09       ..
     jsr shift_mantissa_down_one_bit                                   ; d6b9: 20 d8 d6     ..
+    ; Increment float8A_overflow:float8A_exponent (16 bits)
     inc float8A_exponent                                              ; d6bc: e6 59       .Y
     bne return_7                                                      ; d6be: d0 02       ..
     inc float8A_overflow                                              ; d6c0: e6 58       .X
@@ -1531,6 +1536,7 @@ error2 = cd2e3+1
     ; On Entry:
     ;     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
     ;     float8A_overflow, float8A_rounding and float8A_sign are inputs
+    ; Subtract 4 from float8A_overflow:float8A_exponent (16 bits)
     sec                                                               ; d71b: 38          8
     lda float8A_exponent                                              ; d71c: a5 59       .Y
     sbc #4                                                            ; d71e: e9 04       ..
@@ -1680,6 +1686,7 @@ error2 = cd2e3+1
     lda float8A_man1                                                  ; d7f2: a5 5a       .Z
     bmi return_8                                                      ; d7f4: 30 bb       0.
     jsr shift_mantissa_up_one_bit                                     ; d7f6: 20 cd d6     ..
+    ; Decrement float8A_overflow:float8A_exponent (16 bits)
     lda float8A_exponent                                              ; d7f9: a5 59       .Y
     bne skip6                                                         ; d7fb: d0 02       ..
     dec float8A_overflow                                              ; d7fd: c6 58       .X
@@ -2018,6 +2025,7 @@ error2 = cd2e3+1
 
 .subtract_mantissas
     bcs float8A_minus_equals_float8B_mantissa                         ; d999: b0 2d       .-
+    ; Set float8A_man1 to float8B_man1 - float8A_man1 (40 bits, high byte first)
     sec                                                               ; d99b: 38          8
     lda float8B_rounding                                              ; d99c: a5 66       .f
     sbc float8A_rounding                                              ; d99e: e5 5e       .^
@@ -2044,6 +2052,7 @@ error2 = cd2e3+1
     jmp apply_rounding_and_overflow                                   ; d9c5: 4c 9b da    L..
 
 .float8A_minus_equals_float8B_mantissa
+    ; Subtract float8B_man1 from float8A_man1 (40 bits, high byte first)
     sec                                                               ; d9c8: 38          8   ; Redundant instruction?
     lda float8A_rounding                                              ; d9c9: a5 5e       .^
     sbc float8B_rounding                                              ; d9cb: e5 66       .f
@@ -2146,6 +2155,7 @@ error2 = cd2e3+1
     jmp zero_float8A                                                  ; da4f: 4c a4 da    L..
 
 .multiply_float8A_by_float8B
+    ; Add the byte at float8B_exponent to float8A_overflow:float8A_exponent (16 bits)
     clc                                                               ; da52: 18          .
     lda float8A_exponent                                              ; da53: a5 59       .Y
     adc float8B_exponent                                              ; da55: 65 61       ea
@@ -2153,6 +2163,7 @@ error2 = cd2e3+1
     bcc skip7                                                         ; da59: 90 02       ..
     inc float8A_overflow                                              ; da5b: e6 58       .X
 .skip7
+    ; Subtract &80 from float8A_overflow:float8A_exponent (16 bits)
     sec                                                               ; da5d: 38          8
     lda float8A_exponent                                              ; da5e: a5 59       .Y
     sbc #&80                                                          ; da60: e9 80       ..
@@ -2256,6 +2267,8 @@ error3 = dummy+1
     lda float8A_sign                                                  ; dae6: a5 57       .W
     eor float8B_sign                                                  ; dae8: 45 5f       E_
     sta float8A_sign                                                  ; daea: 85 57       .W
+    ; Subtract the byte at float8B_exponent from float8A_overflow:float8A_exponent (16
+    ; bits)
     sec                                                               ; daec: 38          8
     lda float8A_exponent                                              ; daed: a5 59       .Y
     sbc float8B_exponent                                              ; daef: e5 61       .a
@@ -2263,6 +2276,7 @@ error3 = dummy+1
     bcs skip_underflow                                                ; daf3: b0 02       ..
     dec float8A_overflow                                              ; daf5: c6 58       .X
 .skip_underflow
+    ; Add &81 to float8A_overflow:float8A_exponent (16 bits)
     clc                                                               ; daf7: 18          .
     lda float8A_exponent                                              ; daf8: a5 59       .Y
     adc #&81                                                          ; dafa: 69 81       i.
@@ -2300,6 +2314,7 @@ error3 = dummy+1
     cmp float8B_rounding                                              ; db34: c5 66       .f
 .mantissas_compared1
     bcc skip_subtraction1                                             ; db36: 90 24       .$
+    ; Subtract float8B_man1 from result_man1 (40 bits, high byte first)
     lda result_rounding                                               ; db38: a5 6b       .k
     sbc float8B_rounding                                              ; db3a: e5 66       .f
     sta result_rounding                                               ; db3c: 85 6b       .k
@@ -2457,6 +2472,7 @@ error3 = dummy+1
     ldy #0                                                            ; dc2e: a0 00       ..
     lda (series_low),y                                                ; dc30: b1 71       .q
     sta number_of_entries                                             ; dc32: 85 6c       .l
+    ; Increment series (16 bits)
     inc series_low                                                    ; dc34: e6 71       .q
     bne skip9                                                         ; dc36: d0 02       ..
     inc series_high                                                   ; dc38: e6 72       .r
@@ -2971,6 +2987,7 @@ error3 = dummy+1
     rol colour_screen_address_high                                    ; dfc5: 26 60       &`
     asl a                                                             ; dfc7: 0a          .
     rol colour_screen_address_high                                    ; dfc8: 26 60       &`
+    ; Add &80:A to colour_screen_address (16 bits)
     adc colour_screen_address_low                                     ; dfca: 65 5f       e_
     sta colour_screen_address_low                                     ; dfcc: 85 5f       ._
     lda colour_screen_address_high                                    ; dfce: a5 60       .`

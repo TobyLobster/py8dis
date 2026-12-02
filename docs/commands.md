@@ -490,6 +490,12 @@ The same as `comment()` with `word_wrap=False`, for text you've laid out yoursel
 
 Turns off the comments and expressions py8dis adds by itself at the address (e.g. on an OS call), so that you can write your own.
 
+### byte_names
+
+`byte_names(*words)`
+
+Gives the program's own words for which byte of a number a label is, low byte first, e.g. `byte_names("fraction", "pixels", "screens")` for labels such as `x_fraction`, `x_pixels` and `x_screens`. A comment on arithmetic on the number (see [Snippets and hooks](snippets-and-hooks.md)) then calls it by the name its bytes share: `; Add 3 to x (24 bits)` rather than `; Add 3 to x_screens:x_pixels:x_fraction (24 bits)`. Words such as `low` and `high`, `lo` and `hi`, and `lsb` and `msb` are known already. A number of fewer bytes, low byte first, uses the first words (`x_fraction` and `x_pixels` are `x (16 bits)`). The words can come after the name, with or without `_` between (`x_fraction`, `xfraction`), or before it with `_` (`fraction_x`), in any case; a single letter needs the `_`. The name isn't used if it's a label somewhere else. Call `byte_names()` again for another set of words.
+
 ### blank, blank_once and annotate
 
 `blank(runtime_addr, *, align=Align.BEFORE_LABEL, priority=None)`

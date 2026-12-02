@@ -731,6 +731,7 @@ l8004 = service_entry+1
     lda econet_data_continue_frame                                    ; 8291: ad a2 fe    ...
     ldy l00a2                                                         ; 8294: a4 a2       ..
     sta (l00a4),y                                                     ; 8296: 91 a4       ..
+    ; Increment l00a5:l00a2 (16 bits)
     inc l00a2                                                         ; 8298: e6 a2       ..
     bne c829e                                                         ; 829a: d0 02       ..
     inc l00a5                                                         ; 829c: e6 a5       ..
@@ -1154,6 +1155,7 @@ l8004 = service_entry+1
     ;     l00a2, l00a3, l00a4 and l00a5 are inputs
     ; On Exit:
     ;     A and X are preserved
+    ; Increment l00a2 (32 bits)
     inc l00a2                                                         ; 852f: e6 a2       ..
     bne return_4                                                      ; 8531: d0 0a       ..
     inc l00a3                                                         ; 8533: e6 a3       ..
@@ -3147,6 +3149,7 @@ l8e54 = c8e52+2
     ldy #0                                                            ; 914b: a0 00       ..
 ; &914d referenced 1 time by &9168
 .loop_c914d
+    ; Increment l00b8 (16 bits)
     inc l00b8                                                         ; 914d: e6 b8       ..
     bne c9153                                                         ; 914f: d0 02       ..
     inc l00b9                                                         ; 9151: e6 b9       ..
@@ -6360,6 +6363,7 @@ error_template_minus_1 = c96b3+1
     beq loop_ca2a8                                                    ; a2ad: f0 f9       ..
     eor #&0d                                                          ; a2af: 49 0d       I.             ; Redundant instruction?
     clc                                                               ; a2b1: 18          .
+    ; Set l0e0a to os_text_ptr + Y (16 bits)
     tya                                                               ; a2b2: 98          .
     adc os_text_ptr                                                   ; a2b3: 65 f2       e.
     sta l0e0a                                                         ; a2b5: 8d 0a 0e    ...
@@ -10014,6 +10018,7 @@ lb487 = cb485+2
 .sub_cb78b
     ; On Entry:
     ;     X is an input
+    ; Increment l1020,X:l1010,X:l1000,X (24 bits)
     inc l1000,x                                                       ; b78b: fe 00 10    ...
     bne return_40                                                     ; b78e: d0 08       ..
     inc l1010,x                                                       ; b790: fe 10 10    ...
@@ -11440,6 +11445,7 @@ lbd94 = cbd93+1
     iny                                                               ; bfb2: c8          .
     bne loop_cbfaa                                                    ; bfb3: d0 f5       ..
     plp                                                               ; bfb5: 28          (
+    ; Increment l0054 (24 bits)
     inc l0054                                                         ; bfb6: e6 54       .T
     bne cbfc0                                                         ; bfb8: d0 06       ..
     inc l0055                                                         ; bfba: e6 55       .U
