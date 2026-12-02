@@ -20,6 +20,7 @@ pydis_start
     ldx #0                                                            ; 2000: a2 00       ..
 
 ; *** BEFORE LABEL ***
+    ; Print "Hello, world!\n"
 print_loop
 ; *** AFTER LABEL ***
     ; *** BEFORE LINE ***

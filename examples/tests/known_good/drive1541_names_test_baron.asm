@@ -50,6 +50,7 @@ section pydis, org = &0500, filename = "drive1541_names_test_baron"
     stx HDRS+1                                                        ; 050f: 86 07       ..
     lda #job_read                                                     ; 0511: a9 80       ..
     sta JOBS                                                          ; 0513: 85 00       ..
+    ; Wait until bit 7 of JOBS is clear
 
 ; &0515 referenced 1 time by &0517
 .loop_c0515
@@ -63,6 +64,7 @@ section pydis, org = &0500, filename = "drive1541_names_test_baron"
     sty HDRS+6                                                        ; 051f: 84 0c       ..
     lda #job_execute                                                  ; 0521: a9 e0       ..
     sta JOBS+3                                                        ; 0523: 85 03       ..
+    ; Wait until bit 7 of JOBS+3 is clear
 
 ; &0525 referenced 1 time by &0527
 .loop_c0525
@@ -117,6 +119,7 @@ section pydis, org = &0500, filename = "drive1541_names_test_baron"
     lda DSKCNT                                                        ; 0600: ad 00 1c    ...
     ora #&64                                                          ; 0603: 09 64       ..
     sta DSKCNT                                                        ; 0605: 8d 00 1c    ... ; Turn the motor on, set the bit rate to 3 (for tracks 1-17)
+    ; Wait until bit 7 of DSKCNT is clear
 ; &0608 referenced 1 time by &060b
 .loop_c0608
     bit DSKCNT                                                        ; 0608: 2c 00 1c    ,.. ; Test SYNC (clear at a sync mark)

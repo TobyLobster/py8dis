@@ -58,7 +58,9 @@ SubConst), comment known register values, branches that are always
 taken, ADC and SBC with an unusual carry, and rotates and shifts whose
 carry is known (show_register_knowledge()), comment redundant instructions
 (find_redundant_instructions()), and comment loops that only count with the
-cycles they take (comment_delay_loops(), see delays6502.py). While tracing, find_jump_tables() finds the
+cycles they take (comment_delay_loops()) and loops that poll a byte with
+what they wait for (comment_polling_loops(), see delays6502.py), and loops
+that print with what they write (comment_print_loops(), see prints6502.py). While tracing, find_jump_tables() finds the
 jump tables whose index's possible values are known, and traces the code
 their entries point to. straight_runs() and memory_writes() say
 what straight runs of code write to memory, for effect patterns and the
@@ -68,6 +70,7 @@ machine modules (e.g. acorn.py and commodore.py).
 import classification
 import collections
 import delays6502
+import prints6502
 import heapq
 import config
 import disassembly
@@ -1219,7 +1222,7 @@ def branch_operand(mnemonic, binary_addr, target):
         label = operand
     return output.Instruction(mnemonic, label)
 
-class Cpu6502(delays6502.Delays6502, cpu.Cpu):
+class Cpu6502(delays6502.Delays6502, prints6502.Prints6502, cpu.Cpu):
     """Class representing a 6502 CPU (see the module's description).
 
     'opcodes' maps each documented opcode to an instance of one of the
@@ -1468,12 +1471,21 @@ class Cpu6502(delays6502.Delays6502, cpu.Cpu):
         # config.get_brk_returns() (see brk_returns())
         self.brk_return_ranges = []
 
+        # The routines that write characters, by runtime address (see
+        # prints6502.Prints6502.add_print_routine()), and the loops that print
+        # that comment_print_loops() commented, by the binary address of
+        # their first instruction
+        self.print_routines = {}
+        self.print_loops_commented = set()
+
         self.code_analysis_fns.append(self.subroutine_argument_finder)  # For trace.subroutine_argument_finder_hooks (see subroutine_argument_finder())
         self.code_analysis_fns.append(self.substitute_constants)        # For the substitute_constants() command
         self.code_analysis_fns.append(self.find_subroutine_calls)       # For the subroutine() command
         self.code_analysis_fns.append(self.show_register_knowledge)     # Show places where we use an inferred value of a register.
         self.code_analysis_fns.append(self.find_redundant_instructions) # Comment instructions whose results are never used.
         self.code_analysis_fns.append(self.comment_delay_loops)         # 'Wait for 1279 cycles' for loops that only count (see delays6502.py)
+        self.code_analysis_fns.append(self.comment_polling_loops)       # 'Wait until bit 6 of status is set' for loops that poll a byte (see delays6502.py)
+        self.code_analysis_fns.append(self.comment_print_loops)         # 'Print "Hello"' for loops that print with the machine's routines (see prints6502.py)
         self.code_analysis_fns.append(self.comment_inline_data)         # Notes on subroutines that use the data after the JSRs to them
         self.code_analysis_fns.append(self.comment_subroutine_notes)    # 'On Entry' and 'On Exit' notes for what subroutines read and leave
         self.code_analysis_fns.append(self.suggest_jump_tables)         # Control file lines for jump tables that weren't marked

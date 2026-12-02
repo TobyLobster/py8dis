@@ -46,6 +46,7 @@ end_job         = &f969
     stx job_track_sector+1                                            ; 050f: 86 07       ..
     lda #job_read                                                     ; 0511: a9 80       ..
     sta job_queue                                                     ; 0513: 85 00       ..
+    ; Wait until bit 7 of job_queue is clear
 
 ; &0515 referenced 1 time by &0517
 .loop_c0515
@@ -59,6 +60,7 @@ end_job         = &f969
     sty job_track_sector+6                                            ; 051f: 84 0c       ..
     lda #job_execute                                                  ; 0521: a9 e0       ..
     sta job_queue+3                                                   ; 0523: 85 03       ..
+    ; Wait until bit 7 of job_queue+3 is clear
 
 ; &0525 referenced 1 time by &0527
 .loop_c0525
@@ -113,6 +115,7 @@ end_job         = &f969
     lda via2_disk_control                                             ; 0600: ad 00 1c    ...
     ora #&64                                                          ; 0603: 09 64       ..
     sta via2_disk_control                                             ; 0605: 8d 00 1c    ... ; Turn the motor on, set the bit rate to 3 (for tracks 1-17)
+    ; Wait until bit 7 of via2_disk_control is clear
 ; &0608 referenced 1 time by &060b
 .loop_c0608
     bit via2_disk_control                                             ; 0608: 2c 00 1c    ,.. ; Test SYNC (clear at a sync mark)

@@ -53,6 +53,7 @@ start
     sta IOUDISOFF                                                     ; 081e: 8d 7f c0    ..@ ; IOUDIS off: enable the IOU's switches ($C058-$C05D)
     sta ENVBL                                                         ; 0821: 8d 5b c0    ..@ ; Enable the vertical blank interrupt (with IOUDIS off)
     sta MOUENBL                                                       ; 0824: 8d 59 c0    ..@ ; Enable the mouse's interrupts (with IOUDIS off)
+    ; Wait until bit 7 of VBLINT is set
 ; $0827 referenced 1 time by $082a
 loop_c0827
     lda VBLINT                                                        ; 0827: ad 19 c0    -.@ ; Wait for the vertical blank interrupt

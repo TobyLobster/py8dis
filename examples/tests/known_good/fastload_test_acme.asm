@@ -94,6 +94,7 @@ drive_code
     sta job_track_sector+1                                            ; 084a: 85 07       ..  :050f[1]
     lda #job_read                                                     ; 084c: a9 80       ..  :0511[1]
     sta job_queue                                                     ; 084e: 85 00       ..  :0513[1]
+    ; Wait until bit 7 of job_queue is clear
 
 ; $0850 referenced 1 time by $0517[1]
 loop_c0515
@@ -113,6 +114,7 @@ loop_c051b
     sta job_track_sector+6                                            ; 0861: 85 0c       ..  :0526[1]
     lda #job_execute                                                  ; 0863: a9 e0       ..  :0528[1]
     sta job_queue+3                                                   ; 0865: 85 03       ..  :052a[1]
+    ; Wait until bit 7 of job_queue+3 is clear
 
 ; $0867 referenced 1 time by $052e[1]
 loop_c052c

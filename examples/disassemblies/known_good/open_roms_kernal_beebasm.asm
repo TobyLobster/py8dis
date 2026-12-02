@@ -228,9 +228,9 @@ cia2_control_b          = &dd0f
     equb &26, &85,   1, &b1, &62, &4c, &8e, &e1,   8, &a9, &26, &85   ; e1a8: 26 85 01... &..
     equb   1                                                          ; e1b4: 01          .
 
-; Copy Y bytes of memory
 ; &e1b5 referenced 2 times by &e1ba, &e1c2
 .ce1b5
+    ; Copy Y bytes of memory
     lda (basic_index2),y                                              ; e1b5: b1 24       .$
     sta (basic_multiply_result),y                                     ; e1b7: 91 26       .&
     dey                                                               ; e1b9: 88          .
@@ -706,6 +706,7 @@ cia2_control_b          = &dd0f
     sta io_temp_1                                                     ; e6c2: 85 a3       ..
     ora #&20 ; ' '                                                    ; e6c4: 09 20       .
     sta io_temp_2                                                     ; e6c6: 85 a4       ..
+    ; Wait until bit 6 of cia2_port_a is set
 ; &e6c8 referenced 3 times by &e6cb, &e6fa, &e6fe
 .ce6c8
     bit cia2_port_a                                                   ; e6c8: 2c 00 dd    ,..
@@ -765,6 +766,7 @@ cia2_control_b          = &dd0f
 .ce717
     ; On Exit:
     ;     X, Y and C are preserved
+    ; Wait until bit 6 of cia2_port_a is set
     bit cia2_port_a                                                   ; e717: 2c 00 dd    ,..
     bvc ce717                                                         ; e71a: 50 fb       p.
     rts                                                               ; e71c: 60          .
@@ -2217,6 +2219,7 @@ cia2_control_b          = &dd0f
 ; &ef4d referenced 1 time by &ef6c
 .loop_cef4d
     jsr ce717                                                         ; ef4d: 20 17 e7     ..
+    ; Wait until bit 6 of cia2_port_a is set
 ; &ef50 referenced 1 time by &ef54
 .loop_cef50
     lda cia2_port_a                                                   ; ef50: ad 00 dd    ...
@@ -2719,10 +2722,12 @@ cia2_control_b          = &dd0f
     lda vic_control_1                                                 ; f1fb: ad 11 d0    ..P
     and #&ef                                                          ; f1fe: 29 ef       ).
     sta vic_control_1                                                 ; f200: 8d 11 d0    ..P
+    ; Wait until bit 7 of vic_control_1 is set
 ; &f203 referenced 1 time by &f206
 .loop_cf203
     lda vic_control_1                                                 ; f203: ad 11 d0    ..P
     bpl loop_cf203                                                    ; f206: 10 fb       ..
+    ; Wait until bit 7 of vic_control_1 is clear
 ; &f208 referenced 1 time by &f20b
 .loop_cf208
     lda vic_control_1                                                 ; f208: ad 11 d0    ..P
@@ -3539,12 +3544,14 @@ cia2_control_b          = &dd0f
 .cf7d1
     ; On Exit:
     ;     X and C are preserved
+    ; Wait until bit 7 of cia2_port_a is set
     lda cia2_port_a                                                   ; f7d1: ad 00 dd    ...
     bpl cf7d1                                                         ; f7d4: 10 fb       ..
     rts                                                               ; f7d6: 60          .
 
 ; &f7d7 referenced 2 times by &f0e2, &f7da
 .cf7d7
+    ; Wait until bit 7 of cia2_port_a is clear
     lda cia2_port_a                                                   ; f7d7: ad 00 dd    ...
     bmi cf7d7                                                         ; f7da: 30 fb       0.
     rts                                                               ; f7dc: 60          .
@@ -3982,6 +3989,7 @@ cia2_control_b          = &dd0f
     ; On Exit:
     ;     Y is preserved
     lda vic_raster_line                                               ; f972: ad 12 d0    ..P
+    ; Wait until vic_raster_line changes
 ; &f975 referenced 2 times by &f978, &f97e
 .cf975
     cmp vic_raster_line                                               ; f975: cd 12 d0    M.P
@@ -4560,9 +4568,9 @@ cia2_control_b          = &dd0f
     sta (load_address_temp),y                                         ; fbf6: 91 c3       .C
     bcs cfbff                                                         ; fbf8: b0 05       ..  ; ALWAYS branch
 
-; Copy Y+1 bytes of memory to irq_vector
 ; &fbfa referenced 2 times by &fbf1, &fc00
 .cfbfa
+    ; Copy Y+1 bytes of memory to irq_vector
     lda (load_address_temp),y                                         ; fbfa: b1 c3       .C
     sta irq_vector,y                                                  ; fbfc: 99 14 03    ...
 ; &fbff referenced 1 time by &fbf8
@@ -4759,6 +4767,7 @@ lfc8a = cfc89+1
 ; &fcb8 referenced 2 times by &fcc0, &ff5e
 .cfcb8
     lda vic_raster_line                                               ; fcb8: ad 12 d0    ..P
+    ; Wait until vic_raster_line changes
 ; &fcbb referenced 1 time by &fcbe
 .loop_cfcbb
     cmp vic_raster_line                                               ; fcbb: cd 12 d0    M.P
@@ -4913,6 +4922,7 @@ lfc8a = cfc89+1
     ; On Exit:
     ;     Y is preserved
     lda #&10                                                          ; fd91: a9 10       ..
+    ; Wait until bit 4 of cia1_interrupt_control is set
 ; &fd93 referenced 1 time by &fd96
 .loop_cfd93
     bit cia1_interrupt_control                                        ; fd93: 2c 0d dc    ,..

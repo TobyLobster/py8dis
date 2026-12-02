@@ -197,13 +197,13 @@ def _loop_run(start, step, keep_going):
 # ************************************************************************************************
 def _comment_loop(binary_loc, text):
     """Comment a loop (e.g. 'Copy 8 bytes of memory from source to dest'),
-    on a line of its own before the label at binary_loc (where the loop, or
-    the loads before it, start). The comment is indented, as the code is,
-    if the code before it runs on into it (it isn't after an RTS or JMP,
-    say, or data), so it reads as part of that code rather than as the
-    start of a routine."""
+    on a line of its own at binary_loc (where the loop, or the loads before
+    it, start), indented: before the label there if the code before it runs
+    on into it (it isn't after an RTS or JMP, say, or data), so it reads as
+    part of that code, or otherwise after the label, so it reads as part of
+    the routine it starts (see disassembly.comment_loop())."""
     cpu = session.current().cpu
-    indent = 0
+    runs_on = False
     for length in (1, 2, 3):
         before = binary_loc.binary_addr - length
         if before < 0:
@@ -211,10 +211,9 @@ def _comment_loop(binary_loc, text):
         c = classification.get_classification(before)
         if isinstance(c, cpu.Opcode) and c.length() == length:
             state = cpu.cpu_states[before]
-            if not c.is_block_end() and not (state is not None and state.always_branch):
-                indent = 1
+            runs_on = not c.is_block_end() and not (state is not None and state.always_branch)
             break
-    disassembly.comment_binary(binary_loc, text, indent=indent, align=Align.BEFORE_LABEL, auto_generated=True)
+    disassembly.comment_loop(binary_loc, text, runs_on)
 
 # ************************************************************************************************
 def comment_memory_copy_loop(p):

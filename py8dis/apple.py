@@ -72,6 +72,7 @@ before the call (see acorn.py's docstring for the 'optimistic' and
 'pessimistic' states).
 """
 
+import prints6502
 import copy
 
 from commands import *
@@ -338,21 +339,48 @@ def comment_printing():
         disassembly.comment_binary(BinaryLocation(BinaryAddr(binary_addr), moves[binary_addr]), text, indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
     for stream in character_streams(_PRINT_CALLS):
-        chars = [c.char if isinstance(c.char, int) else None for c in stream]
-        i = 0
-        while i < len(chars):
-            # A run of high ASCII characters, after a Ctrl-D or not
-            dos_command = chars[i] == 0x84
-            j = i + 1 if dos_command else i
-            text = ""
-            while j < len(chars) and chars[j] is not None and textencoding.APPLE.char(chars[j]) is not None:
-                text += textencoding.APPLE.char(chars[j])
+        for index, text in describe_characters([c.char for c in stream], [c.target for c in stream], single_characters=False):
+            comment(stream[index].start, text)
+
+def describe_characters(chars, targets, single_characters=True, strict=False):
+    """What printing the characters does, for comment_printing() and for
+    loops that print (see prints6502.py): [(the index in chars of the first
+    character described, e.g. 'Print "HELLO"' or 'DOS command: BLOAD
+    GAME')], from the characters (numbers, or anything else for one that
+    isn't known) and the address of the call that prints each (see
+    _PRINT_CALLS), which doesn't matter here. A single character is
+    described only if 'single_characters' (comment_printing() leaves those
+    to the call's hook): a carriage return as 'Start a new line'. If
+    'strict' (for a loop's characters), None unless each character is known
+    and is a high ASCII character, a carriage return, or a Ctrl-D followed
+    by a DOS command."""
+    if strict and not all(isinstance(c, int) and (textencoding.APPLE.char(c) is not None or c in (0x8d, 0x84)) for c in chars):
+        return None
+    chars = [c if isinstance(c, int) else None for c in chars]
+    result = []
+    i = 0
+    while i < len(chars):
+        # A run of high ASCII characters, after a Ctrl-D or not
+        dos_command = chars[i] == 0x84
+        j = i + 1 if dos_command else i
+        text = ""
+        while j < len(chars) and chars[j] is not None and textencoding.APPLE.char(chars[j]) is not None:
+            text += textencoding.APPLE.char(chars[j])
+            j += 1
+        if dos_command and text:
+            result.append((i, "DOS command: " + text))
+        elif len(text) >= (1 if single_characters else 2):
+            # (With a carriage return after it, as a new line at its end,
+            # e.g. 'Print "HELLO\\n"', if there's no backslash to confuse
+            # it, nor both kinds of quote)
+            if j < len(chars) and chars[j] == 0x8d and "\\" not in text and not ('"' in text and "'" in text):
+                text += "\\n"
                 j += 1
-            if dos_command and text:
-                comment(stream[i].start, "DOS command: " + text)
-            elif len(text) >= 2:
-                comment(stream[i].start, "Print " + _quoted(text))
-            i = max(j, i + 1)
+            result.append((i, "Print " + _quoted(text)))
+        elif single_characters and chars[i] == 0x8d:
+            result.append((i, "Start a new line"))
+        i = max(j, i + 1)
+    return result
 
 
 # ************************************************************************************************
@@ -1253,6 +1281,9 @@ def apple2(model="ii+", names="apple"):
 
     # The snippets: loops that print with COUT, and code setting a vector
     register_print_snippets(COUT)
+    # (And what loops that print with them print: see prints6502.py)
+    for addr, chars in _PRINT_CALLS.items():
+        prints6502.add_print_routine(addr, chars, describe_characters)
     register_snippet(pre_trace_setting_vector, post_trace_setting_vector, vector_pattern(apple2_vectors))
 
     # The comments on what's printed, and on the soft switches (once the code

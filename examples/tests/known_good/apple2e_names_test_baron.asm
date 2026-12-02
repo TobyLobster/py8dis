@@ -93,7 +93,7 @@ section pydis, org = &0803, filename = "apple2e_names_test_baron"
     bne loop_c0808                                                    ; 0811: d0 f5       Pu
 ; &0813 referenced 1 time by &080b
 .c0813
-    ; Print "HI"
+    ; Print "HI\n"
     lda #'H' or &80                                                   ; 0813: a9 c8       )H
     jsr print_char                                                    ; 0815: 20 ed fd    .m} ; Print 'H'
     lda #'I' or &80                                                   ; 0818: a9 c9       )I
@@ -173,6 +173,7 @@ section pydis, org = &0803, filename = "apple2e_names_test_baron"
     bit show_graphics                                                 ; 08b3: 2c 50 c0    ..@ ; Show graphics
     bit show_hires                                                    ; 08b6: 2c 57 c0    ..@ ; Show hi-res graphics
     lda speaker                                                       ; 08b9: ad 30 c0    -.@ ; Click the speaker
+    ; Wait until bit 7 of keyboard is set
 ; &08bc referenced 1 time by &08bf
 .loop_c08bc
     lda keyboard                                                      ; 08bc: ad 00 c0    -.@ ; Wait for a key
@@ -180,6 +181,7 @@ section pydis, org = &0803, filename = "apple2e_names_test_baron"
     sta keyboard_strobe                                               ; 08c1: 8d 10 c0    ..@ ; Clear the keyboard strobe
     lda button_0                                                      ; 08c4: ad 61 c0    -.@ ; Test the Open Apple key (bit 7 set if it's pressed)
     bmi c08c9                                                         ; 08c7: 30 00       ..
+    ; Wait until bit 7 of is_not_vertical_blank is set
 ; &08c9 referenced 2 times by &08c7, &08cc
 .c08c9
     lda is_not_vertical_blank                                         ; 08c9: ad 19 c0    -.@ ; Wait for the vertical blank to end
@@ -198,6 +200,7 @@ section pydis, org = &0803, filename = "apple2e_names_test_baron"
     sta monitor_a4+1                                                  ; 08e4: 85 43       ..
     sec                                                               ; 08e6: 38          .
     jsr aux_move                                                      ; 08e7: 20 11 c3    ..C ; Copy A1 to A2 to A4 in the other memory (C set: main to auxiliary)
+    ; Wait until bit 7 of is_not_vertical_blank is clear
 ; &08ea referenced 1 time by &08ed
 .loop_c08ea
     lda is_not_vertical_blank                                         ; 08ea: ad 19 c0    -.@ ; Wait for the vertical blank

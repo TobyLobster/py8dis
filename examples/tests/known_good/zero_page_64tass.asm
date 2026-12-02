@@ -166,6 +166,7 @@ loop_c20a7
 sub_c20ad
     lda #$e0                                                          ; 20ad: a9 e0       ..
     sta l007a                                                         ; 20af: 85 7a       .z
+    ; Wait until bit 7 of l007a is clear
 ; $20b1 referenced 1 time by $20b3
 loop_c20b1
     lda l007a                                                         ; 20b1: a5 7a       .z

@@ -1204,11 +1204,13 @@ l2544 = special_card_face_array+3
     lda #0                                                            ; 272f: a9 00       ..
     sta cia1_tod_seconds                                              ; 2731: 8d 09 dc    ...
     sta cia1_tod_tenths                                               ; 2734: 8d 08 dc    ...
+    ; Wait until cia1_tod_seconds is 1
 ; &2737 referenced 1 time by &273c
 .loop_c2737
     lda cia1_tod_seconds                                              ; 2737: ad 09 dc    ...
     cmp #1                                                            ; 273a: c9 01       I.
     bne loop_c2737                                                    ; 273c: d0 f9       P.
+    ; Wait until cia1_tod_tenths is 3
 ; &273e referenced 1 time by &2743
 .loop_c273e
     lda cia1_tod_tenths                                               ; 273e: ad 08 dc    ...
@@ -1267,11 +1269,13 @@ l2544 = special_card_face_array+3
     lda #0                                                            ; 27ba: a9 00       ..
     sta cia1_tod_seconds                                              ; 27bc: 8d 09 dc    ...
     sta cia1_tod_tenths                                               ; 27bf: 8d 08 dc    ...
+    ; Wait until cia1_tod_seconds is 1
 ; &27c2 referenced 1 time by &27c7
 .loop_c27c2
     lda cia1_tod_seconds                                              ; 27c2: ad 09 dc    ...
     cmp #1                                                            ; 27c5: c9 01       I.
     bne loop_c27c2                                                    ; 27c7: d0 f9       P.
+    ; Wait until cia1_tod_tenths is 3
 ; &27c9 referenced 1 time by &27ce
 .loop_c27c9
     lda cia1_tod_tenths                                               ; 27c9: ad 08 dc    ...
@@ -1648,6 +1652,7 @@ l2544 = special_card_face_array+3
     pha                                                               ; 2adb: 48          h
     lda #0                                                            ; 2adc: a9 00       ..
     sta jiffy_clock+2                                                 ; 2ade: 85 a2       ..
+    ; Wait until jiffy_clock+2 is &3c
 ; &2ae0 referenced 1 time by &2ae4
 .loop_c2ae0
     lda jiffy_clock+2                                                 ; 2ae0: a5 a2       ..
@@ -1664,6 +1669,7 @@ l2544 = special_card_face_array+3
     pha                                                               ; 2af8: 48          h
     lda #0                                                            ; 2af9: a9 00       ..
     sta jiffy_clock+2                                                 ; 2afb: 85 a2       ..
+    ; Wait until jiffy_clock+2 is &3c
 ; &2afd referenced 1 time by &2b01
 .loop_c2afd
     lda jiffy_clock+2                                                 ; 2afd: a5 a2       ..
@@ -1857,11 +1863,13 @@ l2544 = special_card_face_array+3
     lda #0                                                            ; 2c57: a9 00       ..
     sta cia1_tod_seconds                                              ; 2c59: 8d 09 dc    ...
     sta cia1_tod_tenths                                               ; 2c5c: 8d 08 dc    ...
+    ; Wait until cia1_tod_seconds is 0
 ; &2c5f referenced 1 time by &2c64
 .loop_c2c5f
     lda cia1_tod_seconds                                              ; 2c5f: ad 09 dc    ...
     cmp #0                                                            ; 2c62: c9 00       I.
     bne loop_c2c5f                                                    ; 2c64: d0 f9       P.
+    ; Wait until cia1_tod_tenths is 2
 ; &2c66 referenced 1 time by &2c6b
 .loop_c2c66
     lda cia1_tod_tenths                                               ; 2c66: ad 08 dc    ...

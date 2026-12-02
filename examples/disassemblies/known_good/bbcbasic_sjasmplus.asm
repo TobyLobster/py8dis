@@ -10712,6 +10712,7 @@ getkey:
     push hl                                                           ; 3a50: e5          .
     ld hl,$3bfe                                                       ; 3a51: 21 fe 3b    !.;
     ld a,(hl)                                                         ; 3a54: 7e          ~
+    ; Wait until keys changes
 ; $3a55 referenced 1 time by $3a56
 wait1:
     cp (hl)                                                           ; 3a55: be          .

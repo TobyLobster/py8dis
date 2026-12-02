@@ -42,10 +42,12 @@ ppi_control = &b003
     sta ppi_control                                                   ; 2940: 8d 03 b0    ... ; Set port C bit 2 (speaker high)
     lda #4                                                            ; 2943: a9 04       ..
     sta ppi_control                                                   ; 2945: 8d 03 b0    ... ; Clear port C bit 2 (speaker low)
+    ; Wait until bit 7 of ppi_port_c is set
 ; &2948 referenced 1 time by &294b
 .loop_c2948
     bit ppi_port_c                                                    ; 2948: 2c 02 b0    ,.. ; Test the field sync
     bpl loop_c2948                                                    ; 294b: 10 fb       ..
+    ; Wait until bit 7 of ppi_port_b is set
 ; &294d referenced 4 times by &2950, &2952, &2957, &2959
 .c294d
     bit ppi_port_b                                                    ; 294d: 2c 01 b0    ,.. ; Test the SHIFT key and the CTRL key

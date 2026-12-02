@@ -96,7 +96,7 @@ section pydis, org = &0803, filename = "apple2_test_baron"
     bne loop_c0808                                                    ; 0811: d0 f5       Pu
 ; &0813 referenced 1 time by &080b
 .c0813
-    ; Print "HI"
+    ; Print "HI\n"
     lda #'H' or &80                                                   ; 0813: a9 c8       )H
     jsr COUT                                                          ; 0815: 20 ed fd    .m} ; Print 'H'
     lda #'I' or &80                                                   ; 0818: a9 c9       )I
@@ -176,6 +176,7 @@ section pydis, org = &0803, filename = "apple2_test_baron"
     bit TXTCLR                                                        ; 08b3: 2c 50 c0    ..@ ; Show graphics
     bit HIRES                                                         ; 08b6: 2c 57 c0    ..@ ; Show hi-res graphics
     lda SPKR                                                          ; 08b9: ad 30 c0    -.@ ; Click the speaker
+    ; Wait until bit 7 of KBD is set
 ; &08bc referenced 1 time by &08bf
 .loop_c08bc
     lda KBD                                                           ; 08bc: ad 00 c0    -.@ ; Wait for a key
@@ -183,6 +184,7 @@ section pydis, org = &0803, filename = "apple2_test_baron"
     sta KBDSTRB                                                       ; 08c1: 8d 10 c0    ..@ ; Clear the keyboard strobe
     lda BUTN0                                                         ; 08c4: ad 61 c0    -.@ ; Test button 0 (bit 7 set if it's pressed)
     bmi c08c9                                                         ; 08c7: 30 00       ..
+    ; Wait until bit 7 of lc019 is set
 ; &08c9 referenced 2 times by &08c7, &08cc
 .c08c9
     lda lc019                                                         ; 08c9: ad 19 c0    -.@
@@ -201,6 +203,7 @@ section pydis, org = &0803, filename = "apple2_test_baron"
     sta A4H                                                           ; 08e4: 85 43       ..
     sec                                                               ; 08e6: 38          .
     jsr lc311                                                         ; 08e7: 20 11 c3    ..C
+    ; Wait until bit 7 of lc019 is clear
 ; &08ea referenced 1 time by &08ed
 .loop_c08ea
     lda lc019                                                         ; 08ea: ad 19 c0    -.@

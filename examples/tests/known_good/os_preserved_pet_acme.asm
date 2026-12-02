@@ -15,6 +15,7 @@ CHROUT  = $ffd2
 pydis_start
 start
     ldy #0                                                            ; 2000: a0 00       ..  A:-- X:-- Y:00 n---Z-
+    ; Print "hello"
 ; $2002 referenced 1 time by $200b
 loop_c2002
     lda l2024,y                                                       ; 2002: b9 24 20    .$  A:-- X:-- Y:0- ------ ; A=character to output

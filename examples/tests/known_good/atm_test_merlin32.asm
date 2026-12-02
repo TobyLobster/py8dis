@@ -27,8 +27,9 @@ pydis_start
     dfb $0d                                                           ; 2905: 0d          .
 
 ; The ATM file's execution address
-    ; print message
     ldx #0                                                            ; 2906: a2 00       ..
+    ; Print "HELLO"
+    ; Move the cursor to the start of the line
 ; $2908 referenced 1 time by $2911
 loop_c2908
     lda pydis_start,x                                                 ; 2908: bd 00 29    ..)

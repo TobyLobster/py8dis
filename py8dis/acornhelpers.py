@@ -175,6 +175,12 @@ def character_streams(calls):
             streams.append(stream)
     return streams
 
+def quotable(chars):
+    """Whether the characters (numbers) can go in quotes with a new line
+    at the end, e.g. "Hello\\n": all printable ASCII, not both kinds of
+    quote, and no backslash (which would make the '\\n' unclear)."""
+    return all(32 <= c < 127 and c != 92 for c in chars) and not (34 in chars and 39 in chars)
+
 class VduChar:
     """A character written by a call (see character_streams()): 'call', the call's
     binary address; 'start', the binary address where the code that sets up
@@ -200,6 +206,9 @@ def comment_print_message(p):
     # Make sure the branch instruction's operand jumps to the definition of the label as expected
     if not p.check_branch_matches('loop'):
         return
+    # (Not if py8dis has said what it prints: see prints6502.py)
+    if p.get_binary_address('loop') in session.current().cpu.print_loops_commented:
+        return
 
     disassembly.comment_binary(p.get_start_loc(), "print message", indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
@@ -209,6 +218,10 @@ def comment_print_repeated_character(p):
     comment it, e.g. 'print character 32 repeatedly', or 'A' for the
     character if it isn't loaded with an immediate value."""
     if not p.check_branch_matches('loop1') and not p.check_branch_matches('loop2'):
+        return
+    # (Not if py8dis has said what it prints: see prints6502.py)
+    commented = session.current().cpu.print_loops_commented
+    if any(p.get_binary_address(name) in commented for name in ('loop1', 'loop2')):
         return
     cc = p.get_memory('nn1')
     if cc is None:

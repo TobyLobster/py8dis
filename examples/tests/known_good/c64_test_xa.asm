@@ -125,6 +125,7 @@ sys_entry
     lda #$93                                                          // 0859: a9 93       ..  // A=character to output
     jsr CHROUT                                                        // 085b: 20 d2 ff     R. // Output $93 (clear screen)
     ldx #0                                                            // 085e: a2 00       ..
+    // Print "hello, world\n"
 // $0860 referenced 1 time by $0869
 loop_c0860
     lda l0954,x                                                       // 0860: bd 54 09    .t. // A=character to output
@@ -137,6 +138,7 @@ c086b
     lda #$21 // '!'                                                   // 086b: a9 21       .!  // A=character to output
     jsr CHROUT                                                        // 086d: 20 d2 ff     R. // Output '!'
     ldx #0                                                            // 0870: a2 00       ..
+    // Print "123"
 // $0872 referenced 1 time by $087b
 loop_c0872
     lda l0977,x                                                       // 0872: bd 77 09    ... // A=character to output

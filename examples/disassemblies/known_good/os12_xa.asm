@@ -1945,8 +1945,8 @@ cc717
 cc732
     jmp cca02                                                         // c732: 4c 02 ca    L..
 
-// Copy 4 bytes of memory to l0328
 osword9EntryPoint
+    // Copy 4 bytes of memory to l0328
     ldy #3                                                            // c735: a0 03       ..
 // $c737 referenced 1 time by $c73d
 loop_cc737
@@ -8814,8 +8814,8 @@ loop_ce8f2
     sta l0283                                                         // e8fe: 8d 83 02    ...
     rts                                                               // e901: 60          `
 
-// Copy 3 bytes of memory to l02b3
 osword0EntryPoint
+    // Copy 3 bytes of memory to l02b3
     ldy #4                                                            // e902: a0 04       ..
 // $e904 referenced 1 time by $e90c
 loop_ce904
@@ -10069,6 +10069,7 @@ cee84
     sta system_via_register_a_no_handshake                            // ee91: 8d 4f fe    .O.
     lda lf077,y                                                       // ee94: b9 77 f0    .w.
     sta system_via_register_b                                         // ee97: 8d 40 fe    .@.
+    // Wait until bit 7 of system_via_register_b is clear
 // $ee9a referenced 1 time by $ee9d
 loop_cee9a
     bit system_via_register_b                                         // ee9a: 2c 40 fe    ,@.

@@ -79,8 +79,8 @@ start
     asc 'HELLO ATOM'                                                  ; 2933: 48 45 4c... HEL
 
     nop                                                               ; 293d: ea          .
-    ; print message
     ldx #0                                                            ; 293e: a2 00       ..
+    ; Print "ATOM"
 ; $2940 referenced 1 time by $2949
 loop_c2940
     lda l29a8,x                                                       ; 2940: bd a8 29    ..)

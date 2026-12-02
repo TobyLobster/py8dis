@@ -52,6 +52,7 @@ session's extras (see session.py), under keys starting 'commodore.'.
 """
 
 from commands import *
+import prints6502
 import classification
 import collections
 import config
@@ -620,6 +621,43 @@ def _char_description(c):
     if c in control_codes:
         return "%s (%s)" % (_hex2(c), control_codes[c])
     return _hex2(c)
+
+def describe_characters(chars, targets, single_characters=True, strict=False):
+    """What outputting the characters with CHROUT does, for loops that print
+    (see prints6502.py): [(the index in chars of the first character
+    described, e.g. 'Print "HELLO"', 'Start a new line' for RETURN, or
+    'Output $93 (clear screen)' for a control code the machine's CHROUT
+    acts on)], from the characters (numbers, or anything else for one
+    that isn't known). A single printable character is described only if
+    'single_characters'. The targets don't matter here. If 'strict' (for a
+    loop's characters), None unless each character is known and is
+    printable, RETURN or a control code the machine's CHROUT acts on (so
+    that bytes sent to a disk drive, say, aren't described as characters)."""
+    if strict and not all(isinstance(c, int) and (textencoding.PETSCII.char(c) is not None or c == 0x0d or c in _machine().control_codes) for c in chars):
+        return None
+    result = []
+    i = 0
+    while i < len(chars):
+        text = ""
+        j = i
+        while j < len(chars) and isinstance(chars[j], int) and textencoding.PETSCII.char(chars[j]) is not None:
+            text += textencoding.PETSCII.char(chars[j])
+            j += 1
+        if text:
+            if len(text) >= (1 if single_characters else 2):
+                # (With a RETURN after it, as a new line at its end, e.g.
+                # 'Print "hello\\n"', if there's no backslash to confuse it,
+                # nor both kinds of quote)
+                if j < len(chars) and chars[j] == 0x0d and "\\" not in text and not ('"' in text and "'" in text):
+                    text += "\\n"
+                    j += 1
+                result.append((i, "Print " + ('"%s"' % text if '"' not in text else "'%s'" % text)))
+            i = j
+            continue
+        if isinstance(chars[i], int):
+            result.append((i, "Start a new line" if chars[i] == 0x0d else "Output " + _char_description(chars[i])))
+        i += 1
+    return result
 
 def default_hook(runtime_addr, state, subroutine):
     """The hook for a Kernal call or ROM routine with no hook of its own (see
@@ -2461,6 +2499,9 @@ def _set_up(command, machine, names, rom_labels):
             zero_page = machine.kernal_zero_page
         subroutine(call.addr, official_name(call.name), call.title, None, call.on_entry, on_exit, hook=_unless_mapped_out(hooks.get(call.name, default_hook)),
                    is_entry_point=False, zero_page_written=zero_page)
+        if call.name == "chrout":
+            # (What loops that print with it print: see prints6502.py)
+            prints6502.add_print_routine(call.addr, [None], describe_characters)
     # A call that prints the string after it (PRIMM) continues after the
     # string
     for addr in machine.inline_string_calls:

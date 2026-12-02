@@ -52,7 +52,7 @@ go()
 
 Some calls get more:
 
-- CHROUT's comment names the character (`Output $93 (clear screen)`), and a printable character is written as one where it's loaded (`lda #'a'`, with acme; see [text-encodings.md](../text-encodings.md));
+- CHROUT's comment names the character (`Output $93 (clear screen)`), and a printable character is written as one where it's loaded (`lda #'a'`, with acme; see [text-encodings.md](../text-encodings.md)); and a loop that prints with CHROUT is followed, from what's known coming into it and the bytes it reads from a table, and what it prints is described (see [snippets-and-hooks.md](../snippets-and-hooks.md)), e.g. `; Output $93 (clear screen)`, `; Print "hello"` and `; Start a new line`, unless one of the bytes isn't printable, RETURN or a control code the machine acts on (e.g. code sent to a disk drive);
 - PLOT's and MEMTOP's comments say whether the call reads or sets (from the carry flag);
 - SETNAM's filename, and the string printed by BASIC's STROUT, are marked as PETSCII strings;
 - SAVE's zero page pointer is named.

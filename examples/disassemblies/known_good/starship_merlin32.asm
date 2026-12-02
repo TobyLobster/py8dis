@@ -3256,8 +3256,10 @@ plot_energy_bar_edges_loop
 
 ; ----------------------------------------------------------------------------------
 plot_energy_text
-    ; print message
     ldx #8                                                            ; 33a3: a2 08       ..  :22a3[1]
+    ; Position text cursor at (33,17)
+    ; Print "ENERGY"
+    ; (read from the table last byte first)
 loop
     lda energy_string,x                                               ; 33a5: bd 22 22    ."" :22a5[1]
     jsr OSWRCH                                                        ; 33a8: 20 ee ff     .. :22a8[1]   ; Write character A
@@ -3268,8 +3270,21 @@ loop
 
 ; ----------------------------------------------------------------------------------
 plot_one_two_three_four_text
-    ; print message
     ldx #$11                                                          ; 33b1: a2 11       ..  :22b1[1]
+    ; MOVE 1032,428
+    ; Write text at the graphics cursor
+    ; Print "1"
+    ; Move the cursor back one character
+    ; Move the cursor down one line
+    ; Print "2"
+    ; Move the cursor back one character
+    ; Move the cursor down one line
+    ; Print "3"
+    ; Move the cursor back one character
+    ; Move the cursor down one line
+    ; Print "4"
+    ; Write text at the text cursor
+    ; (read from the table last byte first)
 loop1
     lda one_two_three_four_string,x                                   ; 33b3: bd 2b 22    .+" :22b3[1]
     jsr OSWRCH                                                        ; 33b6: 20 ee ff     .. :22b6[1]   ; Write character A
@@ -3279,8 +3294,12 @@ loop1
 
 ; ----------------------------------------------------------------------------------
 plot_shields_text
-    ; print message
     ldx #$0e                                                          ; 33bd: a2 0e       ..  :22bd[1]
+    ; Position text cursor at (33,2)
+    ; Print "SHIELDS"
+    ; Position text cursor at (35,5)
+    ; Print "ON"
+    ; (read from the table last byte first)
 loop2
     lda shields_string,x                                              ; 33bf: bd 3d 22    .=" :22bf[1]
     jsr OSWRCH                                                        ; 33c2: 20 ee ff     .. :22c2[1]   ; Write character A
@@ -3290,8 +3309,12 @@ loop2
 
 ; ----------------------------------------------------------------------------------
 plot_blank_text
-    ; print message
     ldx #$0e                                                          ; 33c9: a2 0e       ..  :22c9[1]
+    ; Position text cursor at (33,2)
+    ; Print "       "
+    ; Position text cursor at (35,5)
+    ; Print "  "
+    ; (read from the table last byte first)
 loop3
     lda blank_string,x                                                ; 33cb: bd 4c 22    .L" :22cb[1]
     jsr OSWRCH                                                        ; 33ce: 20 ee ff     .. :22ce[1]   ; Write character A
@@ -3320,8 +3343,15 @@ initialise_envelopes
     rts                                                               ; 33f9: 60          `   :22f9[1]
 
 plot_screen_border
-    ; print message
     ldx #$29                                                          ; 33fa: a2 29       .)  :22fa[1]
+    ; MOVE 1024,764
+    ; DRAW 1279,764
+    ; DRAW 1279,0
+    ; DRAW 0,0
+    ; DRAW 0,1023
+    ; DRAW 1023,1023
+    ; DRAW 1023,0
+    ; (read from the table last byte first)
 loop_c22fc
     lda screen_border_string,x                                        ; 33fc: bd 5a 21    .Z! :22fc[1]
     jsr OSWRCH                                                        ; 33ff: 20 ee ff     .. :22ff[1]   ; Write character A
@@ -3330,8 +3360,9 @@ loop_c22fc
     rts                                                               ; 3405: 60          `   :2305[1]
 
 set_foreground_colour_to_white
-    ; print message
     ldx #5                                                            ; 3406: a2 05       ..  :2306[1]
+    ; Set logical colour 1 to physical colour 7
+    ; (read from the table last byte first)
 loop_c2308
     lda set_foreground_colour_to_white_string,x                       ; 3408: bd 10 22    .." :2308[1]
     jsr OSWRCH                                                        ; 340b: 20 ee ff     .. :230b[1]   ; Write character A
@@ -3340,8 +3371,9 @@ loop_c2308
     rts                                                               ; 3411: 60          `   :2311[1]
 
 set_foreground_colour_to_black
-    ; print message
     ldx #5                                                            ; 3412: a2 05       ..  :2312[1]
+    ; Set logical colour 1 to physical colour 0
+    ; (read from the table last byte first)
 loop_c2314
     lda set_foreground_colour_to_black_string,x                       ; 3414: bd 16 22    .." :2314[1]
     jsr OSWRCH                                                        ; 3417: 20 ee ff     .. :2317[1]   ; Write character A
@@ -3350,8 +3382,9 @@ loop_c2314
     rts                                                               ; 341d: 60          `   :231d[1]
 
 set_background_colour_to_black
-    ; print message
     ldx #5                                                            ; 341e: a2 05       ..  :231e[1]
+    ; Set logical colour 0 to physical colour 0
+    ; (read from the table last byte first)
 loop_c2320
     lda set_background_colour_to_black_string,x                       ; 3420: bd 1c 22    .." :2320[1]
     jsr OSWRCH                                                        ; 3423: 20 ee ff     .. :2323[1]   ; Write character A
@@ -3360,8 +3393,9 @@ loop_c2320
     rts                                                               ; 3429: 60          `   :2329[1]
 
 enable_cursor
-    ; print message
     ldx #9                                                            ; 342a: a2 09       ..  :232a[1]
+    ; Show a slow blinking cursor from scan line 0 (CRTC register 10 = 96)
+    ; (read from the table last byte first)
 enable_cursor_loop
     lda enable_cursor_string,x                                        ; 342c: bd 5b 22    .[" :232c[1]
     jsr OSWRCH                                                        ; 342f: 20 ee ff     .. :232f[1]   ; Write character A
@@ -3371,8 +3405,9 @@ enable_cursor_loop
 
 ; ----------------------------------------------------------------------------------
 disable_cursor
-    ; print message
     ldx #9                                                            ; 3436: a2 09       ..  :2336[1]
+    ; Disable the cursor (CRTC register 10 = 60)
+    ; (read from the table last byte first)
 loop4
 disable_cursor_loop
     lda disable_cursor_string,x                                       ; 3438: bd 65 22    .e" :2338[1]
@@ -5176,6 +5211,8 @@ convert_score_as_bcd_to_score_as_digits
 ; display the characters for the score
     ldy #5                                                            ; 3f46: a0 05       ..  :2e46[1]
     ldx #$20                                                          ; 3f48: a2 20       .   :2e48[1]
+    ; Print 6 spaces
+    ; (read from the table last byte first)
 plot_score_loop
     lda score_as_digits,y                                             ; 3f4a: b9 6e 2d    .n- :2e4a[1]
     bne non_zero_digit                                                ; 3f4d: d0 04       ..  :2e4d[1]
@@ -6211,8 +6248,11 @@ plot_command_number
     lda #$3f                                                          ; 46af: a9 3f       .?  :35af[1]
     jsr plot_horizontal_line                                          ; 46b1: 20 db 1b     .. :35b1[1]
     dec screen_start_high                                             ; 46b4: c6 79       .y  :35b4[1]
-    ; print message
     ldy #$0d                                                          ; 46b6: a0 0d       ..  :35b6[1]
+    ; MOVE 1039,162
+    ; Write text at the graphics cursor
+    ; Print "COMMAND"
+    ; (read from the table last byte first)
 plot_command_loop
     lda command_string,y                                              ; 46b8: b9 e4 34    ..4 :35b8[1]
     jsr OSWRCH                                                        ; 46bb: 20 ee ff     .. :35bb[1]   ; Write character A
@@ -6229,8 +6269,9 @@ plot_command_loop
     ldy #$63                                                          ; 46cd: a0 63       .c  :35cd[1]
 single_digit_command_number_for_move
     sty command_move_string_horizontal_pos                            ; 46cf: 8c e1 34    ..4 :35cf[1]
-    ; print message
     ldy #5                                                            ; 46d2: a0 05       ..  :35d2[1]
+    ; MOVE 1135,129
+    ; (read from the table last byte first)
 plot_command_move_loop
     lda command_move_string,y                                         ; 46d4: b9 de 34    ..4 :35d4[1]
     jsr OSWRCH                                                        ; 46d7: 20 ee ff     .. :35d7[1]   ; Write character A
@@ -6255,8 +6296,14 @@ single_digit_command_number
 plot_escape_capsule_launched
     ; On Entry:
     ;     screen_start_high is an input
-    ; print message
     ldy #$1d                                                          ; 46f7: a0 1d       ..  :35f7[1]
+    ; Position text cursor at (32,23)
+    ; Print "ESCAPE"
+    ; Position text cursor at (32,24)
+    ; Print "CAPSULE"
+    ; Position text cursor at (32,25)
+    ; Print "LAUNCHED"
+    ; (read from the table last byte first)
 plot_escape_capsule_launched_loop_loop
     lda escape_capsule_launched_string,y                              ; 46f9: b9 c0 34    ..4 :35f9[1]
     jsr OSWRCH                                                        ; 46fc: 20 ee ff     .. :35fc[1]   ; Write character A
@@ -6716,6 +6763,7 @@ plot_debriefing
     lda #$0a                                                          ; 4c61: a9 0a       ..  :3b61[1]
     jsr OSWRCH                                                        ; 4c63: 20 ee ff     .. :3b63[1]   ; Write character 10
     ldy #$0d                                                          ; 4c66: a0 0d       ..  :3b66[1]
+    ; Print characters 32, 224, 225, 13 times
 plot_row_of_starships_top_line_loop
     ; Print characters 32, 224, 225, 32
     lda #$20                                                          ; 4c68: a9 20       .   :3b68[1]
@@ -6729,6 +6777,7 @@ plot_row_of_starships_top_line_loop
     lda #$20                                                          ; 4c7a: a9 20       .   :3b7a[1]
     jsr OSWRCH                                                        ; 4c7c: 20 ee ff     .. :3b7c[1]   ; Write character 32
     ldy #$0d                                                          ; 4c7f: a0 0d       ..  :3b7f[1]
+    ; Print characters 32, 226, 227, 13 times
 plot_row_of_starships_bottom_line_loop
     ; Print characters 32, 226, 227
     lda #$20                                                          ; 4c81: a9 20       .   :3b81[1]
@@ -6741,6 +6790,16 @@ plot_row_of_starships_bottom_line_loop
     bne plot_row_of_starships_bottom_line_loop                        ; 4c91: d0 ee       ..  :3b91[1]
     jsr plot_line_of_underscores                                      ; 4c93: 20 1b 3d     .= :3b93[1]
     ldy #0                                                            ; 4c96: a0 00       ..  :3b96[1]
+    ; Position text cursor at (11,5)
+    ; Print "STARSHIP COMMAND"
+    ; Position text cursor at (5,10)
+    ; Print "An escape capsule was launched"
+    ; Position text cursor at (4,15)
+    ; Print "Your official combat experience"
+    ; Position text cursor at (4,17)
+    ; Print "rating is now recorded as."
+    ; Position text cursor at (13,31)
+    ; Print "Press <RETURN>"
 plot_combat_experience_rating_text_loop
     lda combat_experience_rating_string,y                             ; 4c98: b9 12 39    ..9 :3b98[1]
     jsr OSWRCH                                                        ; 4c9b: 20 ee ff     .. :3b9b[1]   ; Write character A
@@ -6770,6 +6829,10 @@ single_digit_command_number1
     lda escape_capsule_launched                                       ; 4cc7: ad d8 1c    ... :3bc7[1]
     bne escape_capsule_was_launched                                   ; 4cca: d0 0f       ..  :3bca[1]
     ldy #0                                                            ; 4ccc: a0 00       ..  :3bcc[1]
+    ; Position text cursor at (5,10)
+    ; Print "NO"
+    ; Position text cursor at (5,11)
+    ; Print "before the starship exploded."
 plot_no_before_the_starship_exploded_loop
     lda no_before_the_starship_exploded_string,y                      ; 4cce: b9 97 39    ..9 :3bce[1]
     jsr OSWRCH                                                        ; 4cd1: 20 ee ff     .. :3bd1[1]   ; Write character A
@@ -6782,6 +6845,10 @@ escape_capsule_was_launched
     lda escape_capsule_destroyed                                      ; 4cdb: ad 90 28    ..( :3bdb[1]
     bne escape_capsule_was_destroyed                                  ; 4cde: d0 0f       ..  :3bde[1]
     ldy #0                                                            ; 4ce0: a0 00       ..  :3be0[1]
+    ; Position text cursor at (5,11)
+    ; Print "and returned safely from the"
+    ; Position text cursor at (5,12)
+    ; Print "combat zone."
 plot_and_returned_safely_loop
     lda and_returned_safely_text,y                                    ; 4ce2: b9 1f 3a    ..: :3be2[1]
     jsr OSWRCH                                                        ; 4ce5: 20 ee ff     .. :3be5[1]   ; Write character A
@@ -6792,6 +6859,8 @@ plot_and_returned_safely_loop
 
 escape_capsule_was_destroyed
     ldy #0                                                            ; 4cef: a0 00       ..  :3bef[1]
+    ; Position text cursor at (5,11)
+    ; Print "but collided with an enemy ship."
 plot_but_collided_loop
     lda but_collided_string,y                                         ; 4cf1: b9 4e 3a    .N: :3bf1[1]
     jsr OSWRCH                                                        ; 4cf4: 20 ee ff     .. :3bf4[1]   ; Write character A
@@ -6840,8 +6909,9 @@ leading_zero1
     lda command_number                                                ; 4d47: ad b1 34    ..4 :3c47[1]
     cmp #1                                                            ; 4d4a: c9 01       ..  :3c4a[1]
     beq skip_previous_command_score                                   ; 4d4c: f0 29       .)  :3c4c[1]
-    ; print message
     ldy #0                                                            ; 4d4e: a0 00       ..  :3c4e[1]
+    ; Position text cursor at (4,19)
+    ; Print "having  just  gained  "
 plot_having_just_gained_loop
     lda having_just_gained_string,y                                   ; 4d50: b9 72 3a    .r: :3c50[1]
     jsr OSWRCH                                                        ; 4d53: 20 ee ff     .. :3c53[1]   ; Write character A
@@ -6865,8 +6935,13 @@ skip_previous_command_score
     jmp leave_after_plotting_line_of_underscores                      ; 4d7c: 4c 17 3d    L.= :3c7c[1]
 
 plot_after_your_performance
-    ; print message
     ldy #0                                                            ; 4d7f: a0 00       ..  :3c7f[1]
+    ; Position text cursor at (3,22)
+    ; Print "After  your  performance  on  this"
+    ; Position text cursor at (3,23)
+    ; Print "command the Star-Fleet authorities"
+    ; Position text cursor at (3,24)
+    ; Print 'are  said  to  be  "'
 plot_after_your_performance_loop
     lda after_your_performance_string,y                               ; 4d81: b9 bd 39    ..9 :3c81[1]
     jsr OSWRCH                                                        ; 4d84: 20 ee ff     .. :3c84[1]   ; Write character A
@@ -6932,6 +7007,9 @@ plot_and_or_but_loop
     cmp #$20                                                          ; 4df4: c9 20       .   :3cf4[1]
     bne plot_and_or_but_loop                                          ; 4df6: d0 f5       ..  :3cf6[1]
     ldy #8                                                            ; 4df8: a0 08       ..  :3cf8[1]
+    ; Print "they allow you the command of"
+    ; Position text cursor at (3,27)
+    ; Print "another starship."
 plot_they_allow_you_loop
     lda and_but_they_allow_string,y                                   ; 4dfa: b9 8c 3a    ..: :3cfa[1]
     jsr OSWRCH                                                        ; 4dfd: 20 ee ff     .. :3cfd[1]   ; Write character A
@@ -6943,6 +7021,8 @@ plot_they_allow_you_loop
 player_retired
     ldy #0                                                            ; 4e07: a0 00       ..  :3d07[1]
     sty allowed_another_command                                       ; 4e09: 8c 0a 39    ..9 :3d09[1]
+    ; Position text cursor at (0,26)
+    ; Print "and they retire you from active service."
 plot_and_they_retire_you_loop
     lda and_they_retire_you_string,y                                  ; 4e0c: b9 1b 3b    ..; :3d0c[1]
     jsr OSWRCH                                                        ; 4e0f: 20 ee ff     .. :3d0f[1]   ; Write character A
@@ -6960,6 +7040,7 @@ plot_line_of_underscores
     lda #$0a                                                          ; 4e20: a9 0a       ..  :3d20[1]
     jsr OSWRCH                                                        ; 4e22: 20 ee ff     .. :3d22[1]   ; Write character 10
     ldy #$28                                                          ; 4e25: a0 28       .(  :3d25[1]
+    ; Print "_", 40 times
 plot_line_of_underscores_loop
     lda #$5f                                                          ; 4e27: a9 5f       ._  :3d27[1]
     jsr OSWRCH                                                        ; 4e29: 20 ee ff     .. :3d29[1]   ; Write character 95
@@ -7106,6 +7187,7 @@ plot_line_of_underscores_at_y
     jsr OSWRCH                                                        ; 5158: 20 ee ff     .. :4058[1]   ; Write character A
     ldy #$28                                                          ; 515b: a0 28       .(  :405b[1]
     lda #$5f                                                          ; 515d: a9 5f       ._  :405d[1]
+    ; Print "_", 40 times
 plot_line_of_underscores_at_y_loop
     jsr OSWRCH                                                        ; 515f: 20 ee ff     .. :405f[1]   ; Write character 95
     dey                                                               ; 5162: 88          .   :4062[1]

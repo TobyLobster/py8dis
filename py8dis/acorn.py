@@ -43,6 +43,7 @@ what the call returned.
 """
 
 from commands import *
+import prints6502
 import config
 import session
 import classification
@@ -57,7 +58,7 @@ from snippethelper import vector_pattern, vector_handler, vector_handler_name, c
 from acorntables import *
 
 # Helpers shared by the OS call hooks
-from acornhelpers import xy_addr, enum_lookup, os_call_name, character_streams, register_print_snippets
+from acornhelpers import xy_addr, enum_lookup, os_call_name, character_streams, register_print_snippets, quotable as _quotable
 
 # OSBYTE (its descriptions, and the hook that uses them)
 from acornosbyte import osbyte_hook
@@ -211,7 +212,7 @@ def _vdu_description(code, params):
         # 1 turns the cursor on or off, and 32-255 define that character
         n = params[0]
         if n == 0:
-            return "Set CRTC register {0} to {1}".format(p(params[1]), p(params[2]))
+            return _crtc_description(params[1], params[2])
         if n == 1:
             if params[1] == 0:
                 return "Turn the cursor off"
@@ -223,7 +224,11 @@ def _vdu_description(code, params):
     if code == 24:
         return "Set the graphics window to ({0},{1})-({2},{3})".format(word(*params[0:2]), word(*params[2:4]), word(*params[4:6]), word(*params[6:8]))
     if code == 25:
-        return "PLOT {0},{1},{2}".format(p(params[0]), word(*params[1:3]), word(*params[3:5]))
+        # (PLOT 4 and 5 are BASIC's MOVE and DRAW)
+        k = params[0]
+        if k in (4, 5):
+            return "{0} {1},{2}".format("MOVE" if k == 4 else "DRAW", word(*params[1:3]), word(*params[3:5]))
+        return "PLOT {0},{1},{2}".format(p(k), word(*params[1:3]), word(*params[3:5]))
     if code == 28:
         return "Set the text window to ({0},{1})-({2},{3})".format(*(p(v) for v in params))
     if code == 29:
@@ -232,12 +237,57 @@ def _vdu_description(code, params):
         return "Position text cursor at ({0},{1})".format(p(params[0]), p(params[1]))
     return None
 
-def _vdu_text(chars):
+# What each of the 6845 CRTC's registers sets (VDU 23,0,R,V writes V to
+# register R), for _crtc_description(); 10 has a description of its own
+_CRTC_REGISTERS = {
+    0: "the horizontal total",
+    1: "the characters displayed per row",
+    2: "the horizontal sync position",
+    3: "the sync pulse widths",
+    4: "the vertical total",
+    5: "the vertical total adjust",
+    6: "the character rows displayed",
+    7: "the vertical sync position",
+    8: "the interlace and delay",
+    9: "the last scan line of each character row",
+    11: "the cursor's last scan line",
+    12: "the screen start address (high byte)",
+    13: "the screen start address (low byte)",
+    14: "the cursor address (high byte)",
+    15: "the cursor address (low byte)",
+}
+
+def _crtc_description(register, value):
+    """What VDU 23,0 setting a register of the 6845 CRTC does, e.g.
+    'Disable the cursor (CRTC register 10 = 32)', or 'Set the characters
+    displayed per row to 80 (CRTC register 1)': for register 10, the
+    cursor's blink mode (bits 5 and 6) and first scan line (bits 0 to 4)."""
+    def p(v):
+        return "?" if v is None else str(v)
+    if not isinstance(register, int) or register not in _CRTC_REGISTERS and register != 10:
+        return "Set CRTC register {0} to {1}".format(p(register), p(value))
+    if register == 10 and isinstance(value, int):
+        mode, first = (value >> 5) & 3, value & 31
+        if mode == 1:
+            text = "Disable the cursor"
+        else:
+            text = "Show a {0} cursor from scan line {1}".format(("steady", None, "fast blinking", "slow blinking")[mode], first)
+        return "{0} (CRTC register 10 = {1})".format(text, value)
+    if register == 10:
+        return "Set the cursor's blink and first scan line to ? (CRTC register 10)"
+    return "Set {0} to {1} (CRTC register {2})".format(_CRTC_REGISTERS[register], p(value), register)
+
+def _vdu_text(chars, new_line=""):
     """A comment for printable characters (all known numbers), e.g. 'Print
-    "Hello"', or 'Print characters 32, 224, 225' if any isn't ASCII or is a
-    double quote (which can't go in the quotes)."""
+    "Hello"' (or in single quotes, if there's a double quote in it), or
+    'Print characters 32, 224, 225' if any isn't ASCII, or there are both
+    kinds of quote. 'new_line' (e.g. '\\r\\n', for a new line written
+    after them) goes at the end, in the quotes (only for characters that
+    are _quotable())."""
     if all(32 <= c < 127 and c != 34 for c in chars):
-        return 'Print "{0}"'.format("".join(chr(c) for c in chars))
+        return 'Print "{0}{1}"'.format("".join(chr(c) for c in chars), new_line)
+    if all(32 <= c < 127 and c != 39 for c in chars):
+        return "Print '{0}{1}'".format("".join(chr(c) for c in chars), new_line)
     return "Print characters {0}".format(", ".join(str(c) for c in chars))
 
 def comment_vdu_sequences():
@@ -260,51 +310,93 @@ def comment_vdu_sequences():
         disassembly.comment_binary(BinaryLocation(BinaryAddr(binary_addr), moves[binary_addr]), text, indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
     for stream in character_streams(_VDU_CALLS):
-        chars = [c.char for c in stream]
+        for index, text in describe_vdu([c.char for c in stream], [c.target for c in stream], single_characters=False):
+            comment(stream[index].start, text)
+
+def describe_vdu(chars, targets, single_characters=True, strict=False):
+    """What writing the characters does, as VDU commands, for
+    comment_vdu_sequences() and for loops that print (see prints6502.py):
+    [(the index in chars of the command's first character, e.g. 'Select
+    mode 4')], from the characters (numbers, 'X', 'Y' or None) and the
+    address of the call that writes each (see _VDU_CALLS). The parse is the
+    one that explains the most characters (see _vdu_best_parse()); if that
+    skips some first characters, the first is 'The end of a VDU sequence
+    that earlier code started'. Runs of printable characters are e.g.
+    'Print "Hello"', and a single one too if 'single_characters'
+    (comment_vdu_sequences() leaves those to OSWRCH's hook). [] if nothing
+    known is written. If 'strict' (for a loop's characters), None unless
+    every character is known and the parse from the first explains them
+    all, as whole commands."""
+    result = []
+    if strict:
+        if not all(isinstance(c, int) for c in chars):
+            return None
+        commands, _ = _vdu_parse(chars, 0)
+        if sum(length for _, length in commands) != len(chars):
+            return None
+        start, covered = 0, len(chars)
+    else:
         start, commands, covered = _vdu_best_parse(chars)
-        if covered == 0:
-            # (Nothing known to describe)
-            continue
-        if start > 0:
-            comment(stream[0].start, "The end of a VDU sequence that earlier code started")
-        printable = []      # (index, char) of the run of printable characters so far
+    if covered == 0:
+        # (Nothing known to describe)
+        return result
+    if start > 0:
+        result.append((0, "The end of a VDU sequence that earlier code started"))
+    printable = []      # (index, char) of the run of printable characters so far
 
-        # Comment the run of printable characters so far, if there are two
-        # or more, and start a new run
-        def end_printable():
-            if len(printable) >= 2:
-                comment(stream[printable[0][0]].start, _vdu_text([c for _, c in printable]))
-            printable.clear()
+    # Describe the run of printable characters so far, if there are two or
+    # more (or one, if single_characters), and start a new run. A new line
+    # that ends it, e.g. '\r\n', goes at the end of it, in the quotes ('Print
+    # "Hello\r\n"'), if it can (see _vdu_text()): returns whether it did.
+    def end_printable(new_line=""):
+        folded = False
+        if len(printable) >= (1 if single_characters else 2):
+            codes = [c for _, c in printable]
+            folded = bool(new_line) and _quotable(codes)
+            result.append((printable[0][0], _vdu_text(codes, new_line if folded else "")))
+        printable.clear()
+        return folded
 
-        # The indexes of characters already commented with the one before
-        skip = set()
-        for n, (index, length) in enumerate(commands):
-            code = chars[index]
-            if not isinstance(code, int) or index in skip:
-                end_printable()
-                continue
-            if code >= 32 and code != 127:
-                printable.append((index, code))
-                continue
-            # A VDU command (0-31, or 127 for delete)
+    # A new line, at the end of the run of printable characters before it
+    # if it can be, e.g. 'Print "Hello\n"', or otherwise on its own
+    def new_line(index, text):
+        if not end_printable(text):
+            result.append((index, "Start a new line"))
+
+    # The indexes of characters already described with the one before
+    skip = set()
+    for n, (index, length) in enumerate(commands):
+        code = chars[index]
+        if not isinstance(code, int) or index in skip:
             end_printable()
-            if stream[index].target == 0xffe7:
-                # (OSNEWL, whose hook comments it)
-                continue
-            if code == 13 and stream[index].target == 0xffe3:
-                # (OSASCI writes CR as a new line)
-                comment(stream[index].start, "Start a new line")
-                continue
-            if code in (10, 13) and n + 1 < len(commands) and chars[commands[n + 1][0]] == 23 - code and stream[commands[n + 1][0]].target != 0xffe7:
-                # CR and LF, or LF and CR (23 - code is the other one), as
-                # one comment
-                comment(stream[index].start, "Start a new line")
-                skip.add(commands[n + 1][0])
-                continue
-            text = _vdu_description(code, chars[index + 1:index + length])
-            if text is not None:
-                comment(stream[index].start, text)
+            continue
+        if code >= 32 and code != 127:
+            printable.append((index, code))
+            continue
+        # A VDU command (0-31, or 127 for delete)
+        if targets[index] == 0xffe7:
+            # (OSNEWL, whose hook comments it, unless it's in a loop)
+            if single_characters and index + 1 not in skip:
+                new_line(index, "\\n")
+                skip.add(index + 1)
+            else:
+                end_printable()
+            continue
+        if code == 13 and targets[index] == 0xffe3:
+            # (OSASCI writes CR as a new line)
+            new_line(index, "\\n")
+            continue
+        if code in (10, 13) and n + 1 < len(commands) and chars[commands[n + 1][0]] == 23 - code and targets[commands[n + 1][0]] != 0xffe7:
+            # CR and LF, or LF and CR (23 - code is the other one), as one
+            new_line(index, "\\r\\n" if code == 13 else "\\n\\r")
+            skip.add(commands[n + 1][0])
+            continue
         end_printable()
+        text = _vdu_description(code, chars[index + 1:index + length])
+        if text is not None:
+            result.append((index, text))
+    end_printable()
+    return result
 
 # ************************************************************************************************
 # ************************************************************************************************
@@ -390,6 +482,9 @@ def register_snippets():
     extras["acorn.snippets_registered"] = True
 
     register_print_snippets(0xffee)
+    # (And what loops that write with them write: see prints6502.py)
+    for addr, chars in _VDU_CALLS.items():
+        prints6502.add_print_routine(addr, chars, describe_vdu)
 
     # Tables of the 32 character rows' screen addresses: for the screen at
     # &3000, with &280 bytes a row (modes 0-2), and at &5800, with &140 (modes

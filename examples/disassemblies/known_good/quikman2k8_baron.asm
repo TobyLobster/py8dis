@@ -197,6 +197,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     ldx jiffy_clock+2                                                 ; 1090: a6 a2       ..
     inx                                                               ; 1092: e8          .
     inx                                                               ; 1093: e8          .
+    ; Wait until jiffy_clock+2 is X
 ; &1094 referenced 1 time by &1096
 .loop_c1094
     cpx jiffy_clock+2                                                 ; 1094: e4 a2       ..
@@ -285,6 +286,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     iny                                                               ; 1128: c8          H
     cpy #&44 ; 'd'                                                    ; 1129: c0 44       .d
     bne loop_c1126                                                    ; 112b: d0 f9       P.
+    ; Wait until shift_key_flags is 0
 ; &112d referenced 3 times by &1130, &11ea, &12a0
 .c112d
     lda shift_key_flags                                               ; 112d: ad 8d 02    ...
@@ -678,6 +680,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     lda #9                                                            ; 1385: a9 09       ..
     sta chomp                                                         ; 1387: 85 3c       .<
     lda jiffy_clock+2                                                 ; 1389: a5 a2       ..
+    ; Wait until jiffy_clock+2 changes
 ; &138b referenced 1 time by &138d
 .loop_c138b
     cmp jiffy_clock+2                                                 ; 138b: c5 a2       E.
@@ -1799,6 +1802,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     pla                                                               ; 19f0: 68          .
     clc                                                               ; 19f1: 18          .
     adc jiffy_clock+2                                                 ; 19f2: 65 a2       ..
+    ; Wait until jiffy_clock+2 is A
 ; &19f4 referenced 1 time by &19f6
 .loop_c19f4
     cmp jiffy_clock+2                                                 ; 19f4: c5 a2       E.

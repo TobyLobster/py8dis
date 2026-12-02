@@ -186,6 +186,18 @@ def comment(runtime_addr, text, *, word_wrap=True, indent=0, align=Align.BEFORE_
 
     comment_binary(binary_loc, text, word_wrap=word_wrap, indent=indent, align=align, auto_generated=auto_generated)
 
+def comment_loop(binary_loc, text, runs_on, word_wrap=False):
+    """Comment a loop that starts at binary_loc, as py8dis comments loops
+    (e.g. 'Copy 8 bytes of memory from source to dest', 'Wait for 1279
+    cycles', 'Print "Hello"'): on a line (or lines) of its own, indented,
+    before the loop's label if the code before it runs on into it
+    ('runs_on'), so that it reads as part of that code; otherwise after the
+    label (after any notes there, e.g. a subroutine's 'On Entry'), so that
+    it reads as part of the routine (or block of code) the loop starts,
+    rather than before the routine's label."""
+    align = Align.BEFORE_LABEL if runs_on else Align.AFTER_LABEL
+    comment_binary(binary_loc, text, word_wrap=word_wrap, indent=1, align=align, auto_generated=True)
+
 def comment_binary(binary_loc, text, *, word_wrap=False, indent=0, align=Align.BEFORE_LABEL, auto_generated=True, priority=None):
     """Add a comment, either inline or standalone.
 

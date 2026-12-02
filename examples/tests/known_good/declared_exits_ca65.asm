@@ -39,8 +39,8 @@ OSWORD  = $fff1
 
 pydis_start:
 start:
-    ; print message
     ldy #0                                                            ; 2000: a0 00       ..  A:-- X:-- Y:00 n---Z-
+    ; Print "HELLO"
 ; $2002 referenced 1 time by $200b
 loop_c2002:
     lda l2067,y                                                       ; 2002: b9 67 20    .g  A:-- X:-- Y:0- ------

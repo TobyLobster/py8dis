@@ -37,6 +37,7 @@ docstring for the 'optimistic' and 'pessimistic' CPU states they're given).
 """
 
 from commands import *
+import prints6502
 import config
 import cpu6502
 import disassembly
@@ -48,7 +49,7 @@ from align import Align
 from memorymanager import BinaryAddr, BinaryLocation, RuntimeAddr
 from snippets6502 import register_snippet
 from snippethelper import vector_pattern, vector_handler, vector_handler_name, comment_vector, half_set_vector_text
-from acornhelpers import os_call_name, character_streams, register_print_snippets
+from acornhelpers import os_call_name, character_streams, register_print_snippets, quotable as _quotable
 
 # The data tables, which control files can use as e.g. acornatom.atom_vectors
 from acornatomtables import *
@@ -219,12 +220,15 @@ _OS_CALL_HOOKS = {
 # CR. (OSECHO writes the character it reads, so it's another call.)
 _ATOM_WRITE_CALLS = {ATOM_OSWRCH: [None], 0xffe9: [None], 0xffed: [10, 13]}
 
-def _print_text(chars):
+def _print_text(chars, new_line=""):
     """A comment for printable characters (all known numbers), e.g. 'Print
-    "Hello"', or 'Print characters 72, 201' if any isn't printable ASCII or
-    is a double quote (which can't go in the quotes)."""
+    "Hello"' (or in single quotes, if there's a double quote in it), or
+    'Print characters 72, 201' if any isn't printable ASCII, or there are
+    both kinds of quote."""
     if all(32 <= c < 127 and c != 34 for c in chars):
-        return 'Print "{0}"'.format("".join(chr(c) for c in chars))
+        return 'Print "{0}{1}"'.format("".join(chr(c) for c in chars), new_line)
+    if all(32 <= c < 127 and c != 39 for c in chars):
+        return "Print '{0}{1}'".format("".join(chr(c) for c in chars), new_line)
     return "Print characters {0}".format(", ".join(str(c) for c in chars))
 
 def comment_characters():
@@ -246,44 +250,76 @@ def comment_characters():
         disassembly.comment_binary(BinaryLocation(BinaryAddr(binary_addr), moves[binary_addr]), text, indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
     for stream in character_streams(_ATOM_WRITE_CALLS):
-        chars = [c.char for c in stream]
-        printable = []      # the indexes of the run of printable characters so far
+        for index, text in describe_characters([c.char for c in stream], [c.target for c in stream], single_characters=False):
+            comment(stream[index].start, text)
 
-        def end_printable():
-            """Comment the run of printable characters so far, if there are
-            two or more, and start a new run."""
-            if len(printable) >= 2:
-                comment(stream[printable[0]].start, _print_text([chars[i] for i in printable]))
-            printable.clear()
+def describe_characters(chars, targets, single_characters=True, strict=False):
+    """What writing the characters does, for comment_characters() and for
+    loops that print (see prints6502.py): [(the index in chars of the first
+    character described, e.g. 'Print "HELLO"' or 'Clear the screen')], from
+    the characters (numbers, 'X', 'Y' or None) and the address of the call
+    that writes each (see _ATOM_WRITE_CALLS). A single printable character
+    is described only if 'single_characters' (comment_characters() leaves
+    those to OSWRCH's hook). If 'strict' (for a loop's characters), None
+    unless each character is known and is printable, a new line or a
+    control code the Atom acts on."""
+    if strict and not all(isinstance(c, int) and (32 <= c < 127 or c in (10, 13) or c in atom_control_codes) for c in chars):
+        return None
+    result = []
+    printable = []      # the indexes of the run of printable characters so far
 
-        i = 0
-        while i < len(chars):
-            code = chars[i]
-            if not isinstance(code, int):
-                end_printable()
-                i += 1
-                continue
-            if code >= 32 and code != 127:
-                printable.append(i)
-                i += 1
-                continue
+    def end_printable(new_line=""):
+        """Describe the run of printable characters so far, if there are
+        two or more (or one), and start a new run. A new line that ends it,
+        e.g. '\\r\\n', goes at the end of it, in the quotes, if it can
+        (see acornhelpers.quotable()): returns whether it did."""
+        folded = False
+        if len(printable) >= (1 if single_characters else 2):
+            codes = [chars[i] for i in printable]
+            folded = bool(new_line) and _quotable(codes)
+            result.append((printable[0], _print_text(codes, new_line if folded else "")))
+        printable.clear()
+        return folded
+
+    def new_line(i, text):
+        """A new line, at the end of the run of printable characters before
+        it if it can be, e.g. 'Print "HELLO\\n"', or otherwise on its own."""
+        if not end_printable(text):
+            result.append((i, "Start a new line"))
+
+    i = 0
+    while i < len(chars):
+        code = chars[i]
+        if not isinstance(code, int):
             end_printable()
-            target = stream[i].target
-            if target == 0xffed:
-                # (OSCRLF, whose hook comments it)
-                pass
-            elif code == 13 and target == 0xffe9:
-                # (OSASCI writes CR as a new line)
-                comment(stream[i].start, "Start a new line")
-            elif code in (10, 13) and i + 1 < len(chars) and chars[i + 1] == 23 - code and stream[i + 1].target != 0xffed:
-                # CR and LF, or LF and CR (23 - code is the other one), as
-                # one comment
-                comment(stream[i].start, "Start a new line")
-                i += 1
-            elif code in atom_control_codes:
-                comment(stream[i].start, atom_control_codes[code])
             i += 1
-        end_printable()
+            continue
+        if code >= 32 and code != 127:
+            printable.append(i)
+            i += 1
+            continue
+        target = targets[i]
+        if target == 0xffed:
+            # (OSCRLF, whose hook comments it, unless it's in a loop)
+            if single_characters:
+                new_line(i, "\\n")
+                i += 1
+            else:
+                end_printable()
+        elif code == 13 and target == 0xffe9:
+            # (OSASCI writes CR as a new line)
+            new_line(i, "\\n")
+        elif code in (10, 13) and i + 1 < len(chars) and chars[i + 1] == 23 - code and targets[i + 1] != 0xffed:
+            # CR and LF, or LF and CR (23 - code is the other one), as one
+            new_line(i, "\\r\\n" if code == 13 else "\\n\\r")
+            i += 1
+        else:
+            end_printable()
+            if code in atom_control_codes:
+                result.append((i, atom_control_codes[code]))
+        i += 1
+    end_printable()
+    return result
 
 
 # ************************************************************************************************
@@ -743,6 +779,9 @@ def atom():
 
     # The snippets: loops that print with OSWRCH, and code setting a vector
     register_print_snippets(ATOM_OSWRCH)
+    # (And what loops that write with them write: see prints6502.py)
+    for addr, chars in _ATOM_WRITE_CALLS.items():
+        prints6502.add_print_routine(addr, chars, describe_characters)
     register_snippet(pre_trace_writing_to_atom_vector, post_trace_writing_to_atom_vector, vector_pattern(atom_vectors))
 
     # The comments on what's written with OSWRCH, and to the 8255 (once the

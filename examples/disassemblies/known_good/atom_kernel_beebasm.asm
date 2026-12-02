@@ -2196,6 +2196,7 @@ lf9a3 = cf9a2+1
 .cfb8e
     ; On Entry:
     ;     A and C are inputs
+    ; Wait until bit 7 of ppi_port_b is set
     bit ppi_port_b                                                    ; fb8e: 2c 01 b0    ,.. ; Test the SHIFT key and the CTRL key
     bpl cfb8e                                                         ; fb91: 10 fb       ..
     bvc cfb8e                                                         ; fb93: 50 f9       P.
@@ -2491,10 +2492,12 @@ lf9a3 = cf9a2+1
     ; On Exit:
     ;     N: set
     lda #&10                                                          ; fcda: a9 10       ..
+    ; Wait until bit 4 of ppi_port_c is set
 ; &fcdc referenced 2 times by &fcdf, &fce7
 .cfcdc
     bit ppi_port_c                                                    ; fcdc: 2c 02 b0    ,..
     beq cfcdc                                                         ; fcdf: f0 fb       ..
+    ; Wait until bit 4 of ppi_port_c is clear
 ; &fce1 referenced 1 time by &fce4
 .loop_cfce1
     bit ppi_port_c                                                    ; fce1: 2c 02 b0    ,..
@@ -2841,11 +2844,13 @@ lf9a3 = cf9a2+1
 .wait_for_flyback
     ; On Exit:
     ;     X, Y and C are preserved
+    ; Wait until bit 7 of ppi_port_c is set
     bit ppi_port_c                                                    ; fe66: 2c 02 b0    ,.. ; Test the field sync
     bpl wait_for_flyback                                              ; fe69: 10 fb       ..  ; Wait for the start of the next field flyback
 ; ***************************************************************************************
 ; Wait for the field flyback, unless it's under way
 ; ***************************************************************************************
+    ; Wait until bit 7 of ppi_port_c is clear
 ; &fe6b referenced 6 times by &fd33, &fd45, &fd55, &fdb0, &fe16, &fe6e
 .wait_for_flyback_or_now
     ; On Exit:
@@ -2995,6 +3000,7 @@ lf9a3 = cf9a2+1
     and #&0e                                                          ; ff0b: 29 0e       ).
     beq cff36                                                         ; ff0d: f0 27       .'
     pla                                                               ; ff0f: 68          h
+    ; Wait until bit 7 of via_register_a is clear
 ; &ff10 referenced 1 time by &ff13
 .loop_cff10
     bit via_register_a                                                ; ff10: 2c 01 b8    ,..
@@ -3029,8 +3035,8 @@ lf9a3 = cf9a2+1
     and #&f0                                                          ; ff3b: 29 f0       ).
     bcs cff33                                                         ; ff3d: b0 f4       ..  ; ALWAYS branch
 
-; Copy 24 bytes of memory from default_vectors to irqvec
 .reset
+    ; Copy 24 bytes of memory from default_vectors to irqvec
     ldx #&17                                                          ; ff3f: a2 17       ..
 ; &ff41 referenced 1 time by &ff48
 .loop_cff41

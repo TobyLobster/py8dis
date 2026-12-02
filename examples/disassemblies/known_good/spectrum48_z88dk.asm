@@ -2745,6 +2745,7 @@ copy_l_4:
     rl d                                                              ; 0f18: cb 12       ..  8 cycles
     rl e                                                              ; 0f1a: cb 13       ..  8 cycles
     rr d                                                              ; 0f1c: cb 1a       ..  8 cycles
+    ; Wait until bit 0 of port $fb is set
 ; $0f1e referenced 1 time by $0f21
 copy_l_5:
     in a,($fb)                                                        ; 0f1e: db fb       ..  11 cycles

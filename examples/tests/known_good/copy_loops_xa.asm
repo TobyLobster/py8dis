@@ -24,9 +24,9 @@ l3f80   = $3f80
 
     * = $2000
 
-// Copy 256 bytes of memory from l3000 to l3100
 pydis_start
 start
+    // Copy 256 bytes of memory from l3000 to l3100
     ldx #0                                                            // 2000: a2 00       ..
 // $2002 referenced 1 time by $2009
 loop_c2002

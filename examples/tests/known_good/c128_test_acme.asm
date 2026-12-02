@@ -76,6 +76,7 @@ sys_entry
     sta vic_border_colour                                             ; 1c2e: 8d 20 d0    . P
     ldx #$1a                                                          ; 1c31: a2 1a       ..
     stx vdc_address                                                   ; 1c33: 8e 00 d6    ..V
+    ; Wait until bit 7 of vdc_address is set
 ; $1c36 referenced 1 time by $1c39
 loop_c1c36
     bit vdc_address                                                   ; 1c36: 2c 00 d6    ,.V

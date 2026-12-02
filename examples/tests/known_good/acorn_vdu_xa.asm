@@ -70,12 +70,11 @@ start
     jsr OSWRCH                                                        // 207b: 20 ee ff     .. // Write character 0
     lda #2                                                            // 207e: a9 02       ..
     jsr OSWRCH                                                        // 2080: 20 ee ff     .. // Write character 2
-    // Print "Hi"
+    // Print "Hi\r\n"
     lda #$48 // 'H'                                                   // 2083: a9 48       .H
     jsr OSWRCH                                                        // 2085: 20 ee ff     .. // Write character 72
     lda #$69 // 'i'                                                   // 2088: a9 69       .i
     jsr OSWRCH                                                        // 208a: 20 ee ff     .. // Write character 105
-    // Start a new line
     lda #$0d                                                          // 208d: a9 0d       ..
     jsr OSWRCH                                                        // 208f: 20 ee ff     .. // Write character 13
     lda #$0a                                                          // 2092: a9 0a       ..

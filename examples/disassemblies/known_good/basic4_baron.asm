@@ -240,6 +240,7 @@ section pydis, org = &8000, filename = "basic4_baron", cmos = true
     bne c806a                                                         ; 8050: d0 18       ..
     jsr OSNEWL                                                        ; 8052: 20 e7 ff     .. ; Write newline (characters 10 and 13)
     ldx #&f6                                                          ; 8055: a2 f6       ..
+    ; Print "BASIC 4r32"
 ; &8057 referenced 1 time by &8062
 .loop_c8057
     lda l7f13,x                                                       ; 8057: bd 13 7f    ...
@@ -4403,13 +4404,13 @@ l8909 = l8826+227
     bne loop_c9948                                                    ; 994f: d0 f7       ..
     rts                                                               ; 9951: 60          `
 
-; Clear X bytes of memory
 ; &9952 referenced 4 times by &9108, &9642, &997a, &b036
 .sub_c9952
     ; On Entry:
     ;     X: 1, 5 or 6
     ;     Y is an input
     ;     l0002, l0002+1, l0004, l0005, l003a and l003a+1 are inputs
+    ; Clear X bytes of memory
     lda #0                                                            ; 9952: a9 00       ..
 ; &9954 referenced 1 time by &9958
 .loop_c9954
@@ -11935,9 +11936,9 @@ lbefe = sub_cbefd+1
     sty l0012                                                         ; bf51: 84 12       ..
     rts                                                               ; bf53: 60          `
 
-; Copy 10 bytes of memory from lb3be to l0600
 ; &bf54 referenced 1 time by &b46c
 .cbf54
+    ; Copy 10 bytes of memory from lb3be to l0600
     ldy #9                                                            ; bf54: a0 09       ..
 ; &bf56 referenced 1 time by &bf5d
 .loop_cbf56

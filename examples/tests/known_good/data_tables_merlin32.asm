@@ -58,9 +58,9 @@ sub_c201c
 return_1
     rts                                                               ; 2028: 60          `
 
-; Copy 12 bytes of memory from l2097 to l0400
 ; $2029 referenced 1 time by $2003
 sub_c2029
+    ; Copy 12 bytes of memory from l2097 to l0400
     ldx #$0b                                                          ; 2029: a2 0b       ..
 ; $202b referenced 1 time by $2032
 loop_c202b
@@ -218,8 +218,8 @@ l20e3
     asc 'THREE'                                                       ; 20e3: 54 48 52... THR
     dfb 0                                                             ; 20e8: 00          .
 
-; Copy 8 bytes of memory from l2115 to l0400
 text_with_bytes
+    ; Copy 8 bytes of memory from l2115 to l0400
     ldx #7                                                            ; 20e9: a2 07       ..
 ; $20eb referenced 1 time by $20f2
 loop_c20eb
@@ -237,8 +237,8 @@ half_known
 return_2
     rts                                                               ; 20fc: 60          `
 
-; Copy 6 bytes of memory from l2124 to l0500
 words_in_bytes
+    ; Copy 6 bytes of memory from l2124 to l0500
     ldy #5                                                            ; 20fd: a0 05       ..
 ; $20ff referenced 1 time by $2106
 loop_c20ff

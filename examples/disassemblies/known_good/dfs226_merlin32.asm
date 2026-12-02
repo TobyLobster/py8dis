@@ -2907,6 +2907,7 @@ loop_c8de9
     lda #$e0                                                          ; 8de9: a9 e0       ..
     sta l00a2                                                         ; 8deb: 85 a2       ..
     sta fdc_8271_data_or_1770_command_or_status                       ; 8ded: 8d 84 fe    ...
+    ; Wait until bit 7 of l00a2 is clear
 ; $8df0 referenced 1 time by $8df2
 loop_c8df0
     lda l00a2                                                         ; 8df0: a5 a2       ..
@@ -2995,6 +2996,7 @@ c8e53
 
 ; $8e64 referenced 4 times by $8e5a, $8e66, $8e7f, $8e83
 c8e64
+    ; Wait until bit 7 of l00a2 is clear
     lda l00a2                                                         ; 8e64: a5 a2       ..
     bmi c8e64                                                         ; 8e66: 30 fc       0.
     cmp #$20 ; ' '                                                    ; 8e68: c9 20       .
@@ -3040,9 +3042,11 @@ c8e9f
     ; On Exit:
     ;     C: clear
     ;     X is preserved
+    ; Wait until bit 0 of fdc_8271_data_or_1770_command_or_status is set
     lda fdc_8271_data_or_1770_command_or_status                       ; 8e9f: ad 84 fe    ...
     ror                                                               ; 8ea2: 6a          j
     bcc c8e9f                                                         ; 8ea3: 90 fa       ..
+    ; Wait until bit 0 of fdc_8271_data_or_1770_command_or_status is clear
 ; $8ea5 referenced 2 times by $8e6c, $8ea9
 c8ea5
     ; On Entry:
@@ -3280,11 +3284,11 @@ sub_c8f82
     sta l00a4                                                         ; 8f91: 85 a4       ..
     rts                                                               ; 8f93: 60          `
 
-; Copy 94 bytes of memory from nmi_handler_rom_start to nmi_handler_ram
 ; $8f94 referenced 1 time by $8cb4
 sub_c8f94
     ; On Entry:
     ;     l00a1, l00b0 and l00b0+1 are inputs
+    ; Copy 94 bytes of memory from nmi_handler_rom_start to nmi_handler_ram
     ldx #nmi_handler_rom_end-nmi_handler_rom_start-1                  ; 8f94: a2 5d       .]
 ; $8f96 referenced 1 time by $8f9d
 loop_c8f96
@@ -8415,6 +8419,7 @@ sub_c0596
 ; $ad77 referenced 3 times by $0489[1], $052a[2], $055b[2]
 c059c
     lda #$7f                                                          ; ad77: a9 7f       ..  :059c[2]
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; $ad79 referenced 4 times by $053f[2], $054f[2], $05a1[2], $067d[2]
 c059e
     bit tube_status_register_2                                        ; ad79: 2c e2 fe    ,.. :059e[2]
@@ -8475,6 +8480,7 @@ sub_c05f2
     tax                                                               ; add0: aa          .   :05f5[2]
     jsr read_tube_r2_data                                             ; add1: 20 c5 06     .. :05f6[2]
     jsr OSBYTE                                                        ; add4: 20 f4 ff     .. :05f9[2]
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; $add7 referenced 2 times by $05ff[2], $0625[2]
 c05fc
     bit tube_status_register_2                                        ; add7: 2c e2 fe    ,.. :05fc[2]
@@ -8498,6 +8504,7 @@ sub_c0607
     beq loop_c0604                                                    ; adf2: f0 eb       ..  :0617[2]
     ror                                                               ; adf4: 6a          j   :0619[2]
     jsr write_tube_r2_data                                            ; adf5: 20 95 06     .. :061a[2]
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; $adf8 referenced 1 time by $0620[2]
 loop_c061d
     bit tube_status_register_2                                        ; adf8: 2c e2 fe    ,.. :061d[2]
@@ -8508,6 +8515,7 @@ loop_c061d
 sub_c0627
     jsr read_tube_r2_data                                             ; ae02: 20 c5 06     .. :0627[2]
     tay                                                               ; ae05: a8          .   :062a[2]
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; $ae06 referenced 1 time by $062e[2]
 loop_c062b
     bit tube_status_register_2                                        ; ae06: 2c e2 fe    ,.. :062b[2]
@@ -8515,6 +8523,7 @@ loop_c062b
     ldx tube_data_register_2                                          ; ae0b: ae e3 fe    ... :0630[2]
     dex                                                               ; ae0e: ca          .   :0633[2]
     bmi c0645                                                         ; ae0f: 30 0f       0.  :0634[2]
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; $ae11 referenced 2 times by $0639[2], $0642[2]
 c0636
     bit tube_status_register_2                                        ; ae11: 2c e2 fe    ,.. :0636[2]
@@ -8529,6 +8538,7 @@ c0645
     ldx #<l0128                                                       ; ae20: a2 28       .(  :0645[2]
     ldy #>l0128                                                       ; ae22: a0 01       ..  :0647[2]
     jsr OSWORD                                                        ; ae24: 20 f1 ff     .. :0649[2]
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; $ae27 referenced 1 time by $064f[2]
 loop_c064c
     bit tube_status_register_2                                        ; ae27: 2c e2 fe    ,.. :064c[2]
@@ -8539,6 +8549,7 @@ loop_c064c
 ; $ae32 referenced 1 time by $0663[2]
 loop_c0657
     ldy l0128,x                                                       ; ae32: bc 28 01    .(. :0657[2]
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; $ae35 referenced 1 time by $065d[2]
 loop_c065a
     bit tube_status_register_2                                        ; ae35: 2c e2 fe    ,.. :065a[2]
@@ -8587,6 +8598,7 @@ write_tube_r2_data
     ;     A is an input
     ; On Exit:
     ;     A, X, Y and C are preserved
+    ; Wait until bit 6 of tube_status_register_2 is set
     bit tube_status_register_2                                        ; ae70: 2c e2 fe    ,.. :0695[2]
     bvc write_tube_r2_data                                            ; ae73: 50 fb       P.  :0698[2]
     sta tube_data_register_2                                          ; ae75: 8d e3 fe    ... :069a[2]
@@ -8599,6 +8611,7 @@ write_tube_r4_data
     ;     A is an input
     ; On Exit:
     ;     A, X, Y and C are preserved
+    ; Wait until bit 6 of tube_status_register_4_and_cpu_control is set
     bit tube_status_register_4_and_cpu_control                        ; ae79: 2c e6 fe    ,.. :069e[2]
     bvc write_tube_r4_data                                            ; ae7c: 50 fb       P.  :06a1[2]
     sta tube_data_register_4                                          ; ae7e: 8d e7 fe    ... :06a3[2]
@@ -8621,6 +8634,7 @@ tube_evntv_handler
     jsr write_tube_r1_data                                            ; ae93: 20 bc 06     .. :06b8[2]
     pla                                                               ; ae96: 68          h   :06bb[2]
 ; Wait for register 1 to have space and write A to it.
+    ; Wait until bit 6 of tube_status_1_and_tube_control is set
 ; $ae97 referenced 5 times by $06ab[2], $06b0[2], $06b4[2], $06b8[2], $06bf[2]
 write_tube_r1_data
     ; On Entry:
@@ -8637,6 +8651,7 @@ write_tube_r1_data
 read_tube_r2_data
     ; On Exit:
     ;     X and Y are preserved
+    ; Wait until bit 7 of tube_status_register_2 is set
     bit tube_status_register_2                                        ; aea0: 2c e2 fe    ,.. :06c5[2]
     bpl read_tube_r2_data                                             ; aea3: 10 fb       ..  :06c8[2]
     lda tube_data_register_2                                          ; aea5: ad e3 fe    ... :06ca[2]
@@ -8680,6 +8695,7 @@ caed7
     ldx #6                                                            ; aee1: a2 06       ..
     lda #osbyte_explode_chars                                         ; aee3: a9 14       ..
     jsr OSBYTE                                                        ; aee5: 20 f4 ff     ..            ; Explode character definition RAM (six extra pages), can redefine all characters 32-255 (X=6)
+    ; Wait until bit 7 of tube_status_1_and_tube_control is set
 ; $aee8 referenced 2 times by $aeeb, $aef5
 tube_banner_loop
     bit tube_status_1_and_tube_control                                ; aee8: 2c e0 fe    ,..
@@ -8881,6 +8897,7 @@ loop_c0446
 ; $afdc referenced 1 time by $045b[1]
 c0463
     jsr write_tube_r4_data                                            ; afdc: 20 9e 06     .. :0463[1]
+    ; Wait until bit 6 of tube_status_register_4_and_cpu_control is set
 ; $afdf referenced 1 time by $0469[1]
 loop_c0466
     bit tube_status_register_4_and_cpu_control                        ; afdf: 2c e6 fe    ,.. :0466[1]
@@ -9156,8 +9173,10 @@ cb268
     lda #$0d                                                          ; b26c: a9 0d       ..
     jsr sub_cbac4                                                     ; b26e: 20 c4 ba     ..
     bcs cb297                                                         ; b271: b0 24       .$
-    ; print message
     ldx #0                                                            ; b273: a2 00       ..
+    ; Move the cursor down one line
+    ; Print "SRAM 1.05\r\n"
+    ; Print "  SRAM\r\n"
 ; $b275 referenced 1 time by $b27e
 loop_cb275
     lda lb283,x                                                       ; b275: bd 83 b2    ...
@@ -9199,17 +9218,25 @@ cb2a0
 
 ; $b2b2 referenced 1 time by $b29c
 cb2b2
-    ; print message
     ldy #0                                                            ; b2b2: a0 00       ..
+    ; Move the cursor down one line
+    ; Print "SRAM 1.05\r\n"
+    ; Print "  SRDATA  <id.>\r\n"
+    ; Print "  SRLOAD  <filename> <sram address> (<id.>) (Q)\r\n"
+    ; Print "  SRREAD  <dest. start> <dest. end> <sram start> (<id.>)\r\n"
+    ; Print "  SRROM   <id.>\r\n"
+    ; Print "  SRSAVE  <filename> <sram start> <sram end> (<id.>) (Q)\r\n"
+    ; Print "  SRWRITE <source start> <source end> <sram s"
 ; $b2b4 referenced 1 time by $b2bb
 loop_cb2b4
     lda lb075,y                                                       ; b2b4: b9 75 b0    .u.
     jsr OSWRCH                                                        ; b2b7: 20 ee ff     ..            ; Write character A
     iny                                                               ; b2ba: c8          .
     bne loop_cb2b4                                                    ; b2bb: d0 f7       ..
+    ; Print "tart> (<id.>)\r\n"
+    ; Print "End addresses may be replaced by +<length>\r\n"
 ; $b2bd referenced 1 time by $b2c6
 loop_cb2bd
-    ; print message
     lda lb175,y                                                       ; b2bd: b9 75 b1    .u.
     beq cb280                                                         ; b2c0: f0 be       ..
     jsr OSWRCH                                                        ; b2c2: 20 ee ff     ..            ; Write character A

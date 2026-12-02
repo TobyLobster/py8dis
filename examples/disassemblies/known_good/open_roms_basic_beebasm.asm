@@ -1577,7 +1577,7 @@ la6cc = ca6cb+1
     equb &a6, &20,   7, &e1, &a0,   1, &b1, &47, &85, &22, &c8, &b1   ; aaf9: a6 20 07... . .
     equb &47, &85, &23, &20, &94, &e4, &20, &5c, &bc                  ; ab05: 47 85 23... g.#
 
-; Copy 3 bytes of memory to fac1_exponent
+    ; Copy 3 bytes of memory to fac1_exponent
     ldy #2                                                            ; ab0e: a0 02       ..
 ; &ab10 referenced 1 time by &ab16
 .loop_cab10
@@ -2659,7 +2659,7 @@ la6cc = ca6cb+1
 
     equb &60                                                          ; b3a2: 60          .
 
-; Copy 12 bytes of memory from la175 to basic_error_vector
+    ; Copy 12 bytes of memory from la175 to basic_error_vector
     ldy #&0b                                                          ; b3a3: a0 0b       ..
 ; &b3a5 referenced 1 time by &b3ac
 .loop_cb3a5

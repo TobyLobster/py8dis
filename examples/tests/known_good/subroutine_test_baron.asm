@@ -33,6 +33,7 @@ section pydis, org = &2000, filename = "subroutine_test_baron"
     ;     X: Length of the message just printed
     ;     Y is preserved
     ldx #0                                                            ; 2010: a2 00       ..
+    ; Print "Welcome!\n\r"
 .print_loop
     lda welcome_message,x                                             ; 2012: bd 1e 20    ..
     jsr OSWRCH                                                        ; 2015: 20 ee ff     .. ; Write character A

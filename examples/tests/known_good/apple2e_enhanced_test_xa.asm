@@ -50,6 +50,7 @@ start
     sta lc07f                                                         // 081e: 8d 7f c0    ..@
     sta SETAN1                                                        // 0821: 8d 5b c0    ..@ // Turn annunciator 1 on
     sta SETAN0                                                        // 0824: 8d 59 c0    ..@ // Turn annunciator 0 on
+    // Wait until bit 7 of RDVBLBAR is set
 // $0827 referenced 1 time by $082a
 loop_c0827
     lda RDVBLBAR                                                      // 0827: ad 19 c0    -.@ // Wait for the vertical blank to end

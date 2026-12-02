@@ -633,6 +633,7 @@ section pydis, org = &e000, filename = "atom_dos_rom_baron"
 ; &e223 referenced 2 times by &e15d, &e234
 .read_catalogue_and_wait
     jsr read_catalogue                                                ; e223: 20 31 e7     1.
+    ; Wait until bit 7 of fdc_command_status is clear
 ; &e226 referenced 9 times by &e229, &e22e, &e443, &e47e, &e4f7, &e510, &e6aa, &ebb2, &ec26
 .wait_for_fdc
     ; On Exit:
@@ -1679,6 +1680,7 @@ le6fa = le6f9+1
     pla                                                               ; e7d6: 68          h
     bcc fdc_write_command                                             ; e7d7: 90 02       ..
     eor #&c0                                                          ; e7d9: 49 c0       I.
+    ; Wait until bit 7 of fdc_command_status is clear
 ; &e7db referenced 3 times by &e766, &e7d7, &e7de
 .fdc_write_command
     ; On Entry:
@@ -1694,6 +1696,7 @@ le6fa = le6f9+1
 .fdc_read_result
     ; On Exit:
     ;     C is preserved
+    ; Wait until bit 7 of fdc_command_status is clear
     lda fdc_command_status                                            ; e7e4: ad 00 0a    ...
     bmi fdc_read_result                                               ; e7e7: 30 fb       0.
     lda fdc_parameter_result                                          ; e7e9: ad 01 0a    ...
@@ -1728,6 +1731,7 @@ le6fa = le6f9+1
     ; On Exit:
     ;     X, Y and C are preserved
     pha                                                               ; e809: 48          H
+    ; Wait until bit 5 of fdc_command_status is clear
 ; &e80a referenced 1 time by &e80f
 .loop_ce80a
     lda fdc_command_status                                            ; e80a: ad 00 0a    ...
@@ -3051,9 +3055,9 @@ le98b = ce98a+1
     ldx l00d2                                                         ; eedf: a6 d2       ..
     rts                                                               ; eee1: 60          `
 
-; Copy 16 bytes of memory from default_vectors to lodvec
 ; &eee2 referenced 1 time by &e00a
 .ceee2
+    ; Copy 16 bytes of memory from default_vectors to lodvec
     ldx #&0c                                                          ; eee2: a2 0c       ..
 ; &eee4 referenced 1 time by &eeed
 .loop_ceee4

@@ -502,6 +502,8 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cp
         self.code_analysis_fns.append(self.find_redundant_instructions)
         # Comments for loops that copy, set, search or wait (see loopsz80.py)
         self.code_analysis_fns.append(self.comment_memory_loops)
+        # (And loops that poll a byte of memory or a port, see loopsz80.py)
+        self.code_analysis_fns.append(self.comment_polling_loops)
         # Notes on subroutines that use the data after the calls to them
         # (see cpu.Cpu.inline_data_hook())
         self.code_analysis_fns.append(self.comment_inline_data)

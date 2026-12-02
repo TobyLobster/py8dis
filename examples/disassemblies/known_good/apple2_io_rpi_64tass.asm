@@ -178,11 +178,13 @@ SendByte
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
+    ; Wait until bit 6 of slot_7_io+11 is clear
     bit slot_7_io+11                                                  ; c7c5: 2c fb c0    .{@
     bvs SendByte                                                      ; c7c8: 70 fb       .{
     sta slot_7_io+13                                                  ; c7ca: 8d fd c0    .}@
     lda #$0e                                                          ; c7cd: a9 0e       ).
     sta slot_7_io+7                                                   ; c7cf: 8d f7 c0    .w@
+    ; Wait until bit 6 of slot_7_io+11 is set
 ; $c7d2 referenced 1 time by $c7d5
 loop_cc7d2
     bit slot_7_io+11                                                  ; c7d2: 2c fb c0    .{@
@@ -197,6 +199,7 @@ GetByte
     ;     Y is preserved
     lda #$0d                                                          ; c7dd: a9 0d       ).
     sta slot_7_io+7                                                   ; c7df: 8d f7 c0    .w@
+    ; Wait until bit 7 of slot_7_io+11 is clear
 ; $c7e2 referenced 1 time by $c7e5
 loop_cc7e2
     bit slot_7_io+11                                                  ; c7e2: 2c fb c0    .{@
@@ -205,6 +208,7 @@ loop_cc7e2
     pha                                                               ; c7ea: 48          .
     lda #$0f                                                          ; c7eb: a9 0f       ).
     sta slot_7_io+7                                                   ; c7ed: 8d f7 c0    .w@
+    ; Wait until bit 7 of slot_7_io+11 is set
 ; $c7f0 referenced 1 time by $c7f3
 loop_cc7f0
     bit slot_7_io+11                                                  ; c7f0: 2c fb c0    .{@

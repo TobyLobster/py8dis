@@ -1863,6 +1863,7 @@ l8004 = service_entry+1
 .sub_c8983
     bit l0d62                                                         ; 8983: 2c 62 0d    ,b.
     bpl c89a4                                                         ; 8986: 10 1c       ..
+    ; Wait until l0d0c is &be
 ; &8988 referenced 2 times by &898d, &8994
 .c8988
     lda l0d0c                                                         ; 8988: ad 0c 0d    ...
@@ -2418,6 +2419,7 @@ l8004 = service_entry+1
     jsr OSNEWL                                                        ; 8c3e: 20 e7 ff     ..            ; Write newline (characters 10 and 13)
     ldy #&0b                                                          ; 8c41: a0 0b       ..
     lda #&20 ; ' '                                                    ; 8c43: a9 20       .
+    ; Print 12 spaces
 ; &8c45 referenced 1 time by &8c49
 .loop_c8c45
     jsr OSASCI                                                        ; 8c45: 20 e3 ff     ..            ; Write character 32
@@ -2584,6 +2586,12 @@ l8004 = service_entry+1
     cpx #&0d                                                          ; 8d26: e0 0d       ..
     bne return_8                                                      ; 8d28: d0 0d       ..
     ldx #0                                                            ; 8d2a: a2 00       ..
+    ; Start a new line
+    ; Print "The authors of ANFS are;\n"
+    ; Print "B Cockburn\n"
+    ; Print "J Dunn\n"
+    ; Print "B Robertson\n"
+    ; Print "J Wills\n"
 ; &8d2c referenced 1 time by &8d35
 .loop_c8d2c
     lda l8d38,x                                                       ; 8d2c: bd 38 8d    .8.
@@ -2996,9 +3004,9 @@ l8e54 = c8e52+2
     ldy #&77 ; 'w'                                                    ; 8fb6: a0 77       .w
     bpl c8fbd                                                         ; 8fb8: 10 03       ..             ; ALWAYS branch
 
-; Copy Y+1 bytes of memory from l1000
 ; &8fba referenced 1 time by &8fc0
 .loop_c8fba
+    ; Copy Y+1 bytes of memory from l1000
     lda l1000,y                                                       ; 8fba: b9 00 10    ...
 ; &8fbd referenced 1 time by &8fb8
 .c8fbd
@@ -4590,11 +4598,11 @@ error_template_minus_1 = c96b3+1
     bne loop_c98f8                                                    ; 9905: d0 f1       ..
     rts                                                               ; 9907: 60          `
 
-; Copy 2 bytes of memory to os_text_ptr
 ; &9908 referenced 1 time by &9938
 .sub_c9908
     ; On Entry:
     ;     l00bb and l00bb+1 are inputs
+    ; Copy 2 bytes of memory to os_text_ptr
     ldy #1                                                            ; 9908: a0 01       ..
 ; &990a referenced 1 time by &9910
 .loop_c990a
@@ -4843,13 +4851,13 @@ error_template_minus_1 = c96b3+1
     lda #&20 ; ' '                                                    ; 9a6d: a9 20       .
     jmp OSASCI                                                        ; 9a6f: 4c e3 ff    L..            ; Write character 32
 
-; Copy 4 bytes of memory to l00b0
 ; &9a72 referenced 2 times by &9961, &996c
 .sub_c9a72
     ; On Entry:
     ;     l00bb and l00bb+1 are inputs
     ; On Exit:
     ;     X is preserved
+    ; Copy 4 bytes of memory to l00b0
     ldy #5                                                            ; 9a72: a0 05       ..
 ; &9a74 referenced 1 time by &9a7c
 .loop_c9a74
@@ -5316,9 +5324,9 @@ error_template_minus_1 = c96b3+1
     lda #5                                                            ; 9cdc: a9 05       ..
     bne c9cc9                                                         ; 9cde: d0 e9       ..             ; ALWAYS branch
 
-; Copy Y+1 bytes of memory from l0e0a
 ; &9ce0 referenced 2 times by &9cda, &9ce6
 .c9ce0
+    ; Copy Y+1 bytes of memory from l0e0a
     lda l0e0a,y                                                       ; 9ce0: b9 0a 0e    ...
     sta (l00bb),y                                                     ; 9ce3: 91 bb       ..
     dey                                                               ; 9ce5: 88          .
@@ -6934,7 +6942,7 @@ la3f2 = la3f0+2
     equb &a6, &a6, &a8, &a8, &a8, &a8, &2c                            ; a65a: a6 a6 a8... ...
     equb &6c, &0d, &30, 3, &4c, &49, &a7                              ; a661: 6c 0d 30... l.0
 
-; Copy 2 bytes of memory from l0e00
+    ; Copy 2 bytes of memory from l0e00
     ldy #2                                                            ; a668: a0 02       ..
 ; &a66a referenced 1 time by &a670
 .loop_ca66a
@@ -6946,7 +6954,7 @@ la3f2 = la3f0+2
 
     equb &2c, &6c, &0d, &10, &ed, &a0, 0, &20, &99, &b7               ; a673: 2c 6c 0d... ,l.
 
-; Copy 2 bytes of memory to l0e00
+    ; Copy 2 bytes of memory to l0e00
     ldy #2                                                            ; a67d: a0 02       ..
 ; &a67f referenced 1 time by &a685
 .loop_ca67f
@@ -7338,6 +7346,7 @@ la841 = ca840+1
     lda #0                                                            ; a896: a9 00       ..
     sta l00a1                                                         ; a898: 85 a1       ..
     jsr c858c                                                         ; a89a: 20 8c 85     ..
+    ; Wait until bit 7 of l00c0 is clear
 ; &a89d referenced 1 time by &a89f
 .loop_ca89d
     bit l00c0                                                         ; a89d: 24 c0       $.
@@ -10980,6 +10989,7 @@ lb487 = cb485+2
     jsr l0582                                                         ; bd2a: 20 82 05     ..
     jsr OSCLI                                                         ; bd2d: 20 f7 ff     ..
     lda #&7f                                                          ; bd30: a9 7f       ..
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; &bd32 referenced 1 time by &bd35
 .loop_cbd32
     bit tube_status_register_2                                        ; bd32: 2c e2 fe    ,..
@@ -11037,6 +11047,7 @@ lb487 = cb485+2
     tax                                                               ; bd89: aa          .
     jsr l06c5                                                         ; bd8a: 20 c5 06     ..
     jsr OSBYTE                                                        ; bd8d: 20 f4 ff     ..
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; &bd90 referenced 2 times by &bd93, &bdb9
 .cbd90
     bit tube_status_register_2                                        ; bd90: 2c e2 fe    ,..
@@ -11059,6 +11070,7 @@ lbd94 = cbd93+1
     beq loop_cbd98                                                    ; bdab: f0 eb       ..
     ror a                                                             ; bdad: 6a          j
     jsr l0695                                                         ; bdae: 20 95 06     ..
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; &bdb1 referenced 1 time by &bdb4
 .loop_cbdb1
     bit tube_status_register_2                                        ; bdb1: 2c e2 fe    ,..
@@ -11068,6 +11080,7 @@ lbd94 = cbd93+1
 
     jsr l06c5                                                         ; bdbb: 20 c5 06     ..
     tay                                                               ; bdbe: a8          .
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; &bdbf referenced 1 time by &bdc2
 .loop_cbdbf
     bit tube_status_register_2                                        ; bdbf: 2c e2 fe    ,..
@@ -11075,6 +11088,7 @@ lbd94 = cbd93+1
     ldx tube_data_register_2                                          ; bdc4: ae e3 fe    ...
     dex                                                               ; bdc7: ca          .
     bmi cbdd9                                                         ; bdc8: 30 0f       0.
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; &bdca referenced 2 times by &bdcd, &bdd6
 .cbdca
     bit tube_status_register_2                                        ; bdca: 2c e2 fe    ,..
@@ -11089,6 +11103,7 @@ lbd94 = cbd93+1
     ldx #<l0128                                                       ; bdd9: a2 28       .(
     ldy #>l0128                                                       ; bddb: a0 01       ..
     jsr OSWORD                                                        ; bddd: 20 f1 ff     ..
+    ; Wait until bit 7 of tube_status_register_2 is set
 ; &bde0 referenced 1 time by &bde3
 .loop_cbde0
     bit tube_status_register_2                                        ; bde0: 2c e2 fe    ,..
@@ -11099,6 +11114,7 @@ lbd94 = cbd93+1
 ; &bdeb referenced 1 time by &bdf7
 .loop_cbdeb
     ldy l0128,x                                                       ; bdeb: bc 28 01    .(.
+    ; Wait until bit 6 of tube_status_register_2 is set
 ; &bdee referenced 1 time by &bdf1
 .loop_cbdee
     bit tube_status_register_2                                        ; bdee: 2c e2 fe    ,..
@@ -11141,6 +11157,7 @@ lbd94 = cbd93+1
 
 ; &be29 referenced 1 time by &be2c
 .loop_cbe29
+    ; Wait until bit 6 of tube_status_register_2 is set
     bit tube_status_register_2                                        ; be29: 2c e2 fe    ,..
     bvc loop_cbe29                                                    ; be2c: 50 fb       P.
     sta tube_data_register_2                                          ; be2e: 8d e3 fe    ...
@@ -11148,6 +11165,7 @@ lbd94 = cbd93+1
 
 ; &be32 referenced 1 time by &be35
 .loop_cbe32
+    ; Wait until bit 6 of tube_status_register_4_and_cpu_control is set
     bit tube_status_register_4_and_cpu_control                        ; be32: 2c e6 fe    ,..
     bvc loop_cbe32                                                    ; be35: 50 fb       P.
     sta tube_data_register_4                                          ; be37: 8d e7 fe    ...
@@ -11166,6 +11184,7 @@ lbd94 = cbd93+1
     txa                                                               ; be4b: 8a          .
     jsr l06bc                                                         ; be4c: 20 bc 06     ..
     pla                                                               ; be4f: 68          h
+    ; Wait until bit 6 of tube_status_1_and_tube_control is set
 ; &be50 referenced 2 times by &be3f, &be53
 .cbe50
     bit tube_status_1_and_tube_control                                ; be50: 2c e0 fe    ,..
@@ -11175,6 +11194,7 @@ lbd94 = cbd93+1
 
 ; &be59 referenced 1 time by &be5c
 .loop_cbe59
+    ; Wait until bit 7 of tube_status_register_2 is set
     bit tube_status_register_2                                        ; be59: 2c e2 fe    ,..
     bpl loop_cbe59                                                    ; be5c: 10 fb       ..
     lda tube_data_register_2                                          ; be5e: ad e3 fe    ...
@@ -11192,6 +11212,7 @@ lbd94 = cbd93+1
     ldx #6                                                            ; be6c: a2 06       ..
     lda #osbyte_explode_chars                                         ; be6e: a9 14       ..
     jsr OSBYTE                                                        ; be70: 20 f4 ff     ..            ; Explode character definition RAM (six extra pages), can redefine all characters 32-255 (X=6)
+    ; Wait until bit 7 of tube_status_1_and_tube_control is set
 ; &be73 referenced 2 times by &be76, &be80
 .cbe73
     bit tube_status_1_and_tube_control                                ; be73: 2c e0 fe    ,..
@@ -11362,6 +11383,7 @@ lbd94 = cbd93+1
 ; &bf67 referenced 1 time by &045b[1]
 .c0463
     jsr l069e                                                         ; bf67: 20 9e 06     .. :0463[1]
+    ; Wait until bit 6 of tube_status_register_4_and_cpu_control is set
 ; &bf6a referenced 1 time by &0469[1]
 .loop_c0466
     bit tube_status_register_4_and_cpu_control                        ; bf6a: 2c e6 fe    ,.. :0466[1]

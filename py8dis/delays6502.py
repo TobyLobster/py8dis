@@ -1,5 +1,5 @@
 """
-Delay loops (6502)
+Delay loops and polling loops (6502)
 
 Delays6502, which cpu6502.Cpu6502 inherits, comments loops that do nothing
 but count (see comment_delay_loops()) with how long they take, as the Z80's
@@ -34,11 +34,17 @@ BNE), and the rest is known.
 The cycles are those the 6502 takes: e.g. 2 for each DEX and NOP, 5 for DEC
 of a zero page byte, and for each branch 2 if it isn't taken, 3 if it is, or
 4 if it goes to another page. (Not counting interrupts.)
+
+It also comments polling loops (see comment_polling_loops()), which wait for
+a byte of memory to change, e.g. 'Wait until bit 6 of status is set' before
+'loop: bit status : bvc loop' (see waits.py).
 """
 
 import classification
+import config
 import disassembly
 import re
+import waits
 import movemanager
 import session
 import utils
@@ -412,10 +418,179 @@ class Delays6502:
         return register, step, branch.mnemonic.lower(), body_cycles, j + 1, _taken_cycles(runtime[j + 1], runtime[i])
 
     def _comment_delay(self, start, text):
-        """Comment the delay loop that starts at start, before its label,
-        indented as the code before it is (see
-        snippets6502._comment_loop())."""
-        disassembly.comment_binary(BinaryAddr(start), text, indent=1, align=Align.BEFORE_LABEL, auto_generated=True)
+        """Comment the loop that starts at start (see
+        disassembly.comment_loop())."""
+        disassembly.comment_loop(BinaryAddr(start), text, self._state_coming_in(start) is not None)
+
+    # ********************************************************************************************
+    # Polling loops
+
+    # The instructions a polling loop can have before its branch back: those
+    # that read the byte it polls (zero page or absolute), and those that
+    # change what they read, with an immediate operand or on A; and what
+    # each reads and writes ('c' being the carry)
+    _POLL_READS = {"lda": "", "ldx": "", "ldy": "", "bit": "a", "cmp": "a", "cpx": "x", "cpy": "y",
+                   "and": "a", "ora": "a", "eor": "a", "asl": "a", "lsr": "a", "rol": "ac", "ror": "ac"}
+    _POLL_WRITES = {"lda": "a", "ldx": "x", "ldy": "y", "bit": "", "cmp": "c", "cpx": "c", "cpy": "c",
+                    "and": "a", "ora": "a", "eor": "a", "asl": "ac", "lsr": "ac", "rol": "ac", "ror": "ac"}
+    _POLL_BRANCHES = {"bpl": ("n", False), "bmi": ("n", True), "bvc": ("v", False), "bvs": ("v", True),
+                      "bcc": ("c", False), "bcs": ("c", True), "bne": ("z", False), "beq": ("z", True)}
+
+    def comment_polling_loops(self):
+        """Comment each polling loop: one to three instructions that read a
+        byte of memory (zero page or absolute, all the same byte) and
+        perhaps change what they read in A (e.g. 'and #$20' or 'ror a'),
+        then a branch back to the first, with nothing else coming into the
+        middle of it. The comment says what it waits for (see
+        waits.describe_wait()), worked out from what the loop does with
+        each value the byte could have, and what's known of A, X and Y
+        coming in: e.g. 'Wait until bit 6 of status is set' before 'loop:
+        bit status : bvc loop', or 'Wait until bit 4 of port_c is set'
+        before 'lda #$10 : loop: bit port_c : beq loop'. A loop that
+        compares the byte with a register that isn't known is 'Wait until
+        timer changes', if the register was loaded from it just before the
+        loop ('lda timer : loop: cmp timer : beq loop'), or e.g. 'Wait
+        until timer is X'."""
+        classifications = session.current().classifications.classifications
+        for range_start, range_end in _loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if isinstance(c, self.Opcode):
+                    if c.mnemonic.lower() in self._POLL_BRANCHES:
+                        target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+                        if target is not None and target < binary_addr and binary_addr - target <= 9:
+                            text = self._polling_text(target, binary_addr)
+                            if text is not None:
+                                self._comment_delay(target, text)
+                    binary_addr += c.length()
+                else:
+                    binary_addr += 1
+
+    def _polling_text(self, start, end):
+        """The comment for the polling loop from start to the branch back at
+        end, or None if it isn't one (see comment_polling_loops())."""
+        instructions = self._instructions(start, end)
+        if instructions is None or not 2 <= len(instructions) <= 4:
+            return None
+        labels = session.current().labels.labels
+        for binary_addr, _ in instructions[1:]:
+            if movemanager.b2r(BinaryAddr(binary_addr)) in labels:
+                return None
+        body = instructions[:-1]
+        branch = instructions[-1][1].mnemonic.lower()
+        memory = None
+        for binary_addr, c in body:
+            mnemonic = c.mnemonic.lower()
+            if mnemonic not in self._POLL_READS:
+                return None
+            if mnemonic in ("asl", "lsr", "rol", "ror"):
+                if c.operand_length != 0:
+                    return None
+            elif _immediate(c):
+                if mnemonic in ("lda", "ldx", "ldy"):
+                    return None
+            else:
+                if mnemonic in ("and", "ora", "eor") or c.operand_length not in (1, 2) or not self._plain_operand(c):
+                    return None
+                address = _operand_address(binary_addr, c)
+                if memory is not None and address != memory[0]:
+                    return None
+                memory = (address, binary_addr)
+        if memory is None:
+            return None
+        # What it starts with: what it reads before it writes it, unless it
+        # writes it later (when it isn't the same each time round)
+        written = set()
+        inputs = set()
+        for _, c in body:
+            mnemonic = c.mnemonic.lower()
+            inputs |= set(self._POLL_READS[mnemonic]) - written
+            written |= set(self._POLL_WRITES[mnemonic])
+        state = self.state_before(start)
+        starting = {}
+        for name in inputs:
+            if name in "axy":
+                starting[name] = None if name in written else state[name].value
+            else:
+                flag = state[name]
+                starting[name] = None if name in written or flag not in (True, False, 0, 1) else bool(flag)
+        name = disassembly.get_label(RuntimeAddr(memory[0]), BinaryAddr(memory[1]), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        loops = [self._poll_once(body, branch, starting, v) for v in range(256)]
+        if None not in loops:
+            compares = any(c.mnemonic.lower() in ("cmp", "cpx", "cpy") for _, c in body)
+            return waits.describe_wait(loops, name, config.get_assembler().hex, compares)
+        # (A compare with a register that isn't known)
+        if len(body) == 1 and body[0][1].mnemonic.lower() in ("cmp", "cpx", "cpy") and branch in ("beq", "bne"):
+            register = {"cmp": "a", "cpx": "x", "cpy": "y"}[body[0][1].mnemonic.lower()]
+            if branch == "bne":
+                return utils.LazyString("Wait until %s is %s", name, register.upper())
+            before = self._before(start)
+            if before is not None and self._state_coming_in(start) is not None:
+                c = classification.get_classification(before)
+                if c.mnemonic.lower() == "ld" + register and not _immediate(c) and c.operand_length in (1, 2) and self._plain_operand(c) and _operand_address(before, c) == memory[0]:
+                    return utils.LazyString("Wait until %s changes", name)
+            return utils.LazyString("Wait until %s isn't %s", name, register.upper())
+        return None
+
+    def _poll_once(self, body, branch, starting, value):
+        """Whether a polling loop goes round again (True or False) when the
+        byte it reads is 'value', from what it starts with ('starting':
+        {'a', 'x', 'y' or 'c': its value, or None if that isn't known}); or
+        None if that depends on something that isn't known."""
+        memory_binary = session.current().memory.binary
+        registers = {"a": starting.get("a"), "x": starting.get("x"), "y": starting.get("y")}
+        flags = {"n": None, "v": None, "z": None, "c": starting.get("c")}
+        for binary_addr, c in body:
+            mnemonic = c.mnemonic.lower()
+            operand = memory_binary[binary_addr + 1] if _immediate(c) else value
+            a = registers["a"]
+            if mnemonic in ("lda", "ldx", "ldy"):
+                registers[mnemonic[2]] = operand
+                flags["n"], flags["z"] = operand >= 0x80, operand == 0
+            elif mnemonic == "bit":
+                if not _immediate(c):
+                    flags["n"], flags["v"] = bool(operand & 0x80), bool(operand & 0x40)
+                flags["z"] = None if a is None else (a & operand) == 0
+            elif mnemonic in ("cmp", "cpx", "cpy"):
+                register = registers[{"cmp": "a", "cpx": "x", "cpy": "y"}[mnemonic]]
+                if register is None:
+                    flags["n"] = flags["z"] = flags["c"] = None
+                else:
+                    flags["c"], flags["z"], flags["n"] = register >= operand, register == operand, bool((register - operand) & 0x80)
+            elif mnemonic in ("and", "ora", "eor"):
+                if a is None:
+                    registers["a"] = flags["n"] = flags["z"] = None
+                else:
+                    result = {"and": a & operand, "ora": a | operand, "eor": a ^ operand}[mnemonic]
+                    registers["a"] = result
+                    flags["n"], flags["z"] = result >= 0x80, result == 0
+            else:
+                # (ASL, LSR, ROL or ROR of A: the bit rotated in from the
+                # carry may not be known, which leaves the result, and N or
+                # Z, not known, but not the carry out)
+                if a is None:
+                    registers["a"] = flags["n"] = flags["z"] = flags["c"] = None
+                    continue
+                carry_in = flags["c"]
+                if mnemonic in ("asl", "rol"):
+                    flags["c"] = bool(a & 0x80)
+                    known = (a << 1) & 0xff
+                    in_bit = 0 if mnemonic == "asl" else carry_in
+                    result = None if in_bit is None else known | int(in_bit)
+                    flags["n"] = bool(known & 0x80)
+                else:
+                    flags["c"] = bool(a & 1)
+                    known = a >> 1
+                    in_bit = 0 if mnemonic == "lsr" else carry_in
+                    result = None if in_bit is None else known | (int(in_bit) << 7)
+                    flags["n"] = None if result is None else bool(result & 0x80)
+                registers["a"] = result
+                flags["z"] = (result == 0) if result is not None else (False if known else None)
+        flag, when_taken = self._POLL_BRANCHES[branch]
+        if flags[flag] is None:
+            return None
+        return flags[flag] == when_taken
 
 
 def _taken_cycles(branch_runtime, target_runtime):

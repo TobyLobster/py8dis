@@ -80,6 +80,7 @@ section pydis, org = &11ff, filename = "vic20_8k_test_baron"
     lda #&93                                                          ; 122d: a9 93       ..  ; A=character to output
     jsr CHROUT                                                        ; 122f: 20 d2 ff     R. ; Output &93 (clear screen)
     ldx #0                                                            ; 1232: a2 00       ..
+    ; Print "vic-20\n"
 ; &1234 referenced 1 time by &123d
 .loop_c1234
     lda l1287,x                                                       ; 1234: bd 87 12    ... ; A=character to output
