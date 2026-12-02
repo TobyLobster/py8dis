@@ -303,6 +303,7 @@ start:
     adc hl,sp                                                         ; 81f2: ed 7a       .z  15 cycles
     sbc hl,bc                                                         ; 81f4: ed 42       .B  15 cycles
     sbc hl,de                                                         ; 81f6: ed 52       .R  15 cycles
+    ; Set HL to $ffff if the carry is set, otherwise 0
     sbc hl,hl                                                         ; 81f8: ed 62       .b  15 cycles
     sbc hl,sp                                                         ; 81fa: ed 72       .r  15 cycles
     inc bc                                                            ; 81fc: 03          .   6 cycles

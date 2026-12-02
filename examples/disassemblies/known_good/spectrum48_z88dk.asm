@@ -157,6 +157,7 @@ bc_spaces:
 mask_int:
     push af                                                           ; 0038: f5          .   11 cycles
     push hl                                                           ; 0039: e5          .   11 cycles
+    ; Increment frames (16 bits)
     ld hl,(frames)                                                    ; 003a: 2a 78 5c    *x\ 16 cycles
     inc hl                                                            ; 003d: 23          #   6 cycles
     ld (frames),hl                                                    ; 003e: 22 78 5c    "x\ 16 cycles
@@ -207,6 +208,7 @@ no_reset:
 ch_add_plus_1:
     ; On Exit:
     ;     BC and DE are preserved
+    ; Increment ch_add (16 bits)
     ld hl,(ch_add)                                                    ; 0074: 2a 5d 5c    *]\ 16 cycles
 ; $77 referenced 2 times by $1e0a, $26b0
 temp_ptr1:
@@ -1281,6 +1283,7 @@ sa_type_0:
     ld (ix+0),0                                                       ; 073a: dd 36 00... .6. 19 cycles
     ld hl,(e_line)                                                    ; 073e: 2a 59 5c    *Y\ 16 cycles
     ld de,(prog)                                                      ; 0741: ed 5b 53... .[S 20 cycles
+    ; Subtract DE + 1 from HL
     scf                                                               ; 0745: 37          7   4 cycles
     sbc hl,de                                                         ; 0746: ed 52       .R  15 cycles
     ld (ix+11),l                                                      ; 0748: dd 75 0b    .u. 19 cycles
@@ -1369,6 +1372,7 @@ vr_control:
     ld a,h                                                            ; 07d8: 7c          |   4 cycles
     or l                                                              ; 07d9: b5          .   4 cycles
     jr z,vr_cont_1                                                    ; 07da: 28 0d       (.  7/12 cycles
+    ; Subtract DE from HL
     sbc hl,de                                                         ; 07dc: ed 52       .R  15 cycles
     jr c,report_r                                                     ; 07de: 38 26       8&  7/12 cycles
     jr z,vr_cont_1                                                    ; 07e0: 28 07       (.  7/12 cycles
@@ -1423,6 +1427,7 @@ ld_cont_1:
     ld l,(ix-6)                                                       ; 0819: dd 6e fa    .n. 19 cycles
     ld h,(ix-5)                                                       ; 081c: dd 66 fb    .f. 19 cycles
     ex de,hl                                                          ; 081f: eb          .   4 cycles
+    ; Subtract DE + 1 from HL
     scf                                                               ; 0820: 37          7   4 cycles
     sbc hl,de                                                         ; 0821: ed 52       .R  15 cycles
     jr c,ld_data                                                      ; 0823: 38 09       8.  7/12 cycles
@@ -2871,6 +2876,7 @@ ed_edit:
     dec (iy+e_ppc - err_nr)                                           ; 0fdb: fd 35 0f    .5. 23 cycles
     call out_line                                                     ; 0fde: cd 55 18    .U. 17 cycles
     inc (iy+e_ppc - err_nr)                                           ; 0fe1: fd 34 0f    .4. 23 cycles
+    ; Set k_cur to e_line + 4 (16 bits)
     ld hl,(e_line)                                                    ; 0fe4: 2a 59 5c    *Y\ 16 cycles
     inc hl                                                            ; 0fe7: 23          #   6 cycles
     inc hl                                                            ; 0fe8: 23          #   6 cycles
@@ -2935,6 +2941,7 @@ ed_edge:
     ;     HL is an input
     scf                                                               ; 1031: 37          7   4 cycles
     call set_de                                                       ; 1032: cd 95 11    ... 17 cycles
+    ; Subtract DE + 1 from HL
     sbc hl,de                                                         ; 1035: ed 52       .R  15 cycles
     add hl,de                                                         ; 1037: 19          .   11 cycles
     inc hl                                                            ; 1038: 23          #   6 cycles
@@ -2960,6 +2967,7 @@ ed_edge_1:
     inc hl                                                            ; 1050: 23          #   6 cycles
 ; $1051 referenced 2 times by $1046, $104e
 ed_edge_2:
+    ; Compare HL with BC (carry set if less, zero set if equal)
     and a                                                             ; 1051: a7          .   4 cycles
     sbc hl,bc                                                         ; 1052: ed 42       .B  15 cycles
     add hl,bc                                                         ; 1054: 09          .   11 cycles
@@ -3227,6 +3235,7 @@ ram_fill:
     jr nz,ram_fill                                                    ; 11e0: 20 fa        .  7/12 cycles
 ; $11e2 referenced 1 time by $11ed
 ram_read:
+    ; Compare HL with DE (carry set if less, zero set if equal)
     and a                                                             ; 11e2: a7          .   4 cycles
     sbc hl,de                                                         ; 11e3: ed 52       .R  15 cycles
     add hl,de                                                         ; 11e5: 19          .   11 cycles
@@ -3484,6 +3493,7 @@ main_add:
     ld hl,report_g                                                    ; 1565: 21 55 15    !U. 10 cycles
     push hl                                                           ; 1568: e5          .   11 cycles
     ld hl,(worksp)                                                    ; 1569: 2a 61 5c    *a\ 16 cycles
+    ; Subtract DE + 1 from HL
     scf                                                               ; 156c: 37          7   4 cycles
     sbc hl,de                                                         ; 156d: ed 52       .R  15 cycles
     push hl                                                           ; 156f: e5          .   11 cycles
@@ -3631,6 +3641,7 @@ report_oa:
 ; $1610 referenced 1 time by $160c
 chan_op_1:
     dec de                                                            ; 1610: 1b          .   6 cycles
+    ; Set curchl to chans + DE (16 bits)
     ld hl,(chans)                                                     ; 1611: 2a 4f 5c    *O\ 16 cycles
     add hl,de                                                         ; 1614: 19          .   11 cycles
 ; $1615 referenced 3 times by $0fef, $3634, $3663
@@ -3714,6 +3725,7 @@ ptr_next:
     inc hl                                                            ; 166c: 23          #   6 cycles
     ld d,(hl)                                                         ; 166d: 56          V   7 cycles
     ex (sp),hl                                                        ; 166e: e3          .   19 cycles
+    ; Compare HL with DE (carry set if less, zero set if equal)
     and a                                                             ; 166f: a7          .   4 cycles
     sbc hl,de                                                         ; 1670: ed 52       .R  15 cycles
     add hl,de                                                         ; 1672: 19          .   11 cycles
@@ -3736,6 +3748,7 @@ ptr_done:
     ex de,hl                                                          ; 1683: eb          .   4 cycles
     pop de                                                            ; 1684: d1          .   10 cycles
     pop af                                                            ; 1685: f1          .   10 cycles
+    ; Subtract DE from HL
     and a                                                             ; 1686: a7          .   4 cycles
     sbc hl,de                                                         ; 1687: ed 52       .R  15 cycles
     ld b,h                                                            ; 1689: 44          D   4 cycles
@@ -4003,6 +4016,7 @@ auto_list:
     set 0,(iy+flags2 - err_nr)                                        ; 17ae: fd cb 30... ..0 23 cycles
     ld hl,(e_ppc)                                                     ; 17b2: 2a 49 5c    *I\ 16 cycles
     ld de,(s_top)                                                     ; 17b5: ed 5b 6c... .[l 20 cycles
+    ; Compare HL with DE (carry set if less, zero set if equal)
     and a                                                             ; 17b9: a7          .   4 cycles
     sbc hl,de                                                         ; 17ba: ed 52       .R  15 cycles
     add hl,de                                                         ; 17bc: 19          .   11 cycles
@@ -4011,6 +4025,7 @@ auto_list:
     call line_addr                                                    ; 17c0: cd 6e 19    .n. 17 cycles
     ld de,$02c0                                                       ; 17c3: 11 c0 02    ... 10 cycles
     ex de,hl                                                          ; 17c6: eb          .   4 cycles
+    ; Set HL to $02c0 - DE
     sbc hl,de                                                         ; 17c7: ed 52       .R  15 cycles
     ex (sp),hl                                                        ; 17c9: e3          .   19 cycles
     call line_addr                                                    ; 17ca: cd 6e 19    .n. 17 cycles
@@ -4155,6 +4170,7 @@ out_line3:
 ; $1894 referenced 2 times by $1890, $18b2
 out_line4:
     ld hl,(x_ptr)                                                     ; 1894: 2a 5f 5c    *_\ 16 cycles
+    ; Subtract DE from HL
     and a                                                             ; 1897: a7          .   4 cycles
     sbc hl,de                                                         ; 1898: ed 52       .R  15 cycles
     jr nz,out_line5                                                   ; 189a: 20 05        .  7/12 cycles
@@ -4222,6 +4238,7 @@ out_curs:
     ; On Entry:
     ;     A and DE are inputs
     ld hl,(k_cur)                                                     ; 18e1: 2a 5b 5c    *[\ 16 cycles
+    ; Subtract DE from HL
     and a                                                             ; 18e4: a7          .   4 cycles
     sbc hl,de                                                         ; 18e5: ed 52       .R  15 cycles
     ret nz                                                            ; 18e7: c0          .   5/11 cycles
@@ -4291,6 +4308,7 @@ out_sp_1:
     add hl,bc                                                         ; 192b: 09          .   11 cycles
     inc a                                                             ; 192c: 3c          <   4 cycles
     jr c,out_sp_1                                                     ; 192d: 38 fc       8.  7/12 cycles
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 192f: ed 42       .B  15 cycles
     dec a                                                             ; 1931: 3d          =   4 cycles
     jr z,out_sp_2                                                     ; 1932: 28 f1       (.  7/12 cycles
@@ -4462,6 +4480,7 @@ next_o_5:
 differ:
     ; On Entry:
     ;     A, DE and HL are inputs
+    ; Subtract DE from HL
     and a                                                             ; 19dd: a7          .   4 cycles
     sbc hl,de                                                         ; 19de: ed 52       .R  15 cycles
     ld b,h                                                            ; 19e0: 44          D   4 cycles
@@ -4500,6 +4519,7 @@ reclaim_2:
 
 ; $19fb referenced 2 times by $12d5, $1b1b
 e_line_no:
+    ; Set ch_add to e_line - 1 (16 bits)
     ld hl,(e_line)                                                    ; 19fb: 2a 59 5c    *Y\ 16 cycles
     dec hl                                                            ; 19fe: 2b          +   6 cycles
     ld (ch_add),hl                                                    ; 19ff: 22 5d 5c    "]\ 16 cycles
@@ -4821,6 +4841,7 @@ stmt_l_1:
     jr get_param                                                      ; 1b50: 18 03       ..  12 cycles
 
 scan_loop:
+    ; Increment t_addr (16 bits)
     ld hl,(t_addr)                                                    ; 1b52: 2a 74 5c    *t\ 16 cycles
 ; $1b55 referenced 1 time by $1b50
 get_param:
@@ -5526,6 +5547,7 @@ clear_1:
     sbc hl,de                                                         ; 1ece: ed 52       .R  15 cycles
     jr nc,report_m                                                    ; 1ed0: 30 08       0.  7/12 cycles
     ld hl,(p_ramt)                                                    ; 1ed2: 2a b4 5c    *.\ 16 cycles
+    ; Subtract DE from HL
     and a                                                             ; 1ed5: a7          .   4 cycles
     sbc hl,de                                                         ; 1ed6: ed 52       .R  15 cycles
     jr nc,clear_2                                                     ; 1ed8: 30 02       0.  7/12 cycles
@@ -5572,6 +5594,7 @@ test_room:
     ld hl,$50                                                         ; 1f0c: 21 50 00    !P. 10 cycles
     add hl,de                                                         ; 1f0f: 19          .   11 cycles
     jr c,report_4                                                     ; 1f10: 38 03       8.  7/12 cycles
+    ; Subtract SP from HL
     sbc hl,sp                                                         ; 1f12: ed 72       .r  15 cycles
     ret c                                                             ; 1f14: d8          .   5/11 cycles
 ; $1f15 referenced 4 times by $1f09, $1f10, $2afb, $2c54
@@ -6028,6 +6051,7 @@ in_var_5:
 in_var_6:
     ld hl,(stkbot)                                                    ; 219b: 2a 63 5c    *c\ 16 cycles
     ld de,(worksp)                                                    ; 219e: ed 5b 61... .[a 20 cycles
+    ; Subtract DE + 1 from HL
     scf                                                               ; 21a2: 37          7   4 cycles
     sbc hl,de                                                         ; 21a3: ed 52       .R  15 cycles
     ld b,h                                                            ; 21a5: 44          D   4 cycles
@@ -7163,6 +7187,7 @@ s_decimal:
     ld (hl),$0e                                                       ; 269d: 36 0e       6.  10 cycles
     inc hl                                                            ; 269f: 23          #   6 cycles
     ex de,hl                                                          ; 26a0: eb          .   4 cycles
+    ; Subtract BC from stkend (16 bits)
     ld hl,(stkend)                                                    ; 26a1: 2a 65 5c    *e\ 16 cycles
     ld c,5                                                            ; 26a4: 0e 05       ..  7 cycles
     and a                                                             ; 26a6: a7          .   4 cycles
@@ -7472,6 +7497,7 @@ sf_arg_vl:
     jr nz,report_q                                                    ; 285e: 20 2b        +  7/12 cycles
     pop hl                                                            ; 2860: e1          .   10 cycles
     ex de,hl                                                          ; 2861: eb          .   4 cycles
+    ; Subtract 5 from stkend (16 bits)
     ld hl,(stkend)                                                    ; 2862: 2a 65 5c    *e\ 16 cycles
     ld bc,5                                                           ; 2865: 01 05 00    ... 10 cycles
     sbc hl,bc                                                         ; 2868: ed 42       .B  15 cycles
@@ -7934,6 +7960,7 @@ sl_define:
     add hl,de                                                         ; 2a96: 19          .   11 cycles
     dec hl                                                            ; 2a97: 2b          +   6 cycles
     ex (sp),hl                                                        ; 2a98: e3          .   19 cycles
+    ; Subtract DE from HL
     and a                                                             ; 2a99: a7          .   4 cycles
     sbc hl,de                                                         ; 2a9a: ed 52       .R  15 cycles
     ld bc,0                                                           ; 2a9c: 01 00 00    ... 10 cycles
@@ -8007,6 +8034,7 @@ int_exp2:
     jr z,i_carry                                                      ; 2ae1: 28 05       (.  7/12 cycles
     pop hl                                                            ; 2ae3: e1          .   10 cycles
     push hl                                                           ; 2ae4: e5          .   11 cycles
+    ; Subtract BC from HL
     and a                                                             ; 2ae5: a7          .   4 cycles
     sbc hl,bc                                                         ; 2ae6: ed 42       .B  15 cycles
 ; $2ae8 referenced 1 time by $2ae1
@@ -8113,6 +8141,7 @@ l_numeric:
 
     pop hl                                                            ; 2b5d: e1          .   10 cycles
     ld bc,5                                                           ; 2b5e: 01 05 00    ... 10 cycles
+    ; Subtract 5 from HL
     and a                                                             ; 2b61: a7          .   4 cycles
     sbc hl,bc                                                         ; 2b62: ed 42       .B  15 cycles
     jr l_enter                                                        ; 2b64: 18 40       .@  12 cycles
@@ -8147,6 +8176,7 @@ l_delete_str:
     call stk_fetch                                                    ; 2b8e: cd f1 2b    ..+ 17 cycles    ; Get a string from the calculator stack
     pop hl                                                            ; 2b91: e1          .   10 cycles
     ex (sp),hl                                                        ; 2b92: e3          .   19 cycles
+    ; Compare HL with BC (carry set if less, zero set if equal)
     and a                                                             ; 2b93: a7          .   4 cycles
     sbc hl,bc                                                         ; 2b94: ed 42       .B  15 cycles
     add hl,bc                                                         ; 2b96: 09          .   11 cycles
@@ -9502,9 +9532,11 @@ mult_long:
     call fetch_two                                                    ; 3104: cd ba 2f    ../ 17 cycles
     ld a,b                                                            ; 3107: 78          x   4 cycles
     and a                                                             ; 3108: a7          .   4 cycles
+    ; Set HL to 0
     sbc hl,hl                                                         ; 3109: ed 62       .b  15 cycles
     exx                                                               ; 310b: d9          .   4 cycles
     push hl                                                           ; 310c: e5          .   11 cycles
+    ; Set HL to $ffff if the carry is set, otherwise 0
     sbc hl,hl                                                         ; 310d: ed 62       .b  15 cycles
     exx                                                               ; 310f: d9          .   4 cycles
     ld b,$21                                                          ; 3110: 06 21       .!  7 cycles
@@ -9715,6 +9747,7 @@ div_start:
 
 ; $31f2 referenced 1 time by $31e0
 subn_only:
+    ; Subtract DE from HL
     and a                                                             ; 31f2: a7          .   4 cycles
     sbc hl,de                                                         ; 31f3: ed 52       .R  15 cycles
     exx                                                               ; 31f5: d9          .   4 cycles
@@ -10673,6 +10706,7 @@ str_str:
     call chan_flag                                                    ; 3634: cd 15 16    ... 17 cycles
     pop de                                                            ; 3637: d1          .   10 cycles
     ld hl,(k_cur)                                                     ; 3638: 2a 5b 5c    *[\ 16 cycles
+    ; Subtract DE from HL
     and a                                                             ; 363b: a7          .   4 cycles
     sbc hl,de                                                         ; 363c: ed 52       .R  15 cycles
     ld b,h                                                            ; 363e: 44          D   4 cycles

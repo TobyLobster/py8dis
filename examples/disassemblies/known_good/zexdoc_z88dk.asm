@@ -1384,6 +1384,7 @@ nxtcbit:
     ld (hl),a                                                         ; 1bff: 77          w
     cp 1                                                              ; 1c00: fe 01       ..
     jp nz,ncb1                                                        ; 1c02: c2 0c 1c    ...
+    ; Increment cntbyt (16 bits)
     ld hl,(cntbyt)                                                    ; 1c05: 2a f1 1b    *..
     inc hl                                                            ; 1c08: 23          #
     ld (cntbyt),hl                                                    ; 1c09: 22 f1 1b    "..
@@ -1420,6 +1421,7 @@ nxtsbit:
     ld (hl),a                                                         ; 1c23: 77          w
     cp 1                                                              ; 1c24: fe 01       ..
     jp nz,nsb1                                                        ; 1c26: c2 30 1c    .0.
+    ; Increment shfbyt (16 bits)
     ld hl,(shfbyt)                                                    ; 1c29: 2a 15 1c    *..
     inc hl                                                            ; 1c2c: 23          #
     ld (shfbyt),hl                                                    ; 1c2d: 22 15 1c    "..

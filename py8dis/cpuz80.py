@@ -62,6 +62,7 @@ import config
 import cpu
 import cpuz80state
 import inlinez80
+import arithz80
 import loopsz80
 import tablesz80
 import disassembly
@@ -437,7 +438,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, arithz80.ArithZ80, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -504,6 +505,9 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, cp
         self.code_analysis_fns.append(self.comment_memory_loops)
         # (And loops that poll a byte of memory or a port, see loopsz80.py)
         self.code_analysis_fns.append(self.comment_polling_loops)
+        # 16-bit compares and subtractions, and arithmetic on numbers in
+        # memory (see arithz80.py)
+        self.code_analysis_fns.append(self.comment_arithmetic)
         # Notes on subroutines that use the data after the calls to them
         # (see cpu.Cpu.inline_data_hook())
         self.code_analysis_fns.append(self.comment_inline_data)

@@ -94,6 +94,7 @@ cloop equ warm+1
     and $0f                                                           ; 01a5: e6 0f       ..
     or $30                                                            ; 01a7: f6 30       .0
     ld (hl),a                                                         ; 01a9: 77          w
+    ; Set HL to 0
     sbc hl,hl                                                         ; 01aa: ed 62       .b
     ld (errtrp),hl                                                    ; 01ac: 22 ec 3f    ".?
     ld (errlin),hl                                                    ; 01af: 22 f4 3f    ".?
@@ -162,6 +163,7 @@ lnzero:
     push hl                                                           ; 0225: e5          .
     inc h                                                             ; 0226: 24          $
     xor a                                                             ; 0227: af          .
+    ; Subtract SP from HL
     sbc hl,sp                                                         ; 0228: ed 72       .r
     pop hl                                                            ; 022a: e1          .
     jp nc,error_main                                                  ; 022b: d2 05 08    ...
@@ -169,6 +171,7 @@ lnzero:
     ex (sp),hl                                                        ; 0231: e3          .
     push hl                                                           ; 0232: e5          .
     inc hl                                                            ; 0233: 23          #
+    ; Subtract DE from HL
     or a                                                              ; 0234: b7          .
     sbc hl,de                                                         ; 0235: ed 52       .R
     ld b,h                                                            ; 0237: 44          D
@@ -520,6 +523,7 @@ delet1:
     jr z,cloop1                                                       ; 064b: 28 1a       (.
     dec hl                                                            ; 064d: 2b          +
     dec hl                                                            ; 064e: 2b          +
+    ; Subtract BC + 1 from DE
     ex de,hl                                                          ; 064f: eb          .
     scf                                                               ; 0650: 37          7
     sbc hl,bc                                                         ; 0651: ed 42       .B
@@ -594,6 +598,7 @@ listc:
     dec hl                                                            ; 06ad: 2b          +
     dec hl                                                            ; 06ae: 2b          +
     push de                                                           ; 06af: d5          .
+    ; Subtract BC + 1 from DE
     ex de,hl                                                          ; 06b0: eb          .
     scf                                                               ; 06b1: 37          7
     sbc hl,bc                                                         ; 06b2: ed 42       .B
@@ -745,6 +750,7 @@ renum4:
     inc hl                                                            ; 076d: 23          #
     ld d,(hl)                                                         ; 076e: 56          V
     inc hl                                                            ; 076f: 23          #
+    ; Subtract BC from DE
     ex de,hl                                                          ; 0770: eb          .
     or a                                                              ; 0771: b7          .
     sbc hl,bc                                                         ; 0772: ed 42       .B
@@ -826,6 +832,7 @@ save_main:
     ld (de),a                                                         ; 07ef: 12          .
     ld de,(page)                                                      ; 07f0: ed 5b dc... .[.
     ld hl,(top)                                                       ; 07f4: 2a de 3f    *.?
+    ; Subtract DE from HL
     or a                                                              ; 07f7: b7          .
     sbc hl,de                                                         ; 07f8: ed 52       .R
     ld b,h                                                            ; 07fa: 44          D
@@ -1244,6 +1251,7 @@ setlin:
     ld b,0                                                            ; 09ee: 06 00       ..
     ld de,(errlin)                                                    ; 09f0: ed 5b f4... .[.
     ld hl,(page)                                                      ; 09f4: 2a dc 3f    *.?
+    ; Compare HL with DE (carry set if less, zero set if equal)
     or a                                                              ; 09f7: b7          .
     sbc hl,de                                                         ; 09f8: ed 52       .R
     add hl,de                                                         ; 09fa: 19          .
@@ -1258,6 +1266,7 @@ set1:
     sbc hl,de                                                         ; 0a03: ed 52       .R
     add hl,de                                                         ; 0a05: 19          .
     jr c,set1                                                         ; 0a06: 38 f5       8.
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 0a08: ed 42       .B
     inc hl                                                            ; 0a0a: 23          #
     ld e,(hl)                                                         ; 0a0b: 5e          ^
@@ -1304,6 +1313,7 @@ pbcd1:
     xor a                                                             ; 0a36: af          .
 ; $0a37 referenced 1 time by $0a3a
 pbcd2:
+    ; Subtract DE from HL
     sbc hl,de                                                         ; 0a37: ed 52       .R
     inc a                                                             ; 0a39: 3c          <
     jr nc,pbcd2                                                       ; 0a3a: 30 fb       0.
@@ -1394,6 +1404,7 @@ getv3:
     pop de                                                            ; 0aa7: d1          .
     add hl,de                                                         ; 0aa8: 19          .
     ex de,hl                                                          ; 0aa9: eb          .
+    ; Subtract BC from HL
     or a                                                              ; 0aaa: b7          .
     sbc hl,bc                                                         ; 0aab: ed 42       .B
     ld a,$0f                                                          ; 0aad: 3e 0f       >.
@@ -2115,6 +2126,7 @@ newlin:
     ret z                                                             ; 0e5a: c8          .
     ld d,(iy-1)                                                       ; 0e5b: fd 56 ff    .V.
     ld e,(iy-2)                                                       ; 0e5e: fd 5e fe    .^.
+    ; Subtract DE from HL
     sbc hl,de                                                         ; 0e61: ed 52       .R
     ret c                                                             ; 0e63: d8          .
     ex de,hl                                                          ; 0e64: eb          .
@@ -2223,10 +2235,12 @@ fnend:
 fnend5:
     pop bc                                                            ; 0ef8: c1          .
     ld hl,$17cc                                                       ; 0ef9: 21 cc 17    !..
+    ; Set HL to $17cc - BC
     or a                                                              ; 0efc: b7          .
     sbc hl,bc                                                         ; 0efd: ed 42       .B
     jr z,fnend0                                                       ; 0eff: 28 19       (.
     ld hl,$124a                                                       ; 0f01: 21 4a 12    !J.
+    ; Set HL to $124a - BC
     or a                                                              ; 0f04: b7          .
     sbc hl,bc                                                         ; 0f05: ed 42       .B
     ld a,7                                                            ; 0f07: 3e 07       >.
@@ -2322,6 +2336,7 @@ dim3:
     push hl                                                           ; 0f93: e5          .
     inc h                                                             ; 0f94: 24          $
     jr z,noroom                                                       ; 0f95: 28 24       ($
+    ; Subtract SP from HL
     sbc hl,sp                                                         ; 0f97: ed 72       .r
     jr nc,noroom                                                      ; 0f99: 30 20       0
     pop hl                                                            ; 0f9b: e1          .
@@ -2622,6 +2637,7 @@ goschk:
 return:
     pop de                                                            ; 1142: d1          .
     ld hl,$1142                                                       ; 1143: 21 42 11    !B.
+    ; Set HL to $1142 - DE
     or a                                                              ; 1146: b7          .
     sbc hl,de                                                         ; 1147: ed 52       .R
     pop iy                                                            ; 1149: fd e1       ..
@@ -2638,6 +2654,7 @@ until:
     pop bc                                                            ; 115a: c1          .
     push bc                                                           ; 115b: c5          .
     ld hl,$115a                                                       ; 115c: 21 5a 11    !Z.
+    ; Set HL to $115a - BC
     or a                                                              ; 115f: b7          .
     sbc hl,bc                                                         ; 1160: ed 42       .B
     ld a,$2b                                                          ; 1162: 3e 2b       >+
@@ -2705,6 +2722,7 @@ forchk:
 next:
     pop bc                                                            ; 11c1: c1          .
     ld hl,$11c1                                                       ; 11c2: 21 c1 11    !..
+    ; Set HL to $11c1 - BC
     or a                                                              ; 11c5: b7          .
     sbc hl,bc                                                         ; 11c6: ed 42       .B
     ld a,$20                                                          ; 11c8: 3e 20       >
@@ -2886,14 +2904,17 @@ local:
     pop bc                                                            ; 12d9: c1          .
     push bc                                                           ; 12da: c5          .
     ld hl,$124a                                                       ; 12db: 21 4a 12    !J.
+    ; Set HL to $124a - BC
     or a                                                              ; 12de: b7          .
     sbc hl,bc                                                         ; 12df: ed 42       .B
     jr z,local1                                                       ; 12e1: 28 13       (.
     ld hl,$124e                                                       ; 12e3: 21 4e 12    !N.
+    ; Set HL to $124e - BC
     or a                                                              ; 12e6: b7          .
     sbc hl,bc                                                         ; 12e7: ed 42       .B
     jr z,local1                                                       ; 12e9: 28 0b       (.
     ld hl,$17cc                                                       ; 12eb: 21 cc 17    !..
+    ; Set HL to $17cc - BC
     or a                                                              ; 12ee: b7          .
     sbc hl,bc                                                         ; 12ef: ed 42       .B
     ld a,$0c                                                          ; 12f1: 3e 0c       >.
@@ -2932,10 +2953,12 @@ local2:
 endpro:
     pop bc                                                            ; 1327: c1          .
     ld hl,$17cc                                                       ; 1328: 21 cc 17    !..
+    ; Set HL to $17cc - BC
     or a                                                              ; 132b: b7          .
     sbc hl,bc                                                         ; 132c: ed 42       .B
     jr z,unstk                                                        ; 132e: 28 10       (.
     ld hl,$124e                                                       ; 1330: 21 4e 12    !N.
+    ; Set HL to $124e - BC
     or a                                                              ; 1333: b7          .
     sbc hl,bc                                                         ; 1334: ed 42       .B
     pop iy                                                            ; 1336: fd e1       ..
@@ -3317,12 +3340,14 @@ himemv_exec:
     ld de,(free)                                                      ; 1577: ed 5b e2... .[.
     inc d                                                             ; 157b: 14          .
     xor a                                                             ; 157c: af          .
+    ; Compare HL with DE (carry set if less, zero set if equal)
     sbc hl,de                                                         ; 157d: ed 52       .R
     add hl,de                                                         ; 157f: 19          .
     jp c,error_main                                                   ; 1580: da 05 08    ...
     ld de,(himem)                                                     ; 1583: ed 5b e4... .[.
     ld (himem),hl                                                     ; 1587: 22 e4 3f    ".?
     ex de,hl                                                          ; 158a: eb          .
+    ; Subtract SP from HL
     sbc hl,sp                                                         ; 158b: ed 72       .r
     jp nz,xeq_exec                                                    ; 158d: c2 12 0e    ...
     ex de,hl                                                          ; 1590: eb          .
@@ -4117,16 +4142,19 @@ assem3:
     ld a,(liston)                                                     ; 192e: 3a fe 3f    :.?
     push ix                                                           ; 1931: dd e5       ..
     pop hl                                                            ; 1933: e1          .
+    ; Subtract DE from HL
     or a                                                              ; 1934: b7          .
     sbc hl,de                                                         ; 1935: ed 52       .R
     ex de,hl                                                          ; 1937: eb          .
     push hl                                                           ; 1938: e5          .
+    ; Add DE to pc (16 bits)
     ld hl,(pc)                                                        ; 1939: 2a 40 3f    *@?
     push hl                                                           ; 193c: e5          .
     add hl,de                                                         ; 193d: 19          .
     ld (pc),hl                                                        ; 193e: 22 40 3f    "@?
     bit 6,a                                                           ; 1941: cb 77       .w
     jr z,assem5                                                       ; 1943: 28 07       (.
+    ; Add DE to oc (16 bits)
     ld hl,(oc)                                                        ; 1945: 2a 3c 3f    *<?
     add hl,de                                                         ; 1948: 19          .
     ld (oc),hl                                                        ; 1949: 22 3c 3f    "<?
@@ -4365,6 +4393,7 @@ grpa:
     call number_exec                                                  ; 1a86: cd c8 1b    ...
     ld de,(pc)                                                        ; 1a89: ed 5b 40... .[@
     inc de                                                            ; 1a8d: 13          .
+    ; Subtract DE + 1 from HL
     scf                                                               ; 1a8e: 37          7
     sbc hl,de                                                         ; 1a8f: ed 52       .R
     ld a,l                                                            ; 1a91: 7d          }
@@ -5918,6 +5947,7 @@ instr1:
     call search_eval                                                  ; 2346: cd 5d 23    .]#
     pop de                                                            ; 2349: d1          .
     jr z,instr2                                                       ; 234a: 28 03       (.
+    ; Set HL to 0
     sbc hl,hl                                                         ; 234c: ed 62       .b
     add hl,sp                                                         ; 234e: 39          9
 ; $234f referenced 1 time by $234a
@@ -6347,6 +6377,7 @@ pushs:
     ld hl,$3d00                                                       ; 250f: 21 00 3d    !.=
     ld d,h                                                            ; 2512: 54          T
     ld b,l                                                            ; 2513: 45          E
+    ; Set HL to $3d00 - DE
     sbc hl,de                                                         ; 2514: ed 52       .R
     add hl,sp                                                         ; 2516: 39          9
     ld sp,hl                                                          ; 2517: f9          .
@@ -6814,6 +6845,7 @@ fadd4:
     exx                                                               ; 273a: d9          .
     ex de,hl                                                          ; 273b: eb          .
     ld hl,$8000                                                       ; 273c: 21 00 80    !..
+    ; Set HL to $8000 - BC
     or a                                                              ; 273f: b7          .
     sbc hl,bc                                                         ; 2740: ed 42       .B
     ex de,hl                                                          ; 2742: eb          .
@@ -6866,6 +6898,7 @@ fdiv:
     exx                                                               ; 2786: d9          .
     srl b                                                             ; 2787: cb 38       .8
     rr c                                                              ; 2789: cb 19       ..
+    ; Subtract BC from HL
     or a                                                              ; 278b: b7          .
     sbc hl,bc                                                         ; 278c: ed 42       .B
     ccf                                                               ; 278e: 3f          ?
@@ -6958,6 +6991,7 @@ fmul:
     exx                                                               ; 2812: d9          .
     push hl                                                           ; 2813: e5          .
     ld hl,$8000                                                       ; 2814: 21 00 80    !..
+    ; Set HL to $8000 - DE
     or a                                                              ; 2817: b7          .
     sbc hl,de                                                         ; 2818: ed 52       .R
     pop hl                                                            ; 281a: e1          .
@@ -8234,6 +8268,7 @@ neg:
     push hl                                                           ; 2edd: e5          .
     or a                                                              ; 2ede: b7          .
     ld hl,0                                                           ; 2edf: 21 00 00    !..
+    ; Set HL to -BC
     sbc hl,bc                                                         ; 2ee2: ed 42       .B
     ld b,h                                                            ; 2ee4: 44          D
     ld c,l                                                            ; 2ee5: 4d          M
@@ -8271,6 +8306,7 @@ mod48:
 mod481:
     exx                                                               ; 2f09: d9          .
     ex (sp),hl                                                        ; 2f0a: e3          .
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 2f0b: ed 42       .B
     ex (sp),hl                                                        ; 2f0d: e3          .
     sbc hl,de                                                         ; 2f0e: ed 52       .R
@@ -8306,6 +8342,7 @@ mod483:
     or a                                                              ; 2f34: b7          .
     exx                                                               ; 2f35: d9          .
     ex (sp),hl                                                        ; 2f36: e3          .
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 2f37: ed 42       .B
     ex (sp),hl                                                        ; 2f39: e3          .
     sbc hl,de                                                         ; 2f3a: ed 52       .R
@@ -8627,6 +8664,7 @@ sub:
     ; On Exit:
     ;     BC, DE, BC' and DE' are preserved
     exx                                                               ; 3026: d9          .
+    ; Subtract DE from HL
     or a                                                              ; 3027: b7          .
     sbc hl,de                                                         ; 3028: ed 52       .R
     exx                                                               ; 302a: d9          .
@@ -8820,6 +8858,7 @@ diva:
     ; On Exit:
     ;     A: 0 to $7f
     ;     BC, A', BC' and zero' are preserved
+    ; Subtract BC from HL
     or a                                                              ; 30f3: b7          .
 ; $30f4 referenced 1 time by $3114
 div0:
@@ -8857,6 +8896,7 @@ divb:
     adc hl,hl                                                         ; 3111: ed 6a       .j
     exx                                                               ; 3113: d9          .
     jr nc,div0                                                        ; 3114: 30 de       0.
+    ; Subtract BC from HL
     or a                                                              ; 3116: b7          .
     sbc hl,bc                                                         ; 3117: ed 42       .B
     exx                                                               ; 3119: d9          .
@@ -8910,6 +8950,7 @@ mulb:
 
 ; $3142 referenced 1 time by $317f
 sqr1:
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 3142: ed 42       .B
     exx                                                               ; 3144: d9          .
     sbc hl,bc                                                         ; 3145: ed 42       .B
@@ -8962,6 +9003,7 @@ sqra:
     jp nc,sqr1                                                        ; 317f: d2 42 31    .B1
 ; $3182 referenced 1 time by $3192
 sqr3:
+    ; Subtract BC from HL
     or a                                                              ; 3182: b7          .
     sbc hl,bc                                                         ; 3183: ed 42       .B
     exx                                                               ; 3185: d9          .
@@ -8984,6 +9026,7 @@ sqrb:
     jr c,sqr3                                                         ; 3192: 38 ee       8.
     inc a                                                             ; 3194: 3c          <
     inc c                                                             ; 3195: 0c          .
+    ; Subtract BC from HL
     sbc hl,bc                                                         ; 3196: ed 42       .B
     exx                                                               ; 3198: d9          .
     sbc hl,bc                                                         ; 3199: ed 42       .B
@@ -9752,6 +9795,7 @@ putpt1:
     dec hl                                                            ; 359f: 2b          +
     ld e,(hl)                                                         ; 35a0: 5e          ^
     ex de,hl                                                          ; 35a1: eb          .
+    ; Subtract BC from HL
     or a                                                              ; 35a2: b7          .
     sbc hl,bc                                                         ; 35a3: ed 42       .B
     pop hl                                                            ; 35a5: e1          .
@@ -10324,6 +10368,7 @@ savlo1_cpm:
     pop de                                                            ; 3848: d1          .
     pop af                                                            ; 3849: f1          .
     ret z                                                             ; 384a: c8          .
+    ; Subtract DE from HL
     or a                                                              ; 384b: b7          .
     sbc hl,de                                                         ; 384c: ed 52       .R
     ret nz                                                            ; 384e: c0          .
@@ -10441,6 +10486,7 @@ spool:
     ret z                                                             ; 38ec: c8          .
     pop ix                                                            ; 38ed: dd e1       ..
     ld hl,(himem)                                                     ; 38ef: 2a e4 3f    *.?
+    ; Compare HL with SP (carry set if less, zero set if equal)
     or a                                                              ; 38f2: b7          .
     sbc hl,sp                                                         ; 38f3: ed 72       .r
     add hl,sp                                                         ; 38f5: 39          9
@@ -10637,6 +10683,7 @@ osrdch:
     rra                                                               ; 39f9: 1f          .
     jr c,execin                                                       ; 39fa: 38 0a       8.
     push hl                                                           ; 39fc: e5          .
+    ; Set HL to 0
     sbc hl,hl                                                         ; 39fd: ed 62       .b
     call oskey                                                        ; 39ff: cd 1e 3a    ..:
     pop hl                                                            ; 3a02: e1          .
