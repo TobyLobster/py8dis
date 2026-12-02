@@ -829,21 +829,7 @@ class Cpu:
         uses, pointer_uses = self._table_uses()
         self._note_tables_running_into_data(uses)
 
-        def describe_values(values):
-            """The values an index can have, as text, e.g. '0 to 7', '0 or
-            2', '0 to 14 in twos', or '9 values from 1 to 200'."""
-            n = len(values)
-            if n > 2 and values == list(range(values[0], values[-1] + 1)):
-                return "{0} to {1}".format(values[0], values[-1])
-            if n <= 4:
-                return ", ".join(str(v) for v in values[:-1]) + " or " + str(values[-1])
-            step = values[1] - values[0]
-            if values == list(range(values[0], values[-1] + 1, step)):
-                return "{0} to {1} in {2}s".format(values[0], values[-1], {2: "two", 4: "four"}.get(step, step))
-            missing = sorted(set(range(values[0], values[-1] + 1)) - set(values))
-            if len(missing) <= 2:
-                return "{0} to {1} except {2}".format(values[0], values[-1], " and ".join(str(v) for v in missing))
-            return "{0} values from {1} to {2}".format(n, values[0], values[-1])
+        describe_values = utils.describe_index_values
 
         def describe_index(table_uses):
             """The index registers and their values, e.g. 'X (0 to 7)', or

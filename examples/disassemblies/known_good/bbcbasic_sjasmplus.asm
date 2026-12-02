@@ -2081,7 +2081,7 @@ xeq1_exec:
     add a,a                                                           ; 0e2a: 87          .
     ld c,a                                                            ; 0e2b: 4f          O
     ld b,0                                                            ; 0e2c: 06 00       ..
-    ld hl,$0d5b                                                       ; 0e2e: 21 5b 0d    ![.
+    ld hl,cmdtab                                                      ; 0e2e: 21 5b 0d    ![.
     add hl,bc                                                         ; 0e31: 09          .
     ld a,(hl)                                                         ; 0e32: 7e          ~
     inc hl                                                            ; 0e33: 23          #
@@ -6513,7 +6513,7 @@ dispt2:
 dispat_eval:
     push hl                                                           ; 25b3: e5          .
     sub $8d                                                           ; 25b4: d6 8d       ..
-    ld hl,$1e30                                                       ; 25b6: 21 30 1e    !0.
+    ld hl,funtbl                                                      ; 25b6: 21 30 1e    !0.
 ; $25b9 referenced 1 time by $25b1
 dispt0:
     push bc                                                           ; 25b9: c5          .
@@ -11193,6 +11193,7 @@ pydis_end:
     assert (close_exec) == $15db
     assert (clr) == $14f2
     assert (cls) == $14cf
+    assert (cmdtab) == $0d5b
     assert (colour) == $3213
     assert (cos_eval) == $223a
     assert (cos_fpp) == $2a23
@@ -11243,6 +11244,7 @@ pydis_end:
     assert (fpow) == $28b5
     assert (fsub) == $26ee
     assert (ftest) == $2fb9
+    assert (funtbl) == $1e30
     assert (gcol) == $3240
     assert (get) == $2148
     assert (gets) == $2398

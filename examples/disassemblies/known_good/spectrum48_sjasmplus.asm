@@ -342,6 +342,7 @@ tkn_table:
     db "CLEA", $80 + 'R'                                              ; 01f6: 43 4c 45... CLE
     db "RETUR", $80 + 'N'                                             ; 01fb: 52 45 54... RET
     db "COP", $80 + 'Y'                                               ; 0201: 43 4f 50... COP
+; A table of 39 bytes, indexed by DE (0 to 38), read at $0330
 main_keys:
     db "BHY65TGVNJU74RFCMKI83EDX"                                     ; 0205: 42 48 59... BHY
     db $0e                                                            ; 021d: 0e          .
@@ -493,7 +494,7 @@ k_test:
     ret nz                                                            ; 032b: c0          .   5/11 cycles
 ; $032c referenced 1 time by $0327
 k_main:
-    ld hl,$0205                                                       ; 032c: 21 05 02    !.. 10 cycles
+    ld hl,main_keys                                                   ; 032c: 21 05 02    !.. 10 cycles
     add hl,de                                                         ; 032f: 19          .   11 cycles
     ld a,(hl)                                                         ; 0330: 7e          ~   7 cycles
     scf                                                               ; 0331: 37          7   4 cycles
@@ -517,7 +518,7 @@ k_e_let:
     ld hl,$01eb                                                       ; 0341: 21 eb 01    !.. 10 cycles
     inc b                                                             ; 0344: 04          .   4 cycles
     jr z,k_look_up                                                    ; 0345: 28 03       (.  7/12 cycles
-    ld hl,$0205                                                       ; 0347: 21 05 02    !.. 10 cycles
+    ld hl,main_keys                                                   ; 0347: 21 05 02    !.. 10 cycles
 ; $034a referenced 6 times by $0345, $0354, $0375, $038e, $0392, $03a4
 k_look_up:
     ld d,0                                                            ; 034a: 16 00       ..  7 cycles
@@ -1722,7 +1723,7 @@ print_out:
     jr c,po_quest                                                     ; 09fe: 38 69       8i  7/12 cycles
     cp $18                                                            ; 0a00: fe 18       ..  7 cycles
     jr nc,po_quest                                                    ; 0a02: 30 65       0e  7/12 cycles
-    ld hl,$0a0b                                                       ; 0a04: 21 0b 0a    !.. 10 cycles
+    ld hl,ctlchrtab - 6                                               ; 0a04: 21 0b 0a    !.. 10 cycles
     ld e,a                                                            ; 0a07: 5f          _   4 cycles
     ld d,0                                                            ; 0a08: 16 00       ..  7 cycles
     add hl,de                                                         ; 0a0a: 19          .   11 cycles
@@ -2823,7 +2824,7 @@ add_ch_1:
 ed_keys:
     ld e,a                                                            ; 0f92: 5f          _   4 cycles
     ld d,0                                                            ; 0f93: 16 00       ..  7 cycles
-    ld hl,$0f99                                                       ; 0f95: 21 99 0f    !.. 10 cycles
+    ld hl,ed_keys_t - 7                                               ; 0f95: 21 99 0f    !.. 10 cycles
     add hl,de                                                         ; 0f98: 19          .   11 cycles
     ld e,(hl)                                                         ; 0f99: 5e          ^   7 cycles
     add hl,de                                                         ; 0f9a: 19          .   11 cycles
@@ -4815,7 +4816,7 @@ stmt_l_1:
     sub $ce                                                           ; 1b44: d6 ce       ..  7 cycles
     jp c,report_c                                                     ; 1b46: da 8a 1c    ... 10 cycles
     ld c,a                                                            ; 1b49: 4f          O   4 cycles
-    ld hl,$1a48                                                       ; 1b4a: 21 48 1a    !H. 10 cycles
+    ld hl,offst_tbl                                                   ; 1b4a: 21 48 1a    !H. 10 cycles
     add hl,bc                                                         ; 1b4d: 09          .   11 cycles
     ld c,(hl)                                                         ; 1b4e: 4e          N   7 cycles
     add hl,bc                                                         ; 1b4f: 09          .   11 cycles
@@ -4833,7 +4834,7 @@ get_param:
     ld c,a                                                            ; 1b5e: 4f          O   4 cycles
     cp $20                                                            ; 1b5f: fe 20       .   7 cycles
     jr nc,separator                                                   ; 1b61: 30 0c       0.  7/12 cycles
-    ld hl,$1c01                                                       ; 1b63: 21 01 1c    !.. 10 cycles
+    ld hl,class_tbl                                                   ; 1b63: 21 01 1c    !.. 10 cycles
     ld b,0                                                            ; 1b66: 06 00       ..  7 cycles
     add hl,bc                                                         ; 1b68: 09          .   11 cycles
     ld c,(hl)                                                         ; 1b69: 4e          N   7 cycles
@@ -10052,7 +10053,7 @@ double_a:
     ld l,a                                                            ; 338d: 6f          o   4 cycles
 ; $338e referenced 1 time by $337e
 ent_table:
-    ld de,$32d7                                                       ; 338e: 11 d7 32    ..2 10 cycles
+    ld de,tbl_addrs                                                   ; 338e: 11 d7 32    ..2 10 cycles
     ld h,0                                                            ; 3391: 26 00       &.  7 cycles
     add hl,de                                                         ; 3393: 19          .   11 cycles
     ld e,(hl)                                                         ; 3394: 5e          ^   7 cycles
@@ -12081,12 +12082,14 @@ pydis_end:
     assert (cat_etc) == $1793
     assert (chrs) == $35c9
     assert (circle) == $2320
+    assert (class_tbl) == $1c01
     assert (clear) == $1eac
     assert (close) == $16e5
     assert (cls) == $0d6b
     assert (code) == $3669
     assert (continue) == $1e5f
     assert (cos) == $37aa
+    assert (ctlchrtab - 6) == $0a0b
     assert (data) == $1e27
     assert (dec_jr_nz) == $367a
     assert (def_fn) == $1f60
@@ -12099,6 +12102,7 @@ pydis_end:
     assert (e_to_fp) == $2d4f
     assert (ed_error) == $107f
     assert (ed_full) == $1167
+    assert (ed_keys_t - 7) == $0f99
     assert (end_calc) == $369b
     assert (err_nr - err_nr) == $00
     assert (exchange) == $343c
@@ -12136,6 +12140,7 @@ pydis_end:
     assert (llist) == $17f5
     assert (ln) == $3713
     assert (lprint) == $1fc9
+    assert (main_keys) == $0205
     assert (mode - err_nr) == $07
     assert (move_fp) == $33c0
     assert (multiply) == $30ca
@@ -12146,6 +12151,7 @@ pydis_end:
     assert (no_and_no) == $3524
     assert (no_l_eql_etc) == $353b
     assert (nsppc - err_nr) == $0a
+    assert (offst_tbl) == $1a48
     assert (open) == $1736
     assert (osppc - err_nr) == $36
     assert (out) == $1e7a
@@ -12195,6 +12201,7 @@ pydis_end:
     assert (subppc - err_nr) == $0d
     assert (subtract) == $300f
     assert (tan) == $37da
+    assert (tbl_addrs) == $32d7
     assert (to_power) == $3851
     assert (truncate) == $3214
     assert (tv_flag - err_nr) == $02

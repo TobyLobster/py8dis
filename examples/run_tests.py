@@ -134,7 +134,8 @@ TESTS = [
     ("tables_z80",               ["z88dk", "sjasmplus"],       "Z80 jump tables found from how the code works out where it jumps (words with JP (HL), low and high bytes through IX with 'push hl : ret', and two ways into one 'ex (sp),hl : ret' with a table each), marked where what the index can be is known ('cp n' and a conditional return, or 'and n'), and tables of data the code indexes (bytes, words, bytes written through IX, and a table of pointers whose entry is used as a pointer)"),
     ("pair_sets_z80",            ["z88dk", "sjasmplus"],       "Z80 register pairs known to be one of a few values: HL at the start of a subroutine called with each of two, BC at an LDIR from two ways into a label ('Copy 16 or 32 bytes'), and after INC HL and EX DE,HL"),
     ("declared_exits_z80",       ["z88dk", "sjasmplus"], "what's known after calls to Z80 subroutines whose subroutine() declares what they leave ('(preserved)', '(clear)' or '(set)' for a flag, and a register's or pair's value)"),
-    ("offset_tables_z80",        ["z88dk", "sjasmplus"],       "Z80 tables of one-byte offsets, each from itself to where it points ('ld e,(hl) : add hl,de'), with an index whose values are known: jump tables with JP (HL), with the address pushed and then RET after something else, and with the address pushed and then a jump to a subroutine that returns to it, and a table of offsets to data that the code reads through"),
+    ("offset_tables_z80",        ["z88dk", "sjasmplus"],       "Z80 tables of one-byte offsets, each from itself to where it points ('ld e,(hl) : add hl,de'), with an index whose values are known: jump tables with JP (HL), with the address pushed and then RET after something else, and with the address pushed and then a jump to a subroutine that returns to it, and a table of offsets to data that the code reads through; an index known only roughly, with a table that ends where its first entry points; 'sub n' and a jump on the carry, with the entry read through after a jump; and a table whose index isn't known (see the warning test offset_table_suggestions_z80)"),
+    ("marked_tables_z80",        ["z88dk", "sjasmplus"],       "Z80 tables that the control file marks itself (a jump table of words, one of one-byte offsets whose index starts at 2, and a table of bytes), found from the code all the same, so the 'ld rr,nn' that loads each one's address is written as its label ('label - 2' for the one whose index starts at 2); and a table of bytes py8dis marks itself whose index starts at 1 ('label - 1')"),
     ("loops_z80",                ["z88dk", "sjasmplus"],       "Z80 loops commented from what's known before them: LDIR, LDDR and CPIR (copy, clear or set with each byte copied to the next, copy last byte first, search, and a count that isn't known), and DJNZ loops that set, copy downwards, search, swap, wait for interrupts (HALT) or wait ('djnz $'), with the 'ld hl' and 'ld de' that load known addresses written as labels"),
     ("banks_z80",                ["z88dk", "sjasmplus"],       "two banks of Z80 code that both run at $8000, loaded separately (z88dk-z80asm's DEFS for a gap)"),
     ("crash_fixes_z80",          ["z88dk", "sjasmplus"],       "Z80 code that used to crash py8dis: expr() on the address in an instruction with a prefix, and an instruction cut off by the end of the data"),
@@ -398,11 +399,13 @@ WARNING_TESTS = [
                                 "for i in range(0, 4, 2): code_ptr(0x2022 + i)"),
     ("jump_table_suggestions_z80", "note: $808a: the JP (HL) there jumps through the table at $808b, but what its index can be isn't known. It seems to have 2 entries; to mark them, put this in the control file:\n"
                                 "for i in range(0, 4, 2): code_ptr(0x808b + i)"),
+    ("offset_table_suggestions_z80", "note: $80dc: the JP (HL) there jumps through a table of one-byte offsets at $80dd (each the offset from itself to where it points), but what its index can be isn't known. It seems to have 2 entries; to mark them, put this in the control file:\n"
+                                "for a in range(0x80dd, 0x80df): byte(a); expr(a, entry(a + get_u8_runtime(a)) + \" - $\")"),
 ]
 
 # The assembler a warning test's control file is run with, if it isn't
 # beebasm (e.g. for Z80 code)
-WARNING_TEST_ASSEMBLERS = {"jump_table_suggestions_z80": "--z88dk", "untraced_code_z80": "--z88dk"}
+WARNING_TEST_ASSEMBLERS = {"jump_table_suggestions_z80": "--z88dk", "untraced_code_z80": "--z88dk", "offset_table_suggestions_z80": "--z88dk"}
 
 # The program each assembler needs: if it isn't on the PATH, the output
 # isn't assembled (see run_test()). ca65 is run through cl65, which runs

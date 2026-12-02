@@ -504,7 +504,7 @@ l031e:
     ret nz                                                            ; 032b: c0          .
 ; $032c referenced 1 time by $0327
 l032c:
-    ld hl,$0239                                                       ; 032c: 21 39 02    !9.
+    ld hl,k_unshifted                                                 ; 032c: 21 39 02    !9.
     add hl,de                                                         ; 032f: 19          .
     scf                                                               ; 0330: 37          7
     ld a,(hl)                                                         ; 0331: 7e          ~
@@ -1785,7 +1785,7 @@ prmain:
     jr nc,l0a59                                                       ; 0a02: 30 55       0U
     ld d,0                                                            ; 0a04: 16 00       ..
     ld e,a                                                            ; 0a06: 5f          _
-    ld hl,$0a0b                                                       ; 0a07: 21 0b 0a    !..
+    ld hl,l0a11 - 6                                                   ; 0a07: 21 0b 0a    !..
     add hl,de                                                         ; 0a0a: 19          .
     ld e,(hl)                                                         ; 0a0b: 5e          ^
     add hl,de                                                         ; 0a0c: 19          .
@@ -2902,7 +2902,7 @@ l0f8e:
 l0f92:
     ld e,a                                                            ; 0f92: 5f          _
     ld d,0                                                            ; 0f93: 16 00       ..
-    ld hl,$0f99                                                       ; 0f95: 21 99 0f    !..
+    ld hl,cursor - 7                                                  ; 0f95: 21 99 0f    !..
     add hl,de                                                         ; 0f98: 19          .
     ld e,(hl)                                                         ; 0f99: 5e          ^
     add hl,de                                                         ; 0f9a: 19          .
@@ -5008,7 +5008,7 @@ get_param:
     ld c,a                                                            ; 1b5e: 4f          O
     cp $20                                                            ; 1b5f: fe 20       .
     jr nc,separator                                                   ; 1b61: 30 0c       0.
-    ld hl,$1c00                                                       ; 1b63: 21 00 1c    !..
+    ld hl,command                                                     ; 1b63: 21 00 1c    !..
     ld b,0                                                            ; 1b66: 06 00       ..
     add hl,bc                                                         ; 1b68: 09          .
     ld c,(hl)                                                         ; 1b69: 4e          N
@@ -10181,7 +10181,7 @@ double_a:
     ld l,a                                                            ; 3391: 6f          o
 ; $3392 referenced 1 time by $3385
 ent_table:
-    ld de,$32de                                                       ; 3392: 11 de 32    ..2
+    ld de,addresses                                                   ; 3392: 11 de 32    ..2
     ld h,0                                                            ; 3395: 26 00       &.
     add hl,de                                                         ; 3397: 19          .
     ld e,(hl)                                                         ; 3398: 5e          ^
@@ -13022,6 +13022,7 @@ pydis_end:
     assert ((x_ptr+1) - err_nr) == $26
     assert (_if) == $1cf0
     assert (_out) == $1e7a
+    assert (addresses) == $32de
     assert (attributes+736) == $5ae0
     assert (bordcr - err_nr) == $0e
     assert (breg - err_nr) == $2d
@@ -13030,8 +13031,10 @@ pydis_end:
     assert (circle) == $2320
     assert (clear) == $1eac
     assert (cls) == $0d6b
+    assert (command) == $1c00
     assert (cont) == $1e5f
     assert (copy) == $0b1c
+    assert (cursor - 7) == $0f99
     assert (df_sz - err_nr) == $31
     assert (dim) == $2c02
     assert (eder) == $107f
@@ -13045,6 +13048,7 @@ pydis_end:
     assert (iderr) == $15c4
     assert (input) == $2089
     assert (k_data - err_nr) == -$2d
+    assert (k_unshifted) == $0239
     assert (kstate) == $5c00
     assert (kstate - err_nr) == -$3a
     assert (kyip) == $10a6
@@ -13052,6 +13056,7 @@ pydis_end:
     assert (l053f) == $053f
     assert (l09a1) == $09a1
     assert (l09c3) == $09c3
+    assert (l0a11 - 6) == $0a0b
     assert (l0a58) == $0a77
     assert (l0a5d) == $0a5d
     assert (l0a87) == $0a87
