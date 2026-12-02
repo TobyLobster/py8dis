@@ -1539,6 +1539,7 @@ section pydis, org = &1f00, filename = "starship_baron"
 
 .delay_loop
     ldx #2                                                            ; 289c: a2 02       ..  :179c[1]
+    ; Wait for 1281 cycles
 .delay_loop_outer_loop
     ldy #&7f                                                          ; 289e: a0 7f       ..  :179e[1]
 .delay_loop_inner_loop

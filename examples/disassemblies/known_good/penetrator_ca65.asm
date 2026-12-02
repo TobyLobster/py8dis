@@ -1611,6 +1611,7 @@ playNote:
 loop_c606b:
     lda SPKR                                                          ; 606b: ad 30 c0    -.@ ; Click the speaker
     ldy tempBlock+21                                                  ; 606e: a4 6b       $.
+    ; Wait for 13*Y-1 cycles
 ; $6070 referenced 1 time by $6075
 loop_c6070:
     nop                                                               ; 6070: ea          j
@@ -2353,6 +2354,7 @@ c64c4:
     lda #1                                                            ; 64cb: a9 01       ).
     sta tempBlock+20                                                  ; 64cd: 85 6a       ..
     ldx #0                                                            ; 64cf: a2 00       ".
+    ; Wait for 20552 cycles
 ; $64d1 referenced 1 time by $64db
 loop_c64d1:
     ldy #$10                                                          ; 64d1: a0 10        .
@@ -4300,6 +4302,7 @@ loop_c70e0:
     lda #$40                                                          ; 7103: a9 40       ).
     sta tempBlock+20                                                  ; 7105: 85 6a       ..
     ldx #0                                                            ; 7107: a2 00       ".
+    ; Wait for 1315391 cycles
 ; $7109 referenced 1 time by $7113
 loop_c7109:
     ldy #$10                                                          ; 7109: a0 10        .
@@ -4479,6 +4482,7 @@ gameShowPlayer:
     lda #$40                                                          ; 7238: a9 40       ).
     sta tempBlock+20                                                  ; 723a: 85 6a       ..
     ldx #0                                                            ; 723c: a2 00       ".
+    ; Wait for 1315391 cycles
 ; $723e referenced 1 time by $7248
 loop_c723e:
     ldy #$10                                                          ; 723e: a0 10        .

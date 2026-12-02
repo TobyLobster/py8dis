@@ -3550,6 +3550,7 @@ sub_cf7dd
     ; On Exit:
     ;     Y is preserved
     ldx #$0a                                                          ; f7dd: a2 0a       ..
+    ; Wait for 54 cycles
 ; $f7df referenced 1 time by $f7e0
 loop_cf7df
     dex                                                               ; f7df: ca          J

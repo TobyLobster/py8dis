@@ -4530,6 +4530,7 @@ pause
     ; On Entry:
     ;     A: 3, 5, $0a or $14
     sta temp3                                                         ; 2c5e: 85 8a       ..
+    ; Wait for 986144 to 6574299 cycles
 pauseloop1
     ldy #0                                                            ; 2c60: a0 00       ..
     ldx #0                                                            ; 2c62: a2 00       ..
@@ -4720,6 +4721,7 @@ checktitlepagekeys
     jsr string_keyhelp_end                                            ; 2db0: 20 88 2d     .-
     ldx #0                                                            ; 2db3: a2 00       ..
     ldy #0                                                            ; 2db5: a0 00       ..
+    ; Wait for 328703 cycles
 checktitlepagekeysdelay
     dex                                                               ; 2db7: ca          .
     bne checktitlepagekeysdelay                                       ; 2db8: d0 fd       ..

@@ -5850,6 +5850,7 @@ error_template_minus_1 = c96b3+1
     sta tube_data_register_3                                          ; 9ffa: 8d e5 fe    ...
     inx                                                               ; 9ffd: e8          .
     ldy #6                                                            ; 9ffe: a0 06       ..
+    ; Wait for 29 cycles
 ; &a000 referenced 1 time by &a001
 .loop_ca000
     dey                                                               ; a000: 88          .
@@ -7468,6 +7469,7 @@ la841 = ca840+1
     sec                                                               ; a95c: 38          8
     ror l0098                                                         ; a95d: 66 98       f.             ; Rotate in a set bit
     jsr sub_ca976                                                     ; a95f: 20 76 a9     v.
+    ; Wait for 5*X-1 cycles
 ; &a962 referenced 1 time by &a963
 .loop_ca962
     dex                                                               ; a962: ca          .
@@ -8924,6 +8926,7 @@ lb13f = cb13e+1
     tay                                                               ; b14f: a8          .              ; Y=&0a
     tax                                                               ; b150: aa          .              ; X=&0a
     sta l00b4                                                         ; b151: 85 b4       ..
+    ; Wait for 2970015 cycles
 ; &b153 referenced 3 times by &b154, &b157, &b15b
 .cb153
     dey                                                               ; b153: 88          .

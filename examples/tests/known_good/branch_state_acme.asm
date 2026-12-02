@@ -15,6 +15,7 @@ l0077   = $77
 pydis_start
 start
     ldy #8                                                            ; 2000: a0 08       ..  A:-- X:-- Y:08 n---z-
+    ; Wait for 39 cycles
 ; $2002 referenced 1 time by $2003
 loop_c2002
     dey                                                               ; 2002: 88          .   A:-- X:-- Y:0- n-----

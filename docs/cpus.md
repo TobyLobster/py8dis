@@ -74,7 +74,7 @@ A subroutine might do this if it pulls more than it has pushed (e.g. `pla` at it
 
 **Data after a call.** As on the 6502 (see [above](#data-after-a-jsr-on-the-6502)), py8dis finds subroutines that use the bytes after the CALL or RST that calls them, unless they have a hook: see [Data after a call on the Z80](#data-after-a-call-on-the-z80).
 
-**Loops.** As for the 6502's loops (see [snippets-and-hooks.md](snippets-and-hooks.md)), the Z80's that copy, set, search or wait get a comment before them (indented if the code before runs on into them), from what's known coming into them:
+**Loops.** As for the 6502's loops (see [snippets-and-hooks.md](snippets-and-hooks.md), which also describes the 6502's delay loops), the Z80's that copy, set, search or wait get a comment before them (indented if the code before runs on into them), from what's known coming into them:
 
 - LDIR, LDDR, CPIR and CPDR, from HL, DE, BC and A, if any of HL, DE and BC is known: e.g. `; Copy 8 bytes of memory from source to dest`, `; Search 10 bytes from table for $5a`, and, with each byte copied to the next (DE one more than HL, after `ld (hl),n`), `; Clear 16 bytes of memory from buffer onwards` or `; Set 16 bytes of memory from buffer onwards to 255`;
 - DJNZ loops that only store a value (or a byte they read) through HL, DE, IX or IY, stepping each by one: e.g. `; Set 11 bytes of memory from DE onwards to 32` before `ld (de),a : inc de : djnz loop`, a copy, or a swap (`; Swap 5 bytes of memory at HL with those at DE`); that compare A with (HL) and leave if it's equal (or not), `; Search 8 bytes from table for A`; that wait for interrupts with HALT, `; Wait for 50 interrupts`; or that wait with nothing in them (`djnz $`), `; Wait for 125 cycles`.

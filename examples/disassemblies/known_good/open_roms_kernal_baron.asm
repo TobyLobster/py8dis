@@ -3558,6 +3558,7 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     ; On Exit:
     ;     Y is preserved
     ldx #&0a                                                          ; f7dd: a2 0a       ..
+    ; Wait for 54 cycles
 ; &f7df referenced 1 time by &f7e0
 .loop_cf7df
     dex                                                               ; f7df: ca          J

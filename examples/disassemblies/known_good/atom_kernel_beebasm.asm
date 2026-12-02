@@ -2559,6 +2559,7 @@ lf9a3 = cf9a2+1
 ; &fd1d referenced 1 time by &fd26
 .loop_cfd1d
     sta ppi_control                                                   ; fd1d: 8d 03 b0    ...
+    ; Wait for 5*X-1 cycles
 ; &fd20 referenced 1 time by &fd21
 .loop_cfd20
     dex                                                               ; fd20: ca          .

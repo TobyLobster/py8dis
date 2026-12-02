@@ -9421,6 +9421,7 @@ le5b4 = le5b3+1
     iny                                                               ; eb2b: c8          .   ; Y=0
     sty system_via_register_b                                         ; eb2c: 8c 40 fe    .@.
     ldy #2                                                            ; eb2f: a0 02       ..
+    ; Wait for 9 cycles
 ; &eb31 referenced 1 time by &eb32
 .loop_ceb31
     dey                                                               ; eb31: 88          .
@@ -12916,6 +12917,7 @@ lf1a4 = lf1a3+1
     lda #5                                                            ; fb50: a9 05       ..
     sta serial_ula_set_baud_cassette_and_motor                        ; fb52: 8d 10 fe    ...
     ldx #&ff                                                          ; fb55: a2 ff       ..
+    ; Wait for 1274 cycles
 ; &fb57 referenced 1 time by &fb58
 .loop_cfb57
     dex                                                               ; fb57: ca          .
