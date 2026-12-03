@@ -2193,6 +2193,7 @@ c6448
     sec                                                               // 6468: 38          .
     sbc tempBlock                                                     // 6469: e5 56       e.
     bcs c6473                                                         // 646b: b0 06       0.
+    // Negate A
     eor #$ff                                                          // 646d: 49 ff       ..
     adc #1                                                            // 646f: 69 01       ..
     ldy #0                                                            // 6471: a0 00        .
@@ -2206,6 +2207,7 @@ c6473
     sec                                                               // 647c: 38          .
     sbc tempBlock+2                                                   // 647d: e5 58       e.
     bcs c6488                                                         // 647f: b0 07       0.
+    // Negate A
     eor #$ff                                                          // 6481: 49 ff       ..
     adc #1                                                            // 6483: 69 01       ..
     ldy #0                                                            // 6485: a0 00        .
@@ -7458,6 +7460,7 @@ toHex
 sub_c8552
     // On Entry:
     //     A and X are inputs
+    // Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and #$0f                                                          // 8552: 29 0f       ..
     cmp #$0a                                                          // 8554: c9 0a       I.
     bcc c855a                                                         // 8556: 90 02       ..

@@ -693,6 +693,7 @@ l03f8:
     ld c,(hl)                                                         ; 040f: 4e          N
     inc hl                                                            ; 0410: 23          #
     ld b,(hl)                                                         ; 0411: 46          F
+    ; Set A to $ff if bit 7 of B is set, otherwise 0
     ld a,b                                                            ; 0412: 78          x
     rla                                                               ; 0413: 17          .
     sbc a,a                                                           ; 0414: 9f          .
@@ -2041,10 +2042,12 @@ l0b3e:
     ; On Exit:
     ;     carry: clear
     rr b                                                              ; 0b3e: cb 18       ..
+    ; Set A to $0f if bit 0 of B was set, otherwise 0
     sbc a,a                                                           ; 0b40: 9f          .
     and $0f                                                           ; 0b41: e6 0f       ..
     ld c,a                                                            ; 0b43: 4f          O
     rr b                                                              ; 0b44: cb 18       ..
+    ; Set A to $f0 if bit 0 of B was set, otherwise 0
     sbc a,a                                                           ; 0b46: 9f          .
     and $f0                                                           ; 0b47: e6 f0       ..
     or c                                                              ; 0b49: b1          .
@@ -2117,6 +2120,7 @@ l0b87:
     inc b                                                             ; 0b97: 04          .
 ; $0b98 referenced 1 time by $0b95
 l0b98:
+    ; Set A to $ff if bit 1 of A is set, otherwise 0
     rra                                                               ; 0b98: 1f          .
     rra                                                               ; 0b99: 1f          .
     sbc a,a                                                           ; 0b9a: 9f          .
@@ -6384,6 +6388,7 @@ l2257:
 l2258:
     ld a,c                                                            ; 2258: 79          y
     call cochng                                                       ; 2259: cd 6c 22    .l"
+    ; Set A to $ff if D > 7, otherwise 0
     ld a,7                                                            ; 225c: 3e 07       >.
     cp d                                                              ; 225e: ba          .
     sbc a,a                                                           ; 225f: 9f          .
@@ -6392,6 +6397,7 @@ l2258:
     rlca                                                              ; 2264: 07          .
     and $50                                                           ; 2265: e6 50       .P
     ld b,a                                                            ; 2267: 47          G
+    ; Set A to $ff if D > 8, otherwise 0
     ld a,8                                                            ; 2268: 3e 08       >.
     cp d                                                              ; 226a: ba          .
     sbc a,a                                                           ; 226b: 9f          .
@@ -6411,6 +6417,7 @@ cochng:
 
 ; $2273 referenced 1 time by $221b
 l2273:
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 2273: 9f          .
     ld a,d                                                            ; 2274: 7a          z
     rrca                                                              ; 2275: 0f          .
@@ -8757,6 +8764,7 @@ e_to_fp:
     rlca                                                              ; 2d4f: 07          .
     rrca                                                              ; 2d50: 0f          .
     jr nc,l2d55                                                       ; 2d51: 30 02       0.
+    ; Negate A
     cpl                                                               ; 2d53: 2f          /
     inc a                                                             ; 2d54: 3c          <
 ; $2d55 referenced 1 time by $2d51
@@ -8883,6 +8891,7 @@ fpbcint:
     ex de,hl                                                          ; 2db2: eb          .
     ld b,(hl)                                                         ; 2db3: 46          F
     call fetchi                                                       ; 2db4: cd 7f 2d    ..-
+    ; Set A to -B
     xor a                                                             ; 2db7: af          .
     sub b                                                             ; 2db8: 90          .
     bit 7,c                                                           ; 2db9: cb 79       .y
@@ -8898,6 +8907,7 @@ l2dc1:
     ; On Entry:
     ;     A and carry are inputs
     ld d,a                                                            ; 2dc1: 57          W
+    ; Set A to $ff if bit 7 of A is set, otherwise 0
     rla                                                               ; 2dc2: 17          .
     sbc a,a                                                           ; 2dc3: 9f          .
     ld e,a                                                            ; 2dc4: 5f          _
@@ -9026,6 +9036,7 @@ l2e24:
     push hl                                                           ; 2e44: e5          .
     ld (membot+15),a                                                  ; 2e45: 32 a1 5c    2.\
     dec a                                                             ; 2e48: 3d          =
+    ; Set A to 0 if bit 7 of A is set, otherwise 1
     rla                                                               ; 2e49: 17          .
     sbc a,a                                                           ; 2e4a: 9f          .
     inc a                                                             ; 2e4b: 3c          <
@@ -9221,6 +9232,7 @@ l2f46:
 l2f4a:
     ; On Entry:
     ;     BC and HL are inputs
+    ; Set A to -B
     xor a                                                             ; 2f4a: af          .
     sub b                                                             ; 2f4b: 90          .
     jp m,l2f52                                                        ; 2f4c: fa 52 2f    .R/
@@ -9935,6 +9947,7 @@ x80_ftrn:
 ; $3221 referenced 1 time by $302f
 l3221:
     jp nz,l303c                                                       ; 3221: c2 3c 30    .<0
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 3224: 9f          .
     ld c,a                                                            ; 3225: 4f          O
     inc a                                                             ; 3226: 3c          <
@@ -9959,6 +9972,7 @@ fptrunct:
     cp $91                                                            ; 323d: fe 91       ..
     jr nc,x_large                                                     ; 323f: 30 2c       0,
     push de                                                           ; 3241: d5          .
+    ; Set A to $90 - A
     cpl                                                               ; 3242: 2f          /
     add a,$91                                                         ; 3243: c6 91       ..
     inc hl                                                            ; 3245: 23          #
@@ -10449,6 +10463,7 @@ x80_fsgn:
     inc hl                                                            ; 347a: 23          #
     rl (hl)                                                           ; 347b: cb 16       ..
     dec hl                                                            ; 347d: 2b          +
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 347e: 9f          .
 ; $347f referenced 1 time by $3470
 l347f:
@@ -10763,6 +10778,7 @@ report_b2:
 x80_fval:
     rst $18                                                           ; 35b1: df          .
     push hl                                                           ; 35b2: e5          .
+    ; Set A to $ff if B >= $1d, otherwise 0
     ld a,b                                                            ; 35b3: 78          x
     add a,$e3                                                         ; 35b4: c6 e3       ..
     sbc a,a                                                           ; 35b6: 9f          .
@@ -10877,6 +10893,7 @@ x80_fjp:
 ; $365c referenced 1 time by $3656
 jump_2:
     ld e,(hl)                                                         ; 365c: 5e          ^
+    ; Sign-extend E into DE
     ld a,e                                                            ; 365d: 7b          {
     rla                                                               ; 365e: 17          .
     sbc a,a                                                           ; 365f: 9f          .
@@ -11357,6 +11374,7 @@ l388b:
     ;     A and DE are inputs
     ; On Exit:
     ;     HL is preserved
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and $0f                                                           ; 388b: e6 0f       ..
     cp $0a                                                            ; 388d: fe 0a       ..
     jr c,l3893                                                        ; 388f: 38 02       8.

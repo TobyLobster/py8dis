@@ -510,6 +510,7 @@ sub_c80c8
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and #$0f                                                          ; 20c8: 29 0f       ).  :80c8[1]
     cmp #$0a                                                          ; 20ca: c9 0a       ..  :80ca[1]
     bcc c80d0                                                         ; 20cc: 90 02       ..  :80cc[1]
@@ -2810,6 +2811,7 @@ c8d41
     jsr nmi_handler2_rom_end                                          ; 2d41: 20 fb 90     .. :8d41[1]
     sta l00cf                                                         ; 2d44: 85 cf       ..  :8d44[1]
     sbc l00a3                                                         ; 2d46: e5 a3       ..  :8d46[1]
+    ; Negate A
     eor #$ff                                                          ; 2d48: 49 ff       I.  :8d48[1]
     clc                                                               ; 2d4a: 18          .   :8d4a[1]
     adc #1                                                            ; 2d4b: 69 01       i.  :8d4b[1]

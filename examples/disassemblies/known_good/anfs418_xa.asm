@@ -3131,6 +3131,7 @@ sub_c9138
     //     A is an input
     // On Exit:
     //     X and Y are preserved
+    // Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and #$0f                                                          // 9138: 29 0f       ).
     cmp #$0a                                                          // 913a: c9 0a       ..
     bcc c9140                                                         // 913c: 90 02       ..
@@ -9918,6 +9919,7 @@ cb6c6
 // $b6ea referenced 1 time by $b6e3
 cb6ea
     lda l10cf                                                         // b6ea: ad cf 10    ...
+    // Negate A
     eor #$ff                                                          // b6ed: 49 ff       I.
     clc                                                               // b6ef: 18          .
     adc #1                                                            // b6f0: 69 01       i.

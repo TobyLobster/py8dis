@@ -38,7 +38,7 @@ start:
     rst $10                                                           ; 8010: d7          .   ; Print 5 (AT's column)
     ld de,message                                                     ; 8011: 11 76 80    .v.
     ld bc,message_end - message                                       ; 8014: 01 06 00    ...
-    call pr_string                                                    ; 8017: cd 3c 20    .<  ; Print a string
+    call pr_string                                                    ; 8017: cd 3c 20    .<  ; Print "Hello\n"
     rst $28                                                           ; 801a: ef          .
     db $a3                                                            ; 801b: a3          .   ; stk-pi/2
     db $34                                                            ; 801c: 34          4   ; stk-data

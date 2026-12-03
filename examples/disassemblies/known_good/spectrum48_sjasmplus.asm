@@ -693,6 +693,7 @@ beep:
     ld c,(hl)                                                         ; 040f: 4e          N   7 cycles
     inc hl                                                            ; 0410: 23          #   6 cycles
     ld b,(hl)                                                         ; 0411: 46          F   7 cycles
+    ; Set A to $ff if bit 7 of B is set, otherwise 0
     ld a,b                                                            ; 0412: 78          x   4 cycles
     rla                                                               ; 0413: 17          .   4 cycles
     sbc a,a                                                           ; 0414: 9f          .   4 cycles
@@ -1689,7 +1690,7 @@ sa_contrl:
     call chan_open                                                    ; 0973: cd 01 16    ... 17 cycles    ; Open a channel
     xor a                                                             ; 0976: af          .   4 cycles
     ld de,$09a1                                                       ; 0977: 11 a1 09    ... 10 cycles
-    call po_msg                                                       ; 097a: cd 0a 0c    ... 17 cycles    ; Print a message
+    call po_msg                                                       ; 097a: cd 0a 0c    ... 17 cycles    ; Print "Start tape, then press any key."
     set 5,(iy+tv_flag - err_nr)                                       ; 097d: fd cb 02... ... 23 cycles
     call wait_key                                                     ; 0981: cd d4 15    ... 17 cycles    ; Wait for a key
     push ix                                                           ; 0984: dd e5       ..  15 cycles
@@ -1964,10 +1965,12 @@ po_gr_2:
     ; On Exit:
     ;     carry: clear
     rr b                                                              ; 0b3e: cb 18       ..  8 cycles
+    ; Set A to $0f if bit 0 of B was set, otherwise 0
     sbc a,a                                                           ; 0b40: 9f          .   4 cycles
     and $0f                                                           ; 0b41: e6 0f       ..  7 cycles
     ld c,a                                                            ; 0b43: 4f          O   4 cycles
     rr b                                                              ; 0b44: cb 18       ..  8 cycles
+    ; Set A to $f0 if bit 0 of B was set, otherwise 0
     sbc a,a                                                           ; 0b46: 9f          .   4 cycles
     and $f0                                                           ; 0b47: e6 f0       ..  7 cycles
     or c                                                              ; 0b49: b1          .   4 cycles
@@ -2049,6 +2052,7 @@ pr_all_1:
     inc b                                                             ; 0ba3: 04          .   4 cycles
 ; $0ba4 referenced 1 time by $0ba1
 pr_all_2:
+    ; Set A to $ff if bit 1 of A is set, otherwise 0
     rra                                                               ; 0ba4: 1f          .   4 cycles
     rra                                                               ; 0ba5: 1f          .   4 cycles
     sbc a,a                                                           ; 0ba6: 9f          .   4 cycles
@@ -2259,7 +2263,7 @@ po_scr_2:
     call chan_open                                                    ; 0c9d: cd 01 16    ... 17 cycles    ; Open a channel
     xor a                                                             ; 0ca0: af          .   4 cycles
     ld de,$0cf8                                                       ; 0ca1: 11 f8 0c    ... 10 cycles
-    call po_msg                                                       ; 0ca4: cd 0a 0c    ... 17 cycles    ; Print a message
+    call po_msg                                                       ; 0ca4: cd 0a 0c    ... 17 cycles    ; Print "scroll?"
     set 5,(iy+tv_flag - err_nr)                                       ; 0ca7: fd cb 02... ... 23 cycles
     ld hl,$5c3b                                                       ; 0cab: 21 3b 5c    !;\ 10 cycles
     set 3,(hl)                                                        ; 0cae: cb de       ..  15 cycles
@@ -2674,6 +2678,7 @@ copy_1:
     add a,$20                                                         ; 0ec0: c6 20       .   7 cycles
     ld l,a                                                            ; 0ec2: 6f          o   4 cycles
     ccf                                                               ; 0ec3: 3f          ?   4 cycles
+    ; Set A to $f8 if the carry is set, otherwise 0
     sbc a,a                                                           ; 0ec4: 9f          .   4 cycles
     and $f8                                                           ; 0ec5: e6 f8       ..  7 cycles
     add a,h                                                           ; 0ec7: 84          .   4 cycles
@@ -2720,6 +2725,7 @@ copy_line:
     ; On Entry:
     ;     B: 1 to $ff
     ;     HL is an input
+    ; Set A to 2 if B < 3, otherwise 0
     ld a,b                                                            ; 0ef4: 78          x   4 cycles
     cp 3                                                              ; 0ef5: fe 03       ..  7 cycles
     sbc a,a                                                           ; 0ef7: 9f          .   4 cycles
@@ -3329,7 +3335,7 @@ ram_set:
     call cls                                                          ; 1292: cd 6b 0d    .k. 17 cycles    ; Clear the screen
     xor a                                                             ; 1295: af          .   4 cycles
     ld de,$1538                                                       ; 1296: 11 38 15    .8. 10 cycles
-    call po_msg                                                       ; 1299: cd 0a 0c    ... 17 cycles    ; Print a message
+    call po_msg                                                       ; 1299: cd 0a 0c    ... 17 cycles    ; Print CHR$ 127;" 1982 Sinclair Research Ltd"
     set 5,(iy+tv_flag - err_nr)                                       ; 129c: fd cb 02... ... 23 cycles
     jr main_1                                                         ; 12a0: 18 07       ..  12 cycles
 
@@ -3412,7 +3418,7 @@ main_5:
     call po_msg                                                       ; 1346: cd 0a 0c    ... 17 cycles    ; Print a message
     xor a                                                             ; 1349: af          .   4 cycles
     ld de,$1536                                                       ; 134a: 11 36 15    .6. 10 cycles
-    call po_msg                                                       ; 134d: cd 0a 0c    ... 17 cycles    ; Print a message
+    call po_msg                                                       ; 134d: cd 0a 0c    ... 17 cycles    ; Print ", "
     ld bc,(ppc)                                                       ; 1350: ed 4b 45... .KE 20 cycles
     call out_num_1                                                    ; 1354: cd 1b 1a    ... 17 cycles    ; Print a number from 0 to 9999
     ld a,$3a                                                          ; 1357: 3e 3a       >:  7 cycles
@@ -6218,6 +6224,7 @@ co_temp_a:
 co_temp_b:
     ld a,c                                                            ; 2258: 79          y   4 cycles
     call co_change                                                    ; 2259: cd 6c 22    .l" 17 cycles
+    ; Set A to $ff if D > 7, otherwise 0
     ld a,7                                                            ; 225c: 3e 07       >.  7 cycles
     cp d                                                              ; 225e: ba          .   4 cycles
     sbc a,a                                                           ; 225f: 9f          .   4 cycles
@@ -6226,6 +6233,7 @@ co_temp_b:
     rlca                                                              ; 2264: 07          .   4 cycles
     and $50                                                           ; 2265: e6 50       .P  7 cycles
     ld b,a                                                            ; 2267: 47          G   4 cycles
+    ; Set A to $ff if D > 8, otherwise 0
     ld a,8                                                            ; 2268: 3e 08       >.  7 cycles
     cp d                                                              ; 226a: ba          .   4 cycles
     sbc a,a                                                           ; 226b: 9f          .   4 cycles
@@ -6245,6 +6253,7 @@ co_change:
 
 ; $2273 referenced 1 time by $221b
 co_temp_c:
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 2273: 9f          .   4 cycles
     ld a,d                                                            ; 2274: 7a          z   4 cycles
     rrca                                                              ; 2275: 0f          .   4 cycles
@@ -8609,6 +8618,7 @@ e_to_fp:
     rlca                                                              ; 2d4f: 07          .   4 cycles
     rrca                                                              ; 2d50: 0f          .   4 cycles
     jr nc,e_save                                                      ; 2d51: 30 02       0.  7/12 cycles
+    ; Negate A
     cpl                                                               ; 2d53: 2f          /   4 cycles
     inc a                                                             ; 2d54: 3c          <   4 cycles
 ; $2d55 referenced 1 time by $2d51
@@ -8737,6 +8747,7 @@ fp_delete:
     ex de,hl                                                          ; 2db2: eb          .   4 cycles
     ld b,(hl)                                                         ; 2db3: 46          F   7 cycles
     call int_fetch                                                    ; 2db4: cd 7f 2d    ..- 17 cycles
+    ; Set A to -B
     xor a                                                             ; 2db7: af          .   4 cycles
     sub b                                                             ; 2db8: 90          .   4 cycles
     bit 7,c                                                           ; 2db9: cb 79       .y  8 cycles
@@ -8752,6 +8763,7 @@ log_2_pow_a:
     ; On Entry:
     ;     A and carry are inputs
     ld d,a                                                            ; 2dc1: 57          W   4 cycles
+    ; Set A to $ff if bit 7 of A is set, otherwise 0
     rla                                                               ; 2dc2: 17          .   4 cycles
     sbc a,a                                                           ; 2dc3: 9f          .   4 cycles
     ld e,a                                                            ; 2dc4: 5f          _   4 cycles
@@ -8888,6 +8900,7 @@ pf_small:
     push hl                                                           ; 2e43: e5          .   11 cycles
     ld (membot+15),a                                                  ; 2e44: 32 a1 5c    2.\ 13 cycles
     dec a                                                             ; 2e47: 3d          =   4 cycles
+    ; Set A to 0 if bit 7 of A is set, otherwise 1
     rla                                                               ; 2e48: 17          .   4 cycles
     sbc a,a                                                           ; 2e49: 9f          .   4 cycles
     inc a                                                             ; 2e4a: 3c          <   4 cycles
@@ -9083,6 +9096,7 @@ pf_not_e:
 pf_e_sbrn:
     ; On Entry:
     ;     BC and HL are inputs
+    ; Set A to -B
     xor a                                                             ; 2f4a: af          .   4 cycles
     sub b                                                             ; 2f4b: 90          .   4 cycles
     jp m,pf_out_lp                                                    ; 2f4c: fa 52 2f    .R/ 10 cycles
@@ -9337,6 +9351,7 @@ addition:
     rrca                                                              ; 302c: 0f          .   4 cycles
     adc a,0                                                           ; 302d: ce 00       ..  7 cycles
     jr nz,addn_oflw                                                   ; 302f: 20 0b        .  7/12 cycles
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 3031: 9f          .   4 cycles
     ld (hl),a                                                         ; 3032: 77          w   7 cycles
     inc hl                                                            ; 3033: 23          #   6 cycles
@@ -9824,6 +9839,7 @@ t_first:
 t_small:
     jr nc,x_large                                                     ; 323f: 30 2c       0,  7/12 cycles
     push de                                                           ; 3241: d5          .   11 cycles
+    ; Set A to $90 - A
     cpl                                                               ; 3242: 2f          /   4 cycles
     add a,$91                                                         ; 3243: c6 91       ..  7 cycles
     inc hl                                                            ; 3245: 23          #   6 cycles
@@ -10351,6 +10367,7 @@ sgn:
     inc hl                                                            ; 349a: 23          #   6 cycles
     rl (hl)                                                           ; 349b: cb 16       ..  15 cycles
     dec hl                                                            ; 349d: 2b          +   6 cycles
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 349e: 9f          .   4 cycles
     ld c,a                                                            ; 349f: 4f          O   4 cycles
     call int_store                                                    ; 34a0: cd 8e 2d    ..- 17 cycles
@@ -10664,6 +10681,7 @@ report_bd:
 val_str:
     ld hl,(ch_add)                                                    ; 35de: 2a 5d 5c    *]\ 16 cycles
     push hl                                                           ; 35e1: e5          .   11 cycles
+    ; Set A to $ff if B >= $1d, otherwise 0
     ld a,b                                                            ; 35e2: 78          x   4 cycles
     add a,$e3                                                         ; 35e3: c6 e3       ..  7 cycles
     sbc a,a                                                           ; 35e5: 9f          .   4 cycles
@@ -10772,6 +10790,7 @@ jump:
 ; $3687 referenced 1 time by $3681
 jump_2:
     ld e,(hl)                                                         ; 3687: 5e          ^   7 cycles
+    ; Sign-extend E into DE
     ld a,e                                                            ; 3688: 7b          {   4 cycles
     rla                                                               ; 3689: 17          .   4 cycles
     sbc a,a                                                           ; 368a: 9f          .   4 cycles

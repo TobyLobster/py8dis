@@ -314,6 +314,7 @@ OSCLI   = &fff7
     ;     X is an input
     ;     RAMBS, RAMBS+1, ROMBS and ROMBS+1 are inputs
     ldy #0                                         ; 8100: a0 00       ..
+    ; Copy X pages of memory from the address in ROMBS to the address in RAMBS
 .LOOP1
     lda (ROMBS),y                                  ; 8102: b1 7a       .z
     sta (RAMBS),y                                  ; 8104: 91 7c       .|
@@ -5158,6 +5159,8 @@ OSCLI   = &fff7
     sbc AA+1                                       ; 9d48: e5 1f       ..
     beq BITMOV                                     ; 9d4a: f0 11       ..
     sta GCA+1                                      ; 9d4c: 85 05       ..
+    ; Copy N pages of memory from the address in AA to the address in AD, N being GCA+1
+    ; (0 for 256)
 .MORMOV
     lda (AA),y                                     ; 9d4e: b1 1e       ..
     sta (AD),y                                     ; 9d50: 91 87       ..

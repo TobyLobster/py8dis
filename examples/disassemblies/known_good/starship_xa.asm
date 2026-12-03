@@ -1974,6 +1974,7 @@ continue
     clc                                                               // 2b1f: 18          .   :1a1f[1]
     lda starship_rotation                                             // 2b20: ad 02 0f    ... :1a20[1]
     bmi skip_inversion3                                               // 2b23: 30 04       0.  :1a23[1]
+    // Negate A
     eor #$ff                                                          // 2b25: 49 ff       I.  :1a25[1]
     adc #1                                                            // 2b27: 69 01       i.  :1a27[1]
 skip_inversion3
@@ -3691,8 +3692,8 @@ play_starship_engine_sound
     lda #9                                                            // 35e5: a9 09       ..  :24e5[1]
     clc                                                               // 35e7: 18          .   :24e7[1]
 skip_ceiling
+    // Set sound_10_volume to -A (16 bits)
     eor #$ff                                                          // 35e8: 49 ff       I.  :24e8[1]
-    // Set sound_10_volume to $ff01 + A (16 bits)
     adc #1                                                            // 35ea: 69 01       i.  :24ea[1]
     sta sound_10_volume_low                                           // 35ec: 8d f2 49    ..I :24ec[1]
     lda #$ff                                                          // 35ef: a9 ff       ..  :24ef[1]
@@ -3725,8 +3726,8 @@ skip_pitch_bend
     lda #$0f                                                          // 3620: a9 0f       ..  :2520[1]
     clc                                                               // 3622: 18          .   :2522[1]
 skip_ceiling1
+    // Set sound_1_volume to -A (16 bits)
     eor #$ff                                                          // 3623: 49 ff       I.  :2523[1]
-    // Set sound_1_volume to $ff01 + A (16 bits)
     adc #1                                                            // 3625: 69 01       i.  :2525[1]
     sta sound_1_volume_low                                            // 3627: 8d d2 21    ..! :2527[1]
     lda #$ff                                                          // 362a: a9 ff       ..  :252a[1]
@@ -3754,6 +3755,7 @@ play_escape_capsule_sound
     lda self_destruct_countdown                                       // 3659: ad 91 28    ..( :2559[1]
     lsr                                                               // 365c: 4a          J   :255c[1]
     lsr                                                               // 365d: 4a          J   :255d[1]
+    // Negate A
     eor #$ff                                                          // 365e: 49 ff       I.  :255e[1]
     clc                                                               // 3660: 18          .   :2560[1]
     adc #1                                                            // 3661: 69 01       i.  :2561[1]

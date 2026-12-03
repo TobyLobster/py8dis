@@ -3228,6 +3228,7 @@ lc4ab = lc4aa+1
     ldx l034d                                                         ; ce38: ae 4d 03    .M.
     beq cce4d                                                         ; ce3b: f0 10       ..
     ldy #0                                                            ; ce3d: a0 00       ..
+    ; Copy X pages of memory from the address in l00da to the address in l00d8
 ; &ce3f referenced 2 times by &ce44, &ce4b
 .cce3f
     lda (l00da),y                                                     ; ce3f: b1 da       ..
@@ -12482,6 +12483,7 @@ lf1a4 = lf1a3+1
     ; 
     ; Used on entry:
     ;     A: &f984 and
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     clc                                                               ; f983: 18          .
     and #&0f                                                          ; f984: 29 0f       ).
     adc #&30 ; '0'                                                    ; f986: 69 30       i0

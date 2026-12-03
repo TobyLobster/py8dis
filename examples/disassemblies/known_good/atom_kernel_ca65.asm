@@ -1493,6 +1493,7 @@ print_hex:
 print_hex_digit:
     ; On Entry:
     ;     A: value to print (bits 0-3)
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and #$0f                                                          ; f80b: 29 0f       ).
     cmp #$0a                                                          ; f80d: c9 0a       ..
     bcc cf813                                                         ; f80f: 90 02       ..

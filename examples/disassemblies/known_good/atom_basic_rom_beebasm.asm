@@ -1336,6 +1336,7 @@ lc596 = cc595+1
 .cc5f7
     lda int_workspace_stack_high+2,x                                  ; c5f7: b5 45       .E
 .print_hex_number
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
     cmp #&0a                                                          ; c5f9: c9 0a       ..
     bcc cc5ff                                                         ; c5fb: 90 02       ..
     adc #6                                                            ; c5fd: 69 06       i.  ; Carry is set, so adding 7

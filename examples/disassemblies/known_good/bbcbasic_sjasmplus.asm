@@ -2061,6 +2061,7 @@ rand:
     rlca                                                              ; 0dee: 07          .
     rlca                                                              ; 0def: 07          .
     ld (ix+3),a                                                       ; 0df0: dd 77 03    .w.
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 0df3: 9f          .
     ld (ix+4),a                                                       ; 0df4: dd 77 04    .w.
     call clear                                                        ; 0df7: cd f6 08    ...
@@ -4227,6 +4228,7 @@ hex_exec:
 hexout:
     ; On Entry:
     ;     A and DE are inputs
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and $0f                                                           ; 199c: e6 0f       ..
     add a,$90                                                         ; 199e: c6 90       ..
     daa                                                               ; 19a0: 27          '
@@ -4397,6 +4399,7 @@ grpa:
     ; Subtract DE + 1 from HL
     scf                                                               ; 1a8e: 37          7
     sbc hl,de                                                         ; 1a8f: ed 52       .R
+    ; Set A to $ff if bit 7 of L is set, otherwise 0
     ld a,l                                                            ; 1a91: 7d          }
     rla                                                               ; 1a92: 17          .
     sbc a,a                                                           ; 1a93: 9f          .
@@ -6266,6 +6269,7 @@ hexst2:
     jr z,hexst1                                                       ; 249b: 28 e9       (.
 ; $249d referenced 2 times by $2495, $2498
 hexst3:
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
     add a,$90                                                         ; 249d: c6 90       ..
     daa                                                               ; 249f: 27          '
     adc a,$40                                                         ; 24a0: ce 40       .@
@@ -7367,6 +7371,7 @@ sqr0:
     call c,add1_fpp                                                   ; 29f7: dc 8a 2f    ../
     pop bc                                                            ; 29fa: c1          .
     call c,incc                                                       ; 29fb: dc b2 2f    ../
+    ; Set A to $ff if bit 0 of A is set, otherwise 0
     rra                                                               ; 29fe: 1f          .
     sbc a,a                                                           ; 29ff: 9f          .
     add a,c                                                           ; 2a00: 81          .
@@ -7649,6 +7654,7 @@ ln4:
     sub $80                                                           ; 2bac: d6 80       ..
     jr z,ln3                                                          ; 2bae: 28 1b       (.
     jr nc,ln1                                                         ; 2bb0: 30 02       0.
+    ; Negate A
     cpl                                                               ; 2bb2: 2f          /
     inc a                                                             ; 2bb3: 3c          <
 ; $2bb4 referenced 1 time by $2bb0

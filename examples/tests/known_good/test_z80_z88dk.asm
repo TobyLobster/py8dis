@@ -201,6 +201,7 @@ start:
     sbc a,e                                                           ; 815f: 9b          .   4 cycles
     sbc a,h                                                           ; 8160: 9c          .   4 cycles
     sbc a,l                                                           ; 8161: 9d          .   4 cycles
+    ; Set A to $ff if the carry is set, otherwise 0
     sbc a,a                                                           ; 8162: 9f          .   4 cycles
     sbc a,(hl)                                                        ; 8163: 9e          .   7 cycles
     sbc a,$0f                                                         ; 8164: de 0f       ..  7 cycles

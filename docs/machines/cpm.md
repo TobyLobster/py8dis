@@ -16,13 +16,15 @@ go()
 
 **Names page zero**, if the program uses it: `warm_boot`, `iobyte`, `current_drive`, the BDOS's entry point `BDOS` (with `BDOS+1` for the address of the BDOS, which is the top of the memory programs can use, e.g. `ld hl,(BDOS+1)`), `default_fcb` and `second_fcb` (the file names in the command) and `default_dma` (the command's tail, and the default DMA buffer), with e.g. `default_fcb+1` for the bytes after them.
 
-**Comments calls to the BDOS** (`call BDOS`, or a jump, conditional or not) with what the function does, when its number in C is known, e.g. `call BDOS ; Print the string at DE, up to a '$'`, or `Write 'A' to the console` when E is known too. The `ld c,n` that sets C is given the function's name, as a constant:
+**Comments calls to the BDOS** (`call BDOS`, or a jump, conditional or not) with what the function does, when its number in C is known, e.g. `call BDOS ; Print the string at DE, up to a '$'`, or `Write 'A' to the console` when E is known too, or for C_WRITESTR with the string in the program, what it prints, e.g. `Print "Hello, world!\r\n"` (a carriage return, line feed or tab as `\r`, `\n` or `\t`, and any other control character described, e.g. `$07 (bell)`). The `ld c,n` that sets C is given the function's name, as a constant:
 
 ```
     ld de,message
     ld c,C_WRITESTR
-    call BDOS                ; Print the string at DE, up to a '$'
+    call BDOS                ; Print "Hello, world!\r\n"
 ```
+
+On the Z80, **a loop that prints** with C_WRITE (or C_RAWIO, or C_WRITESTR) is commented with what it prints, e.g. `; Print "Ready\r\n"` before `loop: ld a,(hl) : or a : ret z : ld e,a : push hl : ld c,2 : call BDOS : pop hl : inc hl : jr loop`, and so is a call to a routine of the program's that prints, with what it prints from what's known at the call (e.g. the string at HL), as for the ZX Spectrum (see [spectrum.md](spectrum.md) and `printsz80.py`). A routine given with `bdos_wrapper()` counts as the BDOS.
 
 The names are those of Digital Research's CP/M 3 documentation (see [seasip.info](https://www.seasip.info/Cpm/bdos.html)), for the functions of CP/M 2.2 and CP/M 3. `BDOS`, `C_WRITESTR` and the rest are in capitals, unless `config.set_upper_case_os_calls(False)` is used first (then `bdos` and `c_writestr`).
 

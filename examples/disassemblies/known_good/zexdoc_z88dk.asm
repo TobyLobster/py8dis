@@ -24,7 +24,7 @@ start:
     ld sp,hl                                                          ; 0116: f9          .
     ld de,msg1                                                        ; 0117: 11 da 1d    ...
     ld c,C_WRITESTR                                                   ; 011a: 0e 09       ..
-    call bdos                                                         ; 011c: cd ce 1d    ... ; Print the string at DE, up to a '$'
+    call bdos                                                         ; 011c: cd ce 1d    ... ; Print "Z80 instruction exerciser\n\r"
     ld hl,tests                                                       ; 011f: 21 3a 01    !:.
 ; $0122 referenced 1 time by $012c
 loop:
@@ -40,7 +40,7 @@ loop:
 done:
     ld de,msg2                                                        ; 012f: 11 f6 1d    ...
     ld c,C_WRITESTR                                                   ; 0132: 0e 09       ..
-    call bdos                                                         ; 0134: cd ce 1d    ... ; Print the string at DE, up to a '$'
+    call bdos                                                         ; 0134: cd ce 1d    ... ; Print "Tests complete"
     jp warm_boot                                                      ; 0137: c3 00 00    ...
 
 tests:
@@ -1252,11 +1252,11 @@ tlp2:
     jp z,tlpok                                                        ; 1b52: ca 71 1b    .q.
     ld de,ermsg1                                                      ; 1b55: 11 0c 1e    ...
     ld c,C_WRITESTR                                                   ; 1b58: 0e 09       ..
-    call bdos                                                         ; 1b5a: cd ce 1d    ... ; Print the string at DE, up to a '$'
+    call bdos                                                         ; 1b5a: cd ce 1d    ... ; Print "  ERROR **** crc expected:"
     call phex8                                                        ; 1b5d: cd 99 1d    ...
     ld de,ermsg2                                                      ; 1b60: 11 27 1e    .'.
     ld c,C_WRITESTR                                                   ; 1b63: 0e 09       ..
-    call bdos                                                         ; 1b65: cd ce 1d    ... ; Print the string at DE, up to a '$'
+    call bdos                                                         ; 1b65: cd ce 1d    ... ; Print " found:"
     ld hl,crcval                                                      ; 1b68: 21 85 1e    !..
     call phex8                                                        ; 1b6b: cd 99 1d    ...
     ld de,crlf                                                        ; 1b6e: 11 2f 1e    ./.
@@ -1725,6 +1725,7 @@ phex1:
     push bc                                                           ; 1db5: c5          .
     push de                                                           ; 1db6: d5          .
     push hl                                                           ; 1db7: e5          .
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'a' to 'f')
     and $0f                                                           ; 1db8: e6 0f       ..
     cp $0a                                                            ; 1dba: fe 0a       ..
     jp c,ph11                                                         ; 1dbc: da c1 1d    ...

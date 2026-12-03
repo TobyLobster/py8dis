@@ -490,6 +490,7 @@ l8004 = service_entry+1
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
     and #&0f                                                          ; 80c8: 29 0f       ).
     cmp #&0a                                                          ; 80ca: c9 0a       ..
     bcc c80d0                                                         ; 80cc: 90 02       ..
@@ -2790,6 +2791,7 @@ l8004 = service_entry+1
     jsr nmi_handler2_rom_end                                          ; 8d41: 20 fb 90     ..
     sta l00cf                                                         ; 8d44: 85 cf       ..
     sbc l00a3                                                         ; 8d46: e5 a3       ..
+    ; Negate A
     eor #&ff                                                          ; 8d48: 49 ff       I.
     clc                                                               ; 8d4a: 18          .
     adc #1                                                            ; 8d4b: 69 01       i.

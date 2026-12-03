@@ -6057,6 +6057,7 @@ loop_ca151
 ; $a158 referenced 2 times by $a152, $a166
 ca158
     lda l003f,x                                                       ; a158: b5 3f       .?
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
     cmp #$0a                                                          ; a15a: c9 0a       ..
     bcc ca160                                                         ; a15c: 90 02       ..
     adc #6                                                            ; a15e: 69 06       i.  ; Carry is set, so adding 7
@@ -11594,6 +11595,7 @@ sub_cbdb7
     ; On Entry:
     ;     A: 0 to $0f
     ;     l001e and l0023 are inputs
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
     cmp #$0a                                                          ; bdb7: c9 0a       ..
     bcc cbdbd                                                         ; bdb9: 90 02       ..
     adc #6                                                            ; bdbb: 69 06       i.  ; Carry is set, so adding 7

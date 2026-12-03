@@ -66,6 +66,59 @@ def add_print_routine(runtime_addr, chars, describe):
     session.current().extras.setdefault("print_routines", {})[runtime_addr] = (chars, describe)
 
 
+def describe_printed(routines, chars, targets, reads):
+    """The comment for printing the characters, from the describer of
+    the routine that writes them ('routines': {address: (..., the
+    describer, ...)}, see add_print_routine()), or None if it can't say
+    what they do (or there are none). (For the Z80's too, see
+    printsz80.py.)"""
+    if not chars:
+        return None
+    describe = routines[targets[0]][1]
+    if any(routines[t][1] is not describe for t in targets):
+        return None
+    # (The same characters again and again, e.g. 'Print 10 spaces' or
+    # 'Print "_", 40 times', said once: the shortest run that repeats,
+    # at least three times)
+    times = 1
+    for period in range(1, len(chars) // 3 + 1):
+        if len(chars) % period == 0 and chars == chars[:period] * (len(chars) // period) and targets == targets[:period] * (len(chars) // period):
+            times = len(chars) // period
+            chars, targets = chars[:period], targets[:period]
+            break
+    # (Only if every character means something there, e.g. not bytes
+    # sent to a disk drive)
+    described = describe(chars, targets, strict=True)
+    if not described:
+        return None
+    lines = [text for _, text in described]
+    if times > 1:
+        if len(lines) == 1:
+            if lines[0] in ('Print " "', "Print ' '"):
+                lines = ["Print {0} spaces".format(times)]
+            else:
+                lines = ["{0}, {1} times".format(lines[0], times)]
+        else:
+            lines = ["{0} times:".format(times)] + ["    " + line for line in lines]
+    # (A line that prints one character many times, e.g. a row of
+    # underscores, said as 'Print "_", 40 times')
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'Print (["\'])(.)\2{5,}\1', line)
+        if match:
+            count = len(line) - len("Print ''")
+            if match.group(2) == " ":
+                lines[i] = "Print {0} spaces".format(count)
+            else:
+                lines[i] = "Print {0}{1}{0}, {2} times".format(match.group(1), match.group(2), count)
+    if len(lines) > MAX_PRINT_LINES:
+        return None
+    # (Bytes read from a table last first, which the data shows
+    # backwards, e.g. "YGRENE")
+    if len(reads) >= 2 and all(b < a for a, b in zip(reads, reads[1:])):
+        lines.append("(read from the table last byte first)")
+    return "\n".join(lines)
+
+
 class _Unknown(Exception):
     """Following the code needs something that isn't known."""
     pass
@@ -308,54 +361,8 @@ class Prints6502:
         return known
 
     def _describe(self, chars, targets, reads):
-        """The comment for printing the characters, from the describer of
-        the routine that writes them (see add_print_routine()), or None if
-        it can't say what they do (or there are none)."""
-        if not chars:
-            return None
-        describe = self.print_routines[targets[0]][1]
-        if any(self.print_routines[t][1] is not describe for t in targets):
-            return None
-        # (The same characters again and again, e.g. 'Print 10 spaces' or
-        # 'Print "_", 40 times', said once: the shortest run that repeats,
-        # at least three times)
-        times = 1
-        for period in range(1, len(chars) // 3 + 1):
-            if len(chars) % period == 0 and chars == chars[:period] * (len(chars) // period) and targets == targets[:period] * (len(chars) // period):
-                times = len(chars) // period
-                chars, targets = chars[:period], targets[:period]
-                break
-        # (Only if every character means something there, e.g. not bytes
-        # sent to a disk drive)
-        described = describe(chars, targets, strict=True)
-        if not described:
-            return None
-        lines = [text for _, text in described]
-        if times > 1:
-            if len(lines) == 1:
-                if lines[0] in ('Print " "', "Print ' '"):
-                    lines = ["Print {0} spaces".format(times)]
-                else:
-                    lines = ["{0}, {1} times".format(lines[0], times)]
-            else:
-                lines = ["{0} times:".format(times)] + ["    " + line for line in lines]
-        # (A line that prints one character many times, e.g. a row of
-        # underscores, said as 'Print "_", 40 times')
-        for i, line in enumerate(lines):
-            match = re.fullmatch(r'Print (["\'])(.)\2{5,}\1', line)
-            if match:
-                count = len(line) - len("Print ''")
-                if match.group(2) == " ":
-                    lines[i] = "Print {0} spaces".format(count)
-                else:
-                    lines[i] = "Print {0}{1}{0}, {2} times".format(match.group(1), match.group(2), count)
-        if len(lines) > MAX_PRINT_LINES:
-            return None
-        # (Bytes read from a table last first, which the data shows
-        # backwards, e.g. "YGRENE")
-        if len(reads) >= 2 and all(b < a for a, b in zip(reads, reads[1:])):
-            lines.append("(read from the table last byte first)")
-        return "\n".join(lines)
+        """The comment for printing the characters (see describe_printed())."""
+        return describe_printed(self.print_routines, chars, targets, reads)
 
     # ********************************************************************************************
     # Following the code

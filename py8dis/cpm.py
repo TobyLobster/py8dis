@@ -162,6 +162,95 @@ def character_description(c):
         return "$%02X (%s)" % (c, _CONTROL_CHARACTERS[c])
     return "$%02X" % c
 
+def describe_characters(chars, targets=None, single_characters=True, strict=False):
+    """What writing the characters (numbers, or None for one that isn't
+    known) to the console does, as [(0, the text)]: e.g. 'Print "Hello,
+    world!\\r\\n"', printable characters in quotes, with a carriage return,
+    line feed or tab in them as '\\r', '\\n' or '\\t', and any other
+    character described (see character_description()), e.g. 'Print $07
+    (bell)'. With 'strict', None if a character isn't known, or is a control
+    character with no name in _CONTROL_CHARACTERS, or isn't ASCII; otherwise
+    an unknown character is '?'. (Used for loops that print, see
+    printsz80.py, and C_WRITESTR's comments; 'targets' and
+    'single_characters' aren't used.)"""
+    if not chars:
+        return None
+    items = []
+    text = []
+
+    def flush():
+        if text:
+            joined = "".join(text)
+            quote = "'" if '"' in joined and "'" not in joined else '"'
+            items.append(quote + joined + quote)
+            del text[:]
+
+    for c in chars:
+        if c is None:
+            if strict:
+                return None
+            flush()
+            items.append("?")
+        elif c in _ESCAPES:
+            text.append(_ESCAPES[c])
+        elif utils.isprint(c) and c != 0x5c:
+            text.append(chr(c))
+        else:
+            if strict and (c >= 0x7f or (c < 0x20 and c not in _CONTROL_CHARACTERS)):
+                return None
+            flush()
+            items.append(character_description(c))
+    flush()
+    return [(0, "Print " + ", ".join(items))]
+
+# The characters written as an escape in quotes (see describe_characters())
+_ESCAPES = {0x0d: "\\r", 0x0a: "\\n", 0x09: "\\t"}
+
+def string_characters(start, read):
+    """The characters C_WRITESTR prints: the string at 'start' (a runtime
+    address), up to a '$', or None if a byte isn't known (by 'read', which
+    reads the byte at a runtime address), or there's no '$' in 256 bytes."""
+    if start is None:
+        return None
+    chars = []
+    for i in range(256):
+        byte = read((start + i) & 0xffff)
+        if byte is None:
+            return None
+        if byte == ord("$"):
+            return chars
+        chars.append(byte)
+    return None
+
+def _read(address):
+    """The byte at a runtime address, if it's loaded, else None."""
+    binary_addr, _ = movemanager.r2b(RuntimeAddr(address & 0xffff))
+    if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+        return None
+    return session.current().memory.binary[binary_addr]
+
+def _bdos_characters(register):
+    """What a call to the BDOS (or a wrapper, with the function number in
+    'register') prints, for loops that print (see printsz80.py): the
+    character in E for C_WRITE, and C_RAWIO with E a character, and the
+    string at DE for C_WRITESTR; otherwise None."""
+    def characters(registers, read):
+        number, e = registers.get(register), registers.get("e")
+        if number in (2, 6) and e is not None and (number == 2 or e < 0xfd):
+            return [e]
+        if number == 9 and registers.get("d") is not None and e is not None:
+            return string_characters(registers["d"] << 8 | e, read)
+        return None
+    return characters
+
+def _add_print_routine(runtime_addr, register):
+    """Say that the routine at runtime_addr (the BDOS or a wrapper) prints,
+    with the function number in 'register', for loops that print (see
+    printsz80.py): it changes every register."""
+    import printsz80
+    printsz80.add_print_routine(runtime_addr, _bdos_characters(register), describe_characters,
+                                ("b", "c", "d", "e", "h", "l"))
+
 def bdos_name():
     """The name of the BDOS's entry point: BDOS (or bdos, with
     config.set_upper_case_os_calls(False))."""
@@ -265,6 +354,7 @@ def cpm():
 
     # The calls are commented once the code is traced
     session.current().trace.analysis_hooks.append(_analysis)
+    _add_print_routine(BDOS_ENTRY, "c")
 
 def bdos_wrapper(runtime_addr, register="c"):
     """Say that the routine at runtime_addr calls the BDOS (see cpm()), with
@@ -277,6 +367,7 @@ def bdos_wrapper(runtime_addr, register="c"):
     if register not in ("a", "c"):
         utils.die("cpm.bdos_wrapper({0}, {1!r}): the register must be \"a\" or \"c\"".format(config.get_assembler().hex(runtime_addr), register))
     session.current().extras["cpm.wrappers"][RuntimeAddr(runtime_addr)] = register
+    _add_print_routine(runtime_addr, register)
 
 
 # ************************************************************************************************
@@ -414,12 +505,19 @@ def _bdos_call(binary_addr, runtime_addr, register, state, loads):
             description = "Select drive %s:" % chr(ord("A") + e)
         elif number == 32 and e == 0xff:
             description = "Get the user number (into A)"
+        elif number == 9 and state["d"] is not None:
+            # (What's printed, if the string's in the binary: e.g. 'Print
+            # "Hello\\r\\n"')
+            described = describe_characters(string_characters(state["d"] << 8 | e, _read), strict=True)
+            if described:
+                description = described[0][1]
     disassembly.comment(runtime_addr, description, align=Align.INLINE, word_wrap=False, auto_generated=True)
 
     # The address in DE, if the function takes one, it's known, and an 'ld
     # de,nn' loaded it
     if de_use not in (STRING, BUFFER, FCB, DMA) or state["d"] is None or e is None:
         return
+
     de = state["d"] << 8 | e
     operand = _load_operand(loads, "de", de)
     if operand is None:

@@ -2143,6 +2143,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     bcc skip15                                                        ; 1dc6: 90 02       ..
     lda #8                                                            ; 1dc8: a9 08       ..
 .skip15
+    ; Set A to 9 - A
     eor #&ff                                                          ; 1dca: 49 ff       I.
     sec                                                               ; 1dcc: 38          8
     adc #9                                                            ; 1dcd: 69 09       i.             ; Carry is set, so adding 10
@@ -2449,6 +2450,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     bcc skip16                                                        ; 1f8f: 90 02       ..
     lda #6                                                            ; 1f91: a9 06       ..
 .skip16
+    ; Set A to 2 - A
     eor #&ff                                                          ; 1f93: 49 ff       I.
     sec                                                               ; 1f95: 38          8
     adc #2                                                            ; 1f96: 69 02       i.             ; Carry is set, so adding 3

@@ -143,6 +143,9 @@ class Arith6502:
         run that comment_multiplication() has commented."""
         classifications = session.current().classifications.classifications
         multiplied = getattr(self, "multiplied", set())
+        # (The binary addresses of the runs commented, which
+        # idioms6502.Idioms6502 leaves alone)
+        self.arithmetic_done = set()
         for range_start, range_end in memorymanager.loaded_ranges():
             binary_addr = range_start
             while binary_addr < range_end:
@@ -158,6 +161,7 @@ class Arith6502:
                         if text is not None:
                             disassembly.comment_binary(BinaryAddr(binary_addr), text, word_wrap=True, indent=1,
                                                        align=Align.AFTER_LABEL, auto_generated=True)
+                            self.arithmetic_done |= set(range(binary_addr, end))
                         binary_addr = end
                         continue
                 binary_addr += c.length()
@@ -269,7 +273,15 @@ class Arith6502:
         i = 0
         source = None
         carry = None
-        if run[0][2] in ("txa", "tya"):
+        # ('eor #$ff' first: what's added is ~A, see _negated_text())
+        negated = False
+        if run[0][2] == "eor":
+            byte = self._byte(run[0][0], run[0][1])
+            if byte is None or byte.kind != "imm" or byte.value != 0xff:
+                return None
+            negated = True
+            i = 1
+        elif run[0][2] in ("txa", "tya"):
             source = self._register(run[0][0], run[0][2][1])
             i = 1
         # The low byte: [clc|sec] [lda a] [clc|sec] adc|sbc b : sta c
@@ -277,7 +289,7 @@ class Arith6502:
         while i < len(run) and run[i][2] in ("clc", "sec", "lda"):
             mnemonic = run[i][2]
             if mnemonic == "lda":
-                if first is not None or source is not None:
+                if first is not None or source is not None or negated:
                     return None
                 first = self._byte(run[i][0], run[i][1])
                 if first is None:
@@ -333,6 +345,9 @@ class Arith6502:
         if self._decimal(run[0][0]):
             return None
         end = self._after(run, i - 1)
+        if negated:
+            text = _negated_text(op, carry, firsts, seconds, results)
+            return None if text is None else (end, text)
         return end, _add_text(op, carry, firsts, seconds, results)
 
     def _register(self, binary_addr, register):
@@ -863,6 +878,30 @@ def _add_text(op, carry, firsts, seconds, results):
     if first_text == "":
         return utils.LazyString("Set %s to -%s %s", result_text, second_text, suffix)
     return utils.LazyString("Set %s to %s %s %s %s", result_text, first_text, "+" if add else "-", second_text, suffix)
+
+
+def _negated_text(op, carry, firsts, seconds, results):
+    """The comment for an addition that starts with 'eor #$ff' (see
+    _add_text()), so its first number's low byte is ~A, the rest of it and
+    the second number being immediate: ~A is 255 - A, so it sets the result
+    to a constant minus A, e.g. 'Set volume to -A (16 bits)'. None for
+    anything else (e.g. a subtraction)."""
+    if op != "adc" or _repeats(results):
+        return None
+    if any(byte is not None and byte.kind != "imm" for byte in firsts[1:] + seconds):
+        return None
+    bits = 8 * len(results)
+    total = 0xff + int(carry)
+    for n, byte in enumerate(firsts[1:], 1):
+        total += 0 if byte is None else byte.value << (8 * n)
+    for n, byte in enumerate(seconds):
+        total += 0 if byte is None else byte.value << (8 * n)
+    total &= (1 << bits) - 1
+    names, suffix = _names([results], results)
+    if total == 0:
+        return utils.LazyString("Set %s to -A %s", names[0], suffix)
+    hex_text = config.get_assembler().hex2(total) if total <= 0xff else config.get_assembler().hex4(total)
+    return utils.LazyString("Set %s to %s - A %s", names[0], str(total) if total < 10 else hex_text, suffix)
 
 
 def _score(firsts, seconds, results):

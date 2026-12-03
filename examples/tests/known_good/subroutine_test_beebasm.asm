@@ -93,6 +93,7 @@ OSWRCH  = &ffee
 .print_hex_digit
     ; On Entry:
     ;     A: 0 to &0f
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F'), using decimal mode
     sed                                                               ; 2050: f8          .
     cmp #&0a                                                          ; 2051: c9 0a       ..
     adc #'0'                                                          ; 2053: 69 30       i0

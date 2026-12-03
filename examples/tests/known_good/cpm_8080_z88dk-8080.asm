@@ -21,7 +21,7 @@ pydis_start:
     sphl                                                              ; 0103: f9          .
     lxi d, message                                                    ; 0104: 11 68 01    .h.
     mvi c, C_WRITESTR                                                 ; 0107: 0e 09       ..
-    call BDOS                                                         ; 0109: cd 05 00    ... ; Print the string at DE, up to a '$'
+    call BDOS                                                         ; 0109: cd 05 00    ... ; Print "Hello, world\r\n"
     mvi e, $41 ; 'A'                                                  ; 010c: 1e 41       .A
     mvi c, C_WRITE                                                    ; 010e: 0e 02       ..
     call BDOS                                                         ; 0110: cd 05 00    ... ; Write 'A' to the console
@@ -64,7 +64,7 @@ file:
     rnz                                                               ; 015f: c0          .
     lxi d, message_2                                                  ; 0160: 11 77 01    .w.
     mvi c, C_WRITESTR                                                 ; 0163: 0e 09       ..
-    jmp BDOS                                                          ; 0165: c3 05 00    ... ; Print the string at DE, up to a '$'
+    jmp BDOS                                                          ; 0165: c3 05 00    ... ; Print "File not found"
 
 message:
     db "Hello, world", $0d, $0a, "$"                                  ; 0168: 48 65 6c... Hel

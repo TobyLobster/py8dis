@@ -4356,12 +4356,15 @@ cfaf1
     lsr a                                                             ; faf4: 4a          j
     lsr a                                                             ; faf5: 4a          j
     lsr a                                                             ; faf6: 4a          j
+    ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F'), using decimal mode
     cmp #$0a                                                          ; faf7: c9 0a       I.
     adc #$30 ; '0'                                                    ; faf9: 69 30       .0  ; A=character to output
     cld                                                               ; fafb: d8          X
     jsr CHROUT                                                        ; fafc: 20 d2 ff     R. ; Output a character
     sed                                                               ; faff: f8          .
     pla                                                               ; fb00: 68          .
+    ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F'), using
+    ; decimal mode
     and #$0f                                                          ; fb01: 29 0f       ).
     cmp #$0a                                                          ; fb03: c9 0a       I.
     adc #$30 ; '0'                                                    ; fb05: 69 30       .0  ; A=character to output

@@ -45,6 +45,7 @@ import cpuz80
 import cpuz80state
 import memorymanager
 import movemanager
+import printsz80
 import session
 import utils
 from binaryaddrtype import BinaryAddrType
@@ -365,6 +366,164 @@ def print_hook(runtime_addr, state, subroutine):
     extras["spectrum.print_parameters"] = (runtime_addr, pending)
     comment(runtime_addr, subroutine.title if description is None else "Print " + description, inline=True)
 
+# The control codes followed by parameters, as Spectrum BASIC writes them in
+# a PRINT (for describe_characters())
+_CONTROL_KEYWORDS = {0x10: "INK", 0x11: "PAPER", 0x12: "FLASH", 0x13: "BRIGHT", 0x14: "INVERSE", 0x15: "OVER",
+                     0x16: "AT", 0x17: "TAB"}
+
+
+def describe_characters(chars, targets=None, single_characters=True, strict=False):
+    """What printing the characters (numbers, or None for one that isn't
+    known) with RST $10 does, as [(0, the text)], as Spectrum BASIC's PRINT
+    would write it: e.g. 'Print AT 10,5;"Hello"'. Printable characters are
+    in quotes (ENTER as '\\n'), the control codes that take parameters are
+    e.g. 'INK 2' or 'AT 10,5', the comma control code is a comma, and any
+    other character is e.g. 'CHR$ 127' (the copyright sign). With 'strict',
+    None if a character isn't known, a control code that takes parameters
+    hasn't all of them, or a control code means nothing (e.g. 3); otherwise
+    an unknown character or parameter is '?'. (Used for loops that print,
+    see printsz80.py, and calls to PO-MSG and PR-STRING; 'targets' and
+    'single_characters' aren't used.)"""
+    if not chars:
+        return None
+    items = []
+    text = []
+
+    def flush():
+        if text:
+            joined = "".join(text)
+            quote = "'" if '"' in joined else '"'
+            items.append(quote + joined + quote)
+            del text[:]
+
+    i = 0
+    while i < len(chars):
+        c = chars[i]
+        if c is None:
+            if strict:
+                return None
+            flush()
+            items.append("?")
+            i += 1
+        elif c in _CONTROL_KEYWORDS:
+            count = 2 if c in (0x16, 0x17) else 1
+            parameters = chars[i + 1:i + 1 + count]
+            if len(parameters) < count:
+                if strict:
+                    return None
+                parameters += [None] * (count - len(parameters))
+            flush()
+            shown = ["?" if p is None else str(p) for p in parameters]
+            if c == 0x17:
+                # (TAB's second parameter is its column's high byte)
+                shown = [shown[0] if parameters[1] in (0, None) else str(parameters[0] + 256 * parameters[1])]
+            items.append("%s %s" % (_CONTROL_KEYWORDS[c], ",".join(shown)))
+            i += 1 + count
+        elif c == 0x0d:
+            text.append("\\n")
+            i += 1
+        elif c == 0x06:
+            flush()
+            items.append(",")
+            i += 1
+        elif 0x20 <= c < 0x7f and c not in (0x60, 0x5c):
+            text.append(chr(c))
+            i += 1
+        else:
+            if strict and c < 0x20 and c != 0x08:
+                return None
+            flush()
+            items.append("CHR$ %d" % c)
+            i += 1
+    flush()
+    result = ""
+    for n, item in enumerate(items):
+        if n > 0 and item != "," and items[n - 1] != ",":
+            result += ";"
+        result += item
+    return [(0, "Print " + result)]
+
+
+def _byte_at(address):
+    """The byte at a runtime address, if it's loaded, else None."""
+    binary_addr, _ = movemanager.r2b(RuntimeAddr(address & 0xffff))
+    if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+        return None
+    return session.current().memory.binary[binary_addr]
+
+
+def message_characters(table, number, read=_byte_at):
+    """The characters PO-MSG prints for message 'number' of the table at
+    'table' (a runtime address): the table's messages each end with a byte
+    with bit 7 set, and the first is skipped (it's usually just $80), so
+    that message 0 is the second; or None if a byte isn't known (or a
+    message is longer than 256 bytes). 'read' reads a byte."""
+    address = table
+    for _ in range(number + 1):
+        for _ in range(256):
+            byte = read(address)
+            if byte is None:
+                return None
+            address += 1
+            if byte & 0x80:
+                break
+        else:
+            return None
+    chars = []
+    for _ in range(256):
+        byte = read(address)
+        if byte is None:
+            return None
+        chars.append(byte & 0x7f)
+        address += 1
+        if byte & 0x80:
+            return chars
+    return None
+
+
+def string_characters(start, length, read=_byte_at):
+    """The characters PR-STRING prints: 'length' bytes from 'start' (a
+    runtime address), or None if one isn't known, or there are more than
+    256."""
+    if length > 256:
+        return None
+    chars = [read(start + i) for i in range(length)]
+    return None if None in chars else chars
+
+
+def _pair(state, high, low):
+    h, l = state[high], state[low]
+    return None if h is None or l is None else h << 8 | l
+
+
+def message_hook(runtime_addr, state, subroutine):
+    """The hook for PO-MSG, called for each call to it: the call's
+    comment says what's printed, if the message number (A) and table (DE)
+    are known and the table is in the binary (e.g. 'Print "Start tape, then
+    press any key."'), or else is the routine's title."""
+    if subroutine.runtime_addr == runtime_addr:
+        return
+    table, number = _pair(state, "d", "e"), state["a"]
+    chars = None if table is None or number is None else message_characters(table, number)
+    _print_call_comment(runtime_addr, chars, subroutine)
+
+
+def string_hook(runtime_addr, state, subroutine):
+    """The hook for PR-STRING, called for each call to it: the call's
+    comment says what's printed, if the string's start (DE) and length (BC)
+    are known and it's in the binary, or else is the routine's title."""
+    if subroutine.runtime_addr == runtime_addr:
+        return
+    start, length = _pair(state, "d", "e"), _pair(state, "b", "c")
+    chars = None if start is None or length is None else string_characters(start, length)
+    _print_call_comment(runtime_addr, chars, subroutine)
+
+
+def _print_call_comment(runtime_addr, chars, subroutine):
+    described = describe_characters(chars, strict=True) if chars else None
+    comment(runtime_addr, subroutine.title if not described else described[0][1], inline=True)
+
+
 def border_description(value):
     """What writing value to the ULA's port does, as a comment, e.g. 'Border
     blue, MIC on': bits 0-2 are the border colour, bit 3 MIC and bit 4 the
@@ -651,9 +810,22 @@ def spectrum48(rom_labels=True):
     # (with what's printed, for RST $10). Their names are optional labels,
     # and they aren't made entry points.
     if rom_labels:
+        hooks = {0x0010: print_hook, 0x0c0a: message_hook, 0x203c: string_hook}
         for routine in rom_routines:
             subroutine(routine.addr, rom_names[routine.addr], routine.title, None, routine.on_entry, routine.on_exit,
-                       hook=print_hook if routine.addr == 0x0010 else None, is_entry_point=False)
+                       hook=hooks.get(routine.addr), is_entry_point=False)
+
+    # The routines that print, for loops that print (see printsz80.py): RST
+    # $10 the character in A, PR-STRING BC bytes from DE, and PO-MSG message
+    # A from the table at DE (each keeping BC, DE and HL, except PR-STRING's
+    # BC and DE, and PO-MSG's DE)
+    printsz80.add_print_routine(0x0010, lambda registers, read: [registers["a"]], describe_characters)
+    if rom_labels:
+        printsz80.add_print_routine(0x203c, lambda registers, read: string_characters(
+            printsz80.pair(registers, "de"), printsz80.pair(registers, "bc"), read), describe_characters,
+            ("b", "c", "d", "e"))
+        printsz80.add_print_routine(0x0c0a, lambda registers, read: message_characters(
+            printsz80.pair(registers, "de"), registers["a"], read), describe_characters, ("d", "e"))
 
     # IY, which the ROM keeps at ERR_NR's address, isn't noted as read or
     # preserved by every subroutine that uses a system variable through it
