@@ -5171,6 +5171,8 @@ sub_cfec0
     ;     inputs
     ; On Exit:
     ;     Y is preserved
+    ; Compare load_address_temp (16 bits) with io_end_ptr (16 bits): the carry set if
+    ; load_address_temp >= io_end_ptr, the zero flag if they're the same
     lda load_address_temp+1                                           ; fec0: a5 c4       .D
     cmp io_end_ptr+1                                                  ; fec2: c5 af       E.
     bne return_23                                                     ; fec4: d0 04       P.

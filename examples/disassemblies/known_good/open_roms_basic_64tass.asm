@@ -3376,6 +3376,9 @@ sub_cb948
     ; On Entry:
     ;     basic_string_descriptor_ptr+1, basic_string_descriptor_ptr+2,
     ;     basic_strings_bottom and basic_strings_bottom+1 are inputs
+    ; Compare basic_string_descriptor_ptr+1 (16 bits) with basic_strings_bottom (16
+    ; bits): the carry set if basic_string_descriptor_ptr+1 >= basic_strings_bottom,
+    ; the zero flag if they're the same
     lda basic_string_descriptor_ptr+2                                 ; b948: a5 52       .r
     cmp basic_strings_bottom+1                                        ; b94a: c5 34       E4
     bne return_18                                                     ; b94c: d0 04       P.
@@ -3984,6 +3987,7 @@ sub_cbccd
     ; On Entry:
     ;     A and Z are inputs
     ;     basic_index2+1 is an input
+    ; Set X:A to A * basic_index2+1
     beq cbcee                                                         ; bccd: f0 1f       ..
     sta basic_index2                                                  ; bccf: 85 24       .$
     lda basic_index2+1                                                ; bcd1: a5 25       .%

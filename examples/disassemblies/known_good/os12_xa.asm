@@ -3221,6 +3221,8 @@ sub_cce38
     //     l00d9: $ce41 sta
     //     l00da: $ce3f lda
     //     l00db: $ce3f lda
+    // Copy N bytes from the address in l00da to the address in l00d8, N being l034c
+    // (16 bits)
     ldx l034d                                                         // ce38: ae 4d 03    .M.
     beq cce4d                                                         // ce3b: f0 10       ..
     ldy #0                                                            // ce3d: a0 00       ..

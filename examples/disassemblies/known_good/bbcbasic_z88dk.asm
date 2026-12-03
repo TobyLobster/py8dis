@@ -4066,6 +4066,7 @@ x4or5:
 mul16:
     ; On Entry:
     ;     BC and HL are inputs
+    ; Multiply HL by BC
     ex de,hl                                                          ; 18cd: eb          .
     ld hl,0                                                           ; 18ce: 21 00 00    !..
     ld a,$10                                                          ; 18d1: 3e 10       >.

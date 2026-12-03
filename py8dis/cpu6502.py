@@ -64,8 +64,10 @@ that print with what they write (comment_print_loops(), see prints6502.py),
 arithmetic on numbers of two or more bytes in memory, e.g. 'Add 40 to
 screen (16 bits)' (comment_arithmetic(), see arith6502.py), code that
 multiplies by a constant, e.g. 'Multiply A by 10' (comment_multiplication()),
-and small idioms: hex digits, negating A, and loops that copy whole pages
-(comment_idioms(), see idioms6502.py).
+small idioms: hex digits, negating A, and loops that copy whole pages
+(comment_idioms(), see idioms6502.py), and subroutines recognised by
+running them, e.g. 'Set X:A to A * m' (comment_routines(), see
+routines6502.py).
 While tracing, find_jump_tables() finds the jump tables whose index's
 possible values are known, and traces the code their entries point to. straight_runs() and
 memory_writes() say what straight runs of code write to memory, for effect
@@ -78,6 +80,7 @@ import collections
 import delays6502
 import idioms6502
 import prints6502
+import routines6502
 import heapq
 import config
 import disassembly
@@ -1229,7 +1232,7 @@ def branch_operand(mnemonic, binary_addr, target):
         label = operand
     return output.Instruction(mnemonic, label)
 
-class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, cpu.Cpu):
+class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, cpu.Cpu):
     """Class representing a 6502 CPU (see the module's description).
 
     'opcodes' maps each documented opcode to an instance of one of the
@@ -1496,6 +1499,7 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         self.code_analysis_fns.append(self.comment_multiplication)      # 'Multiply A by 10' for shifts and additions that multiply by a constant (see arith6502.py)
         self.code_analysis_fns.append(self.comment_arithmetic)          # 'Add 40 to screen (16 bits)' for arithmetic on numbers in memory (see arith6502.py)
         self.code_analysis_fns.append(self.comment_idioms)              # 'Negate A', 'Convert A (0 to 15) to a hex digit', 'Copy X pages of memory' (see idioms6502.py)
+        self.code_analysis_fns.append(self.comment_routines)            # 'Divide n by d, giving the quotient in q and the remainder in A' etc., found by running subroutines (see routines6502.py)
         self.code_analysis_fns.append(self.comment_inline_data)         # Notes on subroutines that use the data after the JSRs to them
         self.code_analysis_fns.append(self.comment_subroutine_notes)    # 'On Entry' and 'On Exit' notes for what subroutines read and leave
         self.code_analysis_fns.append(self.suggest_jump_tables)         # Control file lines for jump tables that weren't marked

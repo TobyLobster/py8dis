@@ -1,0 +1,168 @@
+; Z80 subroutines recognised by running them (December 2026), for
+; routines_z80 (see its control file): multiplying, dividing and
+; binary-coded decimal, numbers and blocks of memory through register pairs,
+; and comparisons, which py8dis comments with what they work out.
+; Assemble with:
+; z88dk-z80asm -mz80 -b -o../orig/routines_z80.orig routines_z80.asm
+
+outside = $1234
+
+    ORG $8000
+
+start:
+    call mult_hl_de
+    call mult_h_e
+    call div_hl_c
+    call to_bcd
+    ld (first),hl
+    ld (second),de
+    call mult_memory
+    call calls_outside
+    call fill
+    call copy
+    call mult_index
+    call compare
+    call compare_strings
+    call compare_two
+    ret
+
+; 1. Multiply HL by DE (as the Spectrum ROM's HL-MULT, giving up if the
+; product doesn't fit)
+mult_hl_de:
+    push bc
+    ld b,16
+    ld a,h
+    ld c,l
+    ld hl,0
+mult_hl_de_loop:
+    add hl,hl
+    jr c,mult_hl_de_end
+    rl c
+    rla
+    jr nc,mult_hl_de_again
+    add hl,de
+    jr c,mult_hl_de_end
+mult_hl_de_again:
+    djnz mult_hl_de_loop
+mult_hl_de_end:
+    pop bc
+    ret
+
+; 2. Set HL to H * E
+mult_h_e:
+    ld d,0
+    ld l,d
+    ld b,8
+mult_h_e_loop:
+    add hl,hl
+    jr nc,mult_h_e_next
+    add hl,de
+mult_h_e_next:
+    djnz mult_h_e_loop
+    ret
+
+; 3. Divide HL by C: the quotient in HL, the remainder in A
+div_hl_c:
+    xor a
+    ld b,16
+div_hl_c_loop:
+    add hl,hl
+    rla
+    jr c,div_hl_c_take
+    cp c
+    jr c,div_hl_c_next
+div_hl_c_take:
+    sub c
+    inc l
+div_hl_c_next:
+    djnz div_hl_c_loop
+    ret
+
+; 4. Convert A to binary-coded decimal (0 to 99)
+to_bcd:
+    ld c,a
+    xor a
+    ld b,8
+to_bcd_loop:
+    sla c
+    adc a,a
+    daa
+    djnz to_bcd_loop
+    ret
+
+; 5. Set product (16 bits) to first (16 bits) * second (16 bits)
+mult_memory:
+    ld hl,(first)
+    ld de,(second)
+    call mult_hl_de
+    ld (product),hl
+    ret
+
+; 6. Not run: it calls a routine outside the binary
+calls_outside:
+    add hl,hl
+    add hl,de
+    call outside
+    ret
+
+; 7. Set B bytes at HL to A
+fill:
+    ld (hl),a
+    inc hl
+    djnz fill
+    ret
+
+; 8. Copy B bytes from HL to DE
+copy:
+    ld a,(hl)
+    ld (de),a
+    inc hl
+    inc de
+    djnz copy
+    ret
+
+; 9. Set the 16 bits at IX+2 to the byte at IX * the byte at IX+1
+mult_index:
+    ld h,(ix+0)
+    ld e,(ix+1)
+    call mult_h_e
+    ld (ix+2),l
+    ld (ix+3),h
+    ret
+
+; 10. Compare first (16 bits) with second (16 bits): the carry set if first
+; < second, the zero flag if they're the same
+compare:
+    ld hl,(first)
+    ld de,(second)
+    or a
+    sbc hl,de
+    ret
+
+; 11. Not commented: the flags say something about the bytes at HL and DE,
+; not HL and DE themselves
+compare_strings:
+    ld a,(de)
+    cp (hl)
+    ret nz
+    inc hl
+    inc de
+    djnz compare_strings
+    ret
+
+; 12. Not commented: if B and C are the same, the carry says what D and E
+; are
+compare_two:
+    ld a,c
+    cp b
+    ret nz
+    ld a,e
+    cp d
+    ret
+
+first:
+    dw 0
+second:
+    dw 0
+product:
+    dw 0

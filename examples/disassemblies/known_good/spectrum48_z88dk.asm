@@ -4489,6 +4489,7 @@ differ:
     ; On Entry:
     ;     A, DE and HL are inputs
     ; Subtract DE from HL
+    ; Compare HL with DE: the carry set if HL < DE, the zero flag if they're the same
     and a                                                             ; 19dd: a7          .   4 cycles
     sbc hl,de                                                         ; 19de: ed 52       .R  15 cycles
     ld b,h                                                            ; 19e0: 44          D   4 cycles
@@ -9463,6 +9464,7 @@ hl_hl_times_de:
     ;     DE and HL are inputs
     ; On Exit:
     ;     DE is preserved
+    ; Multiply HL by DE
     push bc                                                           ; 30a9: c5          .   11 cycles
     ld b,$10                                                          ; 30aa: 06 10       ..  7 cycles
     ld a,h                                                            ; 30ac: 7c          |   4 cycles

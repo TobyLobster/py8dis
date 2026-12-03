@@ -1982,6 +1982,8 @@ l0af6:
     ; On Exit:
     ;     B: $20
     ;     C is preserved
+    ; Compare e_line (16 bits) with k_cur (16 bits): the carry set if e_line < k_cur,
+    ; the zero flag if they're the same
     ld hl,(e_line)                                                    ; 0af6: 2a 59 5c    *Y\
     ld de,(k_cur)                                                     ; 0af9: ed 5b 5b... .[[
     ; Subtract DE from HL
@@ -4653,6 +4655,7 @@ differ:
     ; On Exit:
     ;     IX is preserved
     ; Subtract DE from HL
+    ; Compare HL with DE: the carry set if HL < DE, the zero flag if they're the same
     and a                                                             ; 19dd: a7          .
     sbc hl,de                                                         ; 19de: ed 52       .R
     ld b,h                                                            ; 19e0: 44          D
@@ -9601,6 +9604,7 @@ go_nc_mlt:
 l30a9:
     ; On Entry:
     ;     DE and HL are inputs
+    ; Multiply HL by DE
     push bc                                                           ; 30a9: c5          .
     ld b,$10                                                          ; 30aa: 06 10       ..
     ld a,h                                                            ; 30ac: 7c          |

@@ -10269,6 +10269,8 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 .divide
     ; On Entry:
     ;     temp_counter and temp_slash_divisor are inputs
+    ; Divide temp_counter by temp_slash_divisor, giving the quotient in temp_counter
+    ; and the remainder in A
     lda #0                                                            ; 3e8d: a9 00       ..
     ldy #8                                                            ; 3e8f: a0 08       ..
 .divide_loop

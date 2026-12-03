@@ -64,6 +64,7 @@ import cpuz80state
 import inlinez80
 import arithz80
 import idiomsz80
+import routinesz80
 import loopsz80
 import printsz80
 import tablesz80
@@ -440,7 +441,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, arithz80.ArithZ80, idiomsz80.IdiomsZ80, printsz80.PrintsZ80, cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, arithz80.ArithZ80, idiomsz80.IdiomsZ80, printsz80.PrintsZ80, routinesz80.RoutinesZ80, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -514,6 +515,9 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
         self.code_analysis_fns.append(self.comment_multiplication)
         # Hex digits, negating A, and 'sbc a,a' (see idiomsz80.py)
         self.code_analysis_fns.append(self.comment_idioms)
+        # Subroutines recognised by running them, e.g. 'Set HL to HL * DE' (see
+        # routinesz80.py)
+        self.code_analysis_fns.append(self.comment_routines)
         # Loops (and calls to routines) that print (see printsz80.py)
         self.code_analysis_fns.append(self.comment_print_loops)
         # Notes on subroutines that use the data after the calls to them

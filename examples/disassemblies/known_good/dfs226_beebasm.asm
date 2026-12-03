@@ -4150,6 +4150,7 @@ nmi_XXX5 = c0d1f+1
     ; On Exit:
     ;     X: 0
     ;     A is preserved
+    ; Set X bytes at the address in l00b4 to A
     ldy #0                                                            ; 93d8: a0 00       ..
 ; &93da referenced 1 time by &93e3
 .loop_c93da

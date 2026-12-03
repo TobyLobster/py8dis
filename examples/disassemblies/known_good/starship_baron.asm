@@ -332,6 +332,8 @@ section pydis, org = &1f00, filename = "starship_baron"
     ; On Entry:
     ;     Y is an input
     ;     output_pixels and temp0 are inputs
+    ; Set output_pixels (16 bits) to starship_rotation_sine_magnitude * the 16 bits at
+    ; temp0+Y / 256, rounded down
     lda starship_rotation_sine_magnitude                              ; 209a: ad 05 0f    ... :0f9a[1]
     sta temp11                                                        ; 209d: 85 7c       .|  :0f9d[1]
     lda (temp0_low),y                                                 ; 209f: b1 80       ..  :0f9f[1]
