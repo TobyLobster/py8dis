@@ -17,7 +17,8 @@ found by following the code (see PrintsZ80._print_follow()) from what's
 known coming into the loop (or at the call), reading bytes from the binary;
 the machine's describer says what printing them does (e.g.
 spectrum.describe_characters()), as for the 6502 (see
-prints6502.describe_printed()).
+prints6502.describe_printed()). The messages printed from the binary are
+shown as strings, as for the 6502 (see prints6502.note_printed_strings()).
 """
 
 import classification
@@ -252,10 +253,20 @@ class PrintsZ80:
             return None
         inside = {b for b, _ in self._print_instructions(start, end)}
         try:
-            chars, targets, reads = self._print_follow(start, self._print_registers(self._state_after(before)), inside)
+            chars, targets, reads, char_reads = self._print_follow(start, self._print_registers(self._state_after(before)), inside)
         except _Unknown:
             return None
-        return prints6502.describe_printed(self._print_routines, chars, targets, reads)
+        return self._print_describe(chars, targets, reads, char_reads)
+
+    def _print_describe(self, chars, targets, reads, char_reads):
+        """The comment for printing the characters (see
+        prints6502.describe_printed()), noting the messages printed from the
+        binary if there is one (see prints6502.note_printed_strings()). (A
+        loop or call is commented if this isn't None.)"""
+        text = prints6502.describe_printed(self._print_routines, chars, targets, reads)
+        if text is not None:
+            prints6502.note_printed_strings(chars, char_reads, reads)
+        return text
 
     def _comment_print_calls(self, covered):
         """Comment each call to a routine in the binary that prints (see
@@ -295,12 +306,12 @@ class PrintsZ80:
             except _Unknown:
                 fixed[routine] = None
         try:
-            chars, targets, reads = self._print_follow(routine, self._print_registers(self.state_before(call)), None)
+            chars, targets, reads, char_reads = self._print_follow(routine, self._print_registers(self.state_before(call)), None)
         except _Unknown:
             return None
         if fixed[routine] is not None and fixed[routine] == chars:
             return None
-        return prints6502.describe_printed(self._print_routines, chars, targets, reads)
+        return self._print_describe(chars, targets, reads, char_reads)
 
     # ********************************************************************************************
     # Following the code
@@ -312,7 +323,10 @@ class PrintsZ80:
         that isn't from a routine it calls, e.g. 'ret z' at the end of a
         string). Returns (the
         characters printed, the address of the routine that printed each,
-        the runtime addresses of the bytes read from the binary, in order).
+        the runtime addresses of the bytes read from the binary, in order,
+        and for each character the index in those of the byte it's taken to
+        be: the last read before a call that prints it, or of a call's
+        several, the last as many, see prints6502.note_printed_strings()).
         Raises _Unknown if something it needs isn't known, it meets an
         instruction it doesn't follow, or it doesn't end within
         MAX_PRINT_STEPS instructions.
@@ -332,6 +346,11 @@ class PrintsZ80:
         stack = []
         depth = 0
         chars, targets, reads = [], [], []
+        # (For each character, the index in reads of the byte it's taken to
+        # be, see prints6502.note_printed_strings(); and how many bytes had
+        # been read when the last character was printed)
+        char_reads = []
+        reads_printed = 0
 
         def read(address):
             """The byte at a runtime address: stored while following, or in
@@ -401,7 +420,7 @@ class PrintsZ80:
         binary_addr = start
         for _ in range(MAX_PRINT_STEPS):
             if depth == 0 and region is not None and binary_addr not in region:
-                return chars, targets, reads
+                return chars, targets, reads, char_reads
             c = classification.get_classification(binary_addr)
             if not isinstance(c, self.Opcode):
                 raise _Unknown()
@@ -420,6 +439,10 @@ class PrintsZ80:
                         raise _Unknown()
                     chars.extend(printed)
                     targets.extend([routine] * len(printed))
+                    for j in range(len(printed)):
+                        index = len(reads) - len(printed) + j
+                        char_reads.append(index if index >= reads_printed else None)
+                    reads_printed = len(reads)
                     if len(chars) > MAX_PRINT_CHARACTERS:
                         raise _Unknown()
                     for name in ("a",) + tuple(changes) + _FLAGS:
@@ -441,7 +464,7 @@ class PrintsZ80:
                 if depth == 0:
                     # (Returning from the routine, or from a loop's routine
                     # with e.g. 'ret z' at the end of a string)
-                    return chars, targets, reads
+                    return chars, targets, reads, char_reads
                 entry = stack.pop() if stack else None
                 if not (isinstance(entry, tuple) and entry[0] == "return"):
                     raise _Unknown()

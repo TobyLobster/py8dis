@@ -125,8 +125,8 @@ irq_handler
 
 // $1087 referenced 1 time by $1034
 l1087
-    .byt $56, $49, $43, $2d, $32, $30 // petscii "vic-20"             // 1087: 56 49 43... vic
-    .byt $0d, 0                                                       // 108d: 0d 00       ..
+    .byt $56, $49, $43, $2d, $32, $30, $0d // petscii "vic-20", $0d   // 1087: 56 49 43... vic
+    .byt 0 // petscii $00                                             // 108e: 00          .
 l108f
     .byt $54, $48, $45, $20, $41, $4e, $53, $57 // petscii "the answ" // 108f: 54 48 45... the
     .byt $45, $52, $20, $49, $53, $20, 0 // petscii "er is ", $00     // 1097: 45 52 20... er
@@ -200,8 +200,8 @@ pydis_end
 //     Data                     = 38 bytes (24%)
 //
 //     Number of instructions   = 52
-//     Number of data bytes     = 7 bytes
+//     Number of data bytes     = 5 bytes
 //     Number of data words     = 6 bytes
-//     Number of string bytes   = 25 bytes
+//     Number of string bytes   = 27 bytes
 //     Number of strings        = 3
 

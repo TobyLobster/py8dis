@@ -274,6 +274,8 @@ OSBYTE  = &fff4
 .eor_pixel_within_box_around_origin
     ; On Entry:
     ;     screen_start_high, temp10, temp9, x_pixels and y_pixels are inputs
+    ; Set A to the difference between x_pixels and temp10, less 1 if the first is
+    ; smaller
     lda x_pixels                                                      ; 204a: a5 7a       .z  :0f4a[1]
     sec                                                               ; 204c: 38          8   :0f4c[1]
     sbc temp10                                                        ; 204d: e5 77       .w  :0f4d[1]
@@ -282,6 +284,8 @@ OSBYTE  = &fff4
 .skip_inversion_x
     cmp #&20                                                          ; 2053: c9 20       .   :0f53[1]
     bcs return                                                        ; 2055: b0 42       .B  :0f55[1]
+    ; Set A to the difference between y_pixels and temp9, less 1 if the first is
+    ; smaller
     lda y_pixels                                                      ; 2057: a5 7b       .{  :0f57[1]
     sec                                                               ; 2059: 38          8   :0f59[1]
     sbc temp9                                                         ; 205a: e5 76       .v  :0f5a[1]
@@ -1200,6 +1204,7 @@ OSBYTE  = &fff4
     clc                                                               ; 2617: 18          .   :1517[1]
     adc (temp0_low),y                                                 ; 2618: 71 80       q.  :1518[1]
     sta (temp0_low),y                                                 ; 261a: 91 80       ..  :151a[1]
+    ; Set A to the difference between A and y_pixels, less 1 if the first is smaller
     sec                                                               ; 261c: 38          8   :151c[1]
     sbc y_pixels                                                      ; 261d: e5 7b       .{  :151d[1]
     bcs skip_inversion2                                               ; 261f: b0 02       ..  :151f[1]
@@ -1212,6 +1217,7 @@ OSBYTE  = &fff4
     clc                                                               ; 262c: 18          .   :152c[1]   ; Redundant instruction?
     adc (temp0_low),y                                                 ; 262d: 71 80       q.  :152d[1]
     sta (temp0_low),y                                                 ; 262f: 91 80       ..  :152f[1]
+    ; Set A to the difference between A and x_pixels, less 1 if the first is smaller
     sec                                                               ; 2631: 38          8   :1531[1]
     sbc x_pixels                                                      ; 2632: e5 7a       .z  :1532[1]
     bcs skip_uninversion2                                             ; 2634: b0 02       ..  :1534[1]
@@ -1291,6 +1297,8 @@ OSBYTE  = &fff4
 .consider_enemy_slot
     lda enemy_ships_on_screen,x                                       ; 26b1: bd 80 04    ... :15b1[1]
     bne move_to_next_enemy                                            ; 26b4: d0 4f       .O  :15b4[1]
+    ; Set A to the difference between enemy_ships_x_pixels,X and temp3, less 1 if the
+    ; first is smaller
     lda enemy_ships_x_pixels,x                                        ; 26b6: bd 82 04    ... :15b6[1]
     sec                                                               ; 26b9: 38          8   :15b9[1]
     sbc temp3                                                         ; 26ba: e5 84       ..  :15ba[1]
@@ -1299,6 +1307,8 @@ OSBYTE  = &fff4
 .skip_inversion_x1
     cmp size_of_enemy_ship_for_collisions_with_torpedoes              ; 26c0: cd 3a 0e    .:. :15c0[1]
     bcs move_to_next_enemy                                            ; 26c3: b0 40       .@  :15c3[1]
+    ; Set A to the difference between enemy_ships_y_pixels,X and temp4, less 1 if the
+    ; first is smaller
     lda enemy_ships_y_pixels,x                                        ; 26c5: bd 85 04    ... :15c5[1]
     sec                                                               ; 26c8: 38          8   :15c8[1]
     sbc temp4                                                         ; 26c9: e5 85       ..  :15c9[1]
@@ -1663,6 +1673,8 @@ OSBYTE  = &fff4
     lda enemy_ships_on_screen,x                                       ; 2958: bd 80 04    ... :1858[1]
     bne consider_next_second_enemy_ship                               ; 295b: d0 6f       .o  :185b[1]
     ldy temp0_low                                                     ; 295d: a4 80       ..  :185d[1]
+    ; Set A to the difference between enemy_ships_x_pixels,X and
+    ; enemy_ships_x_pixels,Y, less 1 if the first is smaller
     lda enemy_ships_x_pixels,x                                        ; 295f: bd 82 04    ... :185f[1]
     sec                                                               ; 2962: 38          8   :1862[1]
     sbc enemy_ships_x_pixels,y                                        ; 2963: f9 82 04    ... :1863[1]
@@ -1672,6 +1684,8 @@ OSBYTE  = &fff4
     cmp size_of_enemy_ship_for_collisions_between_enemy_ships         ; 296a: cd 3b 0e    .;. :186a[1]
     bcs consider_next_second_enemy_ship                               ; 296d: b0 5d       .]  :186d[1]
     sta enemy_ships_collision_x_difference                            ; 296f: 8d e0 25    ..% :186f[1]
+    ; Set A to the difference between enemy_ships_y_pixels,X and
+    ; enemy_ships_y_pixels,Y, less 1 if the first is smaller
     lda enemy_ships_y_pixels,x                                        ; 2972: bd 85 04    ... :1872[1]
     sec                                                               ; 2975: 38          8   :1875[1]
     sbc enemy_ships_y_pixels,y                                        ; 2976: f9 85 04    ... :1876[1]
@@ -4331,6 +4345,7 @@ OSBYTE  = &fff4
     clc                                                               ; 3a3c: 18          .   :293c[1]
     adc escape_capsule_y_pixels                                       ; 3a3d: 6d 96 28    m.( :293d[1]
     sta escape_capsule_y_pixels                                       ; 3a40: 8d 96 28    ..( :2940[1]
+    ; Set A to the difference between A and y_pixels, less 1 if the first is smaller
     sec                                                               ; 3a43: 38          8   :2943[1]
     sbc y_pixels                                                      ; 3a44: e5 7b       .{  :2944[1]
     bcs skip_inversion5                                               ; 3a46: b0 02       ..  :2946[1]
@@ -4338,6 +4353,8 @@ OSBYTE  = &fff4
 .skip_inversion5
     cmp #&40                                                          ; 3a4a: c9 40       .@  :294a[1]
     bcs mark_escape_capsule_as_off_screen                             ; 3a4c: b0 43       .C  :294c[1]
+    ; Set A to the difference between escape_capsule_x_pixels and x_pixels, less 1 if
+    ; the first is smaller
     lda escape_capsule_x_pixels                                       ; 3a4e: ad 94 28    ..( :294e[1]
     sec                                                               ; 3a51: 38          8   :2951[1]
     sbc x_pixels                                                      ; 3a52: e5 7a       .z  :2952[1]

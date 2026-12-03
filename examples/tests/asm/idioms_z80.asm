@@ -1,6 +1,6 @@
 ; Small idioms (December 2026), for idioms_z80 (see its control file): hex
-; digits, negating A, and setting A from the carry with 'sbc a,a', which
-; py8dis comments with what they do.
+; digits, negating A, setting A from the carry with 'sbc a,a', and absolute
+; values and differences, which py8dis comments with what they do.
 ; Assemble with: z88dk-z80asm -mz80 -b -o../orig/idioms_z80.orig idioms_z80.asm
 
     org $8000
@@ -11,7 +11,8 @@ start:
     dw low_bits, lower_case, daa_add, daa_or, not_hex
     dw bit_seven, less_than, more_than, shifted, sign_extend
     dw two_rotates, added, increment, negate, nine_minus
-    dw minus_b, known_carry
+    dw minus_b, known_carry, absolute, absolute_bit, absolute_less
+    dw difference, difference_less, not_difference
 
 ; 1. Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
 low_bits:
@@ -136,4 +137,57 @@ minus_b:
 known_carry:
     and a
     sbc a,a
+    ret
+
+; 18. Set A to the absolute value of B
+absolute:
+    ld a,b
+    and a
+    jp p,absolute_1
+    neg
+absolute_1:
+    ret
+
+; 19. Set A to its absolute value
+absolute_bit:
+    bit 7,a
+    jr z,absolute_bit_1
+    cpl
+    inc a
+absolute_bit_1:
+    ret
+
+; 20. Set A to its absolute value, less 1 if it's negative
+absolute_less:
+    rlca
+    rrca
+    jr nc,absolute_less_1
+    cpl
+absolute_less_1:
+    ret
+
+; 21. Set A to the difference between B and C
+difference:
+    ld a,b
+    sub c
+    jr nc,difference_1
+    neg
+difference_1:
+    ret
+
+; 22. Set A to the difference between A and 10, less 1 if A < 10
+difference_less:
+    sub 10
+    jr nc,difference_less_1
+    cpl
+difference_less_1:
+    ret
+
+; 23. Not commented: the jump doesn't go to just after the negation
+not_difference:
+    sub c
+    jr nc,not_difference_1
+    neg
+    ld b,a
+not_difference_1:
     ret

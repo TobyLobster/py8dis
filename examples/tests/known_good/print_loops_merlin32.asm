@@ -216,10 +216,8 @@ return_4
 
 ; $20df referenced 1 time by $203d
 l20df
-    asc 'Hello'                                                       ; 20df: 48 65 6c... Hel
-    dfb $0d                                                           ; 20e4: 0d          .
-    asc 'World'                                                       ; 20e5: 57 6f 72... Wor
-    dfb 0                                                             ; 20ea: 00          .
+    asc 'Hello', $0d                                                  ; 20df: 48 65 6c... Hel
+    asc 'World', $00                                                  ; 20e5: 57 6f 72... Wor
 ; A table of 9 bytes, indexed by X (0 to 8), read at $204b
 ; $20eb referenced 1 time by $204b
 l20eb
@@ -227,27 +225,22 @@ l20eb
     dfb $11, $21, $1f                                                 ; 20f1: 11 21 1f    .!.
 ; $20f4 referenced 1 time by $2072
 l20f4
-    asc 'Don'                                                         ; 20f4: 44 6f 6e    Don
-    dfb $e5                                                           ; 20f7: e5          .
+    asc 'Don', $e5                                                    ; 20f4: 44 6f 6e... Don
 ; A table of 2 bytes, indexed by X (0 or 1), read at $2084
 ; $20f8 referenced 1 time by $2084
 l20f8
     dfb $41, $16                                                      ; 20f8: 41 16       A.
-    asc 'Pointer'                                                     ; 20fa: 50 6f 69... Poi
-    dfb 0                                                             ; 2101: 00          .
-    asc 'First'                                                       ; 2102: 46 69 72... Fir
-    dfb 0                                                             ; 2107: 00          .
-    asc 'Second'                                                      ; 2108: 53 65 63... Sec
-    dfb 0                                                             ; 210e: 00          .
+    asc 'Pointer', $00                                                ; 20fa: 50 6f 69... Poi
+    asc 'First', $00                                                  ; 2102: 46 69 72... Fir
+    asc 'Second', $00                                                 ; 2108: 53 65 63... Sec
 ; $210f referenced 1 time by $20d3
 l210f
-    asc 'Fixed'                                                       ; 210f: 46 69 78... Fix
-    dfb 0, 6, $19, 4, 1, 1                                            ; 2114: 00 06 19... ...
+    asc 'Fixed', $00                                                  ; 210f: 46 69 78... Fix
+    dfb 6, $19, 4, 1, 1                                               ; 2115: 06 19 04... ...
 ; $211a referenced 1 time by $20b8
 l211a
     dfb 1, 1                                                          ; 211a: 01 01       ..
-    asc '________________________________________'                    ; 211c: 5f 5f 5f... ___
-    dfb 0                                                             ; 2144: 00          .
+    asc '________________________________________', $00               ; 211c: 5f 5f 5f... ___
 pydis_end
 
 
@@ -334,7 +327,7 @@ pydis_end
 ;     Data                     = 102 bytes (31%)
 ;
 ;     Number of instructions   = 106
-;     Number of data bytes     = 20 bytes
+;     Number of data bytes     = 12 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 82 bytes
+;     Number of string bytes   = 90 bytes
 ;     Number of strings        = 9

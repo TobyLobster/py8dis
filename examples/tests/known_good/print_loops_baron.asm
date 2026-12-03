@@ -212,10 +212,8 @@ section pydis, org = &2000, filename = "print_loops_baron"
 
 ; &20df referenced 1 time by &203d
 .l20df
-    equs "Hello"                                                      ; 20df: 48 65 6c... Hel
-    equb &0d                                                          ; 20e4: 0d          .
-    equs "World"                                                      ; 20e5: 57 6f 72... Wor
-    equb 0                                                            ; 20ea: 00          .
+    equs "Hello", &0d                                                 ; 20df: 48 65 6c... Hel
+    equs "World", 0                                                   ; 20e5: 57 6f 72... Wor
 ; A table of 9 bytes, indexed by X (0 to 8), read at &204b
 ; &20eb referenced 1 time by &204b
 .l20eb
@@ -223,27 +221,22 @@ section pydis, org = &2000, filename = "print_loops_baron"
     equb &11, &21, &1f                                                ; 20f1: 11 21 1f    .!.
 ; &20f4 referenced 1 time by &2072
 .l20f4
-    equs "Don"                                                        ; 20f4: 44 6f 6e    Don
-    equb &e5                                                          ; 20f7: e5          .
+    equs "Don", &e5                                                   ; 20f4: 44 6f 6e... Don
 ; A table of 2 bytes, indexed by X (0 or 1), read at &2084
 ; &20f8 referenced 1 time by &2084
 .l20f8
     equb &41, &16                                                     ; 20f8: 41 16       A.
-    equs "Pointer"                                                    ; 20fa: 50 6f 69... Poi
-    equb 0                                                            ; 2101: 00          .
-    equs "First"                                                      ; 2102: 46 69 72... Fir
-    equb 0                                                            ; 2107: 00          .
-    equs "Second"                                                     ; 2108: 53 65 63... Sec
-    equb 0                                                            ; 210e: 00          .
+    equs "Pointer", 0                                                 ; 20fa: 50 6f 69... Poi
+    equs "First", 0                                                   ; 2102: 46 69 72... Fir
+    equs "Second", 0                                                  ; 2108: 53 65 63... Sec
 ; &210f referenced 1 time by &20d3
 .l210f
-    equs "Fixed"                                                      ; 210f: 46 69 78... Fix
-    equb 0, 6, &19, 4, 1, 1                                           ; 2114: 00 06 19... ...
+    equs "Fixed", 0                                                   ; 210f: 46 69 78... Fix
+    equb 6, &19, 4, 1, 1                                              ; 2115: 06 19 04... ...
 ; &211a referenced 1 time by &20b8
 .l211a
     equb 1, 1                                                         ; 211a: 01 01       ..
-    equs "________________________________________"                   ; 211c: 5f 5f 5f... ___
-    equb 0                                                            ; 2144: 00          .
+    equs "________________________________________", 0                ; 211c: 5f 5f 5f... ___
 .pydis_end
 
 
@@ -332,7 +325,7 @@ endsection
 ;     Data                     = 102 bytes (31%)
 ;
 ;     Number of instructions   = 106
-;     Number of data bytes     = 20 bytes
+;     Number of data bytes     = 12 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 82 bytes
+;     Number of string bytes   = 90 bytes
 ;     Number of strings        = 9

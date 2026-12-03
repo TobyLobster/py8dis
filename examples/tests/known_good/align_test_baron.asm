@@ -29,8 +29,7 @@ section pydis, org = &2000, filename = "align_test_baron"
     rts                                                               ; 200d: 60          `
 
 .hello_world_string
-    equs "Hello, world!"                                              ; 200e: 48 65 6c... Hel
-    equb newline                                                      ; 201b: 0d          .
+    equs "Hello, world!", newline                                     ; 200e: 48 65 6c... Hel
 .pydis_end
 
 
@@ -43,7 +42,7 @@ endsection
 ;     Data                     = 14 bytes (50%)
 ;
 ;     Number of instructions   = 7
-;     Number of data bytes     = 1 bytes
+;     Number of data bytes     = 0 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 13 bytes
+;     Number of string bytes   = 14 bytes
 ;     Number of strings        = 1

@@ -69,6 +69,7 @@ from maker import make_op1, make_op2, make_hex, make_lo, make_hi, make_or, make_
 # exposed to the user. The user can still access them using the qualified names
 # if they wish, since a control file will usually do import * from this module.
 import arith6502
+import prints6502
 import classification
 import config
 import expression
@@ -1817,6 +1818,10 @@ def _go(print_output, post_trace_steps, autostring_min_length):
     # Output all the references
     if config.get_label_references():
         session.current().cpu.add_references_comments()
+
+    # The text that code was found to print, as strings (see
+    # prints6502.py)
+    prints6502.mark_printed_strings()
 
     # Scan the binary for strings (or allow a user function to do it)
     # We do this after tracing so we have the classifications.

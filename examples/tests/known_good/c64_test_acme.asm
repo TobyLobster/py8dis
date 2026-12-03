@@ -248,8 +248,7 @@ irq_handler
 
 ; $0954 referenced 1 time by $0860
 l0954
-    !pet "hello, world"                                               ; 0954: 48 45 4c... hel
-    !byte $0d, 0                                                      ; 0960: 0d 00       ..
+    !pet "hello, world", $0d, 0                                       ; 0954: 48 45 4c... hel
 filename
     !pet "i0"                                                         ; 0962: 49 30       i0
 filename_2
@@ -428,8 +427,8 @@ pydis_end
 ;     Data                     = 88 bytes (23%)
 ;
 ;     Number of instructions   = 126
-;     Number of data bytes     = 24 bytes
+;     Number of data bytes     = 22 bytes
 ;     Number of data words     = 14 bytes
-;     Number of string bytes   = 50 bytes
+;     Number of string bytes   = 52 bytes
 ;     Number of strings        = 8
 

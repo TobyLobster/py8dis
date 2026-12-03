@@ -125,8 +125,7 @@ irq_handler
 
 ; $1287 referenced 1 time by $1234
 l1287
-    !pet "vic-20"                                                     ; 1287: 56 49 43... vic
-    !byte $0d, 0                                                      ; 128d: 0d 00       ..
+    !pet "vic-20", $0d, 0                                             ; 1287: 56 49 43... vic
 l128f
     !pet "the answer is ", 0                                          ; 128f: 54 48 45... the
 ; $129e referenced 1 time by $125e
@@ -199,8 +198,8 @@ pydis_end
 ;     Data                     = 38 bytes (24%)
 ;
 ;     Number of instructions   = 52
-;     Number of data bytes     = 7 bytes
+;     Number of data bytes     = 5 bytes
 ;     Number of data words     = 6 bytes
-;     Number of string bytes   = 25 bytes
+;     Number of string bytes   = 27 bytes
 ;     Number of strings        = 3
 

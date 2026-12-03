@@ -99,8 +99,7 @@ my_print:
 table:
     db $3e, 1, $c9                                                    ; 8073: 3e 01 c9    >..
 message:
-    db "Hello"                                                        ; 8076: 48 65 6c... Hel
-    db $0d                                                            ; 807b: 0d          .
+    db "Hello", $0d                                                   ; 8076: 48 65 6c... Hel
 message_end:
 pydis_end:
 
@@ -136,8 +135,8 @@ pydis_end:
 ;     Data                     = 18 bytes (15%)
 ;
 ;     Number of instructions   = 50
-;     Number of data bytes     = 13 bytes
+;     Number of data bytes     = 12 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 5 bytes
+;     Number of string bytes   = 6 bytes
 ;     Number of strings        = 1
 

@@ -9023,26 +9023,19 @@ c04f7
 
 lb075
 ; $b075 referenced 1 time by $b2b4
-    !byte $0a                                                         ; b075: 0a          .
-    !text "SRAM 1.05"                                                 ; b076: 53 52 41... SRA
-    !byte $0d, $0a                                                    ; b07f: 0d 0a       ..
-    !text "  SRDATA  <id.>"                                           ; b081: 20 20 53...   S
-    !byte $0d, $0a                                                    ; b090: 0d 0a       ..
-    !text "  SRLOAD  <filename> <sram address> (<id.>) (Q)"           ; b092: 20 20 53...   S
-    !byte $0d, $0a                                                    ; b0c1: 0d 0a       ..
+    !text $0a, "SRAM 1.05", $0d, $0a                                  ; b075: 0a 53 52... .SR
+    !text "  SRDATA  <id.>", $0d, $0a                                 ; b081: 20 20 53...   S
+    !text "  SRLOAD  <filename> <sram address> (<id.>) (Q)", $0d, $0a ; b092: 20 20 53...   S
     !text "  SRREAD  <dest. start> <dest. end> <sram start> (<id.>)"  ; b0c3: 20 20 53...   S
-    !byte $0d, $0a                                                    ; b0fb: 0d 0a       ..
-    !text "  SRROM   <id.>"                                           ; b0fd: 20 20 53...   S
-    !byte $0d, $0a                                                    ; b10c: 0d 0a       ..
+    !text $0d, $0a                                                    ; b0fb: 0d 0a       ..
+    !text "  SRROM   <id.>", $0d, $0a                                 ; b0fd: 20 20 53...   S
     !text "  SRSAVE  <filename> <sram start> <sram end> (<id.>) (Q)"  ; b10e: 20 20 53...   S
-    !byte $0d, $0a                                                    ; b146: 0d 0a       ..
+    !text $0d, $0a                                                    ; b146: 0d 0a       ..
     !text "  SRWRITE <source start> <source end> <sram s"             ; b148: 20 20 53...   S
 ; $b175 referenced 1 time by $b2bd
 lb175
-    !text "tart> (<id.>)"                                             ; b175: 74 61 72... tar
-    !byte $0d, $0a                                                    ; b182: 0d 0a       ..
-    !text "End addresses may be replaced by +<length>"                ; b184: 45 6e 64... End
-    !byte $0d, $0a, 0                                                 ; b1ae: 0d 0a 00    ...
+    !text "tart> (<id.>)", $0d, $0a                                   ; b175: 74 61 72... tar
+    !text "End addresses may be replaced by +<length>", $0d, $0a, 0   ; b184: 45 6e 64... End
 
 ; $b1b1 referenced 1 time by $bedd
 general_service_handler
@@ -11621,9 +11614,8 @@ cbf46
 
 ; $bf4f referenced 1 time by $bf7c
 lbf4f
-    !text "Acorn OS "                                                 ; bf4f: 41 63 6f... Aco
-    !byte 0, $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0   ; bf58: 00 4b 07... .K.
-    !byte 0                                                           ; bf67: 00          .
+    !text "Acorn OS ", 0                                              ; bf4f: 41 63 6f... Aco
+    !byte $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0, 0   ; bf59: 4b 07 00... K..
     !text "112"                                                       ; bf68: 31 31 32    112
     !byte 0                                                           ; bf6b: 00          .
     !text "128"                                                       ; bf6c: 31 32 38    128
@@ -15026,8 +15018,8 @@ pydis_end
 ;     Data                     = 1896 bytes (12%)
 ;
 ;     Number of instructions   = 7017
-;     Number of data bytes     = 611 bytes
+;     Number of data bytes     = 592 bytes
 ;     Number of data words     = 38 bytes
-;     Number of string bytes   = 1247 bytes
+;     Number of string bytes   = 1266 bytes
 ;     Number of strings        = 140
 

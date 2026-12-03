@@ -9041,26 +9041,19 @@ c04f7
     org $b075
 ; $5075 referenced 1 time by $b2b4[1]
 lb075
-    dfb $0a                                                           ; 5075: 0a          .   :b075[1]
-    asc 'SRAM 1.05'                                                   ; 5076: 53 52 41... SRA :b076[1]
-    dfb $0d, $0a                                                      ; 507f: 0d 0a       ..  :b07f[1]
-    asc '  SRDATA  <id.>'                                             ; 5081: 20 20 53...   S :b081[1]
-    dfb $0d, $0a                                                      ; 5090: 0d 0a       ..  :b090[1]
-    asc '  SRLOAD  <filename> <sram address> (<id.>) (Q)'             ; 5092: 20 20 53...   S :b092[1]
-    dfb $0d, $0a                                                      ; 50c1: 0d 0a       ..  :b0c1[1]
+    asc $0a, 'SRAM 1.05', $0d, $0a                                    ; 5075: 0a 53 52... .SR :b075[1]
+    asc '  SRDATA  <id.>', $0d, $0a                                   ; 5081: 20 20 53...   S :b081[1]
+    asc '  SRLOAD  <filename> <sram address> (<id.>) (Q)', $0d, $0a   ; 5092: 20 20 53...   S :b092[1]
     asc '  SRREAD  <dest. start> <dest. end> <sram start> (<id.>)'    ; 50c3: 20 20 53...   S :b0c3[1]
-    dfb $0d, $0a                                                      ; 50fb: 0d 0a       ..  :b0fb[1]
-    asc '  SRROM   <id.>'                                             ; 50fd: 20 20 53...   S :b0fd[1]
-    dfb $0d, $0a                                                      ; 510c: 0d 0a       ..  :b10c[1]
+    asc $0d, $0a                                                      ; 50fb: 0d 0a       ..  :b0fb[1]
+    asc '  SRROM   <id.>', $0d, $0a                                   ; 50fd: 20 20 53...   S :b0fd[1]
     asc '  SRSAVE  <filename> <sram start> <sram end> (<id.>) (Q)'    ; 510e: 20 20 53...   S :b10e[1]
-    dfb $0d, $0a                                                      ; 5146: 0d 0a       ..  :b146[1]
+    asc $0d, $0a                                                      ; 5146: 0d 0a       ..  :b146[1]
     asc '  SRWRITE <source start> <source end> <sram s'               ; 5148: 20 20 53...   S :b148[1]
 ; $5175 referenced 1 time by $b2bd[1]
 lb175
-    asc 'tart> (<id.>)'                                               ; 5175: 74 61 72... tar :b175[1]
-    dfb $0d, $0a                                                      ; 5182: 0d 0a       ..  :b182[1]
-    asc 'End addresses may be replaced by +<length>'                  ; 5184: 45 6e 64... End :b184[1]
-    dfb $0d, $0a, 0                                                   ; 51ae: 0d 0a 00    ... :b1ae[1]
+    asc 'tart> (<id.>)', $0d, $0a                                     ; 5175: 74 61 72... tar :b175[1]
+    asc 'End addresses may be replaced by +<length>', $0d, $0a, $00   ; 5184: 45 6e 64... End :b184[1]
 
 ; $51b1 referenced 1 time by $bedd[1]
 general_service_handler
@@ -11620,8 +11613,8 @@ cbf46
 
 ; $5f4f referenced 1 time by $bf7c[1]
 lbf4f
-    asc 'Acorn OS '                                                   ; 5f4f: 41 63 6f... Aco :bf4f[1]
-    dfb 0, $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0, 0  ; 5f58: 00 4b 07... .K. :bf58[1]
+    asc 'Acorn OS ', $00                                              ; 5f4f: 41 63 6f... Aco :bf4f[1]
+    dfb $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0, 0     ; 5f59: 4b 07 00... K.. :bf59[1]
     asc '112'                                                         ; 5f68: 31 31 32    112 :bf68[1]
     dfb 0                                                             ; 5f6b: 00          .   :bf6b[1]
     asc '128'                                                         ; 5f6c: 31 32 38    128 :bf6c[1]
@@ -14698,7 +14691,7 @@ pydis_end
 ;     Data                     = 1929 bytes (12%)
 ;
 ;     Number of instructions   = 7000
-;     Number of data bytes     = 640 bytes
+;     Number of data bytes     = 621 bytes
 ;     Number of data words     = 42 bytes
-;     Number of string bytes   = 1247 bytes
+;     Number of string bytes   = 1266 bytes
 ;     Number of strings        = 140

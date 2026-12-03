@@ -8612,10 +8612,10 @@ nxt_dgt_2:
 e_to_fp:
     ; On Entry:
     ;     A is an input
+    ; Set A to its absolute value
     rlca                                                              ; 2d4f: 07          .   4 cycles
     rrca                                                              ; 2d50: 0f          .   4 cycles
     jr nc,e_save                                                      ; 2d51: 30 02       0.  7/12 cycles
-    ; Negate A
     cpl                                                               ; 2d53: 2f          /   4 cycles
     inc a                                                             ; 2d54: 3c          <   4 cycles
 ; $2d55 referenced 1 time by $2d51

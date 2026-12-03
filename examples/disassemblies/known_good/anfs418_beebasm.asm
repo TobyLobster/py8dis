@@ -2603,20 +2603,15 @@ l8004 = service_entry+1
 
 ; &8d38 referenced 2 times by &8d1d, &8d2c
 .l8d38
-    equb &0d                                                          ; 8d38: 0d          .
-    equs "The "                                                       ; 8d39: 54 68 65... The
+    equs &0d, "The "                                                  ; 8d38: 0d 54 68... .Th
 .l8d3d
-    equs "authors of ANFS are;"                                       ; 8d3d: 61 75 74... aut
-    equb &0d                                                          ; 8d51: 0d          .
-    equs "B Cockburn"                                                 ; 8d52: 42 20 43... B C
-    equb &0d                                                          ; 8d5c: 0d          .
+    equs "authors of ANFS are;", &0d                                  ; 8d3d: 61 75 74... aut
+    equs "B Cockburn", &0d                                            ; 8d52: 42 20 43... B C
     equs "J Du"                                                       ; 8d5d: 4a 20 44... J D
     equs "nn"                                                         ; 8d61: 6e 6e       nn
     equb &0d                                                          ; 8d63: 0d          .
-    equs "B Robertson"                                                ; 8d64: 42 20 52... B R
-    equb &0d                                                          ; 8d6f: 0d          .
-    equs "J Wills"                                                    ; 8d70: 4a 20 57... J W
-    equb &0d, 0                                                       ; 8d77: 0d 00       ..
+    equs "B Robertson", &0d                                           ; 8d64: 42 20 52... B R
+    equs "J Wills", &0d, 0                                            ; 8d70: 4a 20 57... J W
 
 .sub_c8d79
     tya                                                               ; 8d79: 98          .
@@ -14514,8 +14509,8 @@ save pydis_start, pydis_end
 ;     Data                     = 1977 bytes (12%)
 ;
 ;     Number of instructions   = 7074
-;     Number of data bytes     = 761 bytes
+;     Number of data bytes     = 755 bytes
 ;     Number of data words     = 60 bytes
-;     Number of string bytes   = 1156 bytes
+;     Number of string bytes   = 1162 bytes
 ;     Number of strings        = 147
 

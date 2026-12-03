@@ -22,10 +22,20 @@ What's known includes what the code just before stores in memory (e.g. 'lda
 #<msg : sta ptr : lda #>msg : sta ptr+1'), and the bytes of the binary as
 loaded, except those the code writes anywhere (e.g. a number in a message
 that the code changes), which aren't known.
+
+The text printed is shown as text in the data too (see
+note_printed_strings() and mark_printed_strings()): where the characters
+of a message were read in order from the binary, its bytes are a string,
+a line at a time, with its line endings and the byte that ended it, e.g.
+'!text "B Cockburn", $0d' rather than '!text "B Cockburn"' and '!byte
+$0d'; or with the last character's bit 7 set, '!text "Don", $80 + 'e''.
+Not if it has another control code (e.g. a VDU sequence's), which leaves
+it as it is.
 """
 
 import classification
 import disassembly
+import expression
 import memorymanager
 import movemanager
 import re
@@ -117,6 +127,142 @@ def describe_printed(routines, chars, targets, reads):
     if len(reads) >= 2 and all(b < a for a, b in zip(reads, reads[1:])):
         lines.append("(read from the table last byte first)")
     return "\n".join(lines)
+
+
+def note_printed_strings(chars, char_reads, reads):
+    """Note the messages that code printed from the binary, for
+    mark_printed_strings() to show as strings. 'chars' is what was printed;
+    'char_reads' says, for each character, which of 'reads' (the runtime
+    addresses of the bytes read from the binary, in order) it's taken to be
+    (or None): the last byte read before it was printed, or for a routine
+    that prints several, the last as many (see the interpreters,
+    Prints6502._follow() and printsz80.PrintsZ80._print_follow()). A
+    character is only from that byte if it's the same, or it's the byte
+    with bit 7 cleared (a message's last character, with bit 7 set); and a
+    message is the characters read from addresses one after another, in
+    order. The byte read after a message's last, if no character is from
+    it, is the byte that ended it (e.g. 0), and is part of it. (Called
+    when a loop or call is commented.)"""
+    memory_binary = session.current().memory.binary
+
+    def byte_at(runtime_addr):
+        binary_addr, _ = movemanager.r2b(RuntimeAddr(runtime_addr))
+        return None if binary_addr is None else memory_binary[binary_addr]
+
+    # Each character's source: (runtime address, whether it had bit 7 set)
+    sources = []
+    for char, index in zip(chars, char_reads):
+        source = None
+        if index is not None and char is not None:
+            value = byte_at(reads[index])
+            if value == char:
+                source = (reads[index], False)
+            elif value is not None and value & 0x80 and (value & 0x7f) == char:
+                source = (reads[index], True)
+        sources.append(source)
+    # The messages: [first runtime address, last, the index of its last
+    # character, whether that had bit 7 set]
+    messages = []
+    for i, source in enumerate(sources):
+        if source is None:
+            continue
+        address, high = source
+        if messages and not messages[-1][3] and messages[-1][1] + 1 == address and messages[-1][2] == i - 1:
+            messages[-1][1:] = [address, i, high]
+        else:
+            messages.append([address, address, i, high])
+    starts = {message[0] for message in messages}
+    read_addresses = set(reads)
+    pending = session.current().extras.setdefault("printed_strings", [])
+    for first, last, _, high in messages:
+        ended = not high and (last + 1) in read_addresses and (last + 1) not in starts
+        pending.append((first, last, ended, high))
+
+
+def mark_printed_strings():
+    """Show the messages that note_printed_strings() noted as strings: each
+    line of one (up to the next printable character after its line endings,
+    or a label) a string in the session's text encoding, py8dis's own (see
+    classification.String). Only if every byte is printable or a line
+    ending (CR or LF), apart from the last if its bit 7 is set (then written
+    as e.g. $80 + 'e') and the byte that ended it; and there are at least
+    two printable characters. Bytes already classified (e.g. by string() in
+    the control file) are left as they are, and a part with no printable
+    character is left to be bytes. (Called
+    by go(), after tracing and before looking for other strings, see
+    classification.autostring().)"""
+    import textencoding
+    memory_binary = session.current().memory.binary
+    classifications = session.current().classifications.classifications
+    labels = session.current().labels.labels
+    encoding = textencoding.current()
+    xor = encoding.ascii_xor or 0
+    line_ends = {10 ^ xor, 13 ^ xor}
+    for first, last, ended, high in session.current().extras.get("printed_strings", []):
+        start, _ = movemanager.r2b(RuntimeAddr(first))
+        length = last - first + 1
+        if start is None or any(movemanager.r2b(RuntimeAddr(first + i))[0] != start + i for i in range(length + 1)):
+            continue
+        body = [memory_binary[start + i] for i in range(length)]
+        if None in body:
+            continue
+        text = body[:-1] if high else body
+        if any(not encoding.is_printable(b) and b not in line_ends for b in text):
+            continue
+        if sum(1 for b in text if encoding.is_printable(b)) + int(high) < 2:
+            continue
+        if ended and memory_binary[start + length] is not None:
+            length += 1
+        # A string for each line (from each label, and around anything
+        # already classified), if it has a printable character (or the last
+        # character, with bit 7 set)
+        # ('has_text': whether the piece has a printable character;
+        # 'line_text': whether the line does, before any line endings, so
+        # that the line endings end it, e.g. after a string the control file
+        # gives; 'line_ended': whether a line ending has followed that)
+        pieces = []
+        piece_start = None
+        has_text = line_text = line_ended = False
+        for i in range(length):
+            if classifications[start + i] is not None:
+                if piece_start is not None:
+                    pieces.append((piece_start, i, has_text))
+                piece_start = None
+                continue
+            if piece_start is None:
+                piece_start = i
+                has_text = line_ended = False
+                line_text = i > 0 and encoding.is_printable(body[i - 1])
+            elif i > piece_start:
+                label = labels.get(movemanager.b2r(BinaryAddr(start + i)))
+                new_line = line_ended and i < len(text) and encoding.is_printable(body[i])
+                if new_line or (label is not None and not label.is_only_an_expression()):
+                    pieces.append((piece_start, i, has_text))
+                    piece_start = i
+                    has_text = line_text = line_ended = False
+            if i < len(text):
+                if encoding.is_printable(body[i]):
+                    has_text = line_text = True
+                elif line_text:
+                    line_ended = True
+            elif high and i == len(text):
+                has_text = True
+        if piece_start is not None:
+            pieces.append((piece_start, length, has_text))
+        for piece_start, piece_end, has_text in pieces:
+            if not has_text:
+                continue
+            if high and piece_end == len(body):
+                # (As stringhi() writes it, e.g. $80 + 'e')
+                c = body[-1] & 0x7f
+                if encoding.name == "ascii" and 32 <= c < 127 and c not in (ord('"'), ord("'")):
+                    char = expression.Num(c, "char")
+                else:
+                    char = expression.Num(c, "hex2")
+                classification.add_expression(start + piece_end - 1, expression.Binary(expression.Num(0x80, "hex2"), "+", char))
+            string = classification.String(piece_end - piece_start, encoding)
+            string.auto_generated = True
+            classification.add_classification(start + piece_start, string)
 
 
 class _Unknown(Exception):
@@ -305,10 +451,10 @@ class Prints6502:
             return None
         inside = {b for b, _ in self._instructions(start, end)}
         try:
-            chars, targets, reads = self._follow(start, self._registers(state), self._stored_before(start), inside)
+            chars, targets, reads, char_reads = self._follow(start, self._registers(state), self._stored_before(start), inside)
         except _Unknown:
             return None
-        return self._describe(chars, targets, reads)
+        return self._describe(chars, targets, reads, char_reads)
 
     def _comment_print_calls(self, covered):
         """Comment each call to a routine in the binary that prints (see
@@ -345,12 +491,12 @@ class Prints6502:
             except _Unknown:
                 fixed[routine] = None
         try:
-            chars, targets, reads = self._follow(routine, self._registers(self.state_before(call)), self._stored_before(call), None)
+            chars, targets, reads, char_reads = self._follow(routine, self._registers(self.state_before(call)), self._stored_before(call), None)
         except _Unknown:
             return None
         if fixed[routine] is not None and fixed[routine] == chars:
             return None
-        return self._describe(chars, targets, reads)
+        return self._describe(chars, targets, reads, char_reads)
 
     def _registers(self, state):
         """What's known of the registers and flags in a CpuStateDisposition,
@@ -360,9 +506,15 @@ class Prints6502:
             known[f] = None if state[f] not in (True, False, 0, 1) else bool(state[f])
         return known
 
-    def _describe(self, chars, targets, reads):
-        """The comment for printing the characters (see describe_printed())."""
-        return describe_printed(self.print_routines, chars, targets, reads)
+    def _describe(self, chars, targets, reads, char_reads):
+        """The comment for printing the characters (see describe_printed()),
+        noting the messages printed from the binary if there is one (see
+        note_printed_strings()). (A loop or call is commented if this isn't
+        None.)"""
+        text = describe_printed(self.print_routines, chars, targets, reads)
+        if text is not None:
+            note_printed_strings(chars, char_reads, reads)
+        return text
 
     # ********************************************************************************************
     # Following the code
@@ -375,7 +527,9 @@ class Prints6502:
         returns (an RTS that isn't from a routine it calls). Returns (the
         characters written, each a number or None if it isn't known, the
         address of the routine that wrote each, the runtime addresses of the
-        bytes read from the binary, in order). Raises _Unknown if something
+        bytes read from the binary, in order, and for each character the
+        index in those of the byte it's taken to be, see
+        note_printed_strings()). Raises _Unknown if something
         it needs isn't known, or it doesn't end within MAX_PRINT_STEPS
         instructions."""
         memory_binary = session.current().memory.binary
@@ -385,6 +539,11 @@ class Prints6502:
         stack = []          # what's pushed (values, or ('return', binary address))
         depth = 0
         chars, targets, reads = [], [], []
+        # (For each character, the index in reads of the byte it's taken to
+        # be, see note_printed_strings(); and how many bytes had been read
+        # when the last character was printed)
+        char_reads = []
+        reads_printed = 0
         exits = self.declared_exits()
 
         def set_nz(value):
@@ -550,6 +709,8 @@ class Prints6502:
                     for char in self.print_routines[routine][0]:
                         chars.append(registers["a"] if char is None else char)
                         targets.append(routine)
+                        char_reads.append(len(reads) - 1 if char is None and len(reads) > reads_printed else None)
+                    reads_printed = len(reads)
                     # (What the routine keeps, from its subroutine(): the
                     # rest isn't known afterwards)
                     preserved = exits.get(RuntimeAddr(routine), (frozenset(),))[0]
@@ -585,7 +746,7 @@ class Prints6502:
                     break
                 raise _Unknown()
             pc = next_pc
-        return chars, targets, reads
+        return chars, targets, reads, char_reads
 
 
 def _operand_address(binary_addr, c):

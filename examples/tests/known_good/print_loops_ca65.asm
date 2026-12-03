@@ -216,10 +216,8 @@ return_4:
 
 ; $20df referenced 1 time by $203d
 l20df:
-    .byte "Hello"                                                     ; 20df: 48 65 6c... Hel
-    .byte $0d                                                         ; 20e4: 0d          .
-    .byte "World"                                                     ; 20e5: 57 6f 72... Wor
-    .byte 0                                                           ; 20ea: 00          .
+    .byte "Hello", $0d                                                ; 20df: 48 65 6c... Hel
+    .byte "World", 0                                                  ; 20e5: 57 6f 72... Wor
 ; A table of 9 bytes, indexed by X (0 to 8), read at $204b
 ; $20eb referenced 1 time by $204b
 l20eb:
@@ -227,27 +225,22 @@ l20eb:
     .byte $11, $21, $1f                                               ; 20f1: 11 21 1f    .!.
 ; $20f4 referenced 1 time by $2072
 l20f4:
-    .byte "Don"                                                       ; 20f4: 44 6f 6e    Don
-    .byte $e5                                                         ; 20f7: e5          .
+    .byte "Don", $e5                                                  ; 20f4: 44 6f 6e... Don
 ; A table of 2 bytes, indexed by X (0 or 1), read at $2084
 ; $20f8 referenced 1 time by $2084
 l20f8:
     .byte $41, $16                                                    ; 20f8: 41 16       A.
-    .byte "Pointer"                                                   ; 20fa: 50 6f 69... Poi
-    .byte 0                                                           ; 2101: 00          .
-    .byte "First"                                                     ; 2102: 46 69 72... Fir
-    .byte 0                                                           ; 2107: 00          .
-    .byte "Second"                                                    ; 2108: 53 65 63... Sec
-    .byte 0                                                           ; 210e: 00          .
+    .byte "Pointer", 0                                                ; 20fa: 50 6f 69... Poi
+    .byte "First", 0                                                  ; 2102: 46 69 72... Fir
+    .byte "Second", 0                                                 ; 2108: 53 65 63... Sec
 ; $210f referenced 1 time by $20d3
 l210f:
-    .byte "Fixed"                                                     ; 210f: 46 69 78... Fix
-    .byte 0, 6, $19, 4, 1, 1                                          ; 2114: 00 06 19... ...
+    .byte "Fixed", 0                                                  ; 210f: 46 69 78... Fix
+    .byte 6, $19, 4, 1, 1                                             ; 2115: 06 19 04... ...
 ; $211a referenced 1 time by $20b8
 l211a:
     .byte 1, 1                                                        ; 211a: 01 01       ..
-    .byte "________________________________________"                  ; 211c: 5f 5f 5f... ___
-    .byte 0                                                           ; 2144: 00          .
+    .byte "________________________________________", 0               ; 211c: 5f 5f 5f... ___
 pydis_end:
 
 
@@ -334,8 +327,8 @@ pydis_end:
 ;     Data                     = 102 bytes (31%)
 ;
 ;     Number of instructions   = 106
-;     Number of data bytes     = 20 bytes
+;     Number of data bytes     = 12 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 82 bytes
+;     Number of string bytes   = 90 bytes
 ;     Number of strings        = 9
 

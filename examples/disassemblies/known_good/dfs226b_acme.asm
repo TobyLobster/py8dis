@@ -9033,26 +9033,19 @@ c04f7
 !pseudopc $b075 {
 ; $5075 referenced 1 time by $b2b4[1]
 lb075
-    !byte $0a                                                         ; 5075: 0a          .   :b075[1]
-    !text "SRAM 1.05"                                                 ; 5076: 53 52 41... SRA :b076[1]
-    !byte $0d, $0a                                                    ; 507f: 0d 0a       ..  :b07f[1]
-    !text "  SRDATA  <id.>"                                           ; 5081: 20 20 53...   S :b081[1]
-    !byte $0d, $0a                                                    ; 5090: 0d 0a       ..  :b090[1]
-    !text "  SRLOAD  <filename> <sram address> (<id.>) (Q)"           ; 5092: 20 20 53...   S :b092[1]
-    !byte $0d, $0a                                                    ; 50c1: 0d 0a       ..  :b0c1[1]
+    !text $0a, "SRAM 1.05", $0d, $0a                                  ; 5075: 0a 53 52... .SR :b075[1]
+    !text "  SRDATA  <id.>", $0d, $0a                                 ; 5081: 20 20 53...   S :b081[1]
+    !text "  SRLOAD  <filename> <sram address> (<id.>) (Q)", $0d, $0a ; 5092: 20 20 53...   S :b092[1]
     !text "  SRREAD  <dest. start> <dest. end> <sram start> (<id.>)"  ; 50c3: 20 20 53...   S :b0c3[1]
-    !byte $0d, $0a                                                    ; 50fb: 0d 0a       ..  :b0fb[1]
-    !text "  SRROM   <id.>"                                           ; 50fd: 20 20 53...   S :b0fd[1]
-    !byte $0d, $0a                                                    ; 510c: 0d 0a       ..  :b10c[1]
+    !text $0d, $0a                                                    ; 50fb: 0d 0a       ..  :b0fb[1]
+    !text "  SRROM   <id.>", $0d, $0a                                 ; 50fd: 20 20 53...   S :b0fd[1]
     !text "  SRSAVE  <filename> <sram start> <sram end> (<id.>) (Q)"  ; 510e: 20 20 53...   S :b10e[1]
-    !byte $0d, $0a                                                    ; 5146: 0d 0a       ..  :b146[1]
+    !text $0d, $0a                                                    ; 5146: 0d 0a       ..  :b146[1]
     !text "  SRWRITE <source start> <source end> <sram s"             ; 5148: 20 20 53...   S :b148[1]
 ; $5175 referenced 1 time by $b2bd[1]
 lb175
-    !text "tart> (<id.>)"                                             ; 5175: 74 61 72... tar :b175[1]
-    !byte $0d, $0a                                                    ; 5182: 0d 0a       ..  :b182[1]
-    !text "End addresses may be replaced by +<length>"                ; 5184: 45 6e 64... End :b184[1]
-    !byte $0d, $0a, 0                                                 ; 51ae: 0d 0a 00    ... :b1ae[1]
+    !text "tart> (<id.>)", $0d, $0a                                   ; 5175: 74 61 72... tar :b175[1]
+    !text "End addresses may be replaced by +<length>", $0d, $0a, 0   ; 5184: 45 6e 64... End :b184[1]
 
 ; $51b1 referenced 1 time by $bedd[1]
 general_service_handler
@@ -11612,9 +11605,8 @@ cbf46
 
 ; $5f4f referenced 1 time by $bf7c[1]
 lbf4f
-    !text "Acorn OS "                                                 ; 5f4f: 41 63 6f... Aco :bf4f[1]
-    !byte 0, $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0   ; 5f58: 00 4b 07... .K. :bf58[1]
-    !byte 0                                                           ; 5f67: 00          .   :bf67[1]
+    !text "Acorn OS ", 0                                              ; 5f4f: 41 63 6f... Aco :bf4f[1]
+    !byte $4b, 7, 0, $36, $34, 0, 0, $38, $30, 0, 0, $39, $36, 0, 0   ; 5f59: 4b 07 00... K.. :bf59[1]
     !text "112"                                                       ; 5f68: 31 31 32    112 :bf68[1]
     !byte 0                                                           ; 5f6b: 00          .   :bf6b[1]
     !text "128"                                                       ; 5f6c: 31 32 38    128 :bf6c[1]
@@ -15013,8 +15005,8 @@ pydis_end
 ;     Data                     = 1929 bytes (12%)
 ;
 ;     Number of instructions   = 7000
-;     Number of data bytes     = 640 bytes
+;     Number of data bytes     = 621 bytes
 ;     Number of data words     = 42 bytes
-;     Number of string bytes   = 1247 bytes
+;     Number of string bytes   = 1266 bytes
 ;     Number of strings        = 140
 

@@ -684,6 +684,8 @@ c1328:
     lda spritex                                                       ; 1328: ad a2 02    ...
     cmp spritex,y                                                     ; 132b: d9 a2 02    Y..
     bne c1343                                                         ; 132e: d0 13       P.
+    ; Set A to the difference between spritey and spritey,Y, less 1 if the first is
+    ; smaller
     lda spritey                                                       ; 1330: ad a3 02    ...
     sec                                                               ; 1333: 38          8   ; Redundant instruction?
     sbc spritey,y                                                     ; 1334: f9 a3 02    ...
@@ -701,6 +703,8 @@ c1343:
     lda spritey                                                       ; 1343: ad a3 02    ...
     cmp spritey,y                                                     ; 1346: d9 a3 02    Y..
     bne c135a                                                         ; 1349: d0 0f       P.
+    ; Set A to the difference between spritex and spritex,Y, less 1 if the first is
+    ; smaller
     lda spritex                                                       ; 134b: ad a2 02    ...
     sec                                                               ; 134e: 38          8   ; Redundant instruction?
     sbc spritex,y                                                     ; 134f: f9 a2 02    ...
@@ -994,6 +998,8 @@ c1516:
 ; $151e referenced 1 time by $1514
 c151e:
     ldx usr_address                                                   ; 151e: a6 01       ..
+    ; Set A to the difference between basic_string_descriptor_ptr+1,X and spritex,X,
+    ; less 1 if the first is smaller
     lda basic_string_descriptor_ptr+1,x                               ; 1520: b5 51       .q
     sec                                                               ; 1522: 38          8
     sbc spritex,x                                                     ; 1523: fd a2 02    ...
@@ -1002,6 +1008,8 @@ c151e:
 ; $152a referenced 1 time by $1526
 c152a:
     sta fac2_exponent                                                 ; 152a: 85 69       ..
+    ; Set A to the difference between basic_string_descriptor_ptr+2,X and spritey,X,
+    ; less 1 if the first is smaller
     lda basic_string_descriptor_ptr+2,x                               ; 152c: b5 52       .r
     sec                                                               ; 152e: 38          8
     sbc spritey,x                                                     ; 152f: fd a3 02    ...

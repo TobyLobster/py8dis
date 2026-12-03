@@ -1,5 +1,6 @@
 """
-Small idioms: hex digits, negating A, and copying whole pages (6502)
+Small idioms: hex digits, negating A, absolute values, and copying whole pages
+(6502)
 
 Idioms6502, which cpu6502.Cpu6502 inherits, comments (see comment_idioms()),
 on a line before the first instruction:
@@ -48,6 +49,16 @@ on a line before the first instruction:
   to the outer one instead. Setting is 'lda #n' in the loop, or A known
   coming in: 'Set X pages of memory at the address in dest to $20', or
   'Clear ...' for 0.
+
+- absolute values and differences: a BPL or BCS that skips negating A. 'bpl
+  skip : eor #$ff : clc : adc #1 : skip:' after something that sets the N
+  flag from A without changing it ('lda n', TXA, TYA, PLA, or 'cmp #0') is
+  e.g. 'Set A to the absolute value of n'; 'sec : sbc m : bcs skip :
+  eor #$ff : adc #1 : skip:' (the carry's clear) is 'Set A to the
+  difference between A and m' (or 'between n and m' after 'lda n'). With
+  only 'eor #$ff', it's one less for a negative number, e.g. 'Set A to the
+  difference between x and temp10, less 1 if the first is smaller' (as
+  Starship uses for distances).
 
 None of these is commented if other code comes in part way (see
 idiomhelpers.joined()).
@@ -98,6 +109,8 @@ class Idioms6502:
                     elif mnemonic == "bne":
                         match = self._page_loop(binary_addr, c)
                         loop = True
+                    elif mnemonic in ("bpl", "bcs"):
+                        match = self._absolute(binary_addr, c, mnemonic)
                     if match is not None:
                         start, end, text = match
                         if not set(range(start, end)) & done:
@@ -296,6 +309,95 @@ class Idioms6502:
             if template.endswith(index):
                 return utils.LazyString("%s%s", operand, index)
         return operand
+
+    # ********************************************************************************************
+    # Absolute values and differences
+
+    def _absolute(self, binary_addr, c, mnemonic):
+        """If the BPL or BCS at binary_addr skips negating A (see the
+        module's docs), making it an absolute value or a difference: (the
+        binary address of the first instruction, the binary address after
+        the negation, where the branch goes, the comment), else None."""
+        target = self._idiom_target(binary_addr, c)
+        at = binary_addr + 2
+        instruction = self._idiom_instruction(at)
+        if instruction is None or instruction[1] != "eor" or self._idiom_immediate(at, instruction[0]) != 0xff or idiomhelpers.joined(self, at):
+            return None
+        # (A BCS not taken leaves the carry clear)
+        end = at + 2
+        carry = False if mnemonic == "bcs" else None
+        exact = False
+        instruction = self._idiom_instruction(end)
+        if instruction is not None and instruction[1] in ("clc", "sec") and not idiomhelpers.joined(self, end):
+            carry = instruction[1] == "sec"
+            instruction = self._idiom_instruction(end + 1)
+            if instruction is not None and instruction[1] == "adc":
+                end += 1
+        if instruction is not None and instruction[1] == "adc" and not idiomhelpers.joined(self, end):
+            immediate = self._idiom_immediate(end, instruction[0])
+            if carry is None:
+                carry = self.state_before(end)["c"]
+                carry = bool(carry) if carry in (True, False, 0, 1) else None
+            if immediate is None or carry is None or immediate + int(carry) != 1:
+                return None
+            exact = True
+            end += 2
+        if target != end:
+            return None
+        # What sets the flag
+        before = self._idiom_before(binary_addr)
+        instruction = None if before is None or idiomhelpers.joined(self, binary_addr) else self._idiom_instruction(before)
+        if instruction is None:
+            return None
+        flag_c, flag_mnemonic = instruction
+        if mnemonic == "bpl":
+            # (N from A: a load, a transfer, or 'cmp #0', 'ora #0' or 'and
+            # #$ff', which don't change A)
+            immediate = self._idiom_immediate(before, flag_c)
+            if flag_mnemonic in ("txa", "tya"):
+                start, name = before, flag_mnemonic[1].upper()
+            elif flag_mnemonic == "lda" and immediate is None:
+                name = self._idiom_operand(before, flag_c)
+                if name is None:
+                    return None
+                start = before
+            elif flag_mnemonic == "pla" or (flag_mnemonic, immediate) in (("cmp", 0), ("ora", 0), ("and", 0xff)):
+                start, name = before, "A"
+            else:
+                return None
+            if name == "A":
+                text = "Set A to its absolute value"
+            else:
+                text = utils.LazyString("Set A to the absolute value of %s", name)
+            if not exact:
+                text = utils.LazyString("%s, less 1 if it's negative", text)
+            return start, end, text
+        # 'sec : sbc m : bcs' (perhaps after 'lda n'): the difference
+        if flag_mnemonic != "sbc" or idiomhelpers.joined(self, before):
+            return None
+        immediate = self._idiom_immediate(before, flag_c)
+        other = idiomhelpers.number(immediate) if immediate is not None else self._idiom_operand(before, flag_c)
+        if other is None:
+            return None
+        start = before
+        earlier = self._idiom_before(start)
+        instruction = None if earlier is None else self._idiom_instruction(earlier)
+        if instruction is not None and instruction[1] == "sec":
+            start = earlier
+        elif self.state_before(before)["c"] not in (True, 1):
+            return None
+        name = "A"
+        if not idiomhelpers.joined(self, start):
+            earlier = self._idiom_before(start)
+            instruction = None if earlier is None else self._idiom_instruction(earlier)
+            if instruction is not None and instruction[1] == "lda" and self._idiom_immediate(earlier, instruction[0]) is None:
+                loaded = self._idiom_operand(earlier, instruction[0])
+                if loaded is not None:
+                    start, name = earlier, loaded
+        text = utils.LazyString("Set A to the difference between %s and %s", name, other)
+        if not exact:
+            text = utils.LazyString("%s, less 1 if the first is smaller", text)
+        return start, end, text
 
     # ********************************************************************************************
     # Copying and setting whole pages

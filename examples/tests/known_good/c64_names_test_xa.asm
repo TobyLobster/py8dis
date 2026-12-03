@@ -246,8 +246,7 @@ irq_handler
 // $0954 referenced 1 time by $0860
 l0954
     .byt $48, $45, $4c, $4c, $4f, $2c, $20, $57 // petscii "hello, w" // 0954: 48 45 4c... hel
-    .byt $4f, $52, $4c, $44 // petscii "orld"                         // 095c: 4f 52 4c... orl
-    .byt $0d, 0                                                       // 0960: 0d 00       ..
+    .byt $4f, $52, $4c, $44, $0d, 0 // petscii "orld", $0d, $00       // 095c: 4f 52 4c... orl
 filename
     .byt $49, $30 // petscii "i0"                                     // 0962: 49 30       i0
 key
@@ -428,8 +427,8 @@ pydis_end
 //     Data                     = 88 bytes (23%)
 //
 //     Number of instructions   = 126
-//     Number of data bytes     = 24 bytes
+//     Number of data bytes     = 22 bytes
 //     Number of data words     = 14 bytes
-//     Number of string bytes   = 50 bytes
+//     Number of string bytes   = 52 bytes
 //     Number of strings        = 8
 

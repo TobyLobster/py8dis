@@ -504,8 +504,9 @@ def message_hook(runtime_addr, state, subroutine):
     if subroutine.runtime_addr == runtime_addr:
         return
     table, number = _pair(state, "d", "e"), state["a"]
-    chars = None if table is None or number is None else message_characters(table, number)
-    _print_call_comment(runtime_addr, chars, subroutine)
+    reads = []
+    chars = None if table is None or number is None else message_characters(table, number, _reader(reads))
+    _print_call_comment(runtime_addr, chars, subroutine, reads)
 
 
 def string_hook(runtime_addr, state, subroutine):
@@ -515,12 +516,31 @@ def string_hook(runtime_addr, state, subroutine):
     if subroutine.runtime_addr == runtime_addr:
         return
     start, length = _pair(state, "d", "e"), _pair(state, "b", "c")
-    chars = None if start is None or length is None else string_characters(start, length)
-    _print_call_comment(runtime_addr, chars, subroutine)
+    reads = []
+    chars = None if start is None or length is None else string_characters(start, length, _reader(reads))
+    _print_call_comment(runtime_addr, chars, subroutine, reads)
 
 
-def _print_call_comment(runtime_addr, chars, subroutine):
+def _reader(reads):
+    """A function that reads the byte at a runtime address (see
+    _byte_at()), adding the address to 'reads' if the byte's loaded."""
+    def read(address):
+        value = _byte_at(address)
+        if value is not None:
+            reads.append(address & 0xffff)
+        return value
+    return read
+
+
+def _print_call_comment(runtime_addr, chars, subroutine, reads):
+    """The comment for a call to PO-MSG or PR-STRING: what it prints, if
+    that's known and can be said, noting the message (see
+    prints6502.note_printed_strings(): it's the last bytes read, one for
+    each character), or else the routine's title."""
+    import prints6502
     described = describe_characters(chars, strict=True) if chars else None
+    if described:
+        prints6502.note_printed_strings(chars, [len(reads) - len(chars) + i for i in range(len(chars))], reads)
     comment(runtime_addr, subroutine.title if not described else described[0][1], inline=True)
 
 

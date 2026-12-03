@@ -1,6 +1,6 @@
 ; Small idioms (December 2026), for idioms (see its control file): hex
-; digits, negating A, and copying or setting whole pages of memory, which
-; py8dis comments with what they do.
+; digits, negating A, copying or setting whole pages of memory, and
+; absolute values and differences, which py8dis comments with what they do.
 ; Assemble with: acme -o ../orig/idioms.orig idioms.asm
 
 src = $70                           ; two bytes
@@ -17,7 +17,8 @@ start
     !word hex_digit, low_bits, decimal, lower_case, high_bit
     !word not_hex, negate, nine_minus, count_minus, known_carry
     !word conditional, sixteen_bits, copy_pages, clear_pages, set_pages
-    !word inner_to_outer, y_not_known
+    !word inner_to_outer, y_not_known, absolute, absolute_less, difference
+    !word difference_less, not_difference
 
 ; 1. Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
 hex_digit
@@ -107,7 +108,8 @@ known_carry
     adc #1
     rts
 
-; 11. Not commented: the EOR is skipped for A positive
+; 11. Not negating A, as the EOR is skipped for A positive: Set A to its
+; absolute value, less 1 if it's negative (then add 1)
 conditional
     cmp #0
     bpl +
@@ -195,4 +197,52 @@ y_not_known
     inc dst+1
     dex
     bne -
+    rts
+
+; 18. Set A to the absolute value of count
+absolute
+    lda count
+    bpl +
+    eor #$ff
+    clc
+    adc #1
++
+    rts
+
+; 19. Set A to its absolute value, less 1 if it's negative
+absolute_less
+    cmp #0
+    bpl +
+    eor #$ff
++
+    rts
+
+; 20. Set A to the difference between src and count
+difference
+    lda src
+    sec
+    sbc count
+    bcs +
+    eor #$ff
+    adc #1
++
+    rts
+
+; 21. Set A to the difference between A and 10, less 1 if A < 10
+difference_less
+    sec
+    sbc #10
+    bcs +
+    eor #$ff
++
+    rts
+
+; 22. Not commented: Y is set too when A is negated
+not_difference
+    sec
+    sbc count
+    bcs +
+    eor #$ff
+    ldy #0
++
     rts

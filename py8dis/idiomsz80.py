@@ -1,5 +1,6 @@
 """
-Small idioms: hex digits, negating A, and A from the carry (Z80)
+Small idioms: hex digits, negating A, absolute values, and A from the carry
+(Z80)
 
 IdiomsZ80, which cpuz80.CpuZ80 inherits, comments (see comment_idioms()),
 on a line before the first instruction:
@@ -33,6 +34,13 @@ on a line before the first instruction:
   constant are taken in: 'sbc a,a : and $0f' is 'Set A to $0f if ...,
   otherwise 0'. 'ld a,e : rla : sbc a,a : ld d,a' is 'Sign-extend E into
   DE'.
+
+- absolute values and differences: a jump that skips negating A ('neg', or
+  'cpl : inc a'). 'and a' or 'or a' then 'jp p', 'bit 7,a' then 'jr z', or
+  'rlca : rrca' then 'jr nc' is 'Set A to its absolute value' (or 'of B'
+  after 'ld a,b'); 'sub c : jr nc' is 'Set A to the difference between A
+  and C'. With only 'cpl', it's one less for a negative number ('..., less
+  1 if the first is smaller').
 
 None of these is commented if other code comes in part way (see
 idiomhelpers.joined()).
@@ -91,6 +99,8 @@ class IdiomsZ80:
                         match = self._negation(binary_addr, mnemonic)
                     elif mnemonic == "sbc" and operands == "a,a":
                         match = self._carry_mask(binary_addr)
+                    elif mnemonic in ("jr", "jp") and operands in ("nc,N", "p,N", "z,N"):
+                        match = self._absolute(binary_addr, c, operands[:-2])
                     if match is not None:
                         start, end, text = match
                         if not set(range(start, end)) & done:
@@ -269,6 +279,70 @@ class IdiomsZ80:
         if next_mnemonic == "sub" and operands in _REGISTERS and operands != "a":
             return binary_addr, end, "Set A to -{0}".format(operands.upper())
         return None
+
+    # ********************************************************************************************
+    # Absolute values and differences
+
+    def _absolute(self, binary_addr, c, condition):
+        """If the 'jr' or 'jp' at binary_addr (if 'condition', 'nc', 'p' or
+        'z') skips negating A (see the module's docs), making it an absolute
+        value or a difference: (the binary address of the first
+        instruction, the binary address after the negation, where the jump
+        goes, the comment), else None."""
+        target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+        at = binary_addr + c.length()
+        instruction = self._idiom_instruction(at)
+        if instruction is None or idiomhelpers.joined(self, at):
+            return None
+        if instruction[1] == "neg":
+            end, exact = at + 2, True
+        elif instruction[1] == "cpl":
+            end, exact = at + 1, False
+            following = self._idiom_instruction(end)
+            if following is not None and following[1:] == ("inc", "a") and not idiomhelpers.joined(self, end):
+                end, exact = end + 1, True
+        else:
+            return None
+        if target != end:
+            return None
+        # What sets the flag
+        before = self._idiom_before(binary_addr)
+        instruction = None if before is None else self._idiom_instruction(before)
+        if instruction is None:
+            return None
+        flag_c, flag_mnemonic, flag_operands = instruction
+        absolute = False
+        if condition == "p" and (flag_mnemonic, flag_operands) in (("and", "a"), ("or", "a")):
+            absolute, first = True, before
+        elif condition == "z" and (flag_mnemonic, flag_operands) == ("bit", "7,a"):
+            absolute, first = True, before
+        elif condition == "nc" and flag_mnemonic == "rrca":
+            earlier = self._idiom_before(before)
+            instruction = None if earlier is None else self._idiom_instruction(earlier)
+            if instruction is None or instruction[1] != "rlca":
+                return None
+            absolute, first = True, earlier
+        elif condition == "nc" and flag_mnemonic == "sub" and (flag_operands in ("N",) + _REGISTERS or flag_operands in _POINTED) and flag_operands != "a":
+            first = before
+        else:
+            return None
+        start, name, _ = self._loaded_a(first)
+        if absolute:
+            if name == "A":
+                text = "Set A to its absolute value"
+            else:
+                text = utils.LazyString("Set A to the absolute value of %s", name)
+            if not exact:
+                text = utils.LazyString("%s, less 1 if it's negative", text)
+            return start, end, text
+        if flag_operands == "N":
+            other = classification.get_constant8(BinaryAddr(before + flag_c.length() - 1))
+        else:
+            other = _POINTED.get(flag_operands, flag_operands.upper())
+        text = utils.LazyString("Set A to the difference between %s and %s", name, other)
+        if not exact:
+            text = utils.LazyString("%s, less 1 if the first is smaller", text)
+        return start, end, text
 
     # ********************************************************************************************
     # A from the carry

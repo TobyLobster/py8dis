@@ -8758,10 +8758,10 @@ nxt_dgt_2:
 e_to_fp:
     ; On Entry:
     ;     A is an input
+    ; Set A to its absolute value
     rlca                                                              ; 2d4f: 07          .
     rrca                                                              ; 2d50: 0f          .
     jr nc,l2d55                                                       ; 2d51: 30 02       0.
-    ; Negate A
     cpl                                                               ; 2d53: 2f          /
     inc a                                                             ; 2d54: 3c          <
 ; $2d55 referenced 1 time by $2d51

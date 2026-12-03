@@ -2603,20 +2603,15 @@ return_8
 
 ; $8d38 referenced 2 times by $8d1d, $8d2c
 l8d38
-    !byte $0d                                                         ; 8d38: 0d          .
-    !text "The "                                                      ; 8d39: 54 68 65... The
+    !text $0d, "The "                                                 ; 8d38: 0d 54 68... .Th
 l8d3d
-    !text "authors of ANFS are;"                                      ; 8d3d: 61 75 74... aut
-    !byte $0d                                                         ; 8d51: 0d          .
-    !text "B Cockburn"                                                ; 8d52: 42 20 43... B C
-    !byte $0d                                                         ; 8d5c: 0d          .
+    !text "authors of ANFS are;", $0d                                 ; 8d3d: 61 75 74... aut
+    !text "B Cockburn", $0d                                           ; 8d52: 42 20 43... B C
     !text "J Du"                                                      ; 8d5d: 4a 20 44... J D
     !text "nn"                                                        ; 8d61: 6e 6e       nn
     !byte $0d                                                         ; 8d63: 0d          .
-    !text "B Robertson"                                               ; 8d64: 42 20 52... B R
-    !byte $0d                                                         ; 8d6f: 0d          .
-    !text "J Wills"                                                   ; 8d70: 4a 20 57... J W
-    !byte $0d, 0                                                      ; 8d77: 0d 00       ..
+    !text "B Robertson", $0d                                          ; 8d64: 42 20 52... B R
+    !text "J Wills", $0d, 0                                           ; 8d70: 4a 20 57... J W
 
 sub_c8d79
     tya                                                               ; 8d79: 98          .
@@ -14795,8 +14790,8 @@ pydis_end
 ;     Data                     = 1977 bytes (12%)
 ;
 ;     Number of instructions   = 7074
-;     Number of data bytes     = 761 bytes
+;     Number of data bytes     = 755 bytes
 ;     Number of data words     = 60 bytes
-;     Number of string bytes   = 1156 bytes
+;     Number of string bytes   = 1162 bytes
 ;     Number of strings        = 147
 
