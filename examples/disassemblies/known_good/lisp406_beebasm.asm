@@ -5641,6 +5641,7 @@ DWARF=NERRC-1
     ;     ACL, ACL+1, AUXL and AUXL+1 are inputs
     ; On Exit:
     ;     Y: 0
+    ; Set AUXL (16 bits) to its absolute value
     jsr MDA                                        ; a002: 20 25 a0     %.
 .DIV
     ; On Entry:

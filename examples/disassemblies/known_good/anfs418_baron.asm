@@ -4356,6 +4356,7 @@ error_template_minus_1 = c96b3+1
     ;     A: 1, &0a or &64
     ;     Y and V are inputs
     ;     l00b2 is an input
+    ; Set Y to Y mod A
     sta l00b3                                                         ; 978d: 85 b3       ..
     tya                                                               ; 978f: 98          .
     ldx #&2f ; '/'                                                    ; 9790: a2 2f       ./

@@ -13,9 +13,13 @@ the subroutines it calls) is at most MAX_ROUTINE_INSTRUCTIONS
 instructions, it has a shift or rotate (or doubles with 'add hl,hl' or
 'add a,a') and an addition or subtraction, or a loop that stores through
 a register pair, or (in at most MAX_COMPARE_INSTRUCTIONS, and storing
-nothing but on the stack) a CP, SUB or SBC (for the flags it leaves), and
-it doesn't call anything outside the binary, or use IN, OUT, HALT, DI or
-EI. A register pair (or IX or IY) it reads or writes through is given a
+nothing but on the stack) a CP, SUB or SBC (for the flags it leaves), or
+(in as many, without LDIR and the like) a SUB, SBC or NEG (e.g. to negate
+a number, or make it positive), and it doesn't call anything outside the
+binary, or use IN, OUT, HALT, DI or EI. Signed tests (see recognise.py)
+are only tried, and runs made with more negative numbers, for a routine
+that tests a sign (a jump, call or return on M, P, PE or PO, or 'bit
+7'). A register pair (or IX or IY) it reads or writes through is given a
 scratch area of its own, whose bytes are numbers (e.g. 'the 16 bits at
 HL') and blocks it can copy or fill (not with LDIR and the like, whose
 loops say so); and what it leaves includes the carry, zero and sign flags
@@ -28,7 +32,8 @@ bytes of memory it reads before writing them, other than those the binary
 holds that the program never stores to (tables) and the stack; what it
 leaves is the registers and the bytes it writes. A number is a register,
 a register pair (e.g. 'HL', or "HL'" for the other set's), two register
-pairs ('DE:HL', with DE the high word, or "HL':HL"), or bytes of memory
+pairs ('DE:HL', with DE the high word, "HL':HL", or "HL:HL'", as BBC
+BASIC keeps its 32-bit integers), or bytes of memory
 next to each other (two to four), low byte first. Bytes of memory are
 named as the code names them ('ld hl,(total)': 'total', and the byte after
 it 'total+1').
@@ -71,10 +76,11 @@ MAX_POINTER_OFFSET = 7
 # given tiny (0 to 3, and in as many runs again, 0 or 1, so that they're
 # often the same, and the routine takes more of its branches: e.g. reads
 # the low bytes of numbers it compares only if the high bytes are the
-# same), with as many steps as runs with pointers have
+# same; and again, any byte, see _probe()), with as many steps as runs
+# with pointers have
 PROBE_KINDS = ("small", "tiny")
 PROBE_RUNS = 4
-PROBE_BYTES = (4, 2)
+PROBE_BYTES = (4, 2, 256)
 
 _REGISTERS = ("a", "b", "c", "d", "e", "h", "l")
 _PAIRS = {"bc": ("b", "c"), "de": ("d", "e"), "hl": ("h", "l"), "ix": ("ixh", "ixl"), "iy": ("iyh", "iyl")}
@@ -105,16 +111,19 @@ def _new_info(windows):
             "at_read": set(), "at_written": set(), "small": 0}
 
 
-def _probe(entry, run, places, info, compares):
+def _probe(entry, run, places, info, compares, signs):
     """The first runs of the routine at entry (see PROBE_KINDS), with 'run'
     (see recognise.runs()), noting what it reads in 'info': False if it
     can't be run (or too many runs take too long). Only a routine that
     'compares' (see _routine_candidate()) has those with the bytes it reads
     0 or 1 (which for others would often be a count of 0 that takes too
-    long)."""
-    for i, small in enumerate(PROBE_BYTES if compares else PROBE_BYTES[:1]):
+    long), and only one that tests a sign ('signs') those with them any
+    byte (so that some are negative, and it reads what it reads only for a
+    negative number, e.g. the low byte of one it makes positive)."""
+    sizes = PROBE_BYTES[:1] + (PROBE_BYTES[1:2] if compares else ()) + (PROBE_BYTES[2:] if signs else ())
+    for i, small in enumerate(sizes):
         info["small"] = small
-        if recognise.runs(entry ^ (0x5a5a, 0xa5a5)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
+        if recognise.runs(entry ^ (0x5a5a, 0xa5a5, 0x3c3c)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
             return False
     return True
 
@@ -188,12 +197,13 @@ class RoutinesZ80:
     def _routine_candidate(self, entry):
         """Whether the subroutine at entry (a binary address) is worth
         running (see the module's docs), noting what it uses (in
-        _routine_uses) and whether it's a short one that compares and
-        stores nothing (in _routine_compares)."""
+        _routine_uses), whether it's a short one that compares and stores
+        nothing (in _routine_compares), and whether it tests a sign (in
+        _routine_signs)."""
         import cpuz80
         seen = set()
         todo = [entry]
-        shifts = additions = compares = False
+        shifts = additions = compares = subtracts = signs = False
         pointer_store = loop = stores = False
         uses = set()
         while todo:
@@ -226,6 +236,11 @@ class RoutinesZ80:
                 additions = True
             if mnemonic in ("cp", "sub", "sbc"):
                 compares = True
+            if mnemonic in ("sub", "sbc", "neg"):
+                subtracts = True
+            if (mnemonic in ("jp", "call", "ret") and operands and operands[0] in ("m", "p", "pe", "po")) or (
+                    mnemonic == "bit" and operands and operands[0] == "7"):
+                signs = True
             if kind == cpuz80.FLOW_JP_IND:
                 return False
             if kind in (cpuz80.FLOW_JP, cpuz80.FLOW_JP_CC, cpuz80.FLOW_JR, cpuz80.FLOW_JR_CC, cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
@@ -240,8 +255,13 @@ class RoutinesZ80:
                 continue
             todo.append(binary_addr + length)
         self._routine_uses = uses
-        self._routine_compares = compares and len(seen) <= MAX_COMPARE_INSTRUCTIONS and not stores
-        return (shifts and additions) or (pointer_store and loop) or self._routine_compares
+        short = len(seen) <= MAX_COMPARE_INSTRUCTIONS
+        self._routine_compares = compares and short and not stores
+        self._routine_signs = signs
+        # (A short one that subtracts or negates, e.g. to negate a number, or
+        # make it positive)
+        return ((shifts and additions) or (pointer_store and loop) or self._routine_compares
+                or (subtracts and short and "block" not in uses))
 
     def _routine_decode(self, binary_addr):
         """The instruction at binary_addr, for running it: (mnemonic, its
@@ -303,13 +323,13 @@ class RoutinesZ80:
         whose loops say that)."""
         info = _new_info({})
         run = lambda values, rng: self._run_routine(entry, values, rng, info)
-        if not _probe(entry, run, _PLACES, info, self._routine_compares):
+        if not _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs):
             return None
         pointers = sorted(info["pointer_uses"])
         windows = self._routine_windows(pointers, info) if pointers else {}
         if windows:
             info = _new_info(windows)
-            if not _probe(entry, run, _PLACES, info, self._routine_compares):
+            if not _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs):
                 return None
         info["small"] = 0
         uses = self._routine_uses
@@ -338,7 +358,8 @@ class RoutinesZ80:
         # (What the flags say only for a routine that compares, not one that
         # works something out, whose flags are by the way)
         compares = self._routine_compares
-        return recognise.test(entry, run, list(_PLACES) + memory_inputs, numbers, highs, bool(windows), lambda: compares and not info["pointer_uses"])
+        return recognise.test(entry, run, list(_PLACES) + memory_inputs, numbers, highs, bool(windows), lambda: compares and not info["pointer_uses"], "the sign flag",
+                              self._routine_signs)
 
     def _routine_windows(self, pointers, info):
         """Scratch areas for the pointers ({register pair: its runtime
@@ -377,8 +398,9 @@ class RoutinesZ80:
         if "index" in uses:
             numbers.append(recognise.Number(("IXL", "IXH"), "IX"))
             numbers.append(recognise.Number(("IYL", "IYH"), "IY"))
-        for low, high in (("HL", "DE"), ("DE", "HL"), ("HL", "HL'"), ("DE", "DE'"), ("BC", "BC'")):
-            if "'" in high and not other:
+        for low, high in (("HL", "DE"), ("DE", "HL"), ("HL", "HL'"), ("DE", "DE'"), ("BC", "BC'"),
+                          ("HL'", "HL"), ("DE'", "DE"), ("BC'", "BC")):
+            if "'" in low + high and not other:
                 continue
             places = (low[1] + low[2:], low[0] + low[2:], high[1] + high[2:], high[0] + high[2:])
             numbers.append(recognise.Number(places, "%s:%s" % (high, low)))

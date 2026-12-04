@@ -8486,6 +8486,7 @@ l8909 = l8826+227
 .sub_cad07
     ; On Entry:
     ;     l002a, l002b, l002c and l002d are inputs
+    ; Set l002a (32 bits) to its absolute value
     bit l002d                                                         ; ad07: 24 2d       $-
     bmi cad20                                                         ; ad09: 30 15       0.
     bra cad37                                                         ; ad0b: 80 2a       .*
@@ -8526,6 +8527,7 @@ l8909 = l8826+227
     ; On Exit:
     ;     A: &40
     ;     X is preserved
+    ; Negate l002a (32 bits)
     sec                                                               ; ad20: 38          8
     lda #0                                                            ; ad21: a9 00       ..
     tay                                                               ; ad23: a8          .   ; Y=0

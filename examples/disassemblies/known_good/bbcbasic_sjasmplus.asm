@@ -6747,6 +6747,7 @@ imod:
     ;     C, DE, HL, A', DE' and HL' are inputs
     ; On Exit:
     ;     C: 0
+    ; Set HL:HL' to the remainder of HL:HL' / DE:DE' (signed, rounded towards 0)
     ld a,h                                                            ; 26aa: 7c          |
     xor d                                                             ; 26ab: aa          .
     bit 7,h                                                           ; 26ac: cb 7c       .|
@@ -8249,6 +8250,7 @@ negate_fpp:
     ;     A, HL and HL' are inputs
     ; On Exit:
     ;     BC, DE, A', DE', zero' and sign' are preserved
+    ; Negate HL:HL'
     or a                                                              ; 2ec7: b7          .
     exx                                                               ; 2ec8: d9          .
 ; $2ec9 referenced 1 time by $2ee7
@@ -8563,6 +8565,8 @@ fcomp1:
 icp:
     ; On Entry:
     ;     DE, HL, DE' and HL' are inputs
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp1                                                         ; 2fe0: cd 0c 30    ..0
 ; $2fe3 referenced 11 times by $2751, $27f1, $282a, $2835, $297f, $2ade, $2b2f, $2b39, $2ba8, $2df5, $2ff0
 zero_fpp:
@@ -8631,6 +8635,8 @@ fcp1:
 icp1:
     ; On Entry:
     ;     DE, HL, DE' and HL' are inputs
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     ld a,h                                                            ; 300c: 7c          |
     xor d                                                             ; 300d: aa          .
     jp p,icp0                                                         ; 300e: f2 f5 2f    ../
@@ -8672,6 +8678,7 @@ sub:
     ;     A, DE, HL, DE' and HL' are inputs
     ; On Exit:
     ;     BC, DE, BC' and DE' are preserved
+    ; Set the carry if HL:HL' < DE:DE'
     exx                                                               ; 3026: d9          .
     ; Subtract DE from HL
     or a                                                              ; 3027: b7          .

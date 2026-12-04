@@ -1,7 +1,8 @@
 ; Z80 subroutines recognised by running them (December 2026), for
 ; routines_z80 (see its control file): multiplying, dividing and
 ; binary-coded decimal, numbers and blocks of memory through register pairs,
-; and comparisons, which py8dis comments with what they work out.
+; comparisons, and signed calculations, which py8dis comments with what they
+; work out.
 ; Assemble with:
 ; z88dk-z80asm -mz80 -b -o../orig/routines_z80.orig routines_z80.asm
 
@@ -24,6 +25,9 @@ start:
     call compare
     call compare_strings
     call compare_two
+    call signed_compare
+    call signed_mult
+    call negate32
     ret
 
 ; 1. Multiply HL by DE (as the Spectrum ROM's HL-MULT, giving up if the
@@ -158,6 +162,66 @@ compare_two:
     ret nz
     ld a,e
     cp d
+    ret
+
+; 13. Compare HL with DE (signed): the carry set if HL < DE, the zero flag
+; if they're the same (as BBC BASIC's ICP)
+signed_compare:
+    ld a,h
+    xor d
+    jp m,signed_compare_signs
+    sbc hl,de
+    add hl,de
+    ret
+signed_compare_signs:
+    ld a,h
+    rla
+    ret
+
+; 14. Set HL to H * E (signed): the product of their sizes, negated if
+; their signs differ
+signed_mult:
+    ld a,h
+    xor e
+    push af
+    ld a,h
+    or a
+    jp p,signed_mult_h
+    neg
+    ld h,a
+signed_mult_h:
+    ld a,e
+    or a
+    jp p,signed_mult_e
+    neg
+    ld e,a
+signed_mult_e:
+    call mult_h_e
+    pop af
+    or a
+    ret p
+    xor a
+    sub l
+    ld l,a
+    sbc a,a
+    sub h
+    ld h,a
+    ret
+
+; 15. Negate DE:HL
+negate32:
+    xor a
+    sub l
+    ld l,a
+    ld a,0
+    sbc a,h
+    ld h,a
+    ld a,0
+    sbc a,e
+    ld e,a
+    ld a,0
+    sbc a,d
+    ld d,a
     ret
 
 first:

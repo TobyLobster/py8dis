@@ -1,7 +1,7 @@
 ; Subroutines recognised by running them (December 2026), for routines (see
 ; its control file): multiplying, dividing, a square root and binary-coded
-; decimal, numbers and blocks of memory through pointers, and comparisons,
-; which py8dis comments with what they work out.
+; decimal, numbers and blocks of memory through pointers, comparisons, and
+; signed calculations, which py8dis comments with what they work out.
 ; Assemble with: acme -o ../orig/routines.orig routines.asm
 
 num1 = $70
@@ -44,6 +44,11 @@ start
     jsr compare
     jsr compare_indexed
     jsr compare_two
+    jsr signed_mul8
+    jsr negate
+    jsr absolute
+    jsr signed_compare
+    jsr negate_high_first
     rts
 
 ; 1. Set product (16 bits) to num1 * num2
@@ -271,4 +276,82 @@ compare_two
     lda temp
     cmp rem
 +
+    rts
+
+; 16. Set product (16 bits) to num1 * num2 (signed): the unsigned product,
+; less num2 * 256 if num1 is negative, and num1 * 256 if num2 is
+signed_mul8
+    lda num1
+    sta temp
+    jsr mul8
+    lda temp
+    bpl +
+    sec
+    lda product_hi
+    sbc num2
+    sta product_hi
++
+    lda num2
+    bpl +
+    sec
+    lda product_hi
+    sbc temp
+    sta product_hi
++
+    rts
+
+; 17. Negate a (16 bits)
+negate
+    sec
+    lda #0
+    sbc a_lo
+    sta a_lo
+    lda #0
+    sbc a_hi
+    sta a_hi
+    rts
+
+; 18. Set b (16 bits) to its absolute value
+absolute
+    lda b_hi
+    bpl +
+    sec
+    lda #0
+    sbc b_lo
+    sta b_lo
+    lda #0
+    sbc b_hi
+    sta b_hi
++
+    rts
+
+; 19. Compare a (16 bits) with b (16 bits), signed: N set if a < b (and
+; the carry if a >= b, unsigned)
+signed_compare
+    lda a_lo
+    cmp b_lo
+    lda a_hi
+    sbc b_hi
+    bvc +
+    eor #$80
++
+    rts
+
+; 20. Not commented: it negates the 32-bit number at result, high byte
+; first, which isn't a number here, and 'Negate result+3' would say only
+; part of it
+negate_high_first
+    sec
+    lda #0
+    sbc result+3
+    sta result+3
+    lda #0
+    sbc result+2
+    sta result+2
+    lda #0
+    sbc result+1
+    sta result+1
+    lda #0
+    sbc result
+    sta result
     rts

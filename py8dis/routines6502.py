@@ -20,8 +20,11 @@ subroutines it calls) is at most MAX_ROUTINE_INSTRUCTIONS instructions,
 it has a shift or rotate and an ADC or SBC (as these calculations do), or
 a loop that stores through a pointer (to copy or fill), or (in at most
 MAX_COMPARE_INSTRUCTIONS, and storing nothing but on the stack) a compare
-or SBC (for the flags it leaves), and it doesn't call anything outside the
-binary (e.g. the OS), or use BRK, RTI or an indirect JMP. A pointer in zero
+or SBC (for the flags it leaves), or (in as many) an SBC (e.g. to negate a
+number, or make it positive), and it doesn't call anything outside the
+binary (e.g. the OS), or use BRK, RTI or an indirect JMP. Signed tests
+(see recognise.py) are only tried, and runs made with more negative
+numbers, for a routine that tests a sign (BMI, BPL, BVC or BVS). A pointer in zero
 page that it reads through ('(zp),y' or '(zp)') is given a scratch area of
 its own, whose bytes are numbers (e.g. 'the 16 bits at temp0+Y') and
 blocks it can copy or fill; and what it leaves includes the carry, zero and
@@ -64,10 +67,11 @@ MAX_POINTER_RUN_STEPS = 6000
 # given tiny (0 to 3, and in as many runs again, 0 or 1, so that they're
 # often the same, and the routine takes more of its branches: e.g. reads
 # the low bytes of numbers it compares only if the high bytes are the
-# same), with as many steps as runs with pointers have
+# same; and again, any byte, see _probe()), with as many steps as runs
+# with pointers have
 PROBE_KINDS = ("small", "tiny")
 PROBE_RUNS = 4
-PROBE_BYTES = (4, 2)
+PROBE_BYTES = (4, 2, 256)
 MAX_INPUT_BYTES = 10
 # (A routine that writes more bytes than this, e.g. to clear the screen, isn't
 # a calculation)
@@ -102,16 +106,19 @@ def _new_info(windows):
             "at_read": set(), "at_written": set(), "small": 0, "indexed": False}
 
 
-def _probe(entry, run, places, info, compares):
+def _probe(entry, run, places, info, compares, signs):
     """The first runs of the routine at entry (see PROBE_KINDS), with 'run'
     (see recognise.runs()), noting what it reads in 'info': False if it
     can't be run (or too many runs take too long). Only a routine that
     'compares' (see _routine_candidate()) has those with the bytes it reads
     0 or 1 (which for others would often be a count of 0 that takes too
-    long)."""
-    for i, small in enumerate(PROBE_BYTES if compares else PROBE_BYTES[:1]):
+    long), and only one that tests a sign ('signs') those with them any
+    byte (so that some are negative, and it reads what it reads only for a
+    negative number, e.g. the low byte of one it makes positive)."""
+    sizes = PROBE_BYTES[:1] + (PROBE_BYTES[1:2] if compares else ()) + (PROBE_BYTES[2:] if signs else ())
+    for i, small in enumerate(sizes):
         info["small"] = small
-        if recognise.runs(entry ^ (0x5a5a, 0xa5a5)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
+        if recognise.runs(entry ^ (0x5a5a, 0xa5a5, 0x3c3c)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
             return False
     return True
 
@@ -146,7 +153,8 @@ class Routines6502:
     def _routine_candidate(self, entry):
         """Whether the subroutine at entry (a binary address) is worth
         running (see the module's docs), noting whether it's a short one
-        that compares and stores nothing (in _routine_compares)."""
+        that compares and stores nothing (in _routine_compares), and whether
+        it tests a sign (in _routine_signs)."""
         seen = set()
         todo = [entry]
         mnemonics = set()
@@ -181,9 +189,13 @@ class Routines6502:
             if mnemonic == "rts":
                 continue
             todo.append(binary_addr + length)
-        self._routine_compares = bool(mnemonics & {"cmp", "cpx", "cpy", "sbc"}) and len(seen) <= MAX_COMPARE_INSTRUCTIONS and not stores
+        short = len(seen) <= MAX_COMPARE_INSTRUCTIONS
+        self._routine_compares = bool(mnemonics & {"cmp", "cpx", "cpy", "sbc"}) and short and not stores
+        self._routine_signs = bool(mnemonics & {"bmi", "bpl", "bvc", "bvs"})
+        # (A short one that subtracts, e.g. to negate a number, or make it
+        # positive)
         return ((bool(mnemonics & set(_SHIFTS)) and bool(mnemonics & {"adc", "sbc"})) or (pointer_store and loop)
-                or self._routine_compares)
+                or self._routine_compares or ("sbc" in mnemonics and short))
 
     def _routine_decode(self, binary_addr):
         """The instruction at binary_addr, for running it: (mnemonic,
@@ -240,13 +252,13 @@ class Routines6502:
         run = lambda values, rng: self._run_routine(entry, values, rng, info)
         # (The first runs small, so that e.g. a count of bytes to copy isn't
         # so big that they all take too long)
-        if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares):
+        if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs):
             return None
         pointers = sorted(p for p in info["pointer_uses"] if p in info["inputs"] and ((p + 1) & 0xff) in info["inputs"])
         windows = self._routine_windows(pointers, info) if pointers else {}
         if windows:
             info = _new_info(windows)
-            if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares):
+            if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs):
                 return None
         info["small"] = 0
         pointer_bytes = {p for p in windows} | {(p + 1) & 0xff for p in windows}
@@ -275,7 +287,8 @@ class Routines6502:
         # (What the flags say only for a routine that compares, not one that
         # works something out, whose flags are by the way)
         compares = self._routine_compares
-        return recognise.test(entry, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows), lambda: compares and not info["indexed"])
+        return recognise.test(entry, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows),
+                              lambda: compares and not info["indexed"], signs=self._routine_signs)
 
     def _routine_windows(self, pointers, info):
         """Scratch areas for the pointers ({pointer: its runtime address}):

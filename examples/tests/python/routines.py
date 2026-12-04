@@ -8,13 +8,19 @@ and through pointers in zero page, a fill ('Set X bytes at the address in
 dst to A'), a copy ('Copy Y bytes from the address in src to the address in
 dst') and a product of the bytes at a pointer; and a 16-bit comparison
 ('Compare a (16 bits) with b (16 bits): the carry set if a >= b, the zero
-flag if they're the same'). There's no comment for a routine that calls the
-OS, or one that gets the product wrong, or comparisons whose flags say
-something about other numbers too: the bytes at X and Y, say."""
+flag if they're the same'); and signed calculations: a signed 8x8
+multiply ('Set product (16 bits) to num1 * num2 (signed)'), negating and
+an absolute value ('Negate a (16 bits)', 'Set b (16 bits) to its absolute
+value'), and a signed comparison ('Compare a (16 bits) with b (16 bits)
+(signed): the N flag set if a < b'). There's no comment for a routine that
+calls the OS, or one that gets the product wrong, or comparisons whose
+flags say something about other numbers too: the bytes at X and Y, say;
+nor for negating a number high byte first, which 'Negate result+3' would
+only say part of."""
 
 from commands import *
 
-load(0x2000, "orig/routines.orig", "6502", "05a1d51e5bad6b90e693ecca0eda8876")
+load(0x2000, "orig/routines.orig", "6502", "4c53faae9c0ed8ae609802547d9e90c7")
 label(0x70, "num1")
 label(0x71, "num2")
 label(0x72, "product_lo")
