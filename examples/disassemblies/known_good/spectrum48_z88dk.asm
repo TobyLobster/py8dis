@@ -4502,6 +4502,7 @@ differ:
 reclaim_1:
     ; On Entry:
     ;     A, DE and HL are inputs
+    ; Compare HL with DE: the carry set if HL < DE, the zero flag if they're the same
     call differ                                                       ; 19e5: cd dd 19    ... 17 cycles
 ; $19e8 referenced 8 times by $0845, $0936, $096b, $101b, $11ad, $157a, $2bbd, $2c1b
 reclaim_2:
@@ -8076,6 +8077,7 @@ get_hl_times_de:
     ;     DE and HL are inputs
     call syntax_z                                                     ; 2af4: cd 30 25    .0% 17 cycles
     ret z                                                             ; 2af7: c8          .   5/11 cycles
+    ; Multiply HL by DE
     call hl_hl_times_de                                               ; 2af8: cd a9 30    ..0 17 cycles
     jp c,report_4                                                     ; 2afb: da 15 1f    ... 10 cycles
     ret                                                               ; 2afe: c9          .   10 cycles
@@ -9517,6 +9519,7 @@ multiply:
     xor c                                                             ; 30db: a9          .   4 cycles
     ld c,a                                                            ; 30dc: 4f          O   4 cycles
     pop hl                                                            ; 30dd: e1          .   10 cycles
+    ; Multiply HL by DE
     call hl_hl_times_de                                               ; 30de: cd a9 30    ..0 17 cycles
     ex de,hl                                                          ; 30e1: eb          .   4 cycles
     pop hl                                                            ; 30e2: e1          .   10 cycles

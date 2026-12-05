@@ -2973,6 +2973,8 @@ edit_key:
 down_key:
     bit 5,(iy+flagx - err_nr)                                         ; 0feb: fd cb 37... ..7
     jp nz,l2408                                                       ; 0fef: c2 08 24    ..$
+    ; Compare e_line (16 bits) with k_cur (16 bits): the carry set if e_line < k_cur,
+    ; the zero flag if they're the same
     call l0af6                                                        ; 0ff2: cd f6 0a    ...
     ld hl,$5c49                                                       ; 0ff5: 21 49 5c    !I\
     ex de,hl                                                          ; 0ff8: eb          .
@@ -3073,6 +3075,8 @@ l1042:
 up_key:
     bit 5,(iy+flagx - err_nr)                                         ; 104a: fd cb 37... ..7
     ret nz                                                            ; 104e: c0          .
+    ; Compare e_line (16 bits) with k_cur (16 bits): the carry set if e_line < k_cur,
+    ; the zero flag if they're the same
     call l0af6                                                        ; 104f: cd f6 0a    ...
     ld hl,(e_ppc)                                                     ; 1052: 2a 49 5c    *I\
     ex de,hl                                                          ; 1055: eb          .
@@ -4668,6 +4672,7 @@ reclaim_1:
     ; On Exit:
     ;     BC: 0
     ;     IX is preserved
+    ; Compare HL with DE: the carry set if HL < DE, the zero flag if they're the same
     call differ                                                       ; 19e5: cd dd 19    ...
 ; $19e8 referenced 8 times by $0845, $0936, $096b, $11ad, $157a, $2bbd, $2c1b, $3c08
 reclaim_2:
@@ -8229,6 +8234,7 @@ hl_hl_de:
     ;     DE and HL are inputs
     call syntax_z                                                     ; 2af4: cd 30 25    .0%
     ret z                                                             ; 2af7: c8          .
+    ; Multiply HL by DE
     call l30a9                                                        ; 2af8: cd a9 30    ..0
     jp c,report_4                                                     ; 2afb: da 15 1f    ...
     ret                                                               ; 2afe: c9          .
@@ -9654,6 +9660,7 @@ x80_fmul:
     xor b                                                             ; 30db: a8          .
     ld c,a                                                            ; 30dc: 4f          O
     pop hl                                                            ; 30dd: e1          .
+    ; Multiply HL by DE
     call l30a9                                                        ; 30de: cd a9 30    ..0
     pop de                                                            ; 30e1: d1          .
     ex de,hl                                                          ; 30e2: eb          .
@@ -11869,6 +11876,7 @@ l3adc:
     ret z                                                             ; 3aec: c8          .
     call l3c44                                                        ; 3aed: cd 44 3c    .D<
     ld hl,(membot+7)                                                  ; 3af0: 2a 99 5c    *.\
+    ; Multiply HL by DE
     call l30a9                                                        ; 3af3: cd a9 30    ..0
     jp c,parerr                                                       ; 3af6: da 8b 28    ..(
     ex de,hl                                                          ; 3af9: eb          .
@@ -11925,6 +11933,7 @@ l3b41:
     push de                                                           ; 3b42: d5          .
     push hl                                                           ; 3b43: e5          .
     ld hl,(membot+7)                                                  ; 3b44: 2a 99 5c    *.\
+    ; Multiply HL by DE
     call l30a9                                                        ; 3b47: cd a9 30    ..0
     ld de,(membot+2)                                                  ; 3b4a: ed 5b 94... .[.
     add hl,de                                                         ; 3b4e: 19          .
@@ -12025,6 +12034,7 @@ l3bc6:
     ld (membot+19),hl                                                 ; 3bc6: 22 a5 5c    ".\
     call l3c4c                                                        ; 3bc9: cd 4c 3c    .L<
     ld hl,(membot+7)                                                  ; 3bcc: 2a 99 5c    *.\
+    ; Multiply HL by DE
     call l30a9                                                        ; 3bcf: cd a9 30    ..0
     ld de,(membot+2)                                                  ; 3bd2: ed 5b 94... .[.
     add hl,de                                                         ; 3bd6: 19          .

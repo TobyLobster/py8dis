@@ -513,7 +513,10 @@ sub_ca3d6
 
 ; $a3db referenced 1 time by $a3d8
 ca3db
-    jsr sub_cb948                                                     ; a3db: 20 48 b9     h.
+    ; Compare basic_string_descriptor_ptr+1 (16 bits) with basic_strings_bottom (16
+    ; bits): the carry set if basic_string_descriptor_ptr+1 >= basic_strings_bottom,
+    ; the zero flag if they're the same
+    jsr compare                                                       ; a3db: 20 48 b9     h.
     bcs ca3e1                                                         ; a3de: b0 01       ..
     rts                                                               ; a3e0: 60          .
 
@@ -3329,7 +3332,8 @@ sub_cb901
     lda fac1_mantissa                                                 ; b903: a5 62       ..
     sta basic_index2+1                                                ; b905: 85 25       .%
     lda fac1_mantissa+2                                               ; b907: a5 64       ..
-    jsr sub_cbccd                                                     ; b909: 20 cd bc     M.
+    ; Set X:A to A * basic_index2+1
+    jsr multiply                                                      ; b909: 20 cd bc     M.
     sta basic_index1                                                  ; b90c: 85 22       ."
     stx basic_index1+1                                                ; b90e: 86 23       .#
     lda fac1_mantissa                                                 ; b910: a5 62       ..
@@ -3363,7 +3367,8 @@ sub_cb938
     ; On Entry:
     ;     A and Z are inputs
     ;     basic_index1+1 and basic_index2+1 are inputs
-    jsr sub_cbccd                                                     ; b938: 20 cd bc     M.
+    ; Set X:A to A * basic_index2+1
+    jsr multiply                                                      ; b938: 20 cd bc     M.
     cpx #0                                                            ; b93b: e0 00       ..
     bne cb92a                                                         ; b93d: d0 eb       P.
     clc                                                               ; b93f: 18          .
@@ -3375,7 +3380,7 @@ sub_cb938
     dfb $60                                                           ; b947: 60          .
 
 ; $b948 referenced 2 times by $a3db, $bef4
-sub_cb948
+compare
     ; On Entry:
     ;     basic_string_descriptor_ptr+1, basic_string_descriptor_ptr+2,
     ;     basic_strings_bottom and basic_strings_bottom+1 are inputs
@@ -3986,7 +3991,7 @@ cbcbe
     dfb $60                                                           ; bccc: 60          .
 
 ; $bccd referenced 2 times by $b909, $b938
-sub_cbccd
+multiply
     ; On Entry:
     ;     A and Z are inputs
     ;     basic_index2+1 is an input
@@ -4454,7 +4459,10 @@ cbee3
 
 ; $bef4 referenced 4 times by $becb, $bed3, $bed9, $bee1
 cbef4
-    jsr sub_cb948                                                     ; bef4: 20 48 b9     h.
+    ; Compare basic_string_descriptor_ptr+1 (16 bits) with basic_strings_bottom (16
+    ; bits): the carry set if basic_string_descriptor_ptr+1 >= basic_strings_bottom,
+    ; the zero flag if they're the same
+    jsr compare                                                       ; bef4: 20 48 b9     h.
     bcc cbf05                                                         ; bef7: 90 0c       ..
     lda basic_string_descriptor_ptr                                   ; bef9: a5 50       .p
     cmp fac1_exponent                                                 ; befb: c5 61       E.
@@ -4835,6 +4843,7 @@ pydis_end
 ;     cbcff:                         2
 ;     cbec7:                         2
 ;     cbfb0:                         2
+;     compare:                       2
 ;     filename_ptr:                  2
 ;     io_status:                     2
 ;     l01ff:                         2
@@ -4847,6 +4856,7 @@ pydis_end
 ;     le3eb:                         2
 ;     le404:                         2
 ;     leb8c:                         2
+;     multiply:                      2
 ;     return_17:                     2
 ;     return_19:                     2
 ;     return_25:                     2
@@ -4867,13 +4877,11 @@ pydis_end
 ;     sub_cb1c0:                     2
 ;     sub_cb1c8:                     2
 ;     sub_cb938:                     2
-;     sub_cb948:                     2
 ;     sub_cb953:                     2
 ;     sub_cb9eb:                     2
 ;     sub_cbb65:                     2
 ;     sub_cbbff:                     2
 ;     sub_cbc1e:                     2
-;     sub_cbccd:                     2
 ;     sub_cbf66:                     2
 ;     usr_address:                   2
 ;     LOAD:                          1
@@ -5761,7 +5769,6 @@ pydis_end
 ;     sub_cb795
 ;     sub_cb901
 ;     sub_cb938
-;     sub_cb948
 ;     sub_cb953
 ;     sub_cb959
 ;     sub_cb95f
@@ -5779,7 +5786,6 @@ pydis_end
 ;     sub_cbc45
 ;     sub_cbc65
 ;     sub_cbc9c
-;     sub_cbccd
 ;     sub_cbcf7
 ;     sub_cbdd3
 ;     sub_cbdee

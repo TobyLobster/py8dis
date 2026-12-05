@@ -1250,7 +1250,9 @@ cia2_control_b          = &dd0f
     eor tape_parity                                                   ; e9e2: 45 9b       e.
     sta tape_parity                                                   ; e9e4: 85 9b       ..
     jsr sub_cfeb9                                                     ; e9e6: 20 b9 fe     ..
-    jsr sub_cfec0                                                     ; e9e9: 20 c0 fe     ..
+    ; Compare load_address_temp (16 bits) with io_end_ptr (16 bits): the carry set if
+    ; load_address_temp >= io_end_ptr, the zero flag if they're the same
+    jsr compare                                                       ; e9e9: 20 c0 fe     ..
     bne loop_ce9dc                                                    ; e9ec: d0 ee       P.
     jsr sub_ce95a                                                     ; e9ee: 20 5a e9     z.
     tax                                                               ; e9f1: aa          .
@@ -2371,7 +2373,9 @@ cia2_control_b          = &dd0f
 
 ; &f02d referenced 1 time by &f028
 .cf02d
-    jsr sub_cfec0                                                     ; f02d: 20 c0 fe     ..
+    ; Compare load_address_temp (16 bits) with io_end_ptr (16 bits): the carry set if
+    ; load_address_temp >= io_end_ptr, the zero flag if they're the same
+    jsr compare                                                       ; f02d: 20 c0 fe     ..
     beq cf035                                                         ; f030: f0 03       ..
     jmp ce6b0                                                         ; f032: 4c b0 e6    l..
 
@@ -2454,7 +2458,9 @@ cia2_control_b          = &dd0f
     jsr sub_cfeb9                                                     ; f0a6: 20 b9 fe     ..
 ; &f0a9 referenced 1 time by &fc8c
 .cf0a9
-    jsr sub_cfec0                                                     ; f0a9: 20 c0 fe     ..
+    ; Compare load_address_temp (16 bits) with io_end_ptr (16 bits): the carry set if
+    ; load_address_temp >= io_end_ptr, the zero flag if they're the same
+    jsr compare                                                       ; f0a9: 20 c0 fe     ..
     bne loop_cf09d                                                    ; f0ac: d0 ef       P.
     lda device_number                                                 ; f0ae: a5 ba       ..
     jsr cfd09                                                         ; f0b0: 20 09 fd     ..
@@ -5169,7 +5175,7 @@ lfc8a = cfc89+1
     rts                                                               ; febf: 60          .
 
 ; &fec0 referenced 3 times by &e9e9, &f02d, &f0a9
-.sub_cfec0
+.compare
     ; On Entry:
     ;     io_end_ptr, io_end_ptr+1, load_address_temp and load_address_temp+1 are
     ;     inputs
@@ -5884,6 +5890,7 @@ save pydis_start, pydis_end
 ;     charset_switch_flag:           3
 ;     cia2_data_direction_b:         3
 ;     cia2_interrupt_control:        3
+;     compare:                       3
 ;     input_line_end:                3
 ;     irq_vector:                    3
 ;     keyboard_buffer_size:          3
@@ -5908,7 +5915,6 @@ save pydis_start, pydis_end
 ;     sub_cfb76:                     3
 ;     sub_cfd1d:                     3
 ;     sub_cfe7a:                     3
-;     sub_cfec0:                     3
 ;     tape_motor_interlock:          3
 ;     tape_sync_number:              3
 ;     tape_timing:                   3
@@ -7102,7 +7108,6 @@ save pydis_start, pydis_end
 ;     sub_cfe99
 ;     sub_cfeb0
 ;     sub_cfeb9
-;     sub_cfec0
 ;     sub_cfecb
 ;     sub_cfee5
 ;     sub_cff17

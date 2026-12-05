@@ -1454,6 +1454,8 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         # in the traced code), and what each subroutine leaves behind (see
         # join_states_at_labels())
         self.jsr_callees = {}
+        # (The JSRs commented with what they print, see prints6502.py)
+        self.print_calls_commented = set()
         self.subroutine_exits = {}
         # Where the code goes on after each JSR (binary addresses), as
         # tracing found it: after the JSR, or where a subroutine hook says

@@ -1401,6 +1401,7 @@ getv3:
     ex (sp),hl                                                        ; 0aa1: e3          .
     ex de,hl                                                          ; 0aa2: eb          .
     push de                                                           ; 0aa3: d5          .
+    ; Multiply HL by BC
     call mul16                                                        ; 0aa4: cd cd 18    ...
     pop de                                                            ; 0aa7: d1          .
     add hl,de                                                         ; 0aa8: 19          .
@@ -2315,6 +2316,7 @@ dim1:
     inc ix                                                            ; 0f6a: dd 23       .#
     ld (ix+0),h                                                       ; 0f6c: dd 74 00    .t.
     pop bc                                                            ; 0f6f: c1          .
+    ; Multiply HL by BC
     call mul16                                                        ; 0f70: cd cd 18    ...
     jr c,noroom                                                       ; 0f73: 38 46       8F
     ex de,hl                                                          ; 0f75: eb          .
@@ -6753,9 +6755,11 @@ imod:
     bit 7,h                                                           ; 26ac: cb 7c       .|
     ex af,af'                                                         ; 26ae: 08          .
     bit 7,h                                                           ; 26af: cb 7c       .|
+    ; Negate HL:HL'
     call nz,negate_fpp                                                ; 26b1: c4 c7 2e    ...
     call swap_fpp                                                     ; 26b4: cd 9e 2f    ../
     bit 7,h                                                           ; 26b7: cb 7c       .|
+    ; Negate HL:HL'
     call nz,negate_fpp                                                ; 26b9: c4 c7 2e    ...
     ld b,h                                                            ; 26bc: 44          D
     ld c,l                                                            ; 26bd: 4d          M
@@ -6775,6 +6779,7 @@ imod:
 fbdiv:
     call fix2                                                         ; 26d4: cd af 2e    ...
 ibdiv:
+    ; Set HL:HL' to the remainder of HL:HL' / DE:DE' (signed, rounded towards 0)
     call imod                                                         ; 26d7: cd aa 26    ..&
     or a                                                              ; 26da: b7          .
     call swap_fpp                                                     ; 26db: cd 9e 2f    ../
@@ -6783,6 +6788,7 @@ ibdiv:
     jp negate_fpp                                                     ; 26e1: c3 c7 2e    ...
 
 isub:
+    ; Set the carry if HL:HL' < DE:DE'
     call sub                                                          ; 26e4: cd 26 30    .&0
     ret po                                                            ; 26e7: e0          .
     call add                                                          ; 26e8: cd 20 30    . 0
@@ -6808,6 +6814,7 @@ rsub:
 iadd:
     call add                                                          ; 26fa: cd 20 30    . 0
     ret po                                                            ; 26fd: e0          .
+    ; Set the carry if HL:HL' < DE:DE'
     call sub                                                          ; 26fe: cd 26 30    .&0
     call float2                                                       ; 2701: cd 6b 2f    .k/
 ; $2704 referenced 7 times by $26f2, $26f8, $2bce, $2c79, $3078, $30aa, $30ad
@@ -6843,6 +6850,7 @@ fadd:
 
 ; $2730 referenced 1 time by $2723
 fadd3:
+    ; Set the carry if HL:HL' < DE:DE'
     call sub                                                          ; 2730: cd 26 30    .&0
     call c,neg                                                        ; 2733: dc db 2e    ...
     call flo48                                                        ; 2736: cd 48 2f    .H/
@@ -6925,9 +6933,11 @@ imul:
     xor d                                                             ; 27a2: aa          .
     ex af,af'                                                         ; 27a3: 08          .
     bit 7,h                                                           ; 27a4: cb 7c       .|
+    ; Negate HL:HL'
     call nz,negate_fpp                                                ; 27a6: c4 c7 2e    ...
     call swap_fpp                                                     ; 27a9: cd 9e 2f    ../
     bit 7,h                                                           ; 27ac: cb 7c       .|
+    ; Negate HL:HL'
     call nz,negate_fpp                                                ; 27ae: c4 c7 2e    ...
     ld b,h                                                            ; 27b1: 44          D
     ld c,l                                                            ; 27b2: 4d          M
@@ -7033,6 +7043,7 @@ ipow:
     call swap_fpp                                                     ; 283f: cd 9e 2f    ../
     bit 7,h                                                           ; 2842: cb 7c       .|
     push af                                                           ; 2844: f5          .
+    ; Negate HL:HL'
     call nz,negate_fpp                                                ; 2845: c4 c7 2e    ...
 ; $2848 referenced 1 time by $28b3
 ipow0:
@@ -7150,6 +7161,8 @@ flt:
     jr ilt1                                                           ; 28e2: 18 03       ..
 
 ilt:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 28e4: cd e0 2f    ../
 ; $28e7 referenced 1 time by $28e2
 ilt1:
@@ -7161,6 +7174,8 @@ fgt:
     jr igt1                                                           ; 28ed: 18 03       ..
 
 igt:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 28ef: cd e0 2f    ../
 ; $28f2 referenced 1 time by $28ed
 igt1:
@@ -7173,6 +7188,8 @@ fge:
     jr ige1                                                           ; 28f9: 18 03       ..
 
 ige:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 28fb: cd e0 2f    ../
 ; $28fe referenced 1 time by $28f9
 ige1:
@@ -7184,6 +7201,8 @@ fle:
     jr ile1                                                           ; 2904: 18 03       ..
 
 ile:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 2906: cd e0 2f    ../
 ; $2909 referenced 1 time by $2904
 ile1:
@@ -7196,6 +7215,8 @@ fne:
     jr ine1                                                           ; 2911: 18 03       ..
 
 ine:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 2913: cd e0 2f    ../
 ; $2916 referenced 1 time by $2911
 ine1:
@@ -7207,6 +7228,8 @@ feq:
     jr ieq1                                                           ; 291c: 18 03       ..
 
 ieq:
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 291e: cd e0 2f    ../
 ; $2921 referenced 1 time by $291c
 ieq1:
@@ -7320,6 +7343,7 @@ int_fpp:
     call m,add1_fpp                                                   ; 29a8: fc 8a 2f    ../
     ld a,b                                                            ; 29ab: 78          x
     or a                                                              ; 29ac: b7          .
+    ; Negate HL:HL'
     call m,negate_fpp                                                 ; 29ad: fc c7 2e    ...
     xor a                                                             ; 29b0: af          .
     ld c,a                                                            ; 29b1: 4f          O
@@ -8436,6 +8460,7 @@ sfloat_fpp:
     ret z                                                             ; 2f7a: c8          .
     ld a,h                                                            ; 2f7b: 7c          |
     or a                                                              ; 2f7c: b7          .
+    ; Negate HL:HL'
     call m,negate_fpp                                                 ; 2f7d: fc c7 2e    ...
     ld c,$9f                                                          ; 2f80: 0e 9f       ..
     call float                                                        ; 2f82: cd 5a 2f    .Z/
@@ -8546,6 +8571,8 @@ fcomp:
     ld a,b                                                            ; 2fca: 78          x
     or c                                                              ; 2fcb: b1          .
     jr nz,fcomp1                                                      ; 2fcc: 20 0a        .
+    ; Compare HL:HL' with DE:DE' (signed): the carry set if HL:HL' < DE:DE', the zero
+    ; flag if they're the same
     call icp                                                          ; 2fce: cd e0 2f    ../
 ; $2fd1 referenced 1 time by $2fde
 fcomp0:

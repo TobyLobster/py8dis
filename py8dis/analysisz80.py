@@ -673,6 +673,9 @@ class Z80Analysis:
                 holds = after
             elif c.kind == cpuz80.FLOW_NEXT and c.mnemonic != "ret":
                 stack = self._move_holds(c, b, holds, stack)
+            elif condition(c) == "djnz":
+                # (DJNZ counts B down, whether or not it jumps)
+                holds[HOLD_INDEX["b"]] = None
             for f in edges.get(b, []):
                 if f != entry and f in entries:
                     # (A tail call: what the subroutine it jumps to leaves)

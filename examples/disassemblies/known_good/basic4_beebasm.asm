@@ -522,7 +522,8 @@ OSCLI   = &fff7
     lda l002d                                                         ; 81c0: a5 2d       .-
     pha                                                               ; 81c2: 48          H
     bpl c81c8                                                         ; 81c3: 10 03       ..
-    jsr cad20                                                         ; 81c5: 20 20 ad      .
+    ; Negate l002a (32 bits)
+    jsr negate                                                        ; 81c5: 20 20 ad      .
 ; &81c8 referenced 1 time by &81c3
 .c81c8
     jsr sub_ca069                                                     ; 81c8: 20 69 a0     i.
@@ -532,7 +533,8 @@ OSCLI   = &fff7
     sta l0038                                                         ; 81d1: 85 38       .8
     eor l002d                                                         ; 81d3: 45 2d       E-
     sta l0037                                                         ; 81d5: 85 37       .7
-    jsr sub_cad07                                                     ; 81d7: 20 07 ad     ..
+    ; Set l002a (32 bits) to its absolute value
+    jsr absolute_value                                                ; 81d7: 20 07 ad     ..
     ldx #&39 ; '9'                                                    ; 81da: a2 39       .9
     jsr sub_cbd48                                                     ; 81dc: 20 48 bd     H.
     ldx #3                                                            ; 81df: a2 03       ..
@@ -681,7 +683,8 @@ OSCLI   = &fff7
     lda l002d                                                         ; 828f: a5 2d       .-
     sta l002e                                                         ; 8291: 85 2e       ..
     bpl c829a                                                         ; 8293: 10 05       ..
-    jsr cad20                                                         ; 8295: 20 20 ad      .
+    ; Negate l002a (32 bits)
+    jsr negate                                                        ; 8295: 20 20 ad      .
     lda l002d                                                         ; 8298: a5 2d       .-
 ; &829a referenced 1 time by &8293
 .c829a
@@ -5770,7 +5773,8 @@ l8909 = l8826+227
     adc l002d                                                         ; 9fdd: 65 2d       e-
     bne c9f9a                                                         ; 9fdf: d0 b9       ..
     bcc c9fe6                                                         ; 9fe1: 90 03       ..
-    jsr cad20                                                         ; 9fe3: 20 20 ad      .
+    ; Negate l002a (32 bits)
+    jsr negate                                                        ; 9fe3: 20 20 ad      .
 ; &9fe6 referenced 1 time by &9fe1
 .c9fe6
     stx l0027                                                         ; 9fe6: 86 27       .'
@@ -5854,7 +5858,8 @@ l8909 = l8826+227
     jsr sub_caad8                                                     ; a052: 20 d8 aa     ..
     plp                                                               ; a055: 28          (
     bpl ca05b                                                         ; a056: 10 03       ..
-    jsr cad20                                                         ; a058: 20 20 ad      .
+    ; Negate l002a (32 bits)
+    jsr negate                                                        ; a058: 20 20 ad      .
 ; &a05b referenced 2 times by &a048, &a056
 .ca05b
     ldx l0027                                                         ; a05b: a6 27       .'
@@ -8483,12 +8488,12 @@ l8909 = l8826+227
     bmi cad0d                                                         ; ad03: 30 08       0.
     beq cacfd                                                         ; ad05: f0 f6       ..
 ; &ad07 referenced 1 time by &81d7
-.sub_cad07
+.absolute_value
     ; On Entry:
     ;     l002a, l002b, l002c and l002d are inputs
     ; Set l002a (32 bits) to its absolute value
     bit l002d                                                         ; ad07: 24 2d       $-
-    bmi cad20                                                         ; ad09: 30 15       0.
+    bmi negate                                                        ; ad09: 30 15       0.
     bra cad37                                                         ; ad0b: 80 2a       .*
 
 ; &ad0d referenced 1 time by &ad03
@@ -8521,7 +8526,7 @@ l8909 = l8826+227
     beq cacfd                                                         ; ad1c: f0 df       ..
     bmi cad10                                                         ; ad1e: 30 f0       0.
 ; &ad20 referenced 5 times by &81c5, &8295, &9fe3, &a058, &ad09
-.cad20
+.negate
     ; On Entry:
     ;     l002a, l002b, l002c and l002d are inputs
     ; On Exit:
@@ -12277,7 +12282,6 @@ save pydis_start, pydis_end
 ;     ca712:                5
 ;     cac1c:                5
 ;     cac38:                5
-;     cad20:                5
 ;     cafb8:                5
 ;     cb5cf:                5
 ;     cb805:                5
@@ -12288,6 +12292,7 @@ save pydis_start, pydis_end
 ;     l0024:                5
 ;     l0025:                5
 ;     l0400:                5
+;     negate:               5
 ;     os_text_ptr:          5
 ;     sub_c8d94:            5
 ;     sub_c9788:            5
@@ -12692,6 +12697,7 @@ save pydis_start, pydis_end
 ;     sub_cbf0f:            2
 ;     sub_cbf3e:            2
 ;     wrchv:                2
+;     absolute_value:       1
 ;     brkv:                 1
 ;     c8040:                1
 ;     c804c:                1
@@ -13540,7 +13546,6 @@ save pydis_start, pydis_end
 ;     sub_caa1a:            1
 ;     sub_cab14:            1
 ;     sub_caba5:            1
-;     sub_cad07:            1
 ;     sub_cad1c:            1
 ;     sub_cad8e:            1
 ;     sub_cadc6:            1
@@ -14157,7 +14162,6 @@ save pydis_start, pydis_end
 ;     cad10
 ;     cad14
 ;     cad19
-;     cad20
 ;     cad37
 ;     cad52
 ;     cad53
@@ -14962,7 +14966,6 @@ save pydis_start, pydis_end
 ;     sub_cac5d
 ;     sub_cac7f
 ;     sub_cad00
-;     sub_cad07
 ;     sub_cad1c
 ;     sub_cad3a
 ;     sub_cad8e

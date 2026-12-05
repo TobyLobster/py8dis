@@ -293,6 +293,9 @@ class PrintsZ80:
                         if text is not None:
                             disassembly.comment_binary(BinaryAddr(binary_addr), text, word_wrap=True, indent=1,
                                                        align=Align.AFTER_LABEL, auto_generated=True)
+                            # (Which says more than a recognised routine's comment
+                            # would, see routinesz80.py)
+                            self.print_calls_commented.add(binary_addr)
                 binary_addr += c.length()
 
     def _print_call_text(self, call, routine, fixed):

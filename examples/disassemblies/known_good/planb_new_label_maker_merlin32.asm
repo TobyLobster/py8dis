@@ -10249,11 +10249,14 @@ return_3
 print_decimal_number
     ; On Entry:
     ;     temp_counter is an input
+    ; Print temp_counter in decimal
     lda #$0a                                                          ; 3e71: a9 0a       ..
     sta temp_slash_divisor                                            ; 3e73: 85 31       .1
     lda #0                                                            ; 3e75: a9 00       ..
     pha                                                               ; 3e77: 48          H
 divide_by_ten_loop
+    ; Divide temp_counter by temp_slash_divisor, giving the quotient in temp_counter
+    ; and the remainder in A
     jsr divide                                                        ; 3e78: 20 8d 3e     .>
     clc                                                               ; 3e7b: 18          .
     adc #$30                                                          ; 3e7c: 69 30       i0
@@ -11876,6 +11879,7 @@ key_taken
     jsr OSWRCH                                                        ; 4810: 20 ee ff     .. ; Write character 15
     txa                                                               ; 4813: 8a          .
     jsr OSWRCH                                                        ; 4814: 20 ee ff     .. ; Write character A
+    ; Print temp_counter in decimal
     jsr print_decimal_number                                          ; 4817: 20 71 3e     q>
     lda #3                                                            ; 481a: a9 03       ..
     jsr check_play_sound_a                                            ; 481c: 20 65 40     e@
@@ -12447,6 +12451,7 @@ copy_room_definition_to_cache_loop
     dey                                                               ; 4b88: 88          .
     bne copy_room_definition_to_cache_loop                            ; 4b89: d0 f8       ..
 plot_updated_number
+    ; Print temp_counter in decimal
     jsr print_decimal_number                                          ; 4b8b: 20 71 3e     q>
     lda #$20                                                          ; 4b8e: a9 20       .
     jmp OSWRCH                                                        ; 4b90: 4c ee ff    L.. ; Write character 32
@@ -13250,6 +13255,7 @@ skip_invert_colours
     dfb $80 + ' '                                                     ; 53db: a0          .
 
 skip_leading_space
+    ; Print temp_counter in decimal
     jsr print_decimal_number                                          ; 53dc: 20 71 3e     q>
     jsr print_following_string                                        ; 53df: 20 4e 3e     N>
     dfb $80 + ' '                                                     ; 53e2: a0          .

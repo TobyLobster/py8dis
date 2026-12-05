@@ -13,15 +13,26 @@ same'); and signed calculations: a comparison ('Compare HL with DE
 (signed): the carry set if HL < DE, the zero flag if they're the same'), H
 times E ('Set HL to E * H (signed)') and negating DE:HL. There's no comment
 for a routine that calls outside the binary, or comparisons whose flags say
-something about other numbers too: the bytes at HL and DE, say."""
+something about other numbers too: the bytes at HL and DE, say. Each CALL
+to a routine that's recognised says what it does, with the values the
+registers are known to have there (a register pair as the 'ld' that set
+it shows it): 'Multiply HL by $0a', 'Set 8 bytes at buffer to 0'. Each
+routine that's recognised is named from what it does, with the numbers it
+takes, as registers or the control file name them: multiply_hl_by_de,
+multiply_e_by_h, divide_hl_by_c, a_to_bcd, signed_compare_hl_with_de,
+signed_multiply_e_by_h, multiply_first_by_second,
+compare_first_with_second; or without, for numbers that have no such
+name: multiply (the bytes at IX), negate (DE:HL)."""
 
 from commands import *
 
-load(0x8000, "orig/routines_z80.orig", "z80", "dc1eb1b1ab913b544bf926ebc7e77862")
+load(0x8000, "orig/routines_z80.orig", "z80", "6a734b8a07b0fe21720c2174d2cdd482")
 entry(0x8000, "start")
-label(0x80f7, "first")
-label(0x80f9, "second")
-label(0x80fb, "product")
-word(0x80f7, 3)
+label(0x8100, "buffer")
+label(0x8108, "first")
+label(0x810a, "second")
+label(0x810c, "product")
+word(0x8108, 3)
+expr(0x801d, "buffer")
 
 go()

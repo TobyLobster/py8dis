@@ -1,7 +1,8 @@
 ; Subroutines recognised by running them (December 2026), for routines (see
 ; its control file): multiplying, dividing, a square root and binary-coded
-; decimal, numbers and blocks of memory through pointers, comparisons, and
-; signed calculations, which py8dis comments with what they work out.
+; decimal, numbers and blocks of memory through pointers, comparisons,
+; signed calculations, and writing a number in decimal, which py8dis
+; comments with what they work out.
 ; Assemble with: acme -o ../orig/routines.orig routines.asm
 
 num1 = $70
@@ -24,6 +25,8 @@ bcd = $85                           ; two bytes
 temp = $87
 src = $88                           ; two bytes
 dst = $8a                           ; two bytes
+count = $8c
+buffer = $0400
 oswrch = $ffee
 
     * = $2000
@@ -38,6 +41,9 @@ start
     jsr mul_high
     jsr calls_os
     jsr not_multiply
+    ; (At the call: 'Set $10 bytes at the address in dst to $20')
+    ldx #16
+    lda #$20
     jsr fill
     jsr copy
     jsr mul_pointer
@@ -49,6 +55,9 @@ start
     jsr absolute
     jsr signed_compare
     jsr negate_high_first
+    jsr absolute_then_add
+    jsr digit
+    jsr decimal
     rts
 
 ; 1. Set product (16 bits) to num1 * num2
@@ -354,4 +363,87 @@ negate_high_first
     lda #0
     sbc result
     sta result
+    rts
+
+; 21. Set b (16 bits) to its absolute value: only part of what it does, as
+; it then adds b to result (16 bits), so it isn't named from it (as LISP's
+; DIVPM, which makes AUXL and ACL positive, then divides them)
+absolute_then_add
+    lda b_hi
+    bpl +
+    sec
+    lda #0
+    sbc b_lo
+    sta b_lo
+    lda #0
+    sbc b_hi
+    sta b_hi
++
+    clc
+    lda result
+    adc b_lo
+    sta result
+    lda result+1
+    adc b_hi
+    sta result+1
+    rts
+
+; 22. Set Y to Y mod A: only part of what it does, as it also stores the
+; digit of Y / A at the end of a buffer, at buffer+count, which the numbers
+; here can't say, so it isn't named from it (as ANFS's at &978D, called
+; with A 100 and then 10)
+digit
+    sta temp
+    tya
+    ldx #'0' - 1
+    sec
+-
+    inx
+    sbc temp
+    bcs -
+    adc temp
+    tay
+    txa
+    ldx count
+    sta buffer,x
+    inc count
+    rts
+
+; 23. Write A in decimal at buffer+count, adding the number of characters
+; to count: its digits, without leading zeros (as ANFS's at &977C), so it's
+; named from it
+decimal
+    ldx count
+    ldy #100
+    jsr decimal_digit
+    ldy #10
+    jsr decimal_digit
+    ora #'0'
+    sta buffer,x
+    inx
+    stx count
+    rts
+
+; (Set A to A mod Y: only part of what it does, as it also writes the digit
+; of A / Y at buffer,X, unless it's a leading zero)
+decimal_digit
+    sty temp
+    ldy #'0' - 1
+    sec
+-
+    iny
+    sbc temp
+    bcs -
+    adc temp
+    cpy #'0'
+    bne +
+    cpx count
+    beq ++
++
+    pha
+    tya
+    sta buffer,x
+    pla
+    inx
+++
     rts

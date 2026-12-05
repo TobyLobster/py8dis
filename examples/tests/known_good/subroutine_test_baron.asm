@@ -53,6 +53,7 @@ section pydis, org = &2000, filename = "subroutine_test_baron"
 .print_decimal_number
     ; On Entry:
     ;     A: number to print
+    ; Print A as 3 decimal digits
     ldy #2                                                            ; 2029: a0 02       ..
 .loop_next_decimal_digit
     ldx #'0'                                                          ; 202b: a2 30       .0

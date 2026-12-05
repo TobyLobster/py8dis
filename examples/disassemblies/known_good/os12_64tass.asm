@@ -3110,7 +3110,9 @@ loop_ccdc0
 ccdc6
     jsr sub_cccf8                                                     ; cdc6: 20 f8 cc     ..
     bcc loop_ccdc0                                                    ; cdc9: 90 f5       ..
-    jsr sub_cce38                                                     ; cdcb: 20 38 ce     8.
+    ; Copy N bytes from the address in l00da to the address in l00d8, N being l034c (16
+    ; bits)
+    jsr copy_bytes                                                    ; cdcb: 20 38 ce     8.
 ; $cdce referenced 1 time by $cdc3
 ccdce
     lda l00dc                                                         ; cdce: a5 dc       ..
@@ -3200,7 +3202,9 @@ loop_cce1c
 cce22
     jsr sub_ccad4                                                     ; ce22: 20 d4 ca     ..
     bmi loop_cce1c                                                    ; ce25: 30 f5       0.
-    jsr sub_cce38                                                     ; ce27: 20 38 ce     8.
+    ; Copy N bytes from the address in l00da to the address in l00d8, N being l034c (16
+    ; bits)
+    jsr copy_bytes                                                    ; ce27: 20 38 ce     8.
 ; $ce2a referenced 1 time by $ce1f
 cce2a
     lda l00dc                                                         ; ce2a: a5 dc       ..
@@ -3212,7 +3216,7 @@ cce2a
     beq ccdda                                                         ; ce36: f0 a2       ..  ; ALWAYS branch
 
 ; $ce38 referenced 2 times by $cdcb, $ce27
-sub_cce38
+copy_bytes
     ; On Entry:
     ;     l00d8, l00d9, l00da and l00db are inputs
     ; 
@@ -14066,6 +14070,7 @@ pydis_end
 ;     cfb14:                                    2
 ;     cfb63:                                    2
 ;     cfbb1:                                    2
+;     copy_bytes:                               2
 ;     fred:                                     2
 ;     jim:                                      2
 ;     l00c3:                                    2
@@ -14144,7 +14149,6 @@ pydis_end
 ;     sub_ccd3f:                                2
 ;     sub_ccd6a:                                2
 ;     sub_ccd7a:                                2
-;     sub_cce38:                                2
 ;     sub_cce5b:                                2
 ;     sub_cce73:                                2
 ;     sub_cceac:                                2
@@ -16659,7 +16663,6 @@ pydis_end
 ;     sub_ccde2
 ;     sub_ccde4
 ;     sub_ccdff
-;     sub_cce38
 ;     sub_cce5b
 ;     sub_cce73
 ;     sub_cceac

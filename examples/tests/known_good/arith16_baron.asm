@@ -56,7 +56,8 @@ section pydis, org = &2000, filename = "arith16_baron"
     jsr sub_c213a                                                     ; 2039: 20 3a 21     :!
     jsr sub_c2148                                                     ; 203c: 20 48 21     H!
     jsr sub_c2156                                                     ; 203f: 20 56 21     V!
-    jsr sub_c2164                                                     ; 2042: 20 64 21     d!
+    ; Negate ptr (16 bits)
+    jsr negate_ptr                                                    ; 2042: 20 64 21     d!
     jsr sub_c2172                                                     ; 2045: 20 72 21     r!
     jsr sub_c2186                                                     ; 2048: 20 86 21     .!
     jsr sub_c218d                                                     ; 204b: 20 8d 21     .!
@@ -361,7 +362,7 @@ section pydis, org = &2000, filename = "arith16_baron"
     sta l0071                                                         ; 2161: 85 71       .q
     rts                                                               ; 2163: 60          `
 
-.sub_c2164
+.negate_ptr
     ; On Entry:
     ;     l0071 and ptr are inputs
     ; Negate ptr (16 bits)
@@ -516,7 +517,6 @@ endsection
 ;     sub_c213a
 ;     sub_c2148
 ;     sub_c2156
-;     sub_c2164
 ;     sub_c2172
 ;     sub_c2186
 ;     sub_c218d

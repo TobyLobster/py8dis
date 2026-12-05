@@ -425,6 +425,8 @@ skip_inversion
 // ----------------------------------------------------------------------------------
 update_position_for_rotation
     dey                                                               // 210d: 88          .   :100d[1]
+    // Set output_pixels (16 bits) to starship_rotation_sine_magnitude * the 16 bits at
+    // temp0+Y / 256, rounded down
     jsr multiply_torpedo_position_by_starship_rotation_sine_magnitude // 210e: 20 9a 0f     .. :100e[1]
     dey                                                               // 2111: 88          .   :1011[1]
     dey                                                               // 2112: 88          .   :1012[1]
@@ -436,6 +438,8 @@ update_position_for_rotation
     lda temp8                                                         // 211b: a5 75       .u  :101b[1]
     adc output_fraction                                               // 211d: 65 73       es  :101d[1]
     sta temp10                                                        // 211f: 85 77       .w  :101f[1]
+    // Set output_pixels (16 bits) to starship_rotation_sine_magnitude * the 16 bits at
+    // temp0+Y / 256, rounded down
     jsr multiply_torpedo_position_by_starship_rotation_sine_magnitude // 2121: 20 9a 0f     .. :1021[1]
     iny                                                               // 2124: c8          .   :1024[1]
     iny                                                               // 2125: c8          .   :1025[1]

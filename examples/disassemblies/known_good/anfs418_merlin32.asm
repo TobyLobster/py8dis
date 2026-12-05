@@ -4299,7 +4299,9 @@ loop_c9734
 c9740
     stx l00b2                                                         ; 9740: 86 b2       ..
     pla                                                               ; 9742: 68          h
-    jsr sub_c9771                                                     ; 9743: 20 71 97     q.
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2, with
+    ; " " before it
+    jsr write_space_and_a_in_decimal                                  ; 9743: 20 71 97     q.
     lda #0                                                            ; 9746: a9 00       ..
     sta l0102,x                                                       ; 9748: 9d 02 01    ...
     beq c96fa                                                         ; 974b: f0 ad       ..             ; ALWAYS branch
@@ -4316,7 +4318,8 @@ sub_c974d
     ldy #3                                                            ; 9755: a0 03       ..
     lda (l009a),y                                                     ; 9757: b1 9a       ..
     beq c9767                                                         ; 9759: f0 0c       ..
-    jsr sub_c977c                                                     ; 975b: 20 7c 97     |.
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2
+    jsr write_a_in_decimal                                            ; 975b: 20 7c 97     |.
     ldx l00b2                                                         ; 975e: a6 b2       ..
     lda #$2e ; '.'                                                    ; 9760: a9 2e       ..
     sta l0101,x                                                       ; 9762: 9d 01 01    ...
@@ -4325,15 +4328,18 @@ sub_c974d
 c9767
     ldy #2                                                            ; 9767: a0 02       ..
     lda (l009a),y                                                     ; 9769: b1 9a       ..
-    jsr sub_c977c                                                     ; 976b: 20 7c 97     |.
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2
+    jsr write_a_in_decimal                                            ; 976b: 20 7c 97     |.
     ldx l00b2                                                         ; 976e: a6 b2       ..
     rts                                                               ; 9770: 60          `
 
 ; $9771 referenced 2 times by $9743, $b4da
-sub_c9771
+write_space_and_a_in_decimal
     ; On Entry:
     ;     A is an input
     ;     l00b2 is an input
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2, with
+    ; " " before it
     tay                                                               ; 9771: a8          .
     lda #$20 ; ' '                                                    ; 9772: a9 20       .
     ldx l00b2                                                         ; 9774: a6 b2       ..
@@ -4341,10 +4347,11 @@ sub_c9771
     inc l00b2                                                         ; 9779: e6 b2       ..
     tya                                                               ; 977b: 98          .
 ; $977c referenced 2 times by $975b, $976b
-sub_c977c
+write_a_in_decimal
     ; On Entry:
     ;     A is an input
     ;     l00b2 is an input
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2
     tay                                                               ; 977c: a8          .
     bit l9491                                                         ; 977d: 2c 91 94    ,..
     lda #$64 ; 'd'                                                    ; 9780: a9 64       .d
@@ -8589,6 +8596,7 @@ sub_caf96
     ; On Entry:
     ;     A: 1, $0a or $64
     ;     Y and V are inputs
+    ; Set Y to Y mod A
     sta l00b8                                                         ; af96: 85 b8       ..
     tya                                                               ; af98: 98          .
     ldx #$2f ; '/'                                                    ; af99: a2 2f       ./
@@ -9569,7 +9577,9 @@ loop_cb4cc
     stx l00b2                                                         ; b4d5: 86 b2       ..
     stx l00b4                                                         ; b4d7: 86 b4       ..
     pla                                                               ; b4d9: 68          h
-    jsr sub_c9771                                                     ; b4da: 20 71 97     q.
+    ; Write A in decimal at l0101+l00b2, adding the number of characters to l00b2, with
+    ; " " before it
+    jsr write_space_and_a_in_decimal                                  ; b4da: 20 71 97     q.
     ldy l00b4                                                         ; b4dd: a4 b4       ..
 ; $b4df referenced 1 time by $b4e7
 loop_cb4df
@@ -12117,8 +12127,6 @@ pydis_end
 ;     sub_c94f0:                                2
 ;     sub_c9570:                                2
 ;     sub_c974d:                                2
-;     sub_c9771:                                2
-;     sub_c977c:                                2
 ;     sub_c978d:                                2
 ;     sub_c9837:                                2
 ;     sub_c9998:                                2
@@ -12166,6 +12174,8 @@ pydis_end
 ;     system_via_ifr:                           2
 ;     system_via_sr:                            2
 ;     tube_status_register_4_and_cpu_control:   2
+;     write_a_in_decimal:                       2
+;     write_space_and_a_in_decimal:             2
 ;     OSBPUT:                                   1
 ;     OSGBPB:                                   1
 ;     OSRDSC:                                   1
@@ -14345,8 +14355,6 @@ pydis_end
 ;     sub_c95be
 ;     sub_c95ce
 ;     sub_c974d
-;     sub_c9771
-;     sub_c977c
 ;     sub_c978d
 ;     sub_c9837
 ;     sub_c9894

@@ -498,6 +498,9 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
         # label_maker())
         self.rst_targets = set()
 
+        # The calls commented with what they print (see printsz80.py)
+        self.print_calls_commented = set()
+
         # Calls to the subroutines defined with subroutine() (see
         # find_subroutine_calls())
         self.code_analysis_fns.append(self.find_subroutine_calls)

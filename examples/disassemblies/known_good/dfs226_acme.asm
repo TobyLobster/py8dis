@@ -4078,7 +4078,8 @@ sub_c93b4
     ldx #0                                                            ; 93bb: a2 00       ..
 ; $93bd referenced 1 time by $93c2
 loop_c93bd
-    jsr sub_c93d8                                                     ; 93bd: 20 d8 93     ..
+    ; Set X bytes at the address in l00b4 to A
+    jsr fill_bytes                                                    ; 93bd: 20 d8 93     ..
     dec l00b7                                                         ; 93c0: c6 b7       ..
     bne loop_c93bd                                                    ; 93c2: d0 f9       ..
 ; $93c4 referenced 1 time by $93b7
@@ -4110,7 +4111,7 @@ sub_c93d3
     jsr sub_c93c5                                                     ; 93d3: 20 c5 93     ..
     beq return_24                                                     ; 93d6: f0 0d       ..
 ; $93d8 referenced 1 time by $93bd
-sub_c93d8
+fill_bytes
     ; On Entry:
     ;     A and X are inputs
     ;     l00b4 and l00b5 are inputs
@@ -13170,6 +13171,7 @@ pydis_end
 ;     copyright_offset:                                   1
 ;     evntv:                                              1
 ;     filev:                                              1
+;     fill_bytes:                                         1
 ;     general_service_handler:                            1
 ;     generate_error_precheck_disc_changed:               1
 ;     generate_error_precheck_locked:                     1
@@ -13552,7 +13554,6 @@ pydis_end
 ;     sub_c8f94:                                          1
 ;     sub_c929d:                                          1
 ;     sub_c93b4:                                          1
-;     sub_c93d8:                                          1
 ;     sub_c93f1:                                          1
 ;     sub_c93f9:                                          1
 ;     sub_c9536:                                          1
@@ -14826,7 +14827,6 @@ pydis_end
 ;     sub_c93b4
 ;     sub_c93c5
 ;     sub_c93d3
-;     sub_c93d8
 ;     sub_c93f1
 ;     sub_c93f5
 ;     sub_c93f9

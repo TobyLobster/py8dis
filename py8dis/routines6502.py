@@ -22,7 +22,10 @@ a loop that stores through a pointer (to copy or fill), or (in at most
 MAX_COMPARE_INSTRUCTIONS, and storing nothing but on the stack) a compare
 or SBC (for the flags it leaves), or (in as many) an SBC (e.g. to negate a
 number, or make it positive), and it doesn't call anything outside the
-binary (e.g. the OS), or use BRK, RTI or an indirect JMP. Signed tests
+binary (e.g. the OS, but for a routine that prints, e.g. OSWRCH, see
+prints6502.add_print_routine(): what each call prints is noted, and the
+registers and flags it doesn't keep are random after it), or use BRK, RTI
+or an indirect JMP. Signed tests
 (see recognise.py) are only tried, and runs made with more negative
 numbers, for a routine that tests a sign (BMI, BPL, BVC or BVS). A pointer in zero
 page that it reads through ('(zp),y' or '(zp)') is given a scratch area of
@@ -31,7 +34,16 @@ blocks it can copy or fill; and what it leaves includes the carry, zero and
 N flags (which are only looked at for a routine that compares, one tried
 for its compare or SBC, and that doesn't read memory at an address it's
 given in X, Y or a pointer, so that they say something about the numbers
-it's given). It's run by _run_routine(), an interpreter for the 6502's
+it's given); what it prints, and writes at a buffer at an index it reads
+(e.g. 'ldx count : sta buffer,x', with count read from memory), can be a
+number in decimal (see recognise.find_decimal()); and a routine that
+stores at an address it's given (a buffer, if what it writes there isn't
+a number in decimal, or through an index or pointer that comes from what
+it's given) isn't named from what it works out, which is then only part
+of what it does. Each JSR to a routine that's recognised gets its comment too,
+with the values the CPU state knows the registers it takes have there (see
+_routine_call_name()); and it's named from what it does, if nothing else
+names it (see recognise.add_label_name()). It's run by _run_routine(), an interpreter for the 6502's
 instructions (and the 65C02's common ones), with decimal mode as an NMOS
 6502 does it. What it reads is A, X and Y, and the bytes of memory it
 reads before writing them, other than those the binary holds that the
@@ -60,6 +72,7 @@ MAX_ROUTINE_INSTRUCTIONS = 80
 # that stores through a pointer, is tried if it's at most this)
 MAX_COMPARE_INSTRUCTIONS = 40
 MAX_RUN_STEPS = 2000
+# (Runs with pointers, see _routine_windows(), which may copy a few blocks)
 MAX_POINTER_RUN_STEPS = 6000
 
 # The kinds of the first runs, which find what a routine reads (see
@@ -67,8 +80,9 @@ MAX_POINTER_RUN_STEPS = 6000
 # given tiny (0 to 3, and in as many runs again, 0 or 1, so that they're
 # often the same, and the routine takes more of its branches: e.g. reads
 # the low bytes of numbers it compares only if the high bytes are the
-# same; and again, any byte, see _probe()), with as many steps as runs
-# with pointers have
+# same; and again, any byte, see _probe()), with no more steps than other
+# runs (MAX_RUN_STEPS: a run that takes too long costs it all, and these
+# are for every routine tried)
 PROBE_KINDS = ("small", "tiny")
 PROBE_RUNS = 4
 PROBE_BYTES = (4, 2, 256)
@@ -89,6 +103,15 @@ _BRANCHES = {"bcc": ("c", False), "bcs": ("c", True), "beq": ("z", True), "bne":
              "bmi": ("n", True), "bpl": ("n", False), "bvc": ("v", False), "bvs": ("v", True)}
 
 
+# The instructions (but loads) that write each register, for
+# Routines6502._routine_loaded()
+_WRITES = {
+    "a": {"adc", "sbc", "and", "ora", "eor", "asl", "lsr", "rol", "ror", "pla", "txa", "tya", "inc", "dec"},
+    "x": {"tax", "tsx", "inx", "dex", "plx"},
+    "y": {"tay", "iny", "dey", "ply"},
+}
+
+
 class _Failed(Exception):
     """A run meets something it can't follow."""
     pass
@@ -99,11 +122,19 @@ class _TooLong(Exception):
     pass
 
 
+class _LeftOut(Exception):
+    """A run that's left out (as one that takes too long is), being unlike
+    any a caller would make: it writes at a buffer where its own stack is
+    (e.g. at l0101 at an index of 250, in page 1)."""
+    pass
+
+
 def _new_info(windows):
     """What runs note (see Routines6502._run_routine()), with the scratch
     areas for pointers ('windows', {pointer: runtime address})."""
     return {"inputs": set(), "written": set(), "names": {}, "pointer_uses": {}, "windows": windows,
-            "at_read": set(), "at_written": set(), "small": 0, "indexed": False}
+            "at_read": set(), "at_written": set(), "small": 0, "indexed": False, "moving_writes": False,
+            "buffers": set(), "buffer_names": {}, "prints": False}
 
 
 def _probe(entry, run, places, info, compares, signs):
@@ -112,14 +143,19 @@ def _probe(entry, run, places, info, compares, signs):
     can't be run (or too many runs take too long). Only a routine that
     'compares' (see _routine_candidate()) has those with the bytes it reads
     0 or 1 (which for others would often be a count of 0 that takes too
-    long), and only one that tests a sign ('signs') those with them any
-    byte (so that some are negative, and it reads what it reads only for a
-    negative number, e.g. the low byte of one it makes positive)."""
+    long, unless the first runs take too long), and only one that tests a
+    sign ('signs') those with them any byte (so that some are negative, and
+    it reads what it reads only for a negative number, e.g. the low byte of
+    one it makes positive)."""
     sizes = PROBE_BYTES[:1] + (PROBE_BYTES[1:2] if compares else ()) + (PROBE_BYTES[2:] if signs else ())
     for i, small in enumerate(sizes):
         info["small"] = small
         if recognise.runs(entry ^ (0x5a5a, 0xa5a5, 0x3c3c)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
-            return False
+            # (Too many took too long, e.g. copying 3 pages of memory: with
+            # the bytes it reads 0 or 1, then)
+            info["small"] = PROBE_BYTES[1]
+            if recognise.runs(entry ^ 0x7e7e, run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None:
+                return False
     return True
 
 
@@ -134,7 +170,9 @@ class Routines6502:
 
     def comment_routines(self):
         """Comment each subroutine that's recognised (see the module's
-        docs)."""
+        docs), and each JSR to one, with what's known there (see
+        _routine_call_name()). It's named from what it does, if nothing else
+        names it (see recognise.add_label_name())."""
         callees = {callee for callee in self.jsr_callees.values() if callee is not None}
         if not callees:
             return
@@ -142,13 +180,67 @@ class Routines6502:
         self._routine_decoded = {}
         self._routine_constants = {}
         self._routine_free = None
+        recognised = {}
         for entry in sorted(callees):
             if not self._routine_candidate(entry):
                 continue
             text = self._recognise_routine(entry)
             if text is not None:
+                recognised[entry] = text
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                            align=Align.AFTER_LABEL, auto_generated=True)
+                recognise.add_label_name(entry, text)
+        for jsr, callee in sorted(self.jsr_callees.items()):
+            # (Not a call commented with what it prints, see prints6502.py,
+            # nor one to a routine that does more than what's found: the
+            # call would say only part of what it does)
+            if callee in recognised and jsr not in self.print_calls_commented and not recognised[callee].partial:
+                text = recognised[callee].renamed(lambda number: self._routine_call_name(jsr, number), lambda key: None)
+                disassembly.comment_binary(BinaryAddr(jsr), recognised[callee] if text is None else text, word_wrap=True,
+                                           indent=1, align=Align.AFTER_LABEL, auto_generated=True)
+
+    def _routine_call_name(self, jsr, number):
+        """How the comment for the JSR at jsr (a binary address) to a
+        recognised subroutine names a number in registers that it takes,
+        if the CPU state knows its value there: (the value, its text, e.g.
+        '$0a' for A, or the operand of the 'lda #' that loaded it); or None
+        if it doesn't."""
+        if not all(place in ("A", "X", "Y") for place in number.places):
+            return None
+        state = self.state_before(jsr)
+        value = number.value({place: state[place.lower()].value for place in number.places})
+        if value is None:
+            return None
+        if len(number.places) == 1:
+            loaded = self._routine_loaded(jsr, number.places[0].lower(), value)
+            if loaded is not None:
+                return value, loaded
+        return value, recognise.number_text(value)
+
+    def _routine_loaded(self, binary_addr, register, value):
+        """The operand of the immediate load (e.g. 'lda #ten') just before
+        binary_addr that gave a register ('a', 'x' or 'y') the value it has
+        there, as the disassembly shows it, if there is one (back to a
+        label, a JSR or the start of a block)."""
+        labels = session.current().labels.labels
+        at = binary_addr
+        for _ in range(8):
+            if movemanager.b2r(BinaryAddr(at)) in labels:
+                return None
+            at = self._before(at)
+            if at is None:
+                return None
+            c = classification.get_classification(at)
+            mnemonic = c.mnemonic.lower()
+            if c.is_block_end() or mnemonic in ("jsr", "brk", "rti"):
+                return None
+            if mnemonic == "ld" + register:
+                if c.addr_mode == self.mode_immediate and memorymanager.get_u8_binary(at + 1) == value:
+                    return classification.get_constant8(at + 1)
+                return None
+            if mnemonic in _WRITES[register]:
+                return None
+        return None
 
     def _routine_candidate(self, entry):
         """Whether the subroutine at entry (a binary address) is worth
@@ -178,6 +270,11 @@ class Routines6502:
                 stores = True
             if mnemonic in ("brk", "rti") or (mnemonic == "jmp" and mode != self.mode_addr):
                 return False
+            if mnemonic == "jsr" and mode == self.mode_addr and operand in self._routine_printers():
+                # (A routine that prints, e.g. OSWRCH: what it prints is
+                # what the routine leaves, see _run_routine())
+                todo.append(binary_addr + length)
+                continue
             if mnemonic in ("jmp", "jsr", "bra") or mnemonic in _BRANCHES:
                 if target is None or self._routine_decode(target) is None:
                     return False
@@ -196,6 +293,11 @@ class Routines6502:
         # positive)
         return ((bool(mnemonics & set(_SHIFTS)) and bool(mnemonics & {"adc", "sbc"})) or (pointer_store and loop)
                 or self._routine_compares or ("sbc" in mnemonics and short))
+
+    def _routine_printers(self):
+        """The routines that print (see prints6502.add_print_routine()), as
+        {runtime address: (what each call prints, its describer)}."""
+        return session.current().extras.get("print_routines", {})
 
     def _routine_decode(self, binary_addr):
         """The instruction at binary_addr, for running it: (mnemonic,
@@ -274,13 +376,26 @@ class Routines6502:
             input_numbers = self._routine_numbers(["A", "X", "Y"] + inputs, info["names"], False)
             output_numbers = self._routine_numbers(["A", "X", "Y"] + written, info["names"], True)
             blocks = None
-            if windows:
-                names = {p: self._routine_pointer_name(p, info) for p in windows}
-                input_numbers += self._routine_pointer_numbers(info["at_read"], names)
-                output_numbers += self._routine_pointer_numbers(info["at_written"], names)
-                counts = [n for n in input_numbers if len(n.places) <= 2 and not isinstance(n.places[0], tuple)]
-                bytes_ = [n for n in counts if len(n.places) == 1]
-                blocks = recognise.Blocks({p: utils.LazyString("the address in %s", names[p]) for p in windows}, counts, bytes_)
+            # (Buffers at an index it reads, e.g. 'l0101+l00b2' for 'ldx l00b2 :
+            # sta l0101,x', see _run_routine())
+            buffers = {}
+            for (base, index), (binary_addr, length) in info["buffer_names"].items():
+                if (base, index) in info["buffers"] and index in info["names"]:
+                    base_name = classification.get_address8(binary_addr + 1) if length == 2 else classification.get_address16(binary_addr + 1)
+                    index_addr, index_length = info["names"][index]
+                    index_name = (classification.get_address8(index_addr + 1) if index_length == 2
+                                  else classification.get_address16(index_addr + 1))
+                    buffers[(base, index)] = recognise.BufferName(base_name, index_name)
+            if windows or buffers or info["prints"]:
+                pointers, counts, bytes_ = {}, [], []
+                if windows:
+                    names = {p: self._routine_pointer_name(p, info) for p in windows}
+                    input_numbers += self._routine_pointer_numbers(info["at_read"], names)
+                    output_numbers += self._routine_pointer_numbers(info["at_written"], names)
+                    counts = [n for n in input_numbers if len(n.places) <= 2 and not isinstance(n.places[0], tuple)]
+                    bytes_ = [n for n in counts if len(n.places) == 1]
+                    pointers = {p: utils.LazyString("the address in %s", names[p]) for p in windows}
+                blocks = recognise.Blocks(pointers, counts, bytes_, buffers, info["prints"])
             return input_numbers, output_numbers, blocks
 
         highs = recognise.high_bytes(memory_inputs)
@@ -288,7 +403,8 @@ class Routines6502:
         # works something out, whose flags are by the way)
         compares = self._routine_compares
         return recognise.test(entry, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows),
-                              lambda: compares and not info["indexed"], signs=self._routine_signs)
+                              lambda: compares and not info["indexed"], signs=self._routine_signs,
+                              partial_fn=lambda: info["moving_writes"])
 
     def _routine_windows(self, pointers, info):
         """Scratch areas for the pointers ({pointer: its runtime address}):
@@ -390,8 +506,8 @@ class Routines6502:
         """Run the subroutine at entry (a binary address) until it returns,
         with A, X and Y, and bytes of memory, as 'values' gives them (any
         other byte of memory it reads before writing, other than a table's
-        or the stack's, being a random byte from 'rng'), and the carry set
-        or clear at random (and Z and N set from A). Notes in 'info' the bytes it reads before
+        or the stack's, being a random byte from 'rng'), and the carry and
+        V set or clear at random (and Z and N set from A). Notes in 'info' the bytes it reads before
         writing them ('inputs'), the bytes it writes ('written'), and where
         a byte is named as an instruction's operand ('names': {runtime
         address: (binary address, length)}). Returns what it leaves: {'A',
@@ -400,7 +516,7 @@ class Routines6502:
         _Failed)."""
         try:
             return self._run_routine_steps(entry, values, rng, info)
-        except _TooLong:
+        except (_TooLong, _LeftOut):
             return recognise.TOO_LONG
         except _Failed:
             return None
@@ -427,13 +543,37 @@ class Routines6502:
                     return pointer, address - base
             return None
         regs = {"a": values["A"], "x": values["X"], "y": values["Y"], "s": 0xfd}
+        # (The lowest the stack went)
+        stack_low = [regs["s"]]
         # (Whether X and Y are still as the routine was given them, give or
         # take inx and the like: memory read at an address they give, or
         # through a pointer it's given, means the flags it leaves say
         # something about memory, not just the numbers it's given)
         given = {"x": True, "y": True}
+        # (Whether each register's value comes from what the routine's given
+        # (registers or memory it reads that isn't a constant), and each
+        # byte of memory's, as far as it's followed: a store at an address
+        # one gives, e.g. 'ldx count : sta buffer,x', writes where the
+        # numbers here can't say, see test()'s partial_fn)
+        derived = {"a": True, "x": True, "y": True}
+        derived_mem = {}
+        last_read = [False]
+        # (The byte of memory, not a constant, that X or Y was loaded from,
+        # if they're still that give or take INX and the like: a store at
+        # a fixed address plus it is into a buffer at an index the routine
+        # reads, e.g. 'ldx count : sta buffer,x', kept as ('buffer', the
+        # address, the index's address, the offset from where the index
+        # was), with ('buffer written', the address, the index's address)
+        # the offsets written; and the characters printed by calls to
+        # routines that print, e.g. OSWRCH, as 'printed')
+        index_from = {"x": None, "y": None}
+        buffers = {}
+        buffer_addresses = set()
+        printed = []
+        printers = self._routine_printers()
+        exits = self.declared_exits() if printers else {}
         # (Z and N as a load of A would leave them, as a caller's often has)
-        flags = {"c": rng.random() < 0.5, "z": values["A"] == 0, "n": values["A"] >= 0x80, "v": False, "d": False, "i": True}
+        flags = {"c": rng.random() < 0.5, "z": values["A"] == 0, "n": values["A"] >= 0x80, "v": rng.random() < 0.5, "d": False, "i": True}
         mode_imm, mode_acc, mode_implied = self.mode_immediate, self.mode_accumulator, self.mode_implied
         mode_zp, mode_zpx, mode_zpy = self.mode_zp, self.mode_zp_indexed_x, self.mode_zp_indexed_y
         mode_addr, mode_absx, mode_absy = self.mode_addr, self.mode_abs_indexed_x, self.mode_abs_indexed_y
@@ -441,7 +581,9 @@ class Routines6502:
 
         def rd(address):
             if address in mem:
+                last_read[0] = derived_mem.get(address, True)
                 return mem[address]
+            last_read[0] = True
             at = window(address) if windows else None
             if at is not None:
                 pointer, offset = at
@@ -457,8 +599,11 @@ class Routines6502:
                 return value
             if 0x100 <= address <= 0x1ff:
                 value = 0
+                last_read[0] = False
             else:
                 value = self._routine_constant(address)
+                last_read[0] = value is None
+                derived_mem[address] = value is None
                 if value is None:
                     value = values.get(address)
                     if value is None:
@@ -477,7 +622,7 @@ class Routines6502:
                 for key in (("at", pointer, offset), ("atY", pointer, offset - y0)):
                     if abs(key[2]) <= MAX_POINTER_OFFSET:
                         at_written.add(key)
-            elif not 0x100 <= address <= 0x1ff:
+            elif not 0x100 <= address <= 0x1ff and address not in buffer_addresses:
                 written.add(address)
 
         def address_of(pc, mode, operand):
@@ -511,6 +656,7 @@ class Routines6502:
         def push(value):
             wr(0x100 + regs["s"], value)
             regs["s"] = (regs["s"] - 1) & 0xff
+            stack_low[0] = min(stack_low[0], regs["s"])
 
         def pull():
             regs["s"] = (regs["s"] + 1) & 0xff
@@ -570,8 +716,31 @@ class Routines6502:
             return nz(result)
 
         pc = entry
+        def store_at(pc, mode, operand, value_derived):
+            # (The address of a store, noting one the routine's given)
+            address = address_of(pc, mode, operand)
+            register = "x" if mode in (mode_zpx, mode_absx) else ("y" if mode in (mode_zpy, mode_absy) else None)
+            if register is not None and index_from[register] is not None:
+                index = index_from[register]
+                offset = (address - operand - values[index]) & 0xff
+                if 0x100 + regs["s"] < address <= 0x1ff:
+                    raise _LeftOut()
+                buffers.setdefault((operand, index), {})[offset] = address
+                buffer_addresses.add(address)
+                info["buffer_names"].setdefault((operand, index), (pc, 2 if mode in (mode_zpx, mode_zpy) else 3))
+                # (Which test() takes as part of what the routine does,
+                # unless it's a number in decimal)
+                derived_mem[address] = value_derived
+                return address
+            if not (windows and window(address) is not None):
+                if ((mode in (mode_zpx, mode_absx, mode_indx) and derived["x"]) or (mode in (mode_zpy, mode_absy, mode_indy) and derived["y"])
+                        or (mode in (mode_indy, mode_indzp) and (derived_mem.get(operand, True) or derived_mem.get((operand + 1) & 0xff, True)))):
+                    info["moving_writes"] = True
+            derived_mem[address] = value_derived
+            return address
+
         depth = 0
-        for _ in range(MAX_POINTER_RUN_STEPS if windows or info["small"] else MAX_RUN_STEPS):
+        for _ in range(MAX_POINTER_RUN_STEPS if windows else MAX_RUN_STEPS):
             decoded = self._routine_decode(pc)
             if decoded is None:
                 raise _Failed()
@@ -581,14 +750,19 @@ class Routines6502:
                 value = operand if mode == mode_imm else rd(address_of(pc, mode, operand))
                 regs[mnemonic[2]] = nz(value)
                 given[mnemonic[2]] = False
+                derived[mnemonic[2]] = mode != mode_imm and last_read[0]
+                if mnemonic != "lda":
+                    index_from[mnemonic[2]] = operand if mode in (mode_zp, mode_addr) and last_read[0] and operand in values else None
             elif mnemonic in ("sta", "stx", "sty", "stz"):
-                wr(address_of(pc, mode, operand), 0 if mnemonic == "stz" else regs[mnemonic[2]])
+                wr(store_at(pc, mode, operand, mnemonic != "stz" and derived[mnemonic[2]]), 0 if mnemonic == "stz" else regs[mnemonic[2]])
             elif mnemonic in _BRANCHES:
                 flag, taken = _BRANCHES[mnemonic]
                 if flags[flag] == taken:
                     next_pc = target
             elif mnemonic in ("adc", "sbc", "and", "ora", "eor", "cmp", "cpx", "cpy", "bit"):
                 value = operand if mode == mode_imm else rd(address_of(pc, mode, operand))
+                if mnemonic in ("adc", "sbc", "and", "ora", "eor"):
+                    derived["a"] = derived["a"] or (mode != mode_imm and last_read[0])
                 if mnemonic == "adc":
                     add(value)
                 elif mnemonic == "sbc":
@@ -612,14 +786,14 @@ class Routines6502:
                 if mode == mode_acc or mode == mode_implied:
                     regs["a"] = shift(mnemonic, regs["a"])
                 else:
-                    address = address_of(pc, mode, operand)
+                    address = store_at(pc, mode, operand, True)
                     wr(address, shift(mnemonic, rd(address)))
             elif mnemonic in ("inc", "dec"):
                 step = 1 if mnemonic == "inc" else -1
                 if mode == mode_acc or mode == mode_implied:
                     regs["a"] = nz((regs["a"] + step) & 0xff)
                 else:
-                    address = address_of(pc, mode, operand)
+                    address = store_at(pc, mode, operand, True)
                     wr(address, nz((rd(address) + step) & 0xff))
             elif mnemonic in ("inx", "iny", "dex", "dey"):
                 register = mnemonic[2]
@@ -627,6 +801,9 @@ class Routines6502:
             elif mnemonic in ("tax", "tay", "txa", "tya", "tsx"):
                 regs[mnemonic[2]] = nz(regs[mnemonic[1]])
                 given[mnemonic[2]] = False
+                derived[mnemonic[2]] = mnemonic != "tsx" and derived[mnemonic[1]]
+                if mnemonic[2] in index_from:
+                    index_from[mnemonic[2]] = None
             elif mnemonic == "txs":
                 regs["s"] = regs["x"]
             elif mnemonic in ("clc", "sec", "cld", "sed", "cli", "sei", "clv"):
@@ -636,6 +813,9 @@ class Routines6502:
             elif mnemonic in ("pla", "plx", "ply"):
                 regs[mnemonic[2]] = nz(pull())
                 given[mnemonic[2]] = False
+                derived[mnemonic[2]] = True
+                if mnemonic[2] in index_from:
+                    index_from[mnemonic[2]] = None
             elif mnemonic == "php":
                 push((flags["n"] << 7) | (flags["v"] << 6) | 0x30 | (flags["d"] << 3) | (flags["i"] << 2) | (flags["z"] << 1) | int(flags["c"]))
             elif mnemonic == "plp":
@@ -643,10 +823,26 @@ class Routines6502:
                 for bit, flag in ((7, "n"), (6, "v"), (3, "d"), (2, "i"), (1, "z"), (0, "c")):
                     flags[flag] = bool(value & (1 << bit))
             elif mnemonic in ("tsb", "trb"):
-                address = address_of(pc, mode, operand)
+                address = store_at(pc, mode, operand, True)
                 value = rd(address)
                 flags["z"] = (regs["a"] & value) == 0
                 wr(address, value | regs["a"] if mnemonic == "tsb" else value & ~regs["a"] & 0xff)
+            elif mnemonic == "jsr" and mode == mode_addr and operand in printers:
+                info["prints"] = True
+                for char in printers[operand][0]:
+                    printed.append(regs["a"] if char is None else char)
+                # (What it keeps, as its subroutine() says: the rest is
+                # anything afterwards)
+                preserved = exits.get(RuntimeAddr(operand), (frozenset(),))[0]
+                for register in "axy":
+                    if register not in preserved:
+                        regs[register] = recognise.random_byte(rng)
+                        derived[register] = True
+                        if register in index_from:
+                            index_from[register] = None
+                for flag in "nzcv":
+                    if flag not in preserved:
+                        flags[flag] = rng.random() < 0.5
             elif mnemonic == "jsr":
                 if target is None or depth >= MAX_CALL_DEPTH:
                     raise _Failed()
@@ -664,10 +860,20 @@ class Routines6502:
                             pointer, offset = at
                             left[("at", pointer, offset)] = value
                             left[("atY", pointer, offset - y0)] = value
-                        elif not 0x100 <= address <= 0x1ff:
+                        elif not 0x100 <= address <= 0x1ff and address not in buffer_addresses:
                             left[address] = value
                     for pointer, offsets in window_written.items():
                         left[("written", pointer)] = frozenset(offsets)
+                    for (base, index), offsets in buffers.items():
+                        # (Nor where its stack was, after it wrote there)
+                        if any(0x100 + stack_low[0] < address <= 0x1ff for address in offsets.values()):
+                            raise _LeftOut()
+                        for offset, address in offsets.items():
+                            left[("buffer", base, index, offset)] = mem[address]
+                        left[("buffer written", base, index)] = frozenset(offsets)
+                        info["buffers"].add((base, index))
+                    if printers:
+                        left["printed"] = tuple(printed)
                     left.update({"A": regs["a"], "X": regs["x"], "Y": regs["y"]})
                     left.update({("flag", "c"): int(flags["c"]), ("flag", "z"): int(flags["z"]), ("flag", "n"): int(flags["n"])})
                     return left

@@ -11,6 +11,8 @@ outside = $1234
     ORG $8000
 
 start:
+    ; (At the call: 'Multiply HL by $0a')
+    ld de,10
     call mult_hl_de
     call mult_h_e
     call div_hl_c
@@ -19,6 +21,10 @@ start:
     ld (second),de
     call mult_memory
     call calls_outside
+    ; (At the call: 'Set 8 bytes at buffer to 0')
+    ld hl,buffer
+    ld b,8
+    xor a
     call fill
     call copy
     call mult_index
@@ -223,6 +229,9 @@ negate32:
     sbc a,d
     ld d,a
     ret
+
+buffer:
+    ds 8
 
 first:
     dw 0

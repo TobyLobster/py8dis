@@ -25,8 +25,11 @@ HL') and blocks it can copy or fill (not with LDIR and the like, whose
 loops say so); and what it leaves includes the carry, zero and sign flags
 (which are only looked at for a routine that compares, one tried for its
 CP, SUB or SBC, and that doesn't read or write through a register pair
-it's given, so that they say something about the numbers it's given). It's
-run by _run_routine(), an interpreter for the Z80's instructions (the
+it's given, so that they say something about the numbers it's given). Each
+CALL or RST to a routine that's recognised gets its comment too, with the
+values the CPU state knows the registers it takes have there (see
+_routine_call_name()); and it's named from what it does, if nothing else
+names it (see recognise.add_label_name()). It's run by _run_routine(), an interpreter for the Z80's instructions (the
 documented ones). What it reads is the registers (both sets, and IX and IY), and the
 bytes of memory it reads before writing them, other than those the binary
 holds that the program never stores to (tables) and the stack; what it
@@ -63,6 +66,7 @@ MAX_INPUT_BYTES = 10
 # a calculation)
 MAX_WRITTEN_BYTES = 32
 MAX_CALL_DEPTH = 8
+# (Runs with pointers, see _routine_windows(), which may copy a few blocks)
 MAX_POINTER_RUN_STEPS = 6000
 
 # The size of the scratch area for each pointer (see
@@ -76,8 +80,9 @@ MAX_POINTER_OFFSET = 7
 # given tiny (0 to 3, and in as many runs again, 0 or 1, so that they're
 # often the same, and the routine takes more of its branches: e.g. reads
 # the low bytes of numbers it compares only if the high bytes are the
-# same; and again, any byte, see _probe()), with as many steps as runs
-# with pointers have
+# same; and again, any byte, see _probe()), with no more steps than other
+# runs (MAX_RUN_STEPS: a run that takes too long costs it all, and these
+# are for every routine tried)
 PROBE_KINDS = ("small", "tiny")
 PROBE_RUNS = 4
 PROBE_BYTES = (4, 2, 256)
@@ -117,14 +122,19 @@ def _probe(entry, run, places, info, compares, signs):
     can't be run (or too many runs take too long). Only a routine that
     'compares' (see _routine_candidate()) has those with the bytes it reads
     0 or 1 (which for others would often be a count of 0 that takes too
-    long), and only one that tests a sign ('signs') those with them any
-    byte (so that some are negative, and it reads what it reads only for a
-    negative number, e.g. the low byte of one it makes positive)."""
+    long, unless the first runs take too long), and only one that tests a
+    sign ('signs') those with them any byte (so that some are negative, and
+    it reads what it reads only for a negative number, e.g. the low byte of
+    one it makes positive)."""
     sizes = PROBE_BYTES[:1] + (PROBE_BYTES[1:2] if compares else ()) + (PROBE_BYTES[2:] if signs else ())
     for i, small in enumerate(sizes):
         info["small"] = small
         if recognise.runs(entry ^ (0x5a5a, 0xa5a5, 0x3c3c)[i], run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None and i == 0:
-            return False
+            # (Too many took too long, e.g. copying 3 pages of memory: with
+            # the bytes it reads 0 or 1, then)
+            info["small"] = PROBE_BYTES[1]
+            if recognise.runs(entry ^ 0x7e7e, run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None:
+                return False
     return True
 
 
@@ -164,10 +174,13 @@ class RoutinesZ80:
 
     def comment_routines(self):
         """Comment each subroutine that's recognised (see the module's
-        docs)."""
+        docs), and each CALL or RST to one, with what's known there (see
+        _routine_call_name()). It's named from what it does, if nothing else
+        names it (see recognise.add_label_name())."""
         import cpuz80
         classifications = session.current().classifications.classifications
         callees = set()
+        calls = []
         for range_start, range_end in memorymanager.loaded_ranges():
             binary_addr = range_start
             while binary_addr < range_end:
@@ -179,6 +192,7 @@ class RoutinesZ80:
                     target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
                     if target is not None:
                         callees.add(target)
+                        calls.append((binary_addr, target))
                 binary_addr += c.length()
         if not callees:
             return
@@ -186,13 +200,48 @@ class RoutinesZ80:
         self._routine_decoded = {}
         self._routine_constants = {}
         self._routine_free = None
+        recognised = {}
         for entry in sorted(callees):
             if not self._routine_candidate(entry):
                 continue
             text = self._recognise_routine(entry)
             if text is not None:
+                recognised[entry] = text
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                            align=Align.AFTER_LABEL, auto_generated=True)
+                recognise.add_label_name(entry, text)
+        for call, target in calls:
+            # (Not a call commented with what it prints, see printsz80.py,
+            # nor one to a routine that does more than what's found: the
+            # call would say only part of what it does)
+            if target in recognised and call not in self.print_calls_commented and not recognised[target].partial:
+                text = recognised[target].renamed(lambda number: self._routine_call_name(call, number),
+                                                  lambda pair: self._routine_call_pair(call, pair))
+                disassembly.comment_binary(BinaryAddr(call), recognised[target] if text is None else text, word_wrap=True,
+                                           indent=1, align=Align.AFTER_LABEL, auto_generated=True)
+
+    def _routine_call_name(self, call, number):
+        """How the comment for the CALL (or RST) at call (a binary address)
+        to a recognised subroutine names a number in registers that it
+        takes, if the CPU state knows its value there: (the value, its
+        text: for a register pair, the operand of the 'ld rr,nn' that loaded
+        it, if there is one, e.g. a label, otherwise a number, e.g. '$0a');
+        or None if it doesn't."""
+        if not all(place in _PLACES and "'" not in place for place in number.places):
+            return None
+        state = self.state_before(call)
+        value = number.value({place: state[place.lower()] for place in number.places})
+        if value is None:
+            return None
+        pair = next((p for p, places in _PAIR_PLACES.items() if places == number.places), None)
+        return value, (recognise.number_text(value) if pair is None else self._value_text(call, pair, value))
+
+    def _routine_call_pair(self, call, pair):
+        """How the comment for a call names the value of a register pair
+        (e.g. 'hl'), if the CPU state knows it (see _routine_call_name()),
+        or None."""
+        known = self._routine_call_name(call, recognise.Number(_PAIR_PLACES[pair], pair))
+        return None if known is None else known[1]
 
     def _routine_candidate(self, entry):
         """Whether the subroutine at entry (a binary address) is worth
@@ -650,7 +699,7 @@ class RoutinesZ80:
         pc = entry
         depth = 0
         # (A step for each time round LDIR and the like, too)
-        steps = MAX_POINTER_RUN_STEPS if windows or info["small"] else MAX_RUN_STEPS
+        steps = MAX_POINTER_RUN_STEPS if windows else MAX_RUN_STEPS
         while steps > 0:
             steps -= 1
             decoded = self._routine_decode(pc)
