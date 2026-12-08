@@ -1,8 +1,8 @@
 ; Z80 subroutines recognised by running them (December 2026), for
 ; routines_z80 (see its control file): multiplying, dividing and
 ; binary-coded decimal, numbers and blocks of memory through register pairs,
-; comparisons, and signed calculations, which py8dis comments with what they
-; work out.
+; comparisons, signed calculations, and strings, which py8dis comments with
+; what they work out.
 ; Assemble with:
 ; z88dk-z80asm -mz80 -b -o../orig/routines_z80.orig routines_z80.asm
 
@@ -34,6 +34,9 @@ start:
     call signed_compare
     call signed_mult
     call negate32
+    call string_length
+    call copy_string
+    call compare_cr
     ret
 
 ; 1. Multiply HL by DE (as the Spectrum ROM's HL-MULT, giving up if the
@@ -229,6 +232,42 @@ negate32:
     sbc a,d
     ld d,a
     ret
+
+; 16. Set B to the length of the string at HL (up to a 0), so it's named
+; from it
+string_length:
+    ld b,0
+string_length_loop:
+    ld a,(hl)
+    or a
+    ret z
+    inc hl
+    inc b
+    jr string_length_loop
+
+; 17. Copy the string at HL, and the CR at its end, to DE, so it's named
+; from it
+copy_string:
+    ld a,(hl)
+    ld (de),a
+    inc hl
+    inc de
+    cp 13
+    jr nz,copy_string
+    ret
+
+; 18. Compare the strings at DE and HL, up to a CR: the zero flag set if
+; they're the same, the carry set if the first (at DE) is less, so it's
+; named from it
+compare_cr:
+    ld a,(de)
+    cp (hl)
+    ret nz
+    cp 13
+    ret z
+    inc hl
+    inc de
+    jr compare_cr
 
 buffer:
     ds 8

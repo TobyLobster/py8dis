@@ -21,11 +21,15 @@ it has a shift or rotate and an ADC or SBC (as these calculations do), or
 a loop that stores through a pointer (to copy or fill), or (in at most
 MAX_COMPARE_INSTRUCTIONS, and storing nothing but on the stack) a compare
 or SBC (for the flags it leaves), or (in as many) an SBC (e.g. to negate a
-number, or make it positive), and it doesn't call anything outside the
-binary (e.g. the OS, but for a routine that prints, e.g. OSWRCH, see
+number, or make it positive), or arithmetic or logic (AND, ORA, EOR, ADC,
+SBC or a shift) and it prints or (in as many) stores at an index (e.g. a
+number in hex), or (in as many) it has a loop that reads through a pointer
+(e.g. for a string's length); and it doesn't call anything outside the
+binary (e.g. the
+OS, but for a routine that prints, e.g. OSWRCH, see
 prints6502.add_print_routine(): what each call prints is noted, and the
-registers and flags it doesn't keep are random after it), or use BRK, RTI
-or an indirect JMP. Signed tests
+registers and flags it doesn't keep are random after it, and a JMP to it
+prints, then returns), or use BRK, RTI or an indirect JMP. Signed tests
 (see recognise.py) are only tried, and runs made with more negative
 numbers, for a routine that tests a sign (BMI, BPL, BVC or BVS). A pointer in zero
 page that it reads through ('(zp),y' or '(zp)') is given a scratch area of
@@ -36,9 +40,11 @@ for its compare or SBC, and that doesn't read memory at an address it's
 given in X, Y or a pointer, so that they say something about the numbers
 it's given); what it prints, and writes at a buffer at an index it reads
 (e.g. 'ldx count : sta buffer,x', with count read from memory), can be a
-number in decimal (see recognise.find_decimal()); and a routine that
+number in decimal or hex (see recognise.find_digits()); in a run with text
+(see recognise.find_reads()), the bytes it reads through a pointer are
+the text, from the first; and a routine that
 stores at an address it's given (a buffer, if what it writes there isn't
-a number in decimal, or through an index or pointer that comes from what
+a number in decimal or hex, or through an index or pointer that comes from what
 it's given) isn't named from what it works out, which is then only part
 of what it does. Each JSR to a routine that's recognised gets its comment too,
 with the values the CPU state knows the registers it takes have there (see
@@ -159,6 +165,15 @@ def _probe(entry, run, places, info, compares, signs):
     return True
 
 
+def _string_probe(entry, run, places):
+    """Whether the routine at entry, which reads through pointers, can be
+    run with strings there (see recognise._string_runs()): most of a few
+    runs not taking too long."""
+    import random
+    results = recognise._string_runs(run, places, random.Random(entry ^ 0x5151), (), PROBE_RUNS * 2)
+    return results is not None and len(results) >= PROBE_RUNS
+
+
 def _loaded(runtime_addr):
     """Whether the binary has anything loaded at a runtime address."""
     binary_addr, _ = movemanager.r2b(RuntimeAddr(runtime_addr))
@@ -190,11 +205,16 @@ class Routines6502:
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                            align=Align.AFTER_LABEL, auto_generated=True)
                 recognise.add_label_name(entry, text)
+        titled = recognise.titled_subroutines()
         for jsr, callee in sorted(self.jsr_callees.items()):
             # (Not a call commented with what it prints, see prints6502.py,
             # nor one to a routine that does more than what's found: the
-            # call would say only part of what it does)
-            if callee in recognised and jsr not in self.print_calls_commented and not recognised[callee].partial:
+            # call would say only part of what it does, or what it does for
+            # numbers up to a limit, which a call may not keep to; nor one to
+            # a routine the control file gives a title, which says it)
+            if (callee in recognised and jsr not in self.print_calls_commented and not recognised[callee].partial
+                    and not recognised[callee].limited
+                    and int(movemanager.b2r(BinaryAddr(callee))) not in titled):
                 text = recognised[callee].renamed(lambda number: self._routine_call_name(jsr, number), lambda key: None)
                 disassembly.comment_binary(BinaryAddr(jsr), recognised[callee] if text is None else text, word_wrap=True,
                                            indent=1, align=Align.AFTER_LABEL, auto_generated=True)
@@ -250,7 +270,7 @@ class Routines6502:
         seen = set()
         todo = [entry]
         mnemonics = set()
-        pointer_store = loop = stores = False
+        pointer_store = loop = stores = prints = indexed_store = pointer_read = False
         while todo:
             binary_addr = todo.pop()
             if binary_addr in seen:
@@ -265,15 +285,23 @@ class Routines6502:
             mnemonics.add(mnemonic)
             if mnemonic in ("sta", "stz") and mode in (self.mode_indirect_indexed, self.mode_indirect_zp):
                 pointer_store = True
+            elif mode in (self.mode_indirect_indexed, self.mode_indirect_zp):
+                pointer_read = True
+            if mnemonic in ("sta", "stx", "sty") and mode in (self.mode_abs_indexed_x, self.mode_abs_indexed_y,
+                                                             self.mode_zp_indexed_x, self.mode_zp_indexed_y):
+                indexed_store = True
             if mnemonic in ("sta", "stx", "sty", "stz", "tsb", "trb") or (
                     mnemonic in _SHIFTS + ("inc", "dec") and mode not in (self.mode_accumulator, self.mode_implied)):
                 stores = True
             if mnemonic in ("brk", "rti") or (mnemonic == "jmp" and mode != self.mode_addr):
                 return False
-            if mnemonic == "jsr" and mode == self.mode_addr and operand in self._routine_printers():
+            if mnemonic in ("jsr", "jmp") and mode == self.mode_addr and operand in self._routine_printers():
                 # (A routine that prints, e.g. OSWRCH: what it prints is
-                # what the routine leaves, see _run_routine())
-                todo.append(binary_addr + length)
+                # what the routine leaves, see _run_routine(); a JMP to it
+                # prints, then returns)
+                prints = True
+                if mnemonic == "jsr":
+                    todo.append(binary_addr + length)
                 continue
             if mnemonic in ("jmp", "jsr", "bra") or mnemonic in _BRANCHES:
                 if target is None or self._routine_decode(target) is None:
@@ -291,8 +319,15 @@ class Routines6502:
         self._routine_signs = bool(mnemonics & {"bmi", "bpl", "bvc", "bvs"})
         # (A short one that subtracts, e.g. to negate a number, or make it
         # positive)
+        # (Or one that prints, or a short one that stores at an index, e.g.
+        # in a buffer, working out what: e.g. a number in hex)
+        works_out = bool(mnemonics & (set(_SHIFTS) | {"adc", "sbc", "and", "ora", "eor"}))
         return ((bool(mnemonics & set(_SHIFTS)) and bool(mnemonics & {"adc", "sbc"})) or (pointer_store and loop)
-                or self._routine_compares or ("sbc" in mnemonics and short))
+                or self._routine_compares or ("sbc" in mnemonics and short)
+                or (works_out and (prints or (indexed_store and short)))
+                # (Or a short loop that reads through a pointer, e.g. for a
+                # string's length)
+                or (pointer_read and loop and short))
 
     def _routine_printers(self):
         """The routines that print (see prints6502.add_print_routine()), as
@@ -354,13 +389,22 @@ class Routines6502:
         run = lambda values, rng: self._run_routine(entry, values, rng, info)
         # (The first runs small, so that e.g. a count of bytes to copy isn't
         # so big that they all take too long)
-        if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs):
-            return None
+        probed = _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs)
         pointers = sorted(p for p in info["pointer_uses"] if p in info["inputs"] and ((p + 1) & 0xff) in info["inputs"])
         windows = self._routine_windows(pointers, info) if pointers else {}
+        if not probed and not windows:
+            return None
         if windows:
+            first_pointer_uses = info["pointer_uses"]
             info = _new_info(windows)
-            if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs):
+            # (Where the first runs read through each pointer: the runs with the
+            # pointers at their windows may not reach those instructions)
+            info["pointer_uses"].update((p, first_pointer_uses[p]) for p in windows)
+            # (Or with strings there, for one that reads up to an end, e.g.
+            # a CR, which random bytes seldom have, so that most runs take
+            # too long)
+            if not _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs) and not _string_probe(
+                    entry, run, ("A", "X", "Y")):
                 return None
         info["small"] = 0
         pointer_bytes = {p for p in windows} | {(p + 1) & 0xff for p in windows}
@@ -394,7 +438,7 @@ class Routines6502:
                     output_numbers += self._routine_pointer_numbers(info["at_written"], names)
                     counts = [n for n in input_numbers if len(n.places) <= 2 and not isinstance(n.places[0], tuple)]
                     bytes_ = [n for n in counts if len(n.places) == 1]
-                    pointers = {p: utils.LazyString("the address in %s", names[p]) for p in windows}
+                    pointers = {p: recognise.PointerName(names[p]) for p in windows}
                 blocks = recognise.Blocks(pointers, counts, bytes_, buffers, info["prints"])
             return input_numbers, output_numbers, blocks
 
@@ -536,6 +580,16 @@ class Routines6502:
             values["Y"] &= 0x0f
         window_written = {pointer: set() for pointer in windows}
         y0 = values["Y"]
+        # (For a run with text, see recognise.find_reads(): the text, and
+        # where it starts through each pointer, from the first byte read)
+        text = values.get("text")
+        text_starts = {}
+        # (Or for a run with strings, see recognise.find_strings(): one for
+        # each pointer, in the order they're first read through, and what's
+        # after the text)
+        texts = values.get("texts")
+        text_fill = values.get("text_fill", 0x0d)
+        text_order = []
 
         def window(address):
             for pointer, base in windows.items():
@@ -589,7 +643,15 @@ class Routines6502:
                 pointer, offset = at
                 keys = (("at", pointer, offset), ("atY", pointer, offset - y0))
                 value = values.get(keys[0], values.get(keys[1]))
-                if value is None:
+                if text is not None or texts is not None:
+                    # (The text, with CRs (or the like) before and after it)
+                    if pointer not in text_starts:
+                        text_starts[pointer] = offset
+                        text_order.append(pointer)
+                    chars = text if texts is None else texts[min(text_order.index(pointer), len(texts) - 1)]
+                    k = offset - text_starts[pointer]
+                    value = chars[k] if 0 <= k < len(chars) else text_fill
+                elif value is None:
                     value = rng.randrange(info["small"]) if info["small"] else recognise.random_byte(rng)
                 for key in keys:
                     values[key] = value
@@ -746,6 +808,27 @@ class Routines6502:
                 raise _Failed()
             mnemonic, mode, operand, length, target = decoded
             next_pc = pc + length
+            if mnemonic in ("jsr", "jmp") and mode == mode_addr and operand in printers:
+                info["prints"] = True
+                for char in printers[operand][0]:
+                    printed.append(regs["a"] if char is None else char)
+                # (What it keeps, as its subroutine() says: the rest is
+                # anything afterwards)
+                preserved = exits.get(RuntimeAddr(operand), (frozenset(),))[0]
+                for register in "axy":
+                    if register not in preserved:
+                        regs[register] = recognise.random_byte(rng)
+                        derived[register] = True
+                        if register in index_from:
+                            index_from[register] = None
+                for flag in "nzcv":
+                    if flag not in preserved:
+                        flags[flag] = rng.random() < 0.5
+                if mnemonic == "jsr":
+                    pc = next_pc
+                    continue
+                # (A JMP to it prints, then returns, as a JSR then an RTS)
+                mnemonic = "rts"
             if mnemonic in ("lda", "ldx", "ldy"):
                 value = operand if mode == mode_imm else rd(address_of(pc, mode, operand))
                 regs[mnemonic[2]] = nz(value)
@@ -827,22 +910,6 @@ class Routines6502:
                 value = rd(address)
                 flags["z"] = (regs["a"] & value) == 0
                 wr(address, value | regs["a"] if mnemonic == "tsb" else value & ~regs["a"] & 0xff)
-            elif mnemonic == "jsr" and mode == mode_addr and operand in printers:
-                info["prints"] = True
-                for char in printers[operand][0]:
-                    printed.append(regs["a"] if char is None else char)
-                # (What it keeps, as its subroutine() says: the rest is
-                # anything afterwards)
-                preserved = exits.get(RuntimeAddr(operand), (frozenset(),))[0]
-                for register in "axy":
-                    if register not in preserved:
-                        regs[register] = recognise.random_byte(rng)
-                        derived[register] = True
-                        if register in index_from:
-                            index_from[register] = None
-                for flag in "nzcv":
-                    if flag not in preserved:
-                        flags[flag] = rng.random() < 0.5
             elif mnemonic == "jsr":
                 if target is None or depth >= MAX_CALL_DEPTH:
                     raise _Failed()
@@ -864,6 +931,9 @@ class Routines6502:
                             left[address] = value
                     for pointer, offsets in window_written.items():
                         left[("written", pointer)] = frozenset(offsets)
+                    for pointer, start in text_starts.items():
+                        left[("text read", pointer)] = start
+                        left[("text order", pointer)] = text_order.index(pointer)
                     for (base, index), offsets in buffers.items():
                         # (Nor where its stack was, after it wrote there)
                         if any(0x100 + stack_low[0] < address <= 0x1ff for address in offsets.values()):

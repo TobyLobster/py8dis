@@ -477,7 +477,8 @@ c809f
 
 ; $20b8 referenced 1 time by $aa62[1]
 sub_c80b8
-    jsr sub_c841b                                                     ; 20b8: 20 1b 84     .. :80b8[1]
+    ; Convert A to binary-coded decimal
+    jsr a_to_bcd                                                      ; 20b8: 20 1b 84     .. :80b8[1]
 ; $20bb referenced 5 times by $8368[1], $8373[1], $84ad[1], $a295[1], $a6c6[1]
 sub_c80bb
     ; On Entry:
@@ -1259,7 +1260,8 @@ sub_c840c
     jmp loop_c8406                                                    ; 2418: 4c 06 84    L.. :8418[1]
 
 ; $241b referenced 2 times by $80b8[1], $a9bf[1]
-sub_c841b
+a_to_bcd
+    ; Convert A to binary-coded decimal
     jsr sub_c840c                                                     ; 241b: 20 0c 84     .. :841b[1]
     tay                                                               ; 241e: a8          .   :841e[1]
     beq return_7                                                      ; 241f: f0 0a       ..  :841f[1]
@@ -7556,16 +7558,20 @@ sub_ca8be
     ; On Entry:
     ;     l00bc is an input
     lda l00bc                                                         ; 48be: a5 bc       ..  :a8be[1]
-    jsr sub_ca9ca                                                     ; 48c0: 20 ca a9     .. :a8c0[1]
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; 48c0: 20 ca a9     .. :a8c0[1]
     lda l00bb                                                         ; 48c3: a5 bb       ..  :a8c3[1]
-    jsr sub_ca9c2                                                     ; 48c5: 20 c2 a9     .. :a8c5[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; 48c5: 20 c2 a9     .. :a8c5[1]
     jsr print_inline_osasci_top_bit_clear                             ; 48c8: 20 9c a9     .. :a8c8[1]
     !text "     :  "                                                  ; 48cb: 20 20 20...     :a8cb[1]
 
     lda l00c2                                                         ; 48d3: a5 c2       ..  :a8d3[1]
-    jsr sub_ca9ca                                                     ; 48d5: 20 ca a9     .. :a8d5[1]
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; 48d5: 20 ca a9     .. :a8d5[1]
     lda l00c1                                                         ; 48d8: a5 c1       ..  :a8d8[1]
-    jsr sub_ca9c2                                                     ; 48da: 20 c2 a9     .. :a8da[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; 48da: 20 c2 a9     .. :a8da[1]
     ; Start a new line
     lda #$0d                                                          ; 48dd: a9 0d       ..  :a8dd[1]
     jsr OSASCI                                                        ; 48df: 20 e3 ff     .. :a8df[1]   ; Write newline (characters 10 and 13)
@@ -7610,16 +7616,18 @@ sub_ca90d
     ; On Entry:
     ;     A is an input
     jsr sub_c81c0                                                     ; 490d: 20 c0 81     .. :a90d[1]
-    jsr sub_ca9bf                                                     ; 4910: 20 bf a9     .. :a910[1]
+    jsr print_a_in_decimal                                            ; 4910: 20 bf a9     .. :a910[1]
     jsr print_inline_osasci_top_bit_clear                             ; 4913: 20 9c a9     .. :a913[1]
     !text " Files "                                                   ; 4916: 20 46 69...  Fi :a916[1]
 
     stx l00bc                                                         ; 491d: 86 bc       ..  :a91d[1]
     sty l00bd                                                         ; 491f: 84 bd       ..  :a91f[1]
     tya                                                               ; 4921: 98          .   :a921[1]
-    jsr sub_ca9ca                                                     ; 4922: 20 ca a9     .. :a922[1]
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; 4922: 20 ca a9     .. :a922[1]
     txa                                                               ; 4925: 8a          .   :a925[1]
-    jsr sub_ca9c2                                                     ; 4926: 20 c2 a9     .. :a926[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; 4926: 20 c2 a9     .. :a926[1]
     jsr print_inline_osasci_top_bit_clear                             ; 4929: 20 9c a9     .. :a929[1]
     !text " Sectors "                                                 ; 492c: 20 53 65...  Se :a92c[1]
 
@@ -7728,24 +7736,29 @@ ca9b8
     jmp (l00ae)                                                       ; 49bc: 6c ae 00    l.. :a9bc[1]
 
 ; $49bf referenced 1 time by $a910[1]
-sub_ca9bf
-    jsr sub_c841b                                                     ; 49bf: 20 1b 84     .. :a9bf[1]
+print_a_in_decimal
+    ; Print A as 2 decimal digits (up to 99)
+    ; Convert A to binary-coded decimal
+    jsr a_to_bcd                                                      ; 49bf: 20 1b 84     .. :a9bf[1]
 ; $49c2 referenced 3 times by $a8c5[1], $a8da[1], $a926[1]
-sub_ca9c2
+print_a_in_hex
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     Y is preserved
+    ; Print A as 2 hex digits
     pha                                                               ; 49c2: 48          H   :a9c2[1]
     jsr sub_c81bf                                                     ; 49c3: 20 bf 81     .. :a9c3[1]
-    jsr sub_ca9ca                                                     ; 49c6: 20 ca a9     .. :a9c6[1]
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; 49c6: 20 ca a9     .. :a9c6[1]
     pla                                                               ; 49c9: 68          h   :a9c9[1]
 ; $49ca referenced 4 times by $a8c0[1], $a8d5[1], $a922[1], $a9c6[1]
-sub_ca9ca
+print_hex_digit
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
+    ; Print the low 4 bits of A as a hex digit
     jsr sub_c80c8                                                     ; 49ca: 20 c8 80     .. :a9ca[1]
     jmp OSASCI                                                        ; 49cd: 4c e3 ff    L.. :a9cd[1]   ; Write character A
 
@@ -8045,9 +8058,11 @@ cab54
     bit l00ff                                                         ; 4b54: 24 ff       $.  :ab54[1]
     bmi cabbc                                                         ; 4b56: 30 64       0d  :ab56[1]
     lda l00a9                                                         ; 4b58: a5 a9       ..  :ab58[1]
-    jsr sub_cac62                                                     ; 4b5a: 20 62 ac     b. :ab5a[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex_2                                              ; 4b5a: 20 62 ac     b. :ab5a[1]
     lda l00a8                                                         ; 4b5d: a5 a8       ..  :ab5d[1]
-    jsr sub_cac62                                                     ; 4b5f: 20 62 ac     b. :ab5f[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex_2                                              ; 4b5f: 20 62 ac     b. :ab5f[1]
     jsr cac0f                                                         ; 4b62: 20 0f ac     .. :ab62[1]
     lda #8                                                            ; 4b65: a9 08       ..  :ab65[1]
     sta l00ac                                                         ; 4b67: 85 ac       ..  :ab67[1]
@@ -8057,7 +8072,8 @@ loop_cab6b
     jsr OSBGET                                                        ; 4b6b: 20 d7 ff     .. :ab6b[1]   ; Read a single byte from an open file Y
     bcs cab7d                                                         ; 4b6e: b0 0d       ..  :ab6e[1]
     sta (l00ac,x)                                                     ; 4b70: 81 ac       ..  :ab70[1]
-    jsr sub_cac62                                                     ; 4b72: 20 62 ac     b. :ab72[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex_2                                              ; 4b72: 20 62 ac     b. :ab72[1]
     jsr cac0f                                                         ; 4b75: 20 0f ac     .. :ab75[1]
     dec l00ac                                                         ; 4b78: c6 ac       ..  :ab78[1]
     bne loop_cab6b                                                    ; 4b7a: d0 ef       ..  :ab7a[1]
@@ -8243,24 +8259,28 @@ sub_cac4e
     adc #0                                                            ; 4c58: 69 00       i.  :ac58[1]
     sta l00a9                                                         ; 4c5a: 85 a9       ..  :ac5a[1]
     cld                                                               ; 4c5c: d8          .   :ac5c[1]
-    jsr sub_cac62                                                     ; 4c5d: 20 62 ac     b. :ac5d[1]
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex_2                                              ; 4c5d: 20 62 ac     b. :ac5d[1]
     lda l00a8                                                         ; 4c60: a5 a8       ..  :ac60[1]
 ; $4c62 referenced 4 times by $ab5a[1], $ab5f[1], $ab72[1], $ac5d[1]
-sub_cac62
+print_a_in_hex_2
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     X is preserved
+    ; Print A as 2 hex digits
     pha                                                               ; 4c62: 48          H   :ac62[1]
     jsr sub_c81bf                                                     ; 4c63: 20 bf 81     .. :ac63[1]
-    jsr sub_cac6a                                                     ; 4c66: 20 6a ac     j. :ac66[1]
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit_2                                             ; 4c66: 20 6a ac     j. :ac66[1]
     pla                                                               ; 4c69: 68          h   :ac69[1]
 ; $4c6a referenced 1 time by $ac66[1]
-sub_cac6a
+print_hex_digit_2
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     X is preserved
+    ; Print the low 4 bits of A as a hex digit
     jsr sub_c80c8                                                     ; 4c6a: 20 c8 80     .. :ac6a[1]
     jsr OSASCI                                                        ; 4c6d: 20 e3 ff     .. :ac6d[1]   ; Write character A
     sec                                                               ; 4c70: 38          8   :ac70[1]
@@ -10670,12 +10690,13 @@ sram_table
     !byte 0                                                           ; 5a66: 00          .   :ba66[1]
 
 ; $5a67 referenced 5 times by $bb51[1], $bb6c[1], $bbdd[1], $bbf3[1], $bc1c[1]
-sub_cba67
+read_hex_number
     ; On Entry:
     ;     Y and V are inputs
     ;     os_text_ptr and os_text_ptr+1 are inputs
     ; On Exit:
     ;     X and V are preserved
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
     txa                                                               ; 5a67: 8a          .   :ba67[1]
     pha                                                               ; 5a68: 48          H   :ba68[1]
     jsr sub_cbab9                                                     ; 5a69: 20 b9 ba     .. :ba69[1]
@@ -10900,7 +10921,8 @@ cbb4c
     pha                                                               ; 5b4c: 48          H   :bb4c[1]
     jsr sub_cbad2                                                     ; 5b4d: 20 d2 ba     .. :bb4d[1]
     clv                                                               ; 5b50: b8          .   :bb50[1]
-    jsr sub_cba67                                                     ; 5b51: 20 67 ba     g. :bb51[1]
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
+    jsr read_hex_number                                               ; 5b51: 20 67 ba     g. :bb51[1]
     bcs cbb6f                                                         ; 5b54: b0 19       ..  :bb54[1]
     sty l00ba                                                         ; 5b56: 84 ba       ..  :bb56[1]
     ldx #$bc                                                          ; 5b58: a2 bc       ..  :bb58[1]
@@ -10914,7 +10936,8 @@ cbb4c
     jsr sub_cbac4                                                     ; 5b67: 20 c4 ba     .. :bb67[1]
     php                                                               ; 5b6a: 08          .   :bb6a[1]
     clv                                                               ; 5b6b: b8          .   :bb6b[1]   ; Redundant instruction?
-    jsr sub_cba67                                                     ; 5b6c: 20 67 ba     g. :bb6c[1]
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
+    jsr read_hex_number                                               ; 5b6c: 20 67 ba     g. :bb6c[1]
 ; $5b6f referenced 1 time by $bb54[1]
 cbb6f
     bcs cbbd0                                                         ; 5b6f: b0 5f       ._  :bb6f[1]
@@ -10991,7 +11014,8 @@ sub_cbbd7
 cbbd9
     pha                                                               ; 5bd9: 48          H   :bbd9[1]
     bit lb57f                                                         ; 5bda: 2c 7f b5    ,.. :bbda[1]
-    jsr sub_cba67                                                     ; 5bdd: 20 67 ba     g. :bbdd[1]
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
+    jsr read_hex_number                                               ; 5bdd: 20 67 ba     g. :bbdd[1]
     bcs cbbd0                                                         ; 5be0: b0 ee       ..  :bbe0[1]
     ldx #3                                                            ; 5be2: a2 03       ..  :bbe2[1]
 ; $5be4 referenced 1 time by $bbe9[1]
@@ -11006,7 +11030,8 @@ loop_cbbe4
     clv                                                               ; 5bf2: b8          .   :bbf2[1]
 ; $5bf3 referenced 1 time by $bbf0[1]
 cbbf3
-    jsr sub_cba67                                                     ; 5bf3: 20 67 ba     g. :bbf3[1]
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
+    jsr read_hex_number                                               ; 5bf3: 20 67 ba     g. :bbf3[1]
     bcs cbbd0                                                         ; 5bf6: b0 d8       ..  :bbf6[1]
     bvc cbc13                                                         ; 5bf8: 50 19       P.  :bbf8[1]
     sec                                                               ; 5bfa: 38          8   :bbfa[1]
@@ -11033,7 +11058,8 @@ cbc13
     lda l00bd                                                         ; 5c17: a5 bd       ..  :bc17[1]
     sta l00b6                                                         ; 5c19: 85 b6       ..  :bc19[1]
     clv                                                               ; 5c1b: b8          .   :bc1b[1]
-    jsr sub_cba67                                                     ; 5c1c: 20 67 ba     g. :bc1c[1]
+    ; Read a hex number from the text at os_text_ptr+Y into l00bc (16 bits)
+    jsr read_hex_number                                               ; 5c1c: 20 67 ba     g. :bc1c[1]
     bcs cbbd0                                                         ; 5c1f: b0 af       ..  :bc1f[1]
     jsr sub_cbb00                                                     ; 5c21: 20 00 bb     .. :bc21[1]
     bcs cbc2c                                                         ; 5c24: b0 06       ..  :bc24[1]
@@ -12333,6 +12359,7 @@ pydis_end
 ;     l1115:                                              5
 ;     l1116:                                              5
 ;     nmi_XXX23:                                          5
+;     read_hex_number:                                    5
 ;     sub_c80bb:                                          5
 ;     sub_c80ed:                                          5
 ;     sub_c80f3:                                          5
@@ -12348,7 +12375,6 @@ pydis_end
 ;     sub_cb6fe:                                          5
 ;     sub_cb745:                                          5
 ;     sub_cb850:                                          5
-;     sub_cba67:                                          5
 ;     write_tube_r1_data:                                 5
 ;     OSBGET:                                             4
 ;     OSBPUT:                                             4
@@ -12398,6 +12424,8 @@ pydis_end
 ;     lb57f:                                              4
 ;     lbfff:                                              4
 ;     nmi_beq+1:                                          4
+;     print_a_in_hex_2:                                   4
+;     print_hex_digit:                                    4
 ;     return_14:                                          4
 ;     return_64:                                          4
 ;     romsel:                                             4
@@ -12410,10 +12438,8 @@ pydis_end
 ;     sub_c9965:                                          4
 ;     sub_c9a8d:                                          4
 ;     sub_ca379:                                          4
-;     sub_ca9ca:                                          4
 ;     sub_caacf:                                          4
 ;     sub_cac18:                                          4
-;     sub_cac62:                                          4
 ;     sub_cb616:                                          4
 ;     sub_cb68f:                                          4
 ;     sub_cb83f:                                          4
@@ -12479,6 +12505,7 @@ pydis_end
 ;     nmi_lda_zp:                                         3
 ;     nmi_sta_abs+1:                                      3
 ;     nmi_sta_abs2+1:                                     3
+;     print_a_in_hex:                                     3
 ;     return_25:                                          3
 ;     return_35:                                          3
 ;     return_43:                                          3
@@ -12503,7 +12530,6 @@ pydis_end
 ;     sub_ca315:                                          3
 ;     sub_ca384:                                          3
 ;     sub_ca530:                                          3
-;     sub_ca9c2:                                          3
 ;     sub_cac0c:                                          3
 ;     sub_cb58b:                                          3
 ;     sub_cb84e:                                          3
@@ -12515,6 +12541,7 @@ pydis_end
 ;     GSREAD:                                             2
 ;     OSARGS:                                             2
 ;     OSGBPB:                                             2
+;     a_to_bcd:                                           2
 ;     c0482:                                              2
 ;     c0491:                                              2
 ;     c04bc:                                              2
@@ -12687,7 +12714,6 @@ pydis_end
 ;     sub_c826d:                                          2
 ;     sub_c82bb:                                          2
 ;     sub_c82e8:                                          2
-;     sub_c841b:                                          2
 ;     sub_c8439:                                          2
 ;     sub_c8555:                                          2
 ;     sub_c87db:                                          2
@@ -13444,6 +13470,8 @@ pydis_end
 ;     opt4_table:                                         1
 ;     osbyte_write_0:                                     1
 ;     pla_rts:                                            1
+;     print_a_in_decimal:                                 1
+;     print_hex_digit_2:                                  1
 ;     return_1:                                           1
 ;     return_10:                                          1
 ;     return_11:                                          1
@@ -13578,14 +13606,12 @@ pydis_end
 ;     sub_ca7ce:                                          1
 ;     sub_ca8be:                                          1
 ;     sub_ca8e2:                                          1
-;     sub_ca9bf:                                          1
 ;     sub_caa12:                                          1
 ;     sub_caa9a:                                          1
 ;     sub_caadd:                                          1
 ;     sub_caaea:                                          1
 ;     sub_caba9:                                          1
 ;     sub_cac47:                                          1
-;     sub_cac6a:                                          1
 ;     sub_cac72:                                          1
 ;     sub_cb234:                                          1
 ;     sub_cb2c8:                                          1
@@ -14748,7 +14774,6 @@ pydis_end
 ;     sub_c83e3
 ;     sub_c83ee
 ;     sub_c840c
-;     sub_c841b
 ;     sub_c842c
 ;     sub_c8439
 ;     sub_c8456
@@ -14926,9 +14951,6 @@ pydis_end
 ;     sub_ca8be
 ;     sub_ca8e2
 ;     sub_ca90d
-;     sub_ca9bf
-;     sub_ca9c2
-;     sub_ca9ca
 ;     sub_ca9d0
 ;     sub_caa12
 ;     sub_caa53
@@ -14947,8 +14969,6 @@ pydis_end
 ;     sub_cac18
 ;     sub_cac47
 ;     sub_cac4e
-;     sub_cac62
-;     sub_cac6a
 ;     sub_cac72
 ;     sub_cb234
 ;     sub_cb2c8
@@ -14978,7 +14998,6 @@ pydis_end
 ;     sub_cb882
 ;     sub_cb986
 ;     sub_cb9f5
-;     sub_cba67
 ;     sub_cbab9
 ;     sub_cbac2
 ;     sub_cbac4

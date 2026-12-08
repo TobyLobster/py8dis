@@ -15,10 +15,10 @@ start:
     call sub_c0118                                                    ; 0108: cd 18 01    ...
     ld hl,$014e                                                       ; 010b: 21 4e 01    !N.
     ; Print "Ready\r\n"
-    call c0129                                                        ; 010e: cd 29 01    .).
+    call print_string                                                 ; 010e: cd 29 01    .).
     ld hl,$0156                                                       ; 0111: 21 56 01    !V.
     ; Print "Ding", $07 (bell)
-    call c0129                                                        ; 0114: cd 29 01    .).
+    call print_string                                                 ; 0114: cd 29 01    .).
     ret                                                               ; 0117: c9          .
 
 sub_c0118:
@@ -36,9 +36,10 @@ loop_c011b:
     inc hl                                                            ; 0126: 23          #
     jr loop_c011b                                                     ; 0127: 18 f2       ..
 
-c0129:
+print_string:
     ; On Entry:
     ;     HL is an input
+    ; Print the string at HL, up to a 0
     ld a,(hl)                                                         ; 0129: 7e          ~
     or a                                                              ; 012a: b7          .
     ret z                                                             ; 012b: c8          .
@@ -48,7 +49,7 @@ c0129:
     call BDOS                                                         ; 0130: cd 05 00    ... ; Write the character in E to the console
     pop hl                                                            ; 0133: e1          .
     inc hl                                                            ; 0134: 23          #
-    jr c0129                                                          ; 0135: 18 f2       ..
+    jr print_string                                                   ; 0135: 18 f2       ..
 
 message:
     db "Hello, world!", $0d, $0a, "$"                                 ; 0137: 48 65 6c... Hel
@@ -62,7 +63,6 @@ pydis_end:
 ; ASSERT ((message) == $0137)
 
 ; Automatically generated labels:
-;     c0129
 ;     loop_c011b
 ;     sub_c0118
 

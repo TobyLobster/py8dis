@@ -4357,9 +4357,10 @@ return_21
     rts                                                               // faf0: 60          .
 
 // $faf1 referenced 4 times by $ff05, $ff0a, $ff0f, $ff14
-cfaf1
+print_a_in_hex
     // On Entry:
     //     A is an input
+    // Print A as 2 hex digits
     sed                                                               // faf1: f8          .
     pha                                                               // faf2: 48          h
     lsr                                                               // faf3: 4a          j
@@ -5237,16 +5238,18 @@ cfef1
 // $ff03 referenced 1 time by $ff20
 loop_cff03
     lda io_end_ptr+1                                                  // ff03: a5 af       ..
-    jsr cfaf1                                                         // ff05: 20 f1 fa     ..
+    // Print A as 2 hex digits
+    jsr print_a_in_hex                                                // ff05: 20 f1 fa     ..
     lda io_end_ptr                                                    // ff08: a5 ae       ..
-    jmp cfaf1                                                         // ff0a: 4c f1 fa    l..
+    jmp print_a_in_hex                                                // ff0a: 4c f1 fa    l..
 
 // $ff0d referenced 2 times by $fefd, $ff01
 cff0d
     lda io_start_ptr+1                                                // ff0d: a5 c2       .B
-    jsr cfaf1                                                         // ff0f: 20 f1 fa     ..
+    // Print A as 2 hex digits
+    jsr print_a_in_hex                                                // ff0f: 20 f1 fa     ..
     lda io_start_ptr                                                  // ff12: a5 c1       .A
-    jmp cfaf1                                                         // ff14: 4c f1 fa    l..
+    jmp print_a_in_hex                                                // ff14: 4c f1 fa    l..
 
 // $ff17 referenced 2 times by $e6aa, $e7da
 sub_cff17
@@ -5958,7 +5961,6 @@ pydis_end
 //     cecb9:                         4
 //     cefe3:                         4
 //     cf2a1:                         4
-//     cfaf1:                         4
 //     cia1_interrupt_control:        4
 //     filename_ptr:                  4
 //     input_from_screen_flag:        4
@@ -5967,6 +5969,7 @@ pydis_end
 //     keyboard_table_ptr:            4
 //     last_char_printed:             4
 //     output_device:                 4
+//     print_a_in_hex:                4
 //     rs232_input_parity:            4
 //     sid_volume_filter_mode:        4
 //     sub_cfa4a:                     4
@@ -6888,7 +6891,6 @@ pydis_end
 //     cfad0
 //     cfae9
 //     cfaee
-//     cfaf1
 //     cfb0b
 //     cfb1d
 //     cfb23

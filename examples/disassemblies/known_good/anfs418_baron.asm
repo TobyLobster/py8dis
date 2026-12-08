@@ -3112,25 +3112,28 @@ l8e54 = c8e52+2
     equb &9a, &b1, &cd, &e7, &f4                                      ; 912a: 9a b1 cd... ...
 
 ; &912f referenced 4 times by &9a66, &ae11, &ba6a, &bb04
-.sub_c912f
+.print_a_in_hex
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
+    ; Print A as 2 hex digits
     pha                                                               ; 912f: 48          H
     lsr a                                                             ; 9130: 4a          J
     lsr a                                                             ; 9131: 4a          J
     lsr a                                                             ; 9132: 4a          J
     lsr a                                                             ; 9133: 4a          J
-    jsr sub_c9138                                                     ; 9134: 20 38 91     8.
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; 9134: 20 38 91     8.
     pla                                                               ; 9137: 68          h
 ; &9138 referenced 1 time by &9134
-.sub_c9138
+.print_hex_digit
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     X and Y are preserved
     ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
+    ; Print the low 4 bits of A as a hex digit
     and #&0f                                                          ; 9138: 29 0f       ).
     cmp #&0a                                                          ; 913a: c9 0a       ..
     bcc c9140                                                         ; 913c: 90 02       ..
@@ -4851,7 +4854,8 @@ error_template_minus_1 = c96b3+1
 ; &9a64 referenced 2 times by &9a60, &9a6b
 .c9a64
     lda (l00bb),y                                                     ; 9a64: b1 bb       ..
-    jsr sub_c912f                                                     ; 9a66: 20 2f 91     /.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; 9a66: 20 2f 91     /.
     dey                                                               ; 9a69: 88          .
     dex                                                               ; 9a6a: ca          .
     bne c9a64                                                         ; 9a6b: d0 f7       ..
@@ -8292,7 +8296,8 @@ lad43 = cad41+2
 
     lda l0e05                                                         ; ae0d: ad 05 0e    ...
     tax                                                               ; ae10: aa          .
-    jsr sub_c912f                                                     ; ae11: 20 2f 91     /.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; ae11: 20 2f 91     /.
     jsr print_inline_top_bit_clear                                    ; ae14: 20 45 91     E.
     equs " ("                                                         ; ae17: 20 28        (
 
@@ -10485,7 +10490,8 @@ lb487 = cb485+2
 .loop_cba67
     lda (l00ae),y                                                     ; ba67: b1 ae       ..
     pha                                                               ; ba69: 48          H
-    jsr sub_c912f                                                     ; ba6a: 20 2f 91     /.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; ba6a: 20 2f 91     /.
     pla                                                               ; ba6d: 68          h
     dey                                                               ; ba6e: 88          .
     cpy #&0f                                                          ; ba6f: c0 0f       ..
@@ -10513,7 +10519,8 @@ lb487 = cb485+2
 ; &ba90 referenced 1 time by &ba9b
 .loop_cba90
     lda (l00ae),y                                                     ; ba90: b1 ae       ..
-    jsr sub_cbb03                                                     ; ba92: 20 03 bb     ..
+    ; Print A as 2 hex digits, with " " after it
+    jsr print_a_in_hex_and_space                                      ; ba92: 20 03 bb     ..
 ; &ba95 referenced 1 time by &baa8
 .loop_cba95
     iny                                                               ; ba95: c8          .
@@ -10584,7 +10591,8 @@ lb487 = cb485+2
     pla                                                               ; baf1: 68          h
 ; &baf2 referenced 1 time by &bafb
 .loop_cbaf2
-    jsr sub_cbb03                                                     ; baf2: 20 03 bb     ..
+    ; Print A as 2 hex digits, with " " after it
+    jsr print_a_in_hex_and_space                                      ; baf2: 20 03 bb     ..
     sec                                                               ; baf5: 38          8
     adc #0                                                            ; baf6: 69 00       i.             ; Carry is set, so adding 1
     and #&0f                                                          ; baf8: 29 0f       ).
@@ -10594,13 +10602,15 @@ lb487 = cb485+2
     jmp OSNEWL                                                        ; bb00: 4c e7 ff    L..            ; Write newline (characters 10 and 13)
 
 ; &bb03 referenced 2 times by &ba92, &baf2
-.sub_cbb03
+.print_a_in_hex_and_space
     ; On Entry:
     ;     A is an input
     ; On Exit:
     ;     A, X and Y are preserved
+    ; Print A as 2 hex digits, with " " after it
     pha                                                               ; bb03: 48          H
-    jsr sub_c912f                                                     ; bb04: 20 2f 91     /.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; bb04: 20 2f 91     /.
     lda #&20 ; ' '                                                    ; bb07: a9 20       .
     jsr OSASCI                                                        ; bb09: 20 e3 ff     ..            ; Write character 32
     pla                                                               ; bb0c: 68          h
@@ -11832,9 +11842,9 @@ endsection
 ;     l0e09:                                    4
 ;     l0e0a:                                    4
 ;     l10a8:                                    4
+;     print_a_in_hex:                           4
 ;     return_31:                                4
 ;     sub_c8cb9:                                4
-;     sub_c912f:                                4
 ;     sub_ca0ce:                                4
 ;     sub_ca865:                                4
 ;     sub_cae94:                                4
@@ -12092,6 +12102,7 @@ endsection
 ;     l9888:                                    2
 ;     lb487:                                    2
 ;     osrdsc_ptr:                               2
+;     print_a_in_hex_and_space:                 2
 ;     return_10:                                2
 ;     return_12:                                2
 ;     return_15:                                2
@@ -12166,7 +12177,6 @@ endsection
 ;     sub_cb984:                                2
 ;     sub_cb9ff:                                2
 ;     sub_cbadd:                                2
-;     sub_cbb03:                                2
 ;     sub_cbb0e:                                2
 ;     sub_cbc44:                                2
 ;     system_via_ier:                           2
@@ -12976,6 +12986,7 @@ endsection
 ;     loop_cbfaa:                               1
 ;     loop_cbfe5:                               1
 ;     netv:                                     1
+;     print_hex_digit:                          1
 ;     pydis_start:                              1
 ;     return_1:                                 1
 ;     return_11:                                1
@@ -13023,7 +13034,6 @@ endsection
 ;     sub_c8e8c:                                1
 ;     sub_c8f5d:                                1
 ;     sub_c8f99:                                1
-;     sub_c9138:                                1
 ;     sub_c9260:                                1
 ;     sub_c9291:                                1
 ;     sub_c9465:                                1
@@ -14321,8 +14331,6 @@ endsection
 ;     sub_c8f5d
 ;     sub_c8f99
 ;     sub_c8fcb
-;     sub_c912f
-;     sub_c9138
 ;     sub_c916e
 ;     sub_c9258
 ;     sub_c9260
@@ -14496,7 +14504,6 @@ endsection
 ;     sub_cb9ff
 ;     sub_cba1b
 ;     sub_cbadd
-;     sub_cbb03
 ;     sub_cbb0e
 ;     sub_cbb77
 ;     sub_cbc44

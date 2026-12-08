@@ -3609,6 +3609,7 @@ input_ad:
 out_code:
     ; On Entry:
     ;     A is an input
+    ; Print A as a decimal digit (up to 9)
     ld e,$30                                                          ; 15ef: 1e 30       .0  7 cycles
     add a,e                                                           ; 15f1: 83          .   4 cycles
 ; $15f2 referenced 1 time by $10
@@ -4556,6 +4557,7 @@ e_l_1:
 out_num_1:
     ; On Entry:
     ;     BC: the number
+    ; Print BC in decimal (up to 9999)
     push de                                                           ; 1a1b: d5          .   11 cycles
     push hl                                                           ; 1a1c: e5          .   11 cycles
     xor a                                                             ; 1a1d: af          .   4 cycles

@@ -61,8 +61,13 @@ class OsbyteCall:
 
         self.a_addr = optimistic['a'].get_previous_load_imm_operand()
         a_addr_pessimistic = pessimistic['a'].get_previous_load_imm_operand()
-        # (What's known for certain is also known optimistically)
-        assert (a_addr_pessimistic == self.a_addr) or (a_addr_pessimistic is None)
+        # (What's known for certain is also true optimistically. But the
+        # optimistic state can know less: it's worked out in address order,
+        # so it knows nothing after e.g. an always-taken branch, while what's
+        # known for certain at a label joins all the ways in, see
+        # Cpu6502.join_states_at_labels())
+        if a_addr_pessimistic is not None:
+            self.a_addr = a_addr_pessimistic
         # The OSBYTE number (optimistically), and whether every path to the
         # call sets A to it
         self.a = None if self.a_addr is None else memory_binary[self.a_addr]
@@ -70,10 +75,10 @@ class OsbyteCall:
 
         # Where X and Y are set to a constant on some path to the call
         # (optimistically), and on every path (pessimistically)
-        self.x_addr_optimistic = optimistic['x'].get_previous_load_imm_operand()
-        self.y_addr_optimistic = optimistic['y'].get_previous_load_imm_operand()
         self.x_addr = pessimistic['x'].get_previous_load_imm_operand()
         self.y_addr = pessimistic['y'].get_previous_load_imm_operand()
+        self.x_addr_optimistic = self.x_addr if self.x_addr is not None else optimistic['x'].get_previous_load_imm_operand()
+        self.y_addr_optimistic = self.y_addr if self.y_addr is not None else optimistic['y'].get_previous_load_imm_operand()
 
         # The values of X and Y, if known (pessimistically)
         self.x = None if self.x_addr is None else memory_binary[self.x_addr]

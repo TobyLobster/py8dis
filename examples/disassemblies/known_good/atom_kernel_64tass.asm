@@ -1471,6 +1471,7 @@ print_hex
     ;     A: byte to print
     ; On Exit:
     ;     X is preserved
+    ; Print A as 2 hex digits
     pha                                                               ; f802: 48          H
     lsr a                                                             ; f803: 4a          J
     lsr a                                                             ; f804: 4a          J
@@ -1486,6 +1487,7 @@ print_hex_digit
     ; On Entry:
     ;     A: value to print (bits 0-3)
     ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
+    ; Print the low 4 bits of A as a hex digit
     and #$0f                                                          ; f80b: 29 0f       ).
     cmp #$0a                                                          ; f80d: c9 0a       ..
     bcc cf813                                                         ; f80f: 90 02       ..

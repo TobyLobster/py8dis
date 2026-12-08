@@ -10224,6 +10224,7 @@ bbc:
 hex_cpm:
     ; On Entry:
     ;     HL is an input
+    ; Read a hex number from the text at HL into DE
     ld de,0                                                           ; 3748: 11 00 00    ...
     call skipsp                                                       ; 374b: cd 3e 37    .>7
 ; $374e referenced 1 time by $376f
@@ -10393,6 +10394,7 @@ savlod:
     ; On Entry:
     ;     HL is an input
     call setup0                                                       ; 3833: cd 9a 36    ..6
+    ; Read a hex number from the text at HL into DE
     call hex_cpm                                                      ; 3836: cd 48 37    .H7
     cp $2b                                                            ; 3839: fe 2b       .+
     push af                                                           ; 383b: f5          .
@@ -10401,6 +10403,7 @@ savlod:
     inc hl                                                            ; 383f: 23          #
 ; $3840 referenced 1 time by $383d
 savlo1_cpm:
+    ; Read a hex number from the text at HL into DE
     call hex_cpm                                                      ; 3840: cd 48 37    .H7
     cp $0d                                                            ; 3843: fe 0d       ..
     jr nz,huh                                                         ; 3845: 20 ba        .
@@ -10488,6 +10491,7 @@ pad:
     jr dir1                                                           ; 38c2: 18 9b       ..
 
 opt_cpm:
+    ; Read a hex number from the text at HL into DE
     call hex_cpm                                                      ; 38c4: cd 48 37    .H7
     ld a,e                                                            ; 38c7: 7b          {
     and 3                                                             ; 38c8: e6 03       ..
@@ -10563,6 +10567,7 @@ escctl:
     inc hl                                                            ; 3919: 23          #
 ; $391a referenced 1 time by $3917
 escc1:
+    ; Read a hex number from the text at HL into DE
     call hex_cpm                                                      ; 391a: cd 48 37    .H7
     ld a,e                                                            ; 391d: 7b          {
     or a                                                              ; 391e: b7          .

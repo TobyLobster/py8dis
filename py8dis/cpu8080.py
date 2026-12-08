@@ -1278,8 +1278,12 @@ class Cpu8080(cpu.Cpu):
                     if isinstance(c, self.Opcode):
                         by = memory_binary[defined_at_binary_addr]
                         if by == OPCODE_RET:
-                            if not defined_at_binary_addr in self.return_array:
+                            # (Keyed by runtime address too: the same byte can run at two
+                            # addresses, e.g. at its load address and where a move() puts
+                            # it, and each needs a name of its own)
+                            return_key = (defined_at_binary_addr, lmd.defined_as_runtime_addr)
+                            if not return_key in self.return_array:
                                 self.return_index += 1
-                                self.return_array[defined_at_binary_addr] = self.return_index
+                                self.return_array[return_key] = self.return_index
 
-                            lmd.name = "return_{0}".format(self.return_array[defined_at_binary_addr])
+                            lmd.name = "return_{0}".format(self.return_array[return_key])

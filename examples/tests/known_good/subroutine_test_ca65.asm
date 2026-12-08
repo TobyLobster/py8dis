@@ -91,6 +91,7 @@ print_hex_number:
     ; On Exit:
     ;     A: (corrupted)
     ;     X and Y are preserved
+    ; Print A as 2 hex digits
     pha                                                               ; 2045: 48          H
     lsr                                                               ; 2046: 4a          J
     lsr                                                               ; 2047: 4a          J
@@ -103,6 +104,7 @@ print_hex_digit:
     ; On Entry:
     ;     A: 0 to $0f
     ; Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F'), using decimal mode
+    ; Print A as a hex digit (up to $0f)
     sed                                                               ; 2050: f8          .
     cmp #$0a                                                          ; 2051: c9 0a       ..
     adc #'0'                                                          ; 2053: 69 30       i0

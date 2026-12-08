@@ -780,6 +780,16 @@ EXAMPLES = [
     # all hold the same value, so they're all 0 to 3 after BCS
     ("txa : tay : cpy #4 : bcs", "a6708aa8c004b001ea60",
      [(0x2006, "x", valuesets.from_range(0, 3)), (0x2006, "a", valuesets.from_range(0, 3)), (0x2006, "y", valuesets.from_range(0, 3))]),
+    # ldy #0 : loop: lda $3000,y : sta ($70),y : iny : cpy #$40 : bcc loop :
+    # beq next : cpy #$80 : bcc loop : beq next : cpy #$c0 : bne loop : rts :
+    # next: clc : lda $70 : adc #$40 : sta $70 : lda $71 : adc #2 : sta $71 :
+    # jmp loop. Y is $40 or $80 at 'next'. (The branches out of the loop
+    # narrow Y each time round, after it's widened, so the states at the
+    # loop went round in a circle and never settled: see
+    # Cpu6502._join_states_once())
+    ("cpy #$40 : bcc loop : beq next : cpy #$80 : ...",
+     "a000b900309170c8c04090f6f00bc08090f0f005c0c0d0ea6018a57069408570a57169028571" "4c0220",
+     [(0x2019, "y", valuesets.exact(0x40) | valuesets.exact(0x80))]),
 ]
 
 def traced(program_bytes):

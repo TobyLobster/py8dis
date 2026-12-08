@@ -1678,6 +1678,7 @@ spsav:
 ; $1d8f referenced 1 time by $1d95
 hexstr:
     ld a,(hl)                                                         ; 1d8f: 7e          ~
+    ; Print A as 2 hex digits (in lower case)
     call phex2                                                        ; 1d90: cd ab 1d    ...
     inc hl                                                            ; 1d93: 23          #
     dec b                                                             ; 1d94: 05          .
@@ -1695,6 +1696,7 @@ phex8:
 ; $1d9e referenced 1 time by $1da4
 ph8lp:
     ld a,(hl)                                                         ; 1d9e: 7e          ~
+    ; Print A as 2 hex digits (in lower case)
     call phex2                                                        ; 1d9f: cd ab 1d    ...
     inc hl                                                            ; 1da2: 23          #
     dec b                                                             ; 1da3: 05          .
@@ -1710,17 +1712,20 @@ phex2:
     ;     A is an input
     ; On Exit:
     ;     B and HL are preserved
+    ; Print A as 2 hex digits (in lower case)
     push af                                                           ; 1dab: f5          .
     rrca                                                              ; 1dac: 0f          .
     rrca                                                              ; 1dad: 0f          .
     rrca                                                              ; 1dae: 0f          .
     rrca                                                              ; 1daf: 0f          .
+    ; Print the low 4 bits of A as a hex digit (in lower case)
     call phex1                                                        ; 1db0: cd b4 1d    ...
     pop af                                                            ; 1db3: f1          .
 ; $1db4 referenced 1 time by $1db0
 phex1:
     ; On Entry:
     ;     A is an input
+    ; Print the low 4 bits of A as a hex digit (in lower case)
     push af                                                           ; 1db4: f5          .
     push bc                                                           ; 1db5: c5          .
     push de                                                           ; 1db6: d5          .

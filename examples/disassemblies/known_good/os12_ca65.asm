@@ -6136,7 +6136,9 @@ cdc27:
     jmp (brkv)                                                        ; dc51: 6c 02 02    l..
 
     ldy #0                                                            ; dc54: a0 00       ..
-    jsr cdeb1                                                         ; dc56: 20 b1 de     ..
+    ; Print the string at l00fd+Y+1, and the 0 at its end
+    ; Move Y to the 0 at the end of the string at l00fd+Y+1
+    jsr print_string                                                  ; dc56: 20 b1 de     ..
     lda l0267                                                         ; dc59: ad 67 02    .g.
     ror                                                               ; dc5c: 6a          j
 ; $dc5d referenced 1 time by $dc5d
@@ -6585,7 +6587,7 @@ sub_cdeab:
     lda #0                                                            ; dead: a9 00       ..
     sta l00fd                                                         ; deaf: 85 fd       ..
 ; $deb1 referenced 2 times by $dc56, $deb8
-cdeb1:
+print_string:
     ; On Entry:
     ;     Y is an input
     ;     l00fd and l00fd+1 are inputs
@@ -6594,11 +6596,13 @@ cdeb1:
     ;     Y: $deb1 iny
     ;     l00fd: $deb2 lda
     ;     l00fd+1: $deb2 lda
+    ; Print the string at l00fd+Y+1, and the 0 at its end
+    ; Move Y to the 0 at the end of the string at l00fd+Y+1
     iny                                                               ; deb1: c8          .
     lda (l00fd),y                                                     ; deb2: b1 fd       ..
     jsr OSASCI                                                        ; deb4: 20 e3 ff     .. ; Write character A
     tax                                                               ; deb7: aa          .
-    bne cdeb1                                                         ; deb8: d0 f7       ..
+    bne print_string                                                  ; deb8: d0 f7       ..
     rts                                                               ; deba: 60          `
 
 ; $debb referenced 1 time by $e717
@@ -7015,7 +7019,7 @@ sub_ce045:
     rts                                                               ; e04d: 60          `
 
 ; $e04e referenced 4 times by $e327, $e342, $e354, $e360
-sub_ce04e:
+read_decimal_number:
     ; On Entry:
     ;     Y is an input
     ;     os_text_ptr and os_text_ptr+1 are inputs
@@ -7024,13 +7028,16 @@ sub_ce04e:
     ;     Y: $e04e jsr -> $e03a lda
     ;     os_text_ptr: $e04e jsr -> $e03a lda
     ;     os_text_ptr+1: $e04e jsr -> $e03a lda
+    ; Read a decimal number from the text at os_text_ptr+Y into l00e6
     jsr ce03a                                                         ; e04e: 20 3a e0     :.
-    jsr sub_ce07d                                                     ; e051: 20 7d e0     }.
+    ; Read a decimal digit from the text at os_text_ptr+Y into A
+    jsr read_decimal_digit_2                                          ; e051: 20 7d e0     }.
     bcc ce08d                                                         ; e054: 90 37       .7
 ; $e056 referenced 1 time by $e074
 loop_ce056:
     sta l00e6                                                         ; e056: 85 e6       ..
-    jsr sub_ce07c                                                     ; e058: 20 7c e0     |.
+    ; Read a decimal digit from the text at os_text_ptr+Y+1 into A
+    jsr read_decimal_digit                                            ; e058: 20 7c e0     |.
     bcc ce076                                                         ; e05b: 90 19       ..
     tax                                                               ; e05d: aa          .
     lda l00e6                                                         ; e05e: a5 e6       ..
@@ -7056,7 +7063,7 @@ ce076:
     rts                                                               ; e07b: 60          `
 
 ; $e07c referenced 1 time by $e058
-sub_ce07c:
+read_decimal_digit:
     ; On Entry:
     ;     Y is an input
     ;     os_text_ptr and os_text_ptr+1 are inputs
@@ -7065,9 +7072,10 @@ sub_ce07c:
     ;     Y: $e07c iny
     ;     os_text_ptr: $e07d lda
     ;     os_text_ptr+1: $e07d lda
+    ; Read a decimal digit from the text at os_text_ptr+Y+1 into A
     iny                                                               ; e07c: c8          .
 ; $e07d referenced 2 times by $e051, $e08f
-sub_ce07d:
+read_decimal_digit_2:
     ; On Entry:
     ;     Y is an input
     ;     os_text_ptr and os_text_ptr+1 are inputs
@@ -7084,6 +7092,7 @@ sub_ce07d:
     ;     Y: $e051 -> $e058 jsr -> $e07c iny
     ;     Y: $e08f -> $e0a2 iny
     ;     V: $e08f -> $e0a3 rts -> $e2c1 rts -> $e2dc bvc
+    ; Read a decimal digit from the text at os_text_ptr+Y into A
     lda (os_text_ptr),y                                               ; e07d: b1 f2       ..
     cmp #$3a ; ':'                                                    ; e07f: c9 3a       .:
     bcs ce08d                                                         ; e081: b0 0a       ..
@@ -7101,7 +7110,7 @@ ce08d:
     rts                                                               ; e08e: 60          `
 
 ; $e08f referenced 2 times by $e2b0, $e2bb
-sub_ce08f:
+read_hex_digit:
     ; On Entry:
     ;     Y is an input
     ;     os_text_ptr and os_text_ptr+1 are inputs
@@ -7117,7 +7126,10 @@ sub_ce08f:
     ;     X: $e2bb -> $e2b8 jsr -> $e228 rol
     ;     V: $e2b0 -> $e2c1 rts -> $e2dc bvc
     ;     V: $e2bb -> $e2c1 rts -> $e2dc bvc
-    jsr sub_ce07d                                                     ; e08f: 20 7d e0     }.
+    ; Read a hex digit from the text at os_text_ptr+Y into A, leaving Y at the
+    ; character after it
+    ; Read a decimal digit from the text at os_text_ptr+Y into A
+    jsr read_decimal_digit_2                                          ; e08f: 20 7d e0     }.
     bcs ce0a2                                                         ; e092: b0 0e       ..
     and #$df                                                          ; e094: 29 df       ).
     cmp #$47 ; 'G'                                                    ; e096: c9 47       .G
@@ -7575,13 +7587,17 @@ sub_ce2ad:
     ; Used after the calls (call -> use):
     ;     V: $e2d6 -> $e2dc bvc
     jsr ce03a                                                         ; e2ad: 20 3a e0     :.
-    jsr sub_ce08f                                                     ; e2b0: 20 8f e0     ..
+    ; Read a hex digit from the text at os_text_ptr+Y into A, leaving Y at the
+    ; character after it
+    jsr read_hex_digit                                                ; e2b0: 20 8f e0     ..
     bcc return_34                                                     ; e2b3: 90 0c       ..
     jsr sub_ce20e                                                     ; e2b5: 20 0e e2     ..
 ; $e2b8 referenced 1 time by $e2be
 loop_ce2b8:
     jsr sub_ce21f                                                     ; e2b8: 20 1f e2     ..
-    jsr sub_ce08f                                                     ; e2bb: 20 8f e0     ..
+    ; Read a hex digit from the text at os_text_ptr+Y into A, leaving Y at the
+    ; character after it
+    jsr read_hex_digit                                                ; e2bb: 20 8f e0     ..
     bcs loop_ce2b8                                                    ; e2be: b0 f8       ..
     sec                                                               ; e2c0: 38          8
 ; $e2c1 referenced 1 time by $e2b3
@@ -7651,7 +7667,8 @@ ce31d:
     .byte 0                                                           ; e326: 00          .
 
 starKEYEntryPoint:
-    jsr sub_ce04e                                                     ; e327: 20 4e e0     N.
+    ; Read a decimal number from the text at os_text_ptr+Y into l00e6
+    jsr read_decimal_number                                           ; e327: 20 4e e0     N.
     bcc ce31d                                                         ; e32a: 90 f1       ..
     cpx #$10                                                          ; e32c: e0 10       ..
     bcs ce31d                                                         ; e32e: b0 ed       ..
@@ -7668,7 +7685,8 @@ starKEYEntryPoint:
     rts                                                               ; e341: 60          `
 
 starFXEntryPoint:
-    jsr sub_ce04e                                                     ; e342: 20 4e e0     N.
+    ; Read a decimal number from the text at os_text_ptr+Y into l00e6
+    jsr read_decimal_number                                           ; e342: 20 4e e0     N.
     bcc ce310                                                         ; e345: 90 c9       ..
     txa                                                               ; e347: 8a          .
 starOsbyteCommandEntryPoint:
@@ -7678,12 +7696,14 @@ starOsbyteCommandEntryPoint:
     sta l00e4                                                         ; e34d: 85 e4       ..
     jsr sub_ce043                                                     ; e34f: 20 43 e0     C.
     beq ce36c                                                         ; e352: f0 18       ..
-    jsr sub_ce04e                                                     ; e354: 20 4e e0     N.
+    ; Read a decimal number from the text at os_text_ptr+Y into l00e6
+    jsr read_decimal_number                                           ; e354: 20 4e e0     N.
     bcc ce310                                                         ; e357: 90 b7       ..
     stx l00e5                                                         ; e359: 86 e5       ..
     jsr sub_ce045                                                     ; e35b: 20 45 e0     E.
     beq ce36c                                                         ; e35e: f0 0c       ..
-    jsr sub_ce04e                                                     ; e360: 20 4e e0     N.
+    ; Read a decimal number from the text at os_text_ptr+Y into l00e6
+    jsr read_decimal_number                                           ; e360: 20 4e e0     N.
     bcc ce310                                                         ; e363: 90 ab       ..
     stx l00e4                                                         ; e365: 86 e4       ..
     jsr ce03a                                                         ; e367: 20 3a e0     :.
@@ -12359,7 +12379,8 @@ cf8eb:
     bcc cf8e2                                                         ; f8f1: 90 ef       ..
     lda l03c6                                                         ; f8f3: ad c6 03    ...
     tax                                                               ; f8f6: aa          .
-    jsr sub_cf97a                                                     ; f8f7: 20 7a f9     z.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; f8f7: 20 7a f9     z.
     bit l03ca                                                         ; f8fa: 2c ca 03    ,..
     bpl return_56                                                     ; f8fd: 10 34       .4
     txa                                                               ; f8ff: 8a          .
@@ -12369,7 +12390,8 @@ cf8eb:
     jsr sub_cf975                                                     ; f906: 20 75 f9     u.
     lda l03c8                                                         ; f909: ad c8 03    ...
     sta l00cc                                                         ; f90c: 85 cc       ..
-    jsr sub_cf97a                                                     ; f90e: 20 7a f9     z.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; f90e: 20 7a f9     z.
     bit l00bb                                                         ; f911: 24 bb       $.
     bvc return_56                                                     ; f913: 50 1e       P.
     ldx #4                                                            ; f915: a2 04       ..
@@ -12393,7 +12415,8 @@ sub_cf927:
 ; $f929 referenced 1 time by $f931
 loop_cf929:
     lda l03b2,x                                                       ; f929: bd b2 03    ...
-    jsr sub_cf97a                                                     ; f92c: 20 7a f9     z.
+    ; Print A as 2 hex digits
+    jsr print_a_in_hex                                                ; f92c: 20 7a f9     z.
     dex                                                               ; f92f: ca          .
     dey                                                               ; f930: 88          .
     bne loop_cf929                                                    ; f931: d0 f6       ..
@@ -12464,7 +12487,7 @@ sub_cf975:
     jsr sub_cf991                                                     ; f976: 20 91 f9     ..
     pla                                                               ; f979: 68          h
 ; $f97a referenced 3 times by $f8f7, $f90e, $f92c
-sub_cf97a:
+print_a_in_hex:
     ; On Entry:
     ;     A is an input
     ; On Exit:
@@ -12479,21 +12502,24 @@ sub_cf97a:
     ;     Y: $f8f7 -> $f933 rts -> $f874 rts -> $f305 jsr -> $f25c sty
     ;     Y: $f90e -> $f933 rts -> $f874 rts -> $f305 jsr -> $f25c sty
     ;     Y: $f92c -> $f930 dey
+    ; Print A as 2 hex digits
     pha                                                               ; f97a: 48          H
     lsr                                                               ; f97b: 4a          J
     lsr                                                               ; f97c: 4a          J
     lsr                                                               ; f97d: 4a          J
     lsr                                                               ; f97e: 4a          J
-    jsr sub_cf983                                                     ; f97f: 20 83 f9     ..
+    ; Print the low 4 bits of A as a hex digit
+    jsr print_hex_digit                                               ; f97f: 20 83 f9     ..
     pla                                                               ; f982: 68          h
 ; $f983 referenced 1 time by $f97f
-sub_cf983:
+print_hex_digit:
     ; On Entry:
     ;     A is an input
     ; 
     ; Used on entry:
     ;     A: $f984 and
     ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
+    ; Print the low 4 bits of A as a hex digit
     clc                                                               ; f983: 18          .
     and #$0f                                                          ; f984: 29 0f       ).
     adc #$30 ; '0'                                                    ; f986: 69 30       i0
@@ -13811,11 +13837,11 @@ pydis_end:
 ;     l0830:                                    4
 ;     l0839:                                    4
 ;     le447:                                    4
+;     read_decimal_number:                      4
 ;     return_41:                                4
 ;     sub_ccde2:                                4
 ;     sub_cd10d:                                4
 ;     sub_cd47c:                                4
-;     sub_ce04e:                                4
 ;     sub_ce4b0:                                4
 ;     sub_ce57e:                                4
 ;     sub_ce7dc:                                4
@@ -13927,6 +13953,7 @@ pydis_end:
 ;     l0b01:                                    3
 ;     lc3ef:                                    3
 ;     osbyte118EntryPoint:                      3
+;     print_a_in_hex:                           3
 ;     return_26:                                3
 ;     return_30:                                3
 ;     return_47:                                3
@@ -13952,7 +13979,6 @@ pydis_end:
 ;     sub_cf25a:                                3
 ;     sub_cf342:                                3
 ;     sub_cf875:                                3
-;     sub_cf97a:                                3
 ;     sub_cfae8:                                3
 ;     sub_cfb1a:                                3
 ;     sub_cfb69:                                3
@@ -14011,7 +14037,6 @@ pydis_end:
 ;     cdd3d:                                    2
 ;     cde2b:                                    2
 ;     cde6e:                                    2
-;     cdeb1:                                    2
 ;     cdf03:                                    2
 ;     ce021:                                    2
 ;     ce039:                                    2
@@ -14139,6 +14164,9 @@ pydis_end:
 ;     le9ad:                                    2
 ;     netv:                                     2
 ;     osbyte158EntryPoint:                      2
+;     print_string:                             2
+;     read_decimal_digit_2:                     2
+;     read_hex_digit:                           2
 ;     return_2:                                 2
 ;     return_21:                                2
 ;     return_27:                                2
@@ -14179,8 +14207,6 @@ pydis_end:
 ;     sub_cd774:                                2
 ;     sub_cd85d:                                2
 ;     sub_cd864:                                2
-;     sub_ce07d:                                2
-;     sub_ce08f:                                2
 ;     sub_ce173:                                2
 ;     sub_ce20e:                                2
 ;     sub_ce3a8:                                2
@@ -15123,7 +15149,9 @@ pydis_end:
 ;     osbyte20EntryPoint:                       1
 ;     osbyte21EntryPoint:                       1
 ;     osbyte5EntryPoint:                        1
+;     print_hex_digit:                          1
 ;     rdchv:                                    1
+;     read_decimal_digit:                       1
 ;     remv:                                     1
 ;     return_1:                                 1
 ;     return_10:                                1
@@ -15212,7 +15240,6 @@ pydis_end:
 ;     sub_ce009:                                1
 ;     sub_ce00d:                                1
 ;     sub_ce043:                                1
-;     sub_ce07c:                                1
 ;     sub_ce114:                                1
 ;     sub_ce170:                                1
 ;     sub_ce19b:                                1
@@ -15244,7 +15271,6 @@ pydis_end:
 ;     sub_cf8a9:                                1
 ;     sub_cf927:                                1
 ;     sub_cf975:                                1
-;     sub_cf983:                                1
 ;     sub_cfa4a:                                1
 ;     sub_cfafc:                                1
 ;     sub_cfb0a:                                1
@@ -15598,7 +15624,6 @@ pydis_end:
 ;     cde72
 ;     cde7f
 ;     cde95
-;     cdeb1
 ;     cdec5
 ;     cdec7
 ;     cdee6
@@ -16741,10 +16766,6 @@ pydis_end:
 ;     sub_ce00d
 ;     sub_ce043
 ;     sub_ce045
-;     sub_ce04e
-;     sub_ce07c
-;     sub_ce07d
-;     sub_ce08f
 ;     sub_ce114
 ;     sub_ce170
 ;     sub_ce173
@@ -16836,8 +16857,6 @@ pydis_end:
 ;     sub_cf934
 ;     sub_cf96a
 ;     sub_cf975
-;     sub_cf97a
-;     sub_cf983
 ;     sub_cf991
 ;     sub_cf995
 ;     sub_cf9b4

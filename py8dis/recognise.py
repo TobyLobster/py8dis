@@ -47,9 +47,24 @@ the address in src to the address in dst', or 'Set B bytes at HL to A'.
 A CPU's module can also say what a routine prints (through a routine
 that prints, e.g. OSWRCH) and what it writes at a buffer at an index it
 reads, and these, and what it writes through a pointer, are tested as a
-number written in decimal (see find_decimal()), e.g. 'Print A in decimal',
-'Write A in decimal at l0101+l00b2, adding the number of characters to
-l00b2'.
+number written in decimal or hex (see find_digits()), e.g. 'Print A in
+decimal', 'Write A in decimal at l0101+l00b2, adding the number of
+characters to l00b2', 'Print A as 2 hex digits', 'Print the low 4 bits of
+A as a hex digit', or for a routine that's only right for numbers up to a
+limit, 'Print BC in decimal (up to 9999)'.
+
+A routine that reads through a pointer is also given text there, to see
+whether it reads a number from it (see find_reads()), e.g. 'Read a hex
+number from the text at os_text_ptr+Y into l00bc (16 bits)', and strings,
+to see what it does with them (see find_strings()), e.g. 'Copy the string
+at src+Y, and the CR at its end, to dst+Y'; one whose runs with random
+bytes mostly take too long (reading up to an end they seldom have) has
+only those.
+
+A division only right for a divisor less than its top bit says so (see
+_LIMITED), e.g. 'Divide ACL (32 bits) by AUXL (16 bits), giving the
+quotient in ACL (16 bits) and the remainder in XTNDL (16 bits), for AUXL
+up to $7fff'.
 
 What's found can be only part of what a routine does (see
 Recognised.partial): it's still said, but the routine isn't named from it.
@@ -100,17 +115,55 @@ MAX_BLOCK = 4096
 MIN_BLOCK_RUNS = 12
 MIN_BLOCK_COUNTS = 4
 
-# The most characters a number written in decimal can be, with what's
-# before and after it (see find_decimal()): a number of up to 32 bits has
-# at most 10 digits
-MAX_DECIMAL_CHARS = 16
+# The most characters a number written in decimal or hex can be, with
+# what's before and after it (see find_digits()): a number of up to 32 bits
+# has at most 10 decimal digits
+MAX_DIGITS_CHARS = 16
+
+# How many runs test() makes with chosen values of a number a routine may
+# write in decimal or hex (see _digit_values()), at most, for at most how
+# many numbers
+DIGIT_RUNS = 48
+MAX_DIGIT_NUMBERS = 3
+
+# How many runs test() makes with text for a routine that reads through a
+# pointer (see find_reads()): for the first look, and then more
+TEXT_FIRST_RUNS = 24
+TEXT_MORE_RUNS = 32
+
+# How many digits a run's text has (see _text()), each as likely: mostly
+# few enough for a 16-bit number
+_TEXT_DIGITS = (1, 2, 2, 3, 3, 4, 4, 5, 6, 8)
+
+# What can come after the digits in a run's text (see _text())
+_TEXT_ENDS = (0x0d, 0x0d, 0x20, 0x2c)
+
+# How many runs test() makes with strings for a routine that reads through
+# a pointer (see find_strings()): for the first look, and then more
+STRING_FIRST_RUNS = 24
+STRING_MORE_RUNS = 32
+
+# How long a run's strings are (see _strings()), each as likely, and what
+# they end with
+_STRING_LENGTHS = (0, 1, 2, 3, 4, 5, 6, 8, 10, 12)
+_STRING_ENDS = (0x0d, 0x00)
+_STRING_END_NAMES = {0x0d: "a CR", 0x00: "a 0"}
+
+# Characters a string's often has (see _strings()), which a routine may
+# stop at
+_STRING_STOPS = tuple(b":;,.\"&*#")
+
+# What hex digits from 10 can be written as (see Digits), for each that 0
+# can be: 'A' or 'a', with bit 7 set or not
+_HEX_LETTERS = {0x30: (0x41, 0x61), 0xb0: (0xc1, 0xe1)}
 
 # The kinds of run (see _values()), in turn: how often a place is 0, or
 # "tiny", "bcd" or "small"
 RUN_KINDS = (0, "small", 0.3, "tiny", 0, "small", 0.6, "bcd")
 
-# More of each, for a routine that tests a sign (see test())
-SIGNED_KINDS = ("any", "small", "any", "any", "small", "any")
+# More of each, for a routine that tests a sign (see test()): some with
+# every number negative, so that the first look sees some
+SIGNED_KINDS = ("any", "small", "negative", "any", "small", "negative")
 
 # The same, for a routine that reads or writes through pointers (see
 # test())
@@ -239,8 +292,15 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
         first_kinds += SIGNED_KINDS
         run_kinds += SIGNED_KINDS
     first = runs(seed, run_fn, places, len(first_kinds), rng, first_kinds, highs)
-    if first is None:
-        return None
+    # (If most of those take too long, a routine that reads through a
+    # pointer may be reading up to an end, e.g. a CR, which random bytes
+    # seldom have: only runs with text and strings, then)
+    only_text = first is None
+    if only_text:
+        _, _, blocks = numbers_fn()
+        if blocks is None or not blocks.pointers:
+            return None
+        first = []
     inputs, outputs, blocks = numbers_fn()
     # (Bytes that only some runs read, e.g. a number's low byte, read only
     # if it's negative, get values in every run from now on)
@@ -248,11 +308,32 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
     places = list(places) + sorted({place for number in inputs for place in number.places if place not in known}, key=str)
     possible = find(first, inputs, outputs, strict=False, signs=signs)
     blocks_possible = blocks is not None and find_blocks(first, blocks, strict=False)
-    decimal_possible = blocks is not None and find_decimal(first, inputs, blocks, strict=False)
+    digits_possible = blocks is not None and find_digits(first, inputs, blocks, strict=False)
     flags_possible = find_flags(first, inputs, strict=False, signs=signs) if flags_fn is None or flags_fn() else []
-    if not possible and not blocks_possible and not flags_possible and not decimal_possible:
+    # (Runs with text for a routine that reads through a pointer, which may
+    # read a number from it, as random bytes are seldom a number's digits)
+    text_runs = []
+    reads_possible = []
+    if blocks is not None and blocks.pointers:
+        text_runs = _text_runs(run_fn, places, rng, highs, TEXT_FIRST_RUNS)
+        if text_runs is None:
+            return None
+        inputs, outputs, blocks = numbers_fn()
+        reads_possible = find_reads(text_runs, inputs, outputs, blocks, strict=False)
+    # (And with strings, for one that may work out a string's length, copy
+    # one, or compare two)
+    string_runs = []
+    strings_possible = []
+    if blocks is not None and blocks.pointers:
+        string_runs = _string_runs(run_fn, places, rng, highs, STRING_FIRST_RUNS)
+        if string_runs is None:
+            return None
+        inputs, outputs, blocks = numbers_fn()
+        strings_possible = find_strings(string_runs, inputs, outputs, blocks, strict=False)
+    if (not possible and not blocks_possible and not flags_possible and not digits_possible and not reads_possible
+            and not strings_possible):
         return None
-    more = runs(seed, run_fn, places, MORE_RUNS, rng, run_kinds, highs)
+    more = [] if only_text else runs(seed, run_fn, places, MORE_RUNS, rng, run_kinds, highs)
     if more is None:
         return None
     flags_found = []
@@ -311,10 +392,46 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
         _, _, blocks = numbers_fn()
         blocks_found = find_blocks(first + more, blocks)
         pointer_names = blocks.pointers
-    decimal_found = []
-    if decimal_possible:
+    digits_found = []
+    if digits_possible:
+        # (Runs with the numbers it may write as 105, $a0f and the like,
+        # which zeros left out or not show, e.g. a routine that leaves out
+        # zeros in the middle, or doesn't know whether to, which random
+        # numbers seldom tell)
+        digit_runs = []
+        numbers = []
+        for finding in digits_possible:
+            if all(finding.number.places != number.places for number in numbers):
+                numbers.append(finding.number)
+        for number in numbers[:MAX_DIGIT_NUMBERS]:
+            for value in _digit_values(number.bits, rng):
+                values = _values(places, rng, 0.3, highs)
+                for i, place in enumerate(number.places):
+                    values[place] = (value >> (8 * i)) & 0xff
+                left = run_fn(values, rng)
+                if left is None:
+                    return None
+                if left is not TOO_LONG:
+                    digit_runs.append((values, left))
         inputs, _, blocks = numbers_fn()
-        decimal_found = find_decimal(first + more, inputs, blocks)
+        digits_found = find_digits(first + more + digit_runs, inputs, blocks)
+        pointer_names = blocks.pointers
+        buffer_names = blocks.buffers
+    reads_found = []
+    if reads_possible:
+        more_text = _text_runs(run_fn, places, rng, highs, TEXT_MORE_RUNS, probes=True)
+        if more_text is None:
+            return None
+        inputs, outputs, blocks = numbers_fn()
+        reads_found = find_reads(text_runs + more_text, inputs, outputs, blocks)
+        pointer_names = blocks.pointers
+    strings_found = []
+    if strings_possible:
+        more_strings = _string_runs(run_fn, places, rng, highs, STRING_MORE_RUNS)
+        if more_strings is None:
+            return None
+        inputs, outputs, blocks = numbers_fn()
+        strings_found = find_strings(string_runs + more_strings, inputs, outputs, blocks)
         pointer_names = blocks.pointers
         buffer_names = blocks.buffers
     # (The tests and numbers that could still be it after the runs so far,
@@ -322,7 +439,7 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
     if possible:
         inputs, outputs, _ = numbers_fn()
         keys = {(name, tuple(a.places for a in args), out.places) for name, args, out, _ in possible}
-        possible = find(first + more, inputs, outputs, strict=False, candidates=keys)
+        possible = find(first + more, inputs, outputs, strict=False, candidates=keys, signs=signs)
     groups = {}
     support = {}
     for name, args, out, told in possible:
@@ -366,13 +483,13 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
                 keys = {(name, arg_places, out) for out in out_places}
                 inputs = [number for number in inputs if number.places in arg_places]
                 outputs = [number for number in outputs if number.places in out_places]
-                if not find(chosen, inputs, outputs, strict=False, candidates=keys):
+                if not find(chosen, inputs, outputs, strict=False, candidates=keys, signs=signs):
                     break
         all_inputs, outputs, _ = numbers_fn()
         keys = {(name, arg_places, out) for out in out_places}
         inputs = [number for number in all_inputs if number.places in arg_places]
         outputs = [number for number in outputs if number.places in out_places]
-        found += [finding for finding in find(first + more + chosen, inputs, outputs, candidates=keys)
+        found += [finding for finding in find(first + more + chosen, inputs, outputs, candidates=keys, signs=signs)
                   if not (finding[0] == "negative" and _negates_more(first + more + chosen, finding[1][0], all_inputs))]
     found = sorted(_best(found), key=lambda finding: (_TEST_ORDER[finding[0]], str([a.places for a in finding[1]]), str(finding[2].places)))
     # (What's found isn't all a routine does if it stores where it's told
@@ -382,8 +499,18 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
     # (Nor if it writes characters that aren't a number in decimal, e.g.
     # ANFS's at &978D, which writes a digit of a number and leaves the rest
     # in Y)
-    explained = {finding.where for finding in decimal_found}
-    for _, left in first + more:
+    explained = {finding.where for finding in digits_found}
+    if any(finding.kind == "print" for finding in strings_found):
+        explained.add(("printed", None))
+    # (Or, for one that reads text, if it writes through a pointer other
+    # than where it copies a string to, e.g. BASIC 4's at &8DA8, which
+    # moves a string down, after A)
+    if (strings_found or reads_found) and not (found or blocks_found or digits_found):
+        copied = {finding.dest[1] for finding in strings_found if finding.kind == "copy" and finding.dest[0] == "pointer"}
+        for _, _, left in string_runs + text_runs:
+            if any(isinstance(key, tuple) and key[0] == "written" and value and key[1] not in copied for key, value in left.items()):
+                partial = True
+    for _, left in first + more + [(given, left) for _, given, left in string_runs + text_runs]:
         if left.get("printed") and ("printed", None) not in explained:
             partial = True
         partial = partial or any(isinstance(key, tuple) and key[0] == "buffer written" and value and ("buffer", key[1:]) not in explained
@@ -399,11 +526,12 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
         partial = partial or any(_changes(first + more, place) for place in rest)
     # (What the flags say only if the routine doesn't work something out,
     # whose flags are by the way)
-    if found or decimal_found:
+    if found or digits_found or reads_found or strings_found:
         flags_found = []
-    if not (found or blocks_found or flags_found or decimal_found):
+    if not (found or blocks_found or flags_found or digits_found or reads_found or strings_found):
         return None
-    return Recognised(found, blocks_found, pointer_names, flags_found, sign_flag, partial, decimal_found, buffer_names)
+    return Recognised(found, blocks_found, pointer_names, flags_found, sign_flag, partial, digits_found, buffer_names,
+                      reads_found, strings_found)
 
 
 # Label names for recognised routines (see label_name()): for the first
@@ -415,6 +543,8 @@ _LABEL_NAMES = {
     "product65536": ("multiply_{a}_by_{b}_high", "multiply_high"),
     "quotient": ("divide_{a}_by_{b}", "divide"),
     "remainder": ("{a}_mod_{b}", "modulo"),
+    "quotient_limited": ("divide_{a}_by_{b}", "divide"),
+    "remainder_limited": ("{a}_mod_{b}", "modulo"),
     "root": ("square_root_{a}", "square_root"),
     "bcd": ("{a}_to_bcd", "to_bcd"),
     "from_bcd": ("{a}_from_bcd", "from_bcd"),
@@ -434,6 +564,27 @@ _LABEL_NAMES = {
     "write_decimal": ("write_{a}_in_decimal", "write_in_decimal"),
     "print_decimal_space": ("print_space_and_{a}_in_decimal", "print_space_and_decimal"),
     "write_decimal_space": ("write_space_and_{a}_in_decimal", "write_space_and_decimal"),
+    "print_hex": ("print_{a}_in_hex", "print_in_hex"),
+    "write_hex": ("write_{a}_in_hex", "write_in_hex"),
+    "print_hex_space": ("print_space_and_{a}_in_hex", "print_space_and_hex"),
+    "write_hex_space": ("write_space_and_{a}_in_hex", "write_space_and_hex"),
+    "print_decimal_and_space": ("print_{a}_in_decimal_and_space", "print_in_decimal_and_space"),
+    "write_decimal_and_space": ("write_{a}_in_decimal_and_space", "write_in_decimal_and_space"),
+    "print_hex_and_space": ("print_{a}_in_hex_and_space", "print_in_hex_and_space"),
+    "write_hex_and_space": ("write_{a}_in_hex_and_space", "write_in_hex_and_space"),
+    "print_hex_digit": (None, "print_hex_digit"),
+    "read_decimal": (None, "read_decimal_number"),
+    "read_hex": (None, "read_hex_number"),
+    "read_decimal_digit": (None, "read_decimal_digit"),
+    "string_length": (None, "string_length"),
+    "string_end": (None, "find_string_end"),
+    "copy_string": (None, "copy_string"),
+    "print_string": (None, "print_string"),
+    "compare_strings": (None, "compare_strings"),
+    "read_hex_digit": (None, "read_hex_digit"),
+    "print_decimal_digit": (None, "print_decimal_digit"),
+    "write_decimal_digit": (None, "write_decimal_digit"),
+    "write_hex_digit": (None, "write_hex_digit"),
 }
 
 
@@ -449,10 +600,23 @@ def label_name(recognised):
     'signed_compare', if it's signed, even if it's also unsigned), or
     'test_zero'. The product divided by 256 or 65536 is e.g.
     'multiply_high', as it's the high bytes of the product."""
-    if recognised.decimal_found:
-        finding = recognised.decimal_found[0]
-        kind = ("print_decimal" if finding.where[0] == "printed" else "write_decimal") + ("_space" if finding.prefix == (0x20,) else "")
+    if recognised.digits_found:
+        finding = recognised.digits_found[0]
+        action = "print" if finding.where[0] == "printed" else "write"
+        if (finding.low_digits() and finding.width == 1) or finding.one_digit():
+            kind = action + ("_hex_digit" if finding.base == 16 else "_decimal_digit")
+        else:
+            kind = action + ("_decimal" if finding.base == 10 else "_hex") + (
+                "_space" if finding.prefix == (0x20,) else "_and_space" if finding.suffix == (0x20,) and not finding.prefix else "")
         args = (finding.number,)
+    elif recognised.strings_found:
+        kind = {"length": "string_length", "end": "string_end", "copy": "copy_string", "print": "print_string",
+                "compare": "compare_strings"}[recognised.strings_found[0].kind]
+        args = ()
+    elif recognised.reads_found:
+        finding = recognised.reads_found[0]
+        kind = ("read_decimal" if finding.base == 10 else "read_hex") + ("_digit" if finding.digits == 1 else "")
+        args = ()
     elif recognised.found:
         kind, args, out = recognised.found[0]
         # (In the order the comment has them: 'Multiply HL by DE' for the
@@ -476,6 +640,14 @@ def label_name(recognised):
     if named is not None and args and None not in names:
         return named.format(a=names[0], b=names[-1])
     return other
+
+
+def titled_subroutines():
+    """The runtime addresses of the subroutines the control file gives a
+    title (see commands.subroutine()), whose calls are commented with it (by
+    its hook), so not again with what's recognised."""
+    import session
+    return {int(s.runtime_addr) for s in session.current().trace.subroutines_list if s.title}
 
 
 def _label_part(number):
@@ -559,30 +731,42 @@ def _changes(results, place):
 class Recognised(utils.LazyString):
     """What test() finds a routine works out, as its comment's lines: the
     findings of find() ('found'), find_blocks() ('blocks_found', with the
-    names of the pointers, 'pointer_names'), and find_flags()
+    names of the pointers, 'pointer_names'), find_digits()
+    ('digits_found'), find_reads() ('reads_found'), find_strings()
+    ('strings_found') and find_flags()
     ('flags_found', with 'sign_flag', see test()); which can be said again
     with other names (see renamed()), e.g. at a call to the routine.
     'partial' if that's known to be only part of what the routine does
     (see test()): still worth saying at the routine, but not at a call to
     it (which should say all of what the call does, or nothing), nor a name
-    for the routine (see add_label_name())."""
+    for the routine (see add_label_name()); 'limited' if it's only for
+    numbers up to a limit (see Digits, and _LIMITED), which isn't said at a
+    call either."""
 
-    def __init__(self, found, blocks_found, pointer_names, flags_found, sign_flag, partial=False, decimal_found=(),
-                 buffer_names=None):
+    def __init__(self, found, blocks_found, pointer_names, flags_found, sign_flag, partial=False, digits_found=(),
+                 buffer_names=None, reads_found=(), strings_found=()):
         self.partial = partial
-        self.decimal_found = list(decimal_found)
+        self.digits_found = list(digits_found)
+        self.reads_found = list(reads_found)
+        self.strings_found = list(strings_found)
+        # (Whether it's only for numbers up to a limit, e.g. 'Print BC in
+        # decimal (up to 9999)': which a call can't say it keeps to)
+        self.limited = (any(finding.limit is not None for finding in self.digits_found)
+                        or any(finding[0] in _LIMITED for finding in found))
         self.buffer_names = buffer_names or {}
         self.found = found
         self.blocks_found = blocks_found
         self.pointer_names = pointer_names
         self.flags_found = flags_found
         self.sign_flag = sign_flag
-        lines = self._lines(found, blocks_found, pointer_names, flags_found, self.decimal_found)
+        lines = self._lines(found, blocks_found, pointer_names, flags_found, self.digits_found)
         super().__init__("\n".join(["%s"] * len(lines)), *lines)
 
-    def _lines(self, found, blocks_found, pointer_names, flags_found, decimal_found):
+    def _lines(self, found, blocks_found, pointer_names, flags_found, digits_found):
         return (_lines(found) + _block_lines(blocks_found, pointer_names)
-                + _decimal_lines(decimal_found, self.buffer_names, pointer_names) + _flag_lines(flags_found, self.sign_flag))
+                + _digits_lines(digits_found, self.buffer_names, pointer_names)
+                + _reads_lines(self.reads_found, pointer_names) + _strings_lines(self.strings_found, pointer_names, self.buffer_names)
+                + _flag_lines(flags_found, self.sign_flag))
 
     def renamed(self, number_name, pointer_name):
         """The comment's lines, with the numbers the routine takes renamed
@@ -614,8 +798,8 @@ class Recognised(utils.LazyString):
             renamed[0] = renamed[0] or new is not None
             pointer_names[key] = name if new is None else new
         flags_found = [(name, tuple(rename(a) for a in args)) for name, args in self.flags_found]
-        decimal_found = [finding.with_number(rename(finding.number)) for finding in self.decimal_found]
-        lines = self._lines(found, blocks_found, pointer_names, flags_found, decimal_found)
+        digits_found = [finding.with_number(rename(finding.number)) for finding in self.digits_found]
+        lines = self._lines(found, blocks_found, pointer_names, flags_found, digits_found)
         if not renamed[0]:
             return None
         return utils.LazyString("\n".join(["%s"] * len(lines)), *lines)
@@ -641,7 +825,7 @@ def _values(places, rng, kind, highs):
     """Random bytes for the places, for a run (see runs()) of the 'kind':
     as random_byte() gives them, with this share of them 0 (e.g. 0.3); or
     "tiny" (0 to 3); or "ends" (0 or $ff); or "any" (any byte, all as
-    likely); or "bcd" (in binary-coded
+    likely); or "negative" (with bit 7 set); or "bcd" (in binary-coded
     decimal); or "small": the high bytes of numbers ('highs') mostly 0
     (otherwise 1 to 3), the rest mostly 2 to 15 (otherwise 0 or 1), so that
     big numbers are often small enough for a product to fit, without being
@@ -652,12 +836,32 @@ def _values(places, rng, kind, highs):
         return {place: rng.choice((0, 0xff)) for place in places}
     if kind == "any":
         return {place: rng.randrange(256) for place in places}
+    if kind == "negative":
+        return {place: rng.randrange(0x80, 0x100) for place in places}
     if kind == "bcd":
         return {place: (rng.randrange(10) << 4) | rng.randrange(10) for place in places}
     if kind == "small":
         return {place: (0 if rng.random() < 0.7 else rng.randrange(1, 4)) if place in highs else
                 (rng.randrange(2, 16) if rng.random() < 0.9 else rng.randrange(2)) for place in places}
     return {place: 0 if rng.random() < kind else random_byte(rng) for place in places}
+
+
+def _digit_values(bits, rng):
+    """Values of a number of 'bits' bits, for runs of a routine that may
+    write it in decimal or hex (see test()): with 0 digits in the middle and
+    at the end, and the like (e.g. 105, 200, $a0f), and every one up to 16
+    (for one that's only right for one digit), shuffled, at most
+    DIGIT_RUNS."""
+    top = (1 << bits) - 1
+    values = set(range(17)) | {top}
+    for base in (10, 16):
+        for k in range(1, 10):
+            for m in (1, 2, base - 1):
+                for r in (0, 1, base // 2, base - 1, base, base + 1):
+                    values.add(m * base ** k + r)
+    values = sorted(v for v in values if v <= top)
+    rng.shuffle(values)
+    return values[:DIGIT_RUNS]
 
 
 def _chosen(name, widths, bits, rng):
@@ -677,6 +881,13 @@ def _chosen(name, widths, bits, rng):
         first = rng.randint(1, max(1, min(widths[0] - 1, budget - 1)))
         second = rng.randint(1, max(1, min(widths[1] - 1, budget - first)))
         return [signed(first, widths[0]), signed(second, widths[1])]
+    if name in _LIMITED:
+        # (A divisor from its top bit half the time, to see the routine's
+        # wrong for those, and a dividend whose quotient fits)
+        top = 1 << (widths[1] - 1)
+        divisor = rng.randrange(top, 1 << widths[1]) if rng.random() < 0.5 else rng.randrange(1, top)
+        quotient = rng.getrandbits(max(1, widths[0] - widths[1]) if widths[0] > widths[1] else widths[0])
+        return [(quotient * divisor + rng.randrange(divisor)) & ((1 << widths[0]) - 1), divisor]
     if name.startswith("signed_") or name in ("negative", "absolute"):
         return [signed(rng.randint(1, width - 1), width) for width in widths]
     if name.startswith("product"):
@@ -751,6 +962,9 @@ _TESTS = [
     ("product65536", 2, lambda a, b: (a * b) >> 16, True, False),
     ("quotient", 2, lambda a, b: None if b == 0 else a // b, False, False),
     ("remainder", 2, lambda a, b: None if b == 0 else a % b, False, False),
+    # (The same, for a divisor less than its top bit, see _LIMITED)
+    ("quotient_limited", 2, lambda a, b: None if b == 0 else a // b, False, False),
+    ("remainder_limited", 2, lambda a, b: None if b == 0 else a % b, False, False),
     ("root", 1, _isqrt, False, False),
     ("bcd", 1, _to_bcd, False, False),
     ("from_bcd", 1, _from_bcd, False, False),
@@ -769,6 +983,12 @@ _HEAD = 4
 
 # (The order of the tests, for the order of the lines of a comment)
 _TEST_ORDER = {test[0]: i for i, test in enumerate(_TESTS)}
+
+# Tests that are only for the second number less than its top bit, e.g.
+# Woz's division (LISP's DIV), which is wrong for a 16-bit divisor of 32768
+# or more, as it loses the top bit of the remainder (see find()), and the
+# tests they're the same as otherwise
+_LIMITED = {"quotient_limited": "quotient", "remainder_limited": "remainder"}
 
 # The unsigned tests that signed ones are the same as for numbers that
 # aren't negative (see find())
@@ -841,6 +1061,11 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
             sensible_sizes[key] = _sensible(name, args, out)
         return sensible_sizes[key]
     for name, arity, function, commutative, signed in _TESTS:
+        # (A limited test only for a routine that doesn't test a sign, for
+        # which the top bit could be the sign: e.g. LISP's DIVPM, which
+        # makes the divisor positive first)
+        if name in _LIMITED and signs:
+            continue
         if signed and not signs and name != "negative":
             continue
         if arity == 1:
@@ -860,6 +1085,20 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
                 head = [None if x is None else function(x) for x in head_of[args[0]]]
             else:
                 head = [None if x is None or y is None else function(x, y) for x, y in zip(head_of[args[0]], head_of[args[1]])]
+            # (A limited test only tells for the second number less than its
+            # top bit)
+            bound = 1 << (args[-1].bits - 1) if name in _LIMITED else None
+            if bound is not None:
+                head = [None if y is None or y >= bound else e for e, y in zip(head, head_of[args[1]])]
+            # (For a limited test, the remainder of a number at least twice
+            # as wide as the divisor only tells when the quotient fits in
+            # the difference, as for long division, e.g. LISP's DIV's 32
+            # bits by 16)
+            fits_quotient = None
+            if name == "remainder_limited" and args[0].bits >= 2 * args[1].bits:
+                fits_quotient = 1 << (args[0].bits - args[1].bits)
+                head = [None if x is None or y is None or not y or x // y >= fits_quotient else e
+                        for e, x, y in zip(head, head_of[args[0]], head_of[args[1]])]
             live = False
             for bits, mask, low, high in size_bounds:
                 for t, e in enumerate(head):
@@ -876,6 +1115,12 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
             arg_places = tuple(a.places for a in args)
             columns = [values_of[a] for a in args]
             expected = [None if None in numbers else function(*numbers) for numbers in zip(*columns)]
+            if fits_quotient is not None:
+                expected = [None if x is None or y is None or not y or x // y >= fits_quotient else e
+                            for e, x, y in zip(expected, columns[0], columns[1])]
+            full = expected
+            if bound is not None:
+                expected = [None if y is None or y >= bound else e for e, y in zip(expected, columns[1])]
             # (For each size of number left, the first run that tells, and
             # the numbers left that have its result then, looked up from a
             # result that isn't 0 if one tells, as many numbers left are 0)
@@ -940,6 +1185,12 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
                                 negative += 1
                     if not ok:
                         continue
+                    # (A limited test must be wrong in some run with the
+                    # second number from its top bit, or it's no different
+                    # from the test it's the same as otherwise)
+                    if strict and bound is not None and not any(
+                            e is not None and low <= e < high and got[t] != e & mask for t, e in enumerate(full) if expected[t] is None):
+                        continue
                     # (A signed test must tell with negative numbers, or
                     # it's no different from the unsigned one)
                     if name in _UNSIGNED and negative < (MIN_NEGATIVE if strict else 1):
@@ -947,7 +1198,12 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
                     if strict and told >= MIN_RUNS and len(seen) >= MIN_RESULTS and different >= MIN_DIFFERENT and all(
                             len(values) > 1 for values in top_seen):
                         found.append((name, args, out))
-                    elif not strict and ((different >= 2 and told >= 3) or (different >= 1 and told >= 6)):
+                    elif not strict and ((different >= 2 and told >= 3) or (different >= 1 and told >= 6)
+                                         # (Fewer for a limited test, for which
+                                         # few random runs tell, e.g. a 32-bit
+                                         # number by a 16-bit one less than
+                                         # $8000, with the quotient fitting)
+                                         or (bound is not None and different >= 1 and told >= 2)):
                         found.append((name, args, out, told))
     return _best(found) if strict else found
 
@@ -1131,13 +1387,13 @@ class Blocks:
     values and what it leaves have the bytes at it, ('at', key, offset),
     and what it leaves has the offsets written, ('written', key)), and
     the numbers a count or a byte to fill with could be in ('counts' and
-    'bytes'); and for find_decimal(), 'buffers' and 'prints'."""
+    'bytes'); and for find_digits(), 'buffers' and 'prints'."""
 
     def __init__(self, pointers, counts, bytes_, buffers=None, prints=False):
         self.pointers = pointers
         self.counts = counts
         self.bytes = bytes_
-        # (For find_decimal(): buffers at an index the routine reads, {(the
+        # (For find_digits(): buffers at an index the routine reads, {(the
         # buffer's address, the index's): how a comment names it, e.g.
         # 'l0101+l00b2'}, in what a run leaves as ('buffer', the buffer's
         # address, the index's, offset) and ('buffer written', the buffer's
@@ -1244,31 +1500,47 @@ def _block_line(count, plus, dest_name, what, pointer_names):
     return utils.LazyString("Set %s at %s to %s%s", how_many, dest_name, _hex(thing), after)
 
 
-class Decimal:
-    """A number written in decimal (see find_decimal()): 'number', where
-    ('printed', None), ('buffer', (the buffer's address, the index's)) or
-    ('pointer', the pointer's key), 'style' ('plain', 'zeros' or 'spaces',
-    with 'width' for the last two), 'digit' (what '0' is written as, e.g.
-    $30), 'prefix' and 'suffix' (characters before and after it, the same
-    each time), and 'advance' (whether a buffer's index goes up by how many
-    characters it writes)."""
+class Digits:
+    """A number written in decimal or hex (see find_digits()): 'number',
+    where ('printed', None), ('buffer', (the buffer's address, the index's))
+    or ('pointer', the pointer's key), 'base' (10 or 16), 'style' ('plain',
+    'zeros' or 'spaces', with 'width' for the last two: in hex, 'zeros' can
+    be fewer digits than the number has, its low digits, e.g. one for the
+    low 4 bits of A), 'digit' (what '0' is written as, e.g. $30), 'letter'
+    (in hex, what 10 is written as, e.g. $41 for 'A'), 'prefix' and
+    'suffix' (characters before and after it, the same each time),
+    'advance' (whether a buffer's index goes up by how many characters it
+    writes), and 'limit' (None, or the most it's right for, e.g. 9999)."""
 
-    def __init__(self, number, where, style, width, digit, prefix, suffix, advance):
+    def __init__(self, number, where, base, style, width, digit, letter, prefix, suffix, advance, limit=None):
         self.number = number
         self.where = where
+        self.base = base
         self.style = style
         self.width = width
         self.digit = digit
+        self.letter = letter
         self.prefix = prefix
         self.suffix = suffix
         self.advance = advance
+        self.limit = limit
 
     def with_number(self, number):
-        return Decimal(number, self.where, self.style, self.width, self.digit, self.prefix, self.suffix, self.advance)
+        return Digits(number, self.where, self.base, self.style, self.width, self.digit, self.letter, self.prefix,
+                      self.suffix, self.advance, self.limit)
+
+    def low_digits(self):
+        """Whether it's written as fewer hex digits than the number has (its
+        low digits, for any number, not only small ones)."""
+        return self.base == 16 and self.style == "zeros" and self.width * 4 < self.number.bits and self.limit is None
+
+    def one_digit(self):
+        """Whether it's one digit, for a number up to 9 (or $0f)."""
+        return self.limit == self.base - 1
 
 
 def _written(left, given, where):
-    """The characters a run writes somewhere (see Decimal), as a tuple, and
+    """The characters a run writes somewhere (see Digits), as a tuple, and
     for a buffer, how much its index went up by (or None), or (None, None)
     if what it writes isn't a run of bytes one after another from the
     start."""
@@ -1289,28 +1561,49 @@ def _written(left, given, where):
     return tuple(left[("at", key, k)] for k in range(len(offsets))), None
 
 
-def _decimal_text(value, style, width, digit):
-    """The characters of a number written in decimal (see Decimal)."""
-    text = str(value)
+def _digits_text(value, base, style, width, digit, letter):
+    """The characters of a number written in decimal or hex (see Digits)."""
+    text = str(value) if base == 10 else "%X" % value
     if style == "zeros":
-        text = text.rjust(width, "0")
+        text = text.rjust(width, "0")[-width:]
     elif style == "spaces":
         text = text.rjust(width)
-    return tuple(digit - 0x10 if c == " " else digit + int(c) for c in text)
+    return tuple(digit - 0x10 if c == " " else digit + int(c) if c.isdigit() else letter + ord(c) - ord("A") for c in text)
 
 
-def find_decimal(results, inputs, blocks, strict=True):
-    """The numbers a routine writes in decimal (see Decimal), from its runs:
-    printing them (through a routine that prints, e.g. OSWRCH), or writing
-    them at a buffer at an index it reads, or at a pointer (see Blocks). In
-    every run the characters must be the number's digits (as characters
-    from what the first run says '0' is: e.g. '0' to '9', or 0 to 9), with
-    leading zeros left out ('plain'), or as many digits each time, with
-    leading zeros ('zeros') or spaces ('spaces'), with the same characters
-    before and after each time; with at least MIN_RUNS telling, with
-    MIN_RESULTS different numbers (and for 'plain', numbers of different
-    lengths), and at most MAX_DECIMAL_CHARS characters in the first. If not
-    'strict', at least six, for test()'s first look."""
+def _digit_ways(value, char, base):
+    """The (what 0 is written as, what 10 is) that could give char as the
+    last digit of value: for decimal, any '0' (and no 10); for hex, '0' and
+    'A' as in _HEX_LETTERS."""
+    last = value % base
+    if base == 10:
+        digit = char - last
+        return [(digit, None)] if 0 <= digit <= 0xf6 else []
+    if last < 10:
+        return [(char - last, letter) for letter in _HEX_LETTERS.get(char - last, ())]
+    letter = char - (last - 10)
+    return [(digit, letter) for digit, letters in _HEX_LETTERS.items() if letter in letters]
+
+
+def find_digits(results, inputs, blocks, strict=True):
+    """The numbers a routine writes in decimal or hex (see Digits), from its
+    runs: printing them (through a routine that prints, e.g. OSWRCH), or
+    writing them at a buffer at an index it reads, or at a pointer (see
+    Blocks). In every run the characters must be the number's digits (as
+    characters from what the first run says '0' is: in decimal e.g. '0' to
+    '9', or 0 to 9; in hex '0' to '9' and 'A' to 'F' or 'a' to 'f', with
+    bit 7 set or not), with leading zeros left out ('plain'), or as many
+    digits each time, with leading zeros ('zeros', and in hex, perhaps only
+    its low digits) or spaces ('spaces'), with the same characters before
+    and after each time; with at least MIN_RUNS telling, with MIN_RESULTS
+    different numbers (and for 'plain', numbers of different lengths; and
+    in hex, a digit from 10 in one), and at most MAX_DIGITS_CHARS characters
+    in the first. If not 'strict', at least six, for test()'s first look.
+    Or only for numbers less than a power of the base (at least the base),
+    if at least half of the runs with numbers from there aren't right
+    (e.g. a routine for numbers up to 9999 that writes the thousands digit
+    of 20000 as ':'), not just some (e.g. one that leaves out a zero in the
+    middle, or doesn't know whether to)."""
     places = [("printed", None)] if blocks.prints else []
     places += [("buffer", key) for key in sorted(blocks.buffers, key=str)]
     places += [("pointer", key) for key in sorted(blocks.pointers, key=str)]
@@ -1324,63 +1617,527 @@ def find_decimal(results, inputs, blocks, strict=True):
             tellers = [t for t in range(len(results)) if values[t] is not None and written[t][0] is not None]
             if len(tellers) < (MIN_RUNS if strict else 6):
                 continue
-            # (The ways the first run's characters could be the number: where
+            # (The ways the first run's characters could be the number, or
+            # the smallest number's of two digits or more, or the smallest
+            # number's but 0, in case it's only right for small ones: where
             # its digits are, and how they're written)
-            t0 = tellers[0]
-            chars = written[t0][0]
-            value = values[t0]
             ways = []
-            # (Not e.g. a block it copies, see MAX_DECIMAL_CHARS)
-            if len(chars) > MAX_DECIMAL_CHARS:
-                continue
-            for end in range(1, len(chars) + 1):
-                digit = chars[end - 1] - value % 10
-                if not 0 <= digit <= 0xf6:
+            seeds = [tellers[0]]
+            for least in (10, 1):
+                small = [t for t in tellers if values[t] >= least]
+                if small:
+                    seeds.append(min(small, key=lambda t: values[t]))
+            for t0 in seeds:
+                chars = written[t0][0]
+                value = values[t0]
+                # (Not e.g. a block it copies, see MAX_DIGITS_CHARS)
+                if len(chars) > MAX_DIGITS_CHARS:
                     continue
-                for start in range(end):
-                    part = chars[start:end]
-                    for style in ("plain", "zeros", "spaces"):
-                        if (style == "plain" and len(part) != len(str(value))) or (style != "plain" and len(part) < len(str(value))):
-                            continue
-                        if style == "spaces" and digit not in (0x30, 0xb0):
-                            continue
-                        width = len(part)
-                        if _decimal_text(value, style, width, digit) == part:
-                            ways.append((style, width, digit, chars[:start], chars[end:]))
-            for style, width, digit, prefix, suffix in ways:
-                lengths = set()
-                advances = set()
-                for t in tellers:
-                    expected = prefix + _decimal_text(values[t], style, width, digit) + suffix
-                    if written[t][0] != expected:
-                        break
-                    lengths.add(len(str(values[t])))
-                    advances.add(written[t][1] == len(expected))
-                else:
-                    if strict and (len({values[t] for t in tellers}) < MIN_RESULTS or (style == "plain" and len(lengths) < 2)):
+                for base in (10, 16):
+                    length = len(str(value) if base == 10 else "%X" % value)
+                    for end in range(1, len(chars) + 1):
+                        for digit, letter in _digit_ways(value, chars[end - 1], base):
+                            for start in range(end):
+                                part = chars[start:end]
+                                for style in ("plain", "zeros", "spaces"):
+                                    if style == "plain" and len(part) != length:
+                                        continue
+                                    # (In hex, perhaps only its low digits)
+                                    if len(part) < length and not (style == "zeros" and base == 16):
+                                        continue
+                                    if style == "spaces" and digit not in (0x30, 0xb0):
+                                        continue
+                                    width = len(part)
+                                    way = (base, style, width, digit, letter, chars[:start], chars[end:])
+                                    if _digits_text(value, base, style, width, digit, letter) == part and way not in ways:
+                                        ways.append(way)
+            # (The way that's right in the most runs, and only it: e.g. not
+            # one digit up to 9, for a routine that's right for numbers up
+            # to 99, and only sometimes above)
+            best = None
+            for way in ways:
+                base, style, width, digit, letter, prefix, suffix = way
+                good = [t for t in tellers
+                        if written[t][0] == prefix + _digits_text(values[t], base, style, width, digit, letter) + suffix]
+                if best is None or len(good) > len(best[1]):
+                    best = (way, good)
+            if best is not None:
+                (base, style, width, digit, letter, prefix, suffix), good = best
+                best = None
+                bad = [t for t in tellers if t not in set(good)]
+                limit = None
+                ok = True
+                if bad:
+                    # (Only right for numbers less than a power of the base)
+                    lowest = min(values[t] for t in bad)
+                    bound = base ** (len(str(lowest) if base == 10 else "%X" % lowest) - 1)
+                    above = [t for t in tellers if values[t] >= bound]
+                    # (Digits from '0', and all as many as it writes, e.g. not
+                    # 2 digits up to 9)
+                    if (bound < base or 2 * len(bad) < len(above) or digit not in (0x30, 0xb0)
+                            or (style != "plain" and bound < base ** width)):
+                        ok = False
+                    else:
+                        limit = bound - 1
+                        good = [t for t in good if values[t] < bound]
+                        # (Every byte of the number different in some, e.g.
+                        # not Y:A up to 99 for a routine that writes A, with
+                        # Y 0)
+                        ok = all(len({(values[t] >> (8 * i)) & 0xff for t in good}) > 1 for i in range(len(number.places)))
+                # (Fewer for the first look at one only right for small
+                # numbers, which few runs have: the more runs have more)
+                if ok and len(good) >= (MIN_RUNS if strict else 6 if limit is None else 3):
+                    lengths = {len(str(values[t]) if base == 10 else "%X" % values[t]) for t in good}
+                    advances = {written[t][1] == len(written[t][0]) for t in good}
+                    letters = base == 16 and any(c >= letter for t in good
+                                                 for c in written[t][0][len(prefix):len(written[t][0]) - len(suffix)])
+                    if not (strict and (len({values[t] for t in good}) < MIN_RESULTS
+                                        or (style == "plain" and len(lengths) < 2 and limit != base - 1)
+                                        or (base == 16 and not letters))):
+                        best = Digits(number, where, base, style, width, digit, letter, prefix, suffix, advances == {True}, limit)
+            if best is not None:
+                found.append(best)
+    # (Right for all numbers rather than only small ones; and of numbers one
+    # inside another, the widest written in full: e.g. not A for a routine
+    # that prints Y:A; but not the low 8 bits of X:A for one that prints A)
+    found = [f for f in found if f.limit is None or not any(g.where == f.where and g.limit is None for g in found)]
+    return [f for f in found if not any(g.where == f.where and (
+        (set(f.number.places) < set(g.number.places) and not g.low_digits() and g.limit is None)
+        or (set(g.number.places) < set(f.number.places) and (f.low_digits() or f.limit is not None))) for g in found)]
+
+
+class Read:
+    """A number read from text (see find_reads()): 'number', where it's
+    left; 'base' (10 or 16); 'pointer', the key of the pointer the text is
+    read through; 'index', what says where the text starts from the
+    pointer ((a Number, e.g. Y, and 0, or 1 if it's one more), or None);
+    'after', what's left at the character after it (a Number, e.g. Y, or
+    the pointer's name, e.g. 'HL', or None); and 'digits', the most digits it reads (or None for any)."""
+
+    def __init__(self, number, base, pointer, index, after, digits=None):
+        self.number = number
+        self.base = base
+        self.pointer = pointer
+        self.index = index
+        self.after = after
+        self.digits = digits
+
+
+def _text(rng, base):
+    """Text for a run (see test()): a number's digits in 'base' (10, or 16,
+    with 'A' to 'F'), one to eight of them (see _TEXT_DIGITS), seldom with a
+    leading zero, and then a character that isn't one (see _TEXT_ENDS), as a
+    tuple of characters."""
+    count = rng.choice(_TEXT_DIGITS)
+    digits = [rng.randrange(base) for _ in range(count)]
+    if count > 1 and rng.random() < 0.8:
+        digits[0] = rng.randrange(1, base)
+    return tuple(0x30 + d if d < 10 else 0x41 + d - 10 for d in digits) + (rng.choice(_TEXT_ENDS),)
+
+
+def _parsed(chars, base, most=None):
+    """The number at the start of the characters in 'base' (as text from
+    _text()), and how many digits it has, up to the first that isn't one,
+    or 'most' of them; or (None, 0) if there isn't a digit."""
+    value = count = 0
+    for c in chars[:most]:
+        digit = c - 0x30 if 0x30 <= c <= 0x39 else c - 0x41 + 10 if base == 16 and 0x41 <= c <= 0x46 else None
+        if digit is None:
+            break
+        value = value * base + digit
+        count += 1
+    return (value, count) if count else (None, 0)
+
+
+def _probe_text(digits, base):
+    """Text for a run (see _text_runs()) with a number of that many digits
+    that starts with 1 (so that it fits in fewer bits than most of that
+    many digits: 129 in a byte, 12963 in 16 bits), with 'A' to 'F' in hex."""
+    values = [1] + [(j * 7 + 2) % 10 if base == 10 else (j * 5 + 10) % 16 for j in range(digits - 1)]
+    return tuple(0x30 + d if d < 10 else 0x41 + d - 10 for d in values) + (0x0d,)
+
+
+def _text_runs(run_fn, places, rng, highs, count, probes=False):
+    """Runs (see test()) with text where the routine reads through a
+    pointer (see _text(): 'text' in the values, which the CPU's runner
+    gives as the bytes from the first it reads through each pointer), in
+    decimal and in hex, in turn, as (the text, what's given, what's left);
+    or None if one fails. With 'probes', the first are numbers of one to
+    eight digits that start with 1 (see _probe_text()), in each base, so
+    that each size of number, and each most digits a routine reads, is
+    tried."""
+    texts = [_probe_text(digits, base) for base in (10, 16) for digits in range(1, 9)] if probes else []
+    results = []
+    for i in range(count):
+        chars = texts[i] if i < len(texts) else _text(rng, (10, 16)[i % 2])
+        values = _values(places, rng, 0.3, highs)
+        values["text"] = chars
+        left = run_fn(values, rng)
+        if left is None:
+            return None
+        if left is not TOO_LONG:
+            results.append((chars, values, left))
+    return results
+
+
+def find_reads(runs, inputs, outputs, blocks, strict=True):
+    """The numbers a routine reads from text (see Read), from text runs
+    (see _text_runs()): for each pointer it reads through, and each base,
+    each number it leaves (of up to 32 bits) that's the number at the start
+    of the text in every run in which it fits, with at least MIN_RUNS (if
+    not 'strict', six), and MIN_RESULTS different numbers, of which some
+    need its top byte; the widest (of those, in memory), for hex first
+    (as text with only the digits 0 to 9 is a hex number too, but one with
+    'A' to 'F' isn't a decimal number all through). Also what says where
+    the text starts from the pointer (a byte it's given that's that in each
+    run, e.g. Y), and what it leaves at the character after the number."""
+    found = []
+    for pointer in sorted(blocks.pointers, key=str):
+        tellers = [(chars, given, left) for chars, given, left in runs if ("text read", pointer) in left]
+        if len(tellers) < (MIN_RUNS if strict else 6):
+            continue
+        for base in (16, 10):
+            matches = []
+            # (Any number of digits, or else at most a few, the most it can
+            # be first, e.g. BASIC 4's at &A3C0 reads up to two, into A, not
+            # one, into l0049, where it puts the first)
+            for most in (None,) + tuple(range(7, 0, -1)):
+                parsed = [_parsed(chars, base, most) for chars, _, _ in tellers]
+                for number in outputs:
+                    if number.bits > 32 or any(isinstance(place, tuple) for place in number.places):
                         continue
-                    found.append(Decimal(number, where, style, width, digit, prefix, suffix, advances == {True}))
+                    good = 0
+                    seen = set()
+                    top = more = False
+                    ok = True
+                    for (chars, given, left), (value, count) in zip(tellers, parsed):
+                        if value is None or value >> number.bits:
+                            continue
+                        got = number.value(left)
+                        if got != value:
+                            ok = False
+                            break
+                        good += 1
+                        seen.add(value)
+                        top = top or value >> (number.bits - 8) != 0
+                        more = more or (most is not None and _parsed(chars, base)[1] > most)
+                    if (ok and good >= (MIN_RUNS if strict else 6) and (most is None or more)
+                            and (not strict or (len(seen) >= MIN_RESULTS and top))):
+                        matches.append(number)
+                if matches:
                     break
-    # (Of numbers one inside another, the widest: e.g. not A for a
-    # routine that prints Y:A)
-    return [f for f in found if not any(g.where == f.where and set(f.number.places) < set(g.number.places) for g in found)]
+            if not matches:
+                continue
+            number = max(matches, key=lambda n: (n.bits, not any(isinstance(place, str) for place in n.places)))
+            # (What's the start of the text from the pointer, and what's
+            # left at the character after the number, in each run)
+            starts = [left[("text read", pointer)] for _, _, left in tellers]
+            # (The index, e.g. Y, or one less, e.g. for 'iny : lda (ptr),y';
+            # not one that's the same in every run)
+            index = None if len(set(starts)) < 2 else next(((n, delta) for delta in (0, 1) for n in inputs if len(n.places) == 1 and not isinstance(n.places[0], tuple)
+                          and all(n.value(given) is not None and (n.value(given) + delta) & 0xff == start
+                                  for (_, given, _), start in zip(tellers, starts))), None)
+            # (An index, e.g. Y, at the start plus the number of digits; or a
+            # pointer, e.g. HL, gone on by that, e.g. 'inc hl')
+            def after_it(n):
+                mask = (1 << n.bits) - 1
+                if n.bits > 16 or any(isinstance(place, tuple) for place in n.places):
+                    return False
+                runs_ = [(n.value(given), n.value(left), (start + count) & mask)
+                         for (_, given, left), start, (_, count) in zip(tellers, starts, parsed) if count]
+                return (all(end == want for _, end, want in runs_)
+                        or all(begin is not None and end is not None and (end - begin) & mask == want for begin, end, want in runs_))
+            after = next((n for n in outputs if after_it(n)), None)
+            # (Or the pointer itself, e.g. HL after 'inc hl')
+            if after is None and all(left.get(("pointer at", pointer)) == start + count
+                                     for (_, _, left), start, (_, count) in zip(tellers, starts, parsed) if count):
+                after = blocks.pointers[pointer]
+            found.append(Read(number, base, pointer, index, after, most))
+            break
+    return found
 
 
-def _decimal_lines(found, buffer_names, pointer_names):
-    """The lines of the comment for find_decimal()'s findings: e.g. 'Print A
-    in decimal', 'Write A as 3 decimal digits at l0101+l00b2, adding 3 to
-    l00b2'."""
+def _reads_lines(found, pointer_names):
+    """The lines of the comment for find_reads()'s findings: e.g. 'Read a
+    hex number from the text at os_text_ptr+Y into l00bc (16 bits), leaving
+    Y at the character after it'."""
+    lines = []
+    for finding in found:
+        name = pointer_names.get(finding.pointer, finding.pointer)
+        if finding.index is None:
+            where = name
+        else:
+            index, delta = finding.index
+            where = utils.LazyString("%s+%s%s", getattr(name, "base_name", name), index.name, "+1" if delta else "")
+        kind = "decimal" if finding.base == 10 else "hex"
+        if finding.digits == 1:
+            kind += " digit"
+        elif finding.digits is not None:
+            kind = "%s number of up to %d digits" % (kind, finding.digits)
+        else:
+            kind += " number"
+        text = utils.LazyString("Read a %s from the text at %s into %s", kind, where, finding.number.name)
+        if finding.after is not None:
+            text = utils.LazyString("%s, leaving %s at the character after it", text, getattr(finding.after, "name", finding.after))
+        lines.append(text)
+    return lines
+
+
+class StringFinding:
+    """What a routine does with strings (see find_strings()): 'kind'
+    ('length', a number it leaves that's the length, 'number', counting the
+    end if 'plus'; 'end', an index it leaves at the end, 'number';
+    'print', with the end if 'plus'; 'copy', to 'dest', a pointer's key,
+    or ('buffer', a buffer's key), at
+    'dest_index' (as 'index'), with the end if 'plus'; 'compare', with the
+    string at 'other', a pointer's key, with what the flags say,
+    'flags', e.g. {'z': 'same', 'c': 'not less'}); 'end' (what ends the
+    strings, $0d or 0, or None for either); 'pointer', the key of the pointer
+    the string is read through, and 'index' (as for Read)."""
+
+    def __init__(self, kind, end, pointer, index, number=None, plus=0, dest=None, dest_index=None, other=None, flags=None):
+        self.kind = kind
+        self.end = end
+        self.pointer = pointer
+        self.index = index
+        self.number = number
+        self.plus = plus
+        self.dest = dest
+        self.dest_index = dest_index
+        self.other = other
+        self.flags = flags or {}
+
+
+def _strings(rng, i):
+    """Strings for a run (see _string_runs()): two (for the first pointer
+    read through, and another), each some printable characters (often a
+    space, or one of _STRING_STOPS), then the end ($0d or 0, in turn), then
+    more characters;
+    the second the same as the first, or with a character different, or
+    another, in turn. Returns (the texts, (the first's characters, the
+    second's, the end), what's after the texts: the other end, so that a
+    routine that stops at it doesn't stop at the right place)."""
+    end = _STRING_ENDS[i % 2]
+
+    def char():
+        # (Often a space, or punctuation a routine may stop at, as well as
+        # the end, e.g. ':' between BASIC's statements)
+        x = rng.random()
+        return 0x20 if x < 0.15 else rng.choice(_STRING_STOPS) if x < 0.3 else rng.randrange(0x21, 0x7f)
+    first = tuple(char() for _ in range(rng.choice(_STRING_LENGTHS)))
+    choice = (i // 2) % 3
+    if choice == 0:
+        second = first
+    elif choice == 1 and first:
+        k = rng.randrange(len(first))
+        second = first[:k] + (0x21 + (first[k] - 0x21 + rng.randrange(1, 0x5e)) % 0x5e,) + first[k + 1:]
+    else:
+        second = tuple(char() for _ in range(rng.choice(_STRING_LENGTHS)))
+    junk = [tuple(char() for _ in range(6)) for _ in range(2)]
+    texts = [first + (end,) + junk[0], second + (end,) + junk[1]]
+    return texts, (first, second, end), 0x00 if end == 0x0d else 0x0d
+
+
+def _string_runs(run_fn, places, rng, highs, count):
+    """Runs (see test()) with strings where the routine reads through
+    pointers (see _strings(): 'texts' in the values, which the CPU's runner
+    gives as the bytes from the first it reads through each pointer, in
+    the order they're first read through, and 'text_fill' after them), as
+    ((the first string, the second, the end), what's given, what's left);
+    or None if one fails."""
+    results = []
+    for i in range(count):
+        texts, strings, fill = _strings(rng, i)
+        values = _values(places, rng, 0.3, highs)
+        values["texts"] = texts
+        values["text_fill"] = fill
+        left = run_fn(values, rng)
+        if left is None:
+            return None
+        if left is not TOO_LONG:
+            results.append((strings, values, left))
+    return results
+
+
+def _string_index(inputs, runs, pointer):
+    """What says where a string starts from the pointer (as for Read's
+    'index'), in the runs, or None."""
+    starts = [left[("text read", pointer)] for _, _, left in runs]
+    # (Not one that's the same in every run, e.g. Y for 'ldy #0')
+    if len(set(starts)) < 2:
+        return None
+    return next(((n, delta) for delta in (0, 1) for n in inputs if len(n.places) == 1 and not isinstance(n.places[0], tuple)
+                 and all(n.value(given) is not None and (n.value(given) + delta) & 0xff == start
+                         for (_, given, _), start in zip(runs, starts))), None)
+
+
+def find_strings(runs, inputs, outputs, blocks, strict=True):
+    """What a routine does with strings (see StringFinding), from string runs
+    (see _string_runs()): for the pointer it first reads through, and each
+    end ($0d or 0), in every run with that end, a byte it leaves that's the
+    length of the string (or with the end), or an index at the end; or the
+    string (and perhaps its end) written through another pointer, or at a
+    buffer; or, with the second pointer it reads through, the zero flag set
+    if the strings are the same (and perhaps the carry set if the first is
+    less, or isn't); with at least MIN_RUNS (if not 'strict', six) runs, and
+    different lengths (and strings the same and not); and in at least one
+    run with the other end, not (so that it's that end that it stops at)."""
+    found = []
+    limit = MIN_RUNS if strict else 6
+    for pointer in sorted(blocks.pointers, key=str):
+        first_runs = [r for r in runs if r[2].get(("text order", pointer)) == 0]
+        if len(first_runs) < limit:
+            continue
+        by_end = {end: [r for r in first_runs if r[0][2] == end] for end in _STRING_ENDS}
+        index = _string_index(inputs, first_runs, pointer)
+
+        def holds(test, end):
+            # (In every run with the end, and not in one with the other)
+            mine = by_end[end]
+            other = by_end[_STRING_ENDS[1 - _STRING_ENDS.index(end)]]
+            return (len(mine) >= limit / 2 and all(test(r) for r in mine)
+                    and any(not test(r) for r in other))
+        for end in _STRING_ENDS:
+            mine = by_end[end]
+            lengths = {len(r[0][0]) for r in mine}
+            if strict and len(lengths) < 5:
+                continue
+            # (A length, or an index at the end)
+            for number in outputs:
+                if len(number.places) != 1 or isinstance(number.places[0], tuple):
+                    continue
+                plus = next((plus for plus in (0, 1)
+                             if holds(lambda r: number.value(r[2]) == (len(r[0][0]) + plus) & 0xff, end)), None)
+                if plus is not None:
+                    found.append(StringFinding("length", end, pointer, index, number=number, plus=plus))
+                    break
+                if index is not None and index[0].places == number.places and holds(
+                        lambda r: number.value(r[2]) == (r[2][("text read", pointer)] + len(r[0][0])) & 0xff, end):
+                    found.append(StringFinding("end", end, pointer, index, number=number))
+                    break
+            # (Printing it, e.g. OS 1.20's error messages)
+            for plus in (1, 0):
+                if holds(lambda r: r[2].get("printed") == r[0][0] + ((end,) if plus else ()), end):
+                    found.append(StringFinding("print", end, pointer, index, plus=plus))
+                    break
+            # (A copy, through another pointer, or at a buffer)
+            dests = [("pointer", q) for q in sorted(blocks.pointers, key=str) if q != pointer]
+            dests += [("buffer", key) for key in sorted(blocks.buffers, key=str)]
+            for dest in dests:
+                for plus in (1, 0):
+                    def copied(r):
+                        chars = r[0][0] + ((end,) if plus else ())
+                        kind, key = dest
+                        if kind == "pointer":
+                            offsets = r[2].get(("written", key))
+                            if not offsets:
+                                return not chars
+                            start = min(offsets)
+                            return (offsets == frozenset(range(start, start + len(chars)))
+                                    and tuple(r[2].get(("at", key, start + k)) for k in range(len(chars))) == chars)
+                        offsets = r[2].get(("buffer written", key[0], key[1]), frozenset())
+                        return (offsets == frozenset(range(len(chars)))
+                                and tuple(r[2].get(("buffer", key[0], key[1], k)) for k in range(len(chars))) == chars)
+                    if holds(copied, end):
+                        dest_index = None
+                        if dest[0] == "pointer":
+                            starts = [min(r[2][("written", dest[1])]) for r in mine if r[2].get(("written", dest[1]))]
+                            dest_index = next(((n, 0) for n in inputs if len(n.places) == 1 and not isinstance(n.places[0], tuple)
+                                               and all(n.value(r[1]) == start for r, start in zip(
+                                                   [r for r in mine if r[2].get(("written", dest[1]))], starts))), None)
+                        found.append(StringFinding("copy", end, pointer, index, plus=plus, dest=dest, dest_index=dest_index))
+                        break
+            # (A comparison with the second string read)
+            for other in sorted(blocks.pointers, key=str):
+                if other == pointer:
+                    continue
+                pairs = [r for r in mine if r[2].get(("text order", other)) == 1]
+                if len(pairs) < limit / 2 or not {r[0][0] == r[0][1] for r in pairs} == {True, False}:
+                    continue
+                if not holds(lambda r: r[2].get(("text order", other)) != 1 or r[2].get(("flag", "z")) == int(r[0][0] == r[0][1]), end):
+                    continue
+                flags = {"z": "same"}
+                for meaning in ("less", "not less"):
+                    if all(r[0][0] == r[0][1] or r[2].get(("flag", "c")) == int(
+                            (r[0][0] + (end,) < r[0][1] + (end,)) == (meaning == "less")) for r in pairs):
+                        flags["c"] = meaning
+                        break
+                found.append(StringFinding("compare", end, pointer, index, other=other,
+                                           flags=flags))
+                break
+        if found:
+            break
+    # (What it does to the string before what it leaves, e.g. 'Print the
+    # string at ...' before 'Move Y to the 0 at its end')
+    order = ("print", "copy", "compare", "length", "end")
+    return sorted(found, key=lambda finding: order.index(finding.kind))
+
+
+def _strings_lines(found, pointer_names, buffer_names):
+    """The lines of the comment for find_strings()'s findings: e.g. 'Set Y
+    to the length of the string at the address in str (up to a 0)', 'Copy
+    the string at src+Y, and the CR at its end, to dst+Y', 'Compare the
+    strings at a+Y and b+Y, up to a CR: the zero flag set if they're the
+    same, the carry set if the first is less'."""
+    def at(pointer, index):
+        name = pointer_names.get(pointer, pointer)
+        if index is None:
+            return name
+        n, delta = index
+        return utils.LazyString("%s+%s%s", getattr(name, "base_name", name), n.name, "+1" if delta else "")
+    lines = []
+    for finding in found:
+        end = _STRING_END_NAMES[finding.end]
+        where = at(finding.pointer, finding.index)
+        if finding.kind == "length":
+            text = utils.LazyString("Set %s to the length of the string at %s (up to %s%s)", finding.number.name, where, end,
+                                    ", and it" if finding.plus else "")
+        elif finding.kind == "end":
+            text = utils.LazyString("Move %s to the %s at the end of the string at %s", finding.number.name, end[2:], where)
+        elif finding.kind == "print":
+            text = utils.LazyString("Print the string at %s, %s", where,
+                                    "and the %s at its end" % end[2:] if finding.plus else "up to %s" % end)
+        elif finding.kind == "copy":
+            kind, key = finding.dest
+            dest = at(key, finding.dest_index) if kind == "pointer" else buffer_names.get(key, key)
+            text = utils.LazyString("Copy the string at %s, %s, to %s", where,
+                                    "and the %s at its end" % end[2:] if finding.plus else "up to %s" % end, dest)
+        else:
+            other = at(finding.other, finding.index)
+            says = ["the zero flag set if they're the same"]
+            if "c" in finding.flags:
+                says.append("the carry set if the first %s" % ("is less" if finding.flags["c"] == "less" else "isn't less"))
+            text = utils.LazyString("Compare the strings at %s and %s, up to %s: %s", where, other, end, ", ".join(says))
+        lines.append(text)
+    return lines
+
+
+def _digits_lines(found, buffer_names, pointer_names):
+    """The lines of the comment for find_digits()'s findings: e.g. 'Print A
+    in decimal', 'Write A as 3 decimal digits at l0101+l00b2, adding the
+    number of characters to l00b2', 'Print A as 2 hex digits', 'Print the
+    low 4 bits of A as a hex digit'."""
     lines = []
     for finding in found:
         what = finding.number.name
-        if finding.style == "plain":
-            how = utils.LazyString("%s in decimal", what)
+        kind = "decimal" if finding.base == 10 else "hex"
+        if finding.low_digits():
+            how = utils.LazyString("the low %d bits of %s as %s", finding.width * 4, what,
+                                   "a hex digit" if finding.width == 1 else "%d hex digits" % finding.width)
+        elif finding.one_digit():
+            how = utils.LazyString("%s as a %s digit", what, kind)
+        elif finding.style == "plain":
+            how = utils.LazyString("%s in %s", what, kind)
         elif finding.style == "zeros":
-            how = utils.LazyString("%s as %d decimal digits", what, finding.width)
+            how = utils.LazyString("%s as %d %s digits", what, finding.width, kind)
         else:
-            how = utils.LazyString("%s in decimal, in %d characters with spaces before it", what, finding.width)
+            how = utils.LazyString("%s in %s, in %d characters with spaces before it", what, kind, finding.width)
         if finding.digit not in (0x30, 0xb0):
             how = utils.LazyString("%s (digits %s to %s)", how, _hex(finding.digit), _hex(finding.digit + 9))
+        if finding.base == 16 and finding.letter in (0x61, 0xe1):
+            how = utils.LazyString("%s (in lower case)", how)
+        if finding.limit is not None:
+            how = utils.LazyString("%s (up to %s)", how, str(finding.limit) if finding.base == 10 else number_text(finding.limit))
         before, after = _quoted(finding.prefix, "before"), _quoted(finding.suffix, "after")
         if before is None or after is None:
             continue
@@ -1405,6 +2162,16 @@ def buffer_index_name(name):
     return name.index_name if hasattr(name, "index_name") else name
 
 
+class PointerName(utils.LazyString):
+    """How a comment names the address in a pointer: e.g. 'the address in
+    src', with the pointer's own name 'base_name' ('src'), for e.g. 'the
+    text at src+Y'."""
+
+    def __init__(self, base_name):
+        super().__init__("the address in %s", base_name)
+        self.base_name = base_name
+
+
 class BufferName(utils.LazyString):
     """How a comment names a buffer at an index: e.g. 'l0101+l00b2', with
     the index's name 'index_name'."""
@@ -1415,7 +2182,7 @@ class BufferName(utils.LazyString):
 
 
 def _quoted(chars, where):
-    """Characters written before or after a number (see Decimal), as a
+    """Characters written before or after a number (see Digits), as a
     comment says them, e.g. 'with " " before it', or '' if there are none,
     or None if they can't be said (not all printable)."""
     if not chars:
@@ -1448,6 +2215,7 @@ def _sensible(name, args, out):
     widest = max(a.bits for a in args)
     if name.startswith("signed_"):
         name = name[len("signed_"):]
+    name = _LIMITED.get(name, name)
     if name in ("negative", "absolute"):
         return out.bits >= args[0].bits
     if name == "product":
@@ -1490,6 +2258,10 @@ def _best(found):
     def implied(finding, other):
         name, args, out = finding
         other_name, other_args, other_out = other
+        # (A limited test is the same as the test it's the same as otherwise,
+        # here: e.g. a quotient's high byte, by the way, of a division only
+        # right for some divisors)
+        name, other_name = _LIMITED.get(name, name), _LIMITED.get(other_name, other_name)
         if other is finding or len(args) != len(other_args) or not set(out.places) <= set(other_out.places):
             return False
         shifts = {"product": ("", 0), "product256": ("", 8), "product65536": ("", 16),
@@ -1507,6 +2279,10 @@ def _best(found):
                 or any(set(a.places) < set(b.places) for a, b in zip(args, reversed(other_args))) or name != other_name)
 
     kept = [finding for finding in found if not any(implied(finding, other) for other in found)]
+    # (Nor a limited test if the test it's the same as otherwise is found)
+    plain = {(name, tuple(a.places for a in args), out.places) for name, args, out in kept}
+    kept = [(name, args, out) for name, args, out in kept
+            if name not in _LIMITED or (_LIMITED[name], tuple(a.places for a in args), out.places) not in plain]
     best = {}
     for finding in kept:
         name, args, out = finding
@@ -1531,21 +2307,27 @@ def _lines(found):
         if key(name, args, out) in done:
             continue
         done.add(key(name, args, out))
-        if name in ("quotient", "remainder"):
-            other = "remainder" if name == "quotient" else "quotient"
+        if name in ("quotient", "remainder", "quotient_limited", "remainder_limited"):
+            limited = name in _LIMITED
+            base = _LIMITED.get(name, name)
+            # (For a limited test, the most the divisor is, e.g. ', for AUXL
+            # up to $7fff')
+            limit = (utils.LazyString(", for %s up to %s", _Short(args[1].name), number_text((1 << (args[1].bits - 1)) - 1))
+                     if limited else "")
+            other = ("remainder" if base == "quotient" else "quotient") + ("_limited" if limited else "")
             others = by_args.get((other, tuple(a.places for a in args)), [])
             if others:
-                q, r = (out, others[0]) if name == "quotient" else (others[0], out)
+                q, r = (out, others[0]) if base == "quotient" else (others[0], out)
                 done.add(key(other, args, others[0]))
-                lines.append(_Line("Divide %s by %s, giving the quotient in %s and the remainder in %s",
-                                   args[0].name, args[1].name, q.name, r.name))
+                lines.append(_Line("Divide %s by %s, giving the quotient in %s and the remainder in %s%s",
+                                   args[0].name, args[1].name, q.name, r.name, limit))
                 continue
-            if name == "quotient" and out.places == args[0].places:
-                lines.append(_Line("Divide %s by %s, rounded down", args[0].name, args[1].name))
-            elif name == "quotient":
-                lines.append(_Line("Set %s to %s / %s, rounded down", out.name, args[0].name, args[1].name))
+            if base == "quotient" and out.places == args[0].places:
+                lines.append(_Line("Divide %s by %s, rounded down%s", args[0].name, args[1].name, limit))
+            elif base == "quotient":
+                lines.append(_Line("Set %s to %s / %s, rounded down%s", out.name, args[0].name, args[1].name, limit))
             else:
-                lines.append(_Line("Set %s to %s mod %s", out.name, args[0].name, args[1].name))
+                lines.append(_Line("Set %s to %s mod %s%s", out.name, args[0].name, args[1].name, limit))
         elif name == "product":
             # (e.g. 'Multiply HL by DE' if the product is left in HL)
             if args[1].places == out.places:

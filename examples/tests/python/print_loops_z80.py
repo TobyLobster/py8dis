@@ -2,7 +2,9 @@
 spectrum.spectrum48(): loops that print with RST $10, commented with what
 they print (up to a zero, a count with DJNZ, the last character with bit 7
 set, a string with AT, and 10 spaces), calls to a routine that prints the
-string at HL with what each prints, and calls to the ROM's PR-STRING and
+string at HL with what each prints (the routine itself recognised by
+running it, 'Print the string at HL, up to a 0', and named print_string),
+and calls to the ROM's PR-STRING and
 PO-MSG with what they print. A loop whose data isn't known isn't
 commented."""
 

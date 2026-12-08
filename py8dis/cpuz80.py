@@ -518,11 +518,12 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
         self.code_analysis_fns.append(self.comment_multiplication)
         # Hex digits, negating A, and 'sbc a,a' (see idiomsz80.py)
         self.code_analysis_fns.append(self.comment_idioms)
-        # Subroutines recognised by running them, e.g. 'Set HL to HL * DE' (see
-        # routinesz80.py)
-        self.code_analysis_fns.append(self.comment_routines)
         # Loops (and calls to routines) that print (see printsz80.py)
         self.code_analysis_fns.append(self.comment_print_loops)
+        # Subroutines recognised by running them, e.g. 'Set HL to HL * DE' (see
+        # routinesz80.py), after those, so as not to comment a call that
+        # prints twice
+        self.code_analysis_fns.append(self.comment_routines)
         # Notes on subroutines that use the data after the calls to them
         # (see cpu.Cpu.inline_data_hook())
         self.code_analysis_fns.append(self.comment_inline_data)
@@ -1443,7 +1444,11 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
             defined_at_binary_addr, _ = movemanager.r2b(lmd.defined_as_runtime_addr, lmd.defined_in_move_id)
             c = classification.get_classification(defined_at_binary_addr)
             if isinstance(c, self.Opcode) and memory_binary[defined_at_binary_addr] == OPCODE_RET:
-                if not defined_at_binary_addr in self.return_array:
+                # (Keyed by runtime address too: the same byte can run at two
+                # addresses, e.g. at its load address and where a move() puts
+                # it, and each needs a name of its own)
+                return_key = (defined_at_binary_addr, lmd.defined_as_runtime_addr)
+                if not return_key in self.return_array:
                     self.return_index += 1
-                    self.return_array[defined_at_binary_addr] = self.return_index
-                lmd.name = "return_{0}".format(self.return_array[defined_at_binary_addr])
+                    self.return_array[return_key] = self.return_index
+                lmd.name = "return_{0}".format(self.return_array[return_key])

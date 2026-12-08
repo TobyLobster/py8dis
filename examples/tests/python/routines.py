@@ -19,10 +19,23 @@ nor for negating a number high byte first, which 'Negate result+3' would
 only say part of. Making b positive and then adding it to result gets 'Set
 b (16 bits) to its absolute value', and storing the digit of Y / A at
 buffer+count 'Set Y to Y mod A', as part of what they do (but they aren't
-named from it, nor are their calls commented with it). Writing A's digits there, without leading zeros, gets
-'Write A in decimal at buffer+count, adding the number of characters to
-count'. Each JSR to a routine that's recognised says what it
-does, with the values the registers are known to have there (as the
+named from it, nor are their calls commented with it). Writing A's
+digits there, without leading zeros, gets 'Write A in decimal at
+buffer+count, adding the number of characters to count'; in hex, 'Write A
+as 2 hex digits (in lower case) at buffer+count, ...', and for one digit,
+'Write the low 4 bits of A as a hex digit (in lower case) ...'. Reading
+the digits at a pointer gets 'Read a decimal number from the text at
+text_ptr+Y into number (16 bits), leaving Y at the character after it';
+and strings, 'Set Y to the length of the string at the address in str1 (up
+to a 0)', 'Copy the string at str1+Y, and the CR at its end, to str2+Y',
+'Compare the strings at str1+Y and str2+Y, up to a CR: the zero flag set
+if they're the same, the carry set if the first isn't less'; and Woz's
+division, 'Divide long (32 bits) by dvs (16 bits), giving the quotient in
+long (16 bits) and the remainder in l0097 (16 bits), for dvs up to $7fff',
+as it's wrong for bigger divisors (so its call isn't commented), named
+divide_long_by_dvs.
+Each JSR
+to a routine that's recognised says what it does, with the values the registers are known to have there (as the
 'lda #' and the like that set them show them): 'Set $10 bytes at the
 address in dst to $20'. Each routine that's recognised is named from what
 it does, with the numbers it takes, as registers or the control file name
@@ -30,12 +43,14 @@ them: multiply_num1_by_num2, multiply_a_by_b, divide_dividend_by_divisor,
 square_root_n, bin_to_bcd, a_from_bcd, multiply_num1_by_num2_high (the
 product / 256), compare_a_with_b, signed_multiply_num1_by_num2, negate_a,
 abs_b, signed_compare_a_with_b (which also leaves the unsigned carry),
-write_a_in_decimal; or without, for numbers that have no such name:
-fill_bytes, copy_bytes, multiply (the bytes at a pointer)."""
+write_a_in_decimal, write_a_in_hex, read_decimal_number, string_length,
+copy_string, compare_strings; or without, for numbers that have no
+such name: fill_bytes, copy_bytes, multiply (the bytes at a pointer),
+write_hex_digit."""
 
 from commands import *
 
-load(0x2000, "orig/routines.orig", "6502", "5ffd7f6abd5cfaf219a86451b875e846")
+load(0x2000, "orig/routines.orig", "6502", "dc0600bab544a7adcab21786bbb85ed8")
 label(0x70, "num1")
 label(0x71, "num2")
 label(0x72, "product_lo")
@@ -57,6 +72,12 @@ label(0x87, "temp")
 label(0x88, "src")
 label(0x8a, "dst")
 label(0x8c, "count")
+label(0x8d, "text_ptr")
+label(0x8f, "number")
+label(0x91, "str1")
+label(0x93, "str2")
+label(0x95, "long")
+label(0x99, "dvs")
 label(0x0400, "buffer")
 label(0xffee, "oswrch")
 entry(0x2000, "start")

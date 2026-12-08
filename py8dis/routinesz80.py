@@ -15,8 +15,18 @@ instructions, it has a shift or rotate (or doubles with 'add hl,hl' or
 a register pair, or (in at most MAX_COMPARE_INSTRUCTIONS, and storing
 nothing but on the stack) a CP, SUB or SBC (for the flags it leaves), or
 (in as many, without LDIR and the like) a SUB, SBC or NEG (e.g. to negate
-a number, or make it positive), and it doesn't call anything outside the
-binary, or use IN, OUT, HALT, DI or EI. Signed tests (see recognise.py)
+a number, or make it positive), or arithmetic or logic (AND, OR, XOR,
+DAA, an addition or subtraction, or a shift) and it prints or (in as
+many) stores through a register pair (e.g. a number in hex), or (in as
+many, without LDIR and the like) it has a loop that reads through a
+register pair (e.g. for a string's length); and it
+doesn't call anything outside the binary (but for a routine that prints,
+see printsz80.add_print_routine(): a CALL, RST or JP to it, or running on
+into it, or into where it jumps to if it starts with a JP (as the
+Spectrum's RST $10 does), prints, and returns, with A, the flags and the
+registers it changes random after it), or use IN, OUT, HALT, DI or EI.
+What it prints, and writes through a register pair, can be a number in
+decimal or hex (see recognise.find_digits()). Signed tests (see recognise.py)
 are only tried, and runs made with more negative numbers, for a routine
 that tests a sign (a jump, call or return on M, P, PE or PO, or 'bit
 7'). A register pair (or IX or IY) it reads or writes through is given a
@@ -73,6 +83,10 @@ MAX_POINTER_RUN_STEPS = 6000
 # RoutinesZ80._routine_windows()), and how far from its start the bytes at
 # it can be numbers
 WINDOW = 0x1000
+
+# Where the stack the runs use goes down to (see _run_routine()), from
+# $ff10, which no scratch area is in
+STACK_LOW = 0xfe00
 MAX_POINTER_OFFSET = 7
 
 # The kinds of the first runs, which find what a routine reads (see
@@ -113,7 +127,7 @@ def _new_info(windows):
     """What runs note (see RoutinesZ80._run_routine()), with the scratch
     areas for pointers ('windows', {register pair: runtime address})."""
     return {"inputs": set(), "written": set(), "names": {}, "pointer_uses": set(), "windows": windows,
-            "at_read": set(), "at_written": set(), "small": 0}
+            "at_read": set(), "at_written": set(), "small": 0, "prints": False}
 
 
 def _probe(entry, run, places, info, compares, signs):
@@ -136,6 +150,15 @@ def _probe(entry, run, places, info, compares, signs):
             if recognise.runs(entry ^ 0x7e7e, run, places, PROBE_RUNS, kinds=PROBE_KINDS) is None:
                 return False
     return True
+
+
+def _string_probe(entry, run, places):
+    """Whether the routine at entry, which reads through register pairs,
+    can be run with strings there (see recognise._string_runs()): most of a
+    few runs not taking too long."""
+    import random
+    results = recognise._string_runs(run, places, random.Random(entry ^ 0x5151), (), PROBE_RUNS * 2)
+    return results is not None and len(results) >= PROBE_RUNS
 
 
 def _loaded(runtime_addr):
@@ -198,6 +221,7 @@ class RoutinesZ80:
             return
         self._routine_written = self._print_written_addresses()
         self._routine_decoded = {}
+        self._routine_printers_cache = None
         self._routine_constants = {}
         self._routine_free = None
         recognised = {}
@@ -210,11 +234,16 @@ class RoutinesZ80:
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                            align=Align.AFTER_LABEL, auto_generated=True)
                 recognise.add_label_name(entry, text)
+        titled = recognise.titled_subroutines()
         for call, target in calls:
             # (Not a call commented with what it prints, see printsz80.py,
             # nor one to a routine that does more than what's found: the
-            # call would say only part of what it does)
-            if target in recognised and call not in self.print_calls_commented and not recognised[target].partial:
+            # call would say only part of what it does, or what it does for
+            # numbers up to a limit, which a call may not keep to; nor one to
+            # a routine the control file gives a title, which says it)
+            if (target in recognised and call not in self.print_calls_commented and not recognised[target].partial
+                    and not recognised[target].limited
+                    and int(movemanager.b2r(BinaryAddr(target))) not in titled):
                 text = recognised[target].renamed(lambda number: self._routine_call_name(call, number),
                                                   lambda pair: self._routine_call_pair(call, pair))
                 disassembly.comment_binary(BinaryAddr(call), recognised[target] if text is None else text, word_wrap=True,
@@ -252,9 +281,11 @@ class RoutinesZ80:
         import cpuz80
         seen = set()
         todo = [entry]
-        shifts = additions = compares = subtracts = signs = False
-        pointer_store = loop = stores = False
+        shifts = additions = compares = subtracts = signs = logic = prints = False
+        pointer_store = loop = stores = pointer_read = False
         uses = set()
+        printers = self._routine_printers()
+        outside = self._routine_outside_printers()
         while todo:
             binary_addr = todo.pop()
             if binary_addr in seen:
@@ -262,6 +293,14 @@ class RoutinesZ80:
             seen.add(binary_addr)
             if len(seen) > MAX_ROUTINE_INSTRUCTIONS:
                 return False
+            if binary_addr in printers:
+                # (A routine that prints, e.g. RST $10: what it prints is
+                # what the routine leaves, see _run_routine(); not one that
+                # is one)
+                if binary_addr == entry:
+                    return False
+                prints = True
+                continue
             decoded = self._routine_decode(binary_addr)
             if decoded is None:
                 return False
@@ -270,6 +309,8 @@ class RoutinesZ80:
                 uses.add("other")
             if mnemonic == "ld" and operands and operands[0] in ("(hl)", "(de)", "(bc)", "(Index)"):
                 pointer_store = True
+            elif operands and operands[-1] in ("(hl)", "(de)", "(bc)", "(Index)"):
+                pointer_read = True
             if mnemonic in ("ldi", "ldd", "ldir", "lddr"):
                 uses.add("block")
             if (mnemonic in ("ldi", "ldd", "ldir", "lddr") or (operands and operands[-1 if mnemonic in ("set", "res") else 0].startswith("(")
@@ -285,6 +326,8 @@ class RoutinesZ80:
                 additions = True
             if mnemonic in ("cp", "sub", "sbc"):
                 compares = True
+            if mnemonic in ("and", "or", "xor", "daa"):
+                logic = True
             if mnemonic in ("sub", "sbc", "neg"):
                 subtracts = True
             if (mnemonic in ("jp", "call", "ret") and operands and operands[0] in ("m", "p", "pe", "po")) or (
@@ -292,6 +335,13 @@ class RoutinesZ80:
                 signs = True
             if kind == cpuz80.FLOW_JP_IND:
                 return False
+            if parts.get("runtime_target") in outside and kind in (cpuz80.FLOW_JP, cpuz80.FLOW_JP_CC, cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
+                # (A routine outside the binary that prints, e.g. RST $10;
+                # a JP to it prints, then returns)
+                prints = True
+                if kind != cpuz80.FLOW_JP:
+                    todo.append(binary_addr + length)
+                continue
             if kind in (cpuz80.FLOW_JP, cpuz80.FLOW_JP_CC, cpuz80.FLOW_JR, cpuz80.FLOW_JR_CC, cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
                 if target is None or self._routine_decode(target) is None:
                     return False
@@ -308,9 +358,52 @@ class RoutinesZ80:
         self._routine_compares = compares and short and not stores
         self._routine_signs = signs
         # (A short one that subtracts or negates, e.g. to negate a number, or
-        # make it positive)
+        # make it positive; or one that prints, or a short one that stores
+        # through a register pair, working out what, e.g. a number in hex)
+        works_out = shifts or additions or logic
         return ((shifts and additions) or (pointer_store and loop) or self._routine_compares
-                or (subtracts and short and "block" not in uses))
+                or (subtracts and short and "block" not in uses) or (works_out and (prints or (pointer_store and short)))
+                # (Or a short loop that reads through a register pair, e.g.
+                # for a string's length)
+                or (pointer_read and loop and short and "block" not in uses))
+
+    def _routine_outside_printers(self):
+        """The routines that print (see printsz80.add_print_routine()) that
+        aren't in the binary, as {runtime address: (what a call prints, the
+        registers it changes)}: e.g. RST $10 for a program for the
+        Spectrum."""
+        return {runtime_addr: (chars, changes)
+                for runtime_addr, (chars, _, changes) in session.current().extras.get("print_routines_z80", {}).items()
+                if self._routine_in_binary(runtime_addr) is None}
+
+    def _routine_in_binary(self, runtime_addr):
+        """The binary address of a runtime address, if the binary has code
+        or data there, else None."""
+        binary_addr = movemanager.r2b(RuntimeAddr(runtime_addr))[0]
+        if binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+            return None
+        return binary_addr
+
+    def _routine_printers(self):
+        """The routines that print in the binary (see
+        printsz80.add_print_routine()), as {binary address: (what a call
+        prints, the registers it changes)}: also where one goes on to, if it
+        starts with a JP (e.g. the Spectrum's RST $10, at PRINT-A-2, which
+        OUT-CODE runs on into)."""
+        if getattr(self, "_routine_printers_cache", None) is not None:
+            return self._routine_printers_cache
+        import cpuz80
+        printers = {}
+        for runtime_addr, (chars, _, changes) in session.current().extras.get("print_routines_z80", {}).items():
+            binary_addr = self._routine_in_binary(runtime_addr)
+            if binary_addr is None:
+                continue
+            printers[binary_addr] = (chars, changes)
+            decoded = self._routine_decode(binary_addr)
+            if decoded is not None and decoded[3] == cpuz80.FLOW_JP and len(decoded[1]) == 1 and decoded[5] is not None:
+                printers.setdefault(decoded[5], (chars, changes))
+        self._routine_printers_cache = printers
+        return printers
 
     def _routine_decode(self, binary_addr):
         """The instruction at binary_addr, for running it: (mnemonic, its
@@ -318,7 +411,9 @@ class RoutinesZ80:
         kind's name), length, kind (cpuz80.FLOW_NEXT etc.), its parts' values
         ({kind's name: value}: 'Imm8', 'Imm16' and 'Addr' values,
         'Index' (register, displacement)), the binary address it jumps or
-        calls to (or None)), or None if it isn't one."""
+        calls to (or None)), or None if it isn't one. A jump's or call's
+        parts also have 'runtime_target', where it goes as a runtime
+        address."""
         import cpuz80
         if binary_addr in self._routine_decoded:
             return self._routine_decoded[binary_addr]
@@ -341,7 +436,11 @@ class RoutinesZ80:
                         parts["Index"] = (x.register, d - 256 if d >= 128 else d)
                 target = None
                 if c.kind in (cpuz80.FLOW_JP, cpuz80.FLOW_JP_CC, cpuz80.FLOW_JR, cpuz80.FLOW_JR_CC, cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
-                    target = movemanager.r2b(c.target(BinaryAddr(binary_addr)))[0]
+                    runtime_target = c.target(BinaryAddr(binary_addr))
+                    # (Where it goes as a runtime address too, e.g. a
+                    # routine that prints outside the binary)
+                    parts["runtime_target"] = int(runtime_target)
+                    target = movemanager.r2b(runtime_target)[0]
                 decoded = (c.mnemonic, operands, c.length(), c.kind, parts, target)
         self._routine_decoded[binary_addr] = decoded
         return decoded
@@ -372,13 +471,18 @@ class RoutinesZ80:
         whose loops say that)."""
         info = _new_info({})
         run = lambda values, rng: self._run_routine(entry, values, rng, info)
-        if not _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs):
-            return None
+        probed = _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs)
         pointers = sorted(info["pointer_uses"])
         windows = self._routine_windows(pointers, info) if pointers else {}
+        if not probed and not windows:
+            return None
         if windows:
             info = _new_info(windows)
-            if not _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs):
+            # (Or with strings there, for one that reads up to an end, e.g.
+            # a 0, which random bytes seldom have, so that most runs take
+            # too long)
+            if not _probe(entry, run, _PLACES, info, self._routine_compares, self._routine_signs) and not _string_probe(
+                    entry, run, _PLACES):
                 return None
         info["small"] = 0
         uses = self._routine_uses
@@ -400,7 +504,9 @@ class RoutinesZ80:
                 if "block" not in uses:
                     counts = [n for n in input_numbers if len(n.places) <= 2 and not isinstance(n.places[0], tuple)]
                     bytes_ = [n for n in counts if len(n.places) == 1]
-                    blocks = recognise.Blocks({pair: pair.upper() for pair in windows}, counts, bytes_)
+                    blocks = recognise.Blocks({pair: pair.upper() for pair in windows}, counts, bytes_, prints=info["prints"])
+            if blocks is None and info["prints"]:
+                blocks = recognise.Blocks({}, [], [], prints=True)
             return input_numbers, output_numbers, blocks
 
         highs = {"B", "D", "H", "B'", "D'", "H'", "IXH", "IYH"} | recognise.high_bytes(memory_inputs)
@@ -413,12 +519,12 @@ class RoutinesZ80:
     def _routine_windows(self, pointers, info):
         """Scratch areas for the pointers ({register pair: its runtime
         address}): WINDOW bytes each, where nothing's loaded and the runs so
-        far haven't read or written anything; or {} if there aren't
-        enough."""
+        far haven't read or written anything, below the stack (see
+        STACK_LOW); or {} if there aren't enough."""
         if self._routine_free is None:
             self._routine_free = []
             for base in range(0x10000 - WINDOW, 0x0fff, -WINDOW):
-                if not any(_loaded(address) for address in range(base, base + WINDOW, 16)):
+                if base + WINDOW <= STACK_LOW and not any(_loaded(address) for address in range(base, base + WINDOW, 16)):
                     self._routine_free.append(base)
         used = info["inputs"] | info["written"]
         free = [base for base in self._routine_free if not any(base <= address < base + WINDOW for address in used)]
@@ -508,6 +614,16 @@ class RoutinesZ80:
             low, high = _PAIR_PLACES[pair]
             values[low], values[high] = base & 0xff, base >> 8
         window_written = {pair: set() for pair in windows}
+        # (For a run with text, see recognise.find_reads(): the text, and
+        # where it starts through each pointer, from the first byte read)
+        text = values.get("text")
+        text_starts = {}
+        # (Or for a run with strings, see recognise.find_strings(): one for
+        # each pointer, in the order they're first read through, and what's
+        # after the text)
+        texts = values.get("texts")
+        text_fill = values.get("text_fill", 0x0d)
+        text_order = []
         starts = {pair: (values[high] << 8) | values[low] for pair, (low, high) in _PAIR_PLACES.items()}
 
         def window(address):
@@ -526,7 +642,7 @@ class RoutinesZ80:
                  "h": values["H'"], "l": values["L'"], "f": 0}
         flags = {"s": regs["a"] >= 0x80, "z": regs["a"] == 0, "h": False, "pv": False, "n": False, "cy": rng.random() < 0.5}
         sp = [0xff00]
-        stack_low = 0xfe00
+        stack_low = STACK_LOW
 
         def is_stack(address):
             return stack_low <= address < 0xff10
@@ -538,7 +654,16 @@ class RoutinesZ80:
             if at is not None:
                 key = ("at",) + at
                 value = values.get(key)
-                if value is None:
+                if text is not None or texts is not None:
+                    # (The text, with CRs (or the like) before and after it)
+                    if at[0] not in text_starts:
+                        text_starts[at[0]] = at[1]
+                        text_order.append(at[0])
+                    chars = text if texts is None else texts[min(text_order.index(at[0]), len(texts) - 1)]
+                    k = at[1] - text_starts[at[0]]
+                    value = chars[k] if 0 <= k < len(chars) else text_fill
+                    values[key] = value
+                elif value is None:
                     value = rng.randrange(info["small"]) if info["small"] else recognise.random_byte(rng)
                     values[key] = value
                 if abs(at[1]) <= MAX_POINTER_OFFSET:
@@ -698,11 +823,48 @@ class RoutinesZ80:
 
         pc = entry
         depth = 0
+        printers = self._routine_printers()
+        outside = self._routine_outside_printers()
+        printed = []
+
+        def do_print(printer):
+            # (What a routine that prints prints, then the registers it
+            # changes, A and the flags anything)
+            chars_fn, changes = printer
+            chars = chars_fn(dict(regs), rd)
+            if chars is None or None in chars:
+                raise _Failed()
+            printed.extend(chars)
+            info["prints"] = True
+            for register in ("a",) + tuple(changes):
+                regs[register] = recognise.random_byte(rng)
+            for flag in flags:
+                flags[flag] = rng.random() < 0.5
+
+        ret = ("ret", [], 1, cpuz80.FLOW_RET, {}, None)
         # (A step for each time round LDIR and the like, too)
         steps = MAX_POINTER_RUN_STEPS if windows else MAX_RUN_STEPS
         while steps > 0:
             steps -= 1
-            decoded = self._routine_decode(pc)
+            if pc in printers:
+                # (A routine in the binary that prints, reached by a CALL,
+                # RST or JP, or run on into: it prints, then returns)
+                do_print(printers[pc])
+                decoded = ret
+            else:
+                decoded = self._routine_decode(pc)
+                if decoded is not None and decoded[4].get("runtime_target") in outside and decoded[3] in (
+                        cpuz80.FLOW_JP, cpuz80.FLOW_JP_CC, cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
+                    # (One outside it, e.g. RST $10: a CALL or RST to it
+                    # prints, and a JP prints, then returns)
+                    if len(decoded[1]) > 1 and not condition(decoded[1][0]):
+                        pc += decoded[2]
+                        continue
+                    do_print(outside[decoded[4]["runtime_target"]])
+                    if decoded[3] in (cpuz80.FLOW_CALL, cpuz80.FLOW_RST):
+                        pc += decoded[2]
+                        continue
+                    decoded = ret
             if decoded is None:
                 raise _Failed()
             mnemonic, operands, length, kind, parts, target = decoded
@@ -821,11 +983,18 @@ class RoutinesZ80:
                             left[address] = value
                     for pair_name, offsets in window_written.items():
                         left[("written", pair_name)] = frozenset(offsets)
+                    for pair_name, start in text_starts.items():
+                        left[("text read", pair_name)] = start
+                        left[("text order", pair_name)] = text_order.index(pair_name)
+                        # (And where the pointer is now, e.g. after 'inc hl')
+                        left[("pointer at", pair_name)] = (pair(pair_name) - windows[pair_name]) & 0xffff
                     for place, key in (("A", "a"), ("B", "b"), ("C", "c"), ("D", "d"), ("E", "e"), ("H", "h"), ("L", "l"),
                                        ("IXH", "ixh"), ("IXL", "ixl"), ("IYH", "iyh"), ("IYL", "iyl")):
                         left[place] = regs[key]
                     for register in _REGISTERS:
                         left[register.upper() + "'"] = other[register]
+                    if printers or outside:
+                        left["printed"] = tuple(printed)
                     left.update({("flag", "c"): int(flags["cy"]), ("flag", "z"): int(flags["z"]), ("flag", "n"): int(flags["s"])})
                     return left
                 else:

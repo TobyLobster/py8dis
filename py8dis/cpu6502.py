@@ -546,12 +546,14 @@ class CpuStateDisposition:
         self._d['z'] = "pending"
         self._d['c'] = "pending"
 
-    def join(self, other):
+    def join(self, other, keep_pending=False):
         """What's known both here and in 'other' (another
         CpuStateDisposition): the state where code can come from either
         (see Cpu6502.join_states_at_labels()). A register could have any of
         the values it could have in either; a flag is
-        known where both know it and agree ('pending' isn't kept); a byte of
+        known where both know it and agree ('pending' isn't kept, unless
+        keep_pending: then Z or C is 'pending' where it isn't known, if Z
+        set means C set in both, see z_implies_c()); a byte of
         zero page could have any of the values it could have in either (if
         both know something about it); z_from,
         n_from and c_from, and where a register was loaded, are kept where
@@ -569,6 +571,10 @@ class CpuStateDisposition:
             a, b = self._d[flag], other._d[flag]
             if a in (True, False, 0, 1) and b in (True, False, 0, 1) and bool(a) == bool(b):
                 result._d[flag] = bool(a)
+        if keep_pending and self.z_implies_c() and other.z_implies_c():
+            for flag in "zc":
+                if result._d[flag] is None:
+                    result._d[flag] = "pending"
         result.z_from = self.z_from if self.z_from == other.z_from else None
         result.n_from = self.n_from if self.n_from == other.n_from else None
         result.c_from = self.c_from if self.c_from == other.c_from else None
@@ -582,6 +588,14 @@ class CpuStateDisposition:
                 if possible != valuesets.FULL:
                     result.zp[address] = possible
         return result
+
+    def z_implies_c(self):
+        """Whether Z set means C set here, as it does after a compare (see
+        update_flag()): Z is known to be clear, C is known to be set, or
+        both are 'pending'."""
+        z, c = self._d['z'], self._d['c']
+        return ((z is not None and z != "pending" and not z) or (c is not None and c != "pending" and bool(c))
+                or (z == "pending" and c == "pending"))
 
     def grown(self, newer):
         """The registers ('a', 'x' and 'y') and bytes of zero page (by
@@ -3420,11 +3434,15 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                     if isinstance(c, self.Opcode):
                         by = memory_binary[defined_at_binary_addr]
                         if by == OPCODE_RTS:
-                            if not defined_at_binary_addr in self.return_array:
+                            # (Keyed by runtime address too: the same byte can run at two
+                            # addresses, e.g. at its load address and where a move() puts
+                            # it, and each needs a name of its own)
+                            return_key = (defined_at_binary_addr, lmd.defined_as_runtime_addr)
+                            if not return_key in self.return_array:
                                 self.return_index += 1
-                                self.return_array[defined_at_binary_addr] = self.return_index
+                                self.return_array[return_key] = self.return_index
 
-                            lmd.name = "return_{0}".format(self.return_array[defined_at_binary_addr])
+                            lmd.name = "return_{0}".format(self.return_array[return_key])
 
     # ********************************************************************************************
     # What the code does: straight runs of code, and the memory they write
@@ -5118,6 +5136,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
     # CpuStateDisposition.widen(), so loops are worked out quickly: a loop
     # counter's values are exact if the loop runs fewer times than this)
     JOIN_WIDEN_AFTER = 32
+    # (And after growing this many times, it's taken that the states there
+    # are going round in a circle: see _join_states_once())
+    JOIN_GOING_ROUND_AFTER = 2 * JOIN_WIDEN_AFTER
 
     # The instructions that write to an address they're given (zero page or
     # absolute, not indexed), for modified_addresses()
@@ -6353,6 +6374,7 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
             heapq.heapify(worklist)
             queued = set(nodes)
             first = set(nodes)
+            going_round = set()     # The instructions whose states keep being widened and narrowed
             limit = 200 * len(nodes) + 1000
             unreached = iter(nodes)
             while True:
@@ -6370,7 +6392,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                 limit -= 1
                 if limit < 0:
                     utils.warn("working out what's known at labels didn't settle, so it's what's known going straight through")
-                    return
+                    # (The states worked out going straight through are kept:
+                    # see calculate_cpu_states())
+                    return nodes, node_set, summaries
                 b = heapq.heappop(worklist)
                 queued.discard(b)
                 ways = ways_in[b]
@@ -6397,6 +6421,18 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                 if b in first:
                     first.discard(b)
                 elif old is not None:
+                    if b in going_round:
+                        # (Something here has kept growing long after it was
+                        # widened, so the states here are going round in a
+                        # circle: widened, then narrowed again the next time
+                        # round by the branches out of a loop (e.g. 'cpy #$40
+                        # : bcc loop : beq next : cpy #$80 : bcc loop'), then
+                        # growing and widened again. So from now on what's
+                        # new is joined with what was known, and what's
+                        # known here only ever shrinks, so it settles.
+                        # Elsewhere, a widened set is still narrowed the
+                        # next time round, e.g. to the index's real range)
+                        new = old.join(new, keep_pending=True)
                     if CpuStateDisposition.same(old, new):
                         # (Nothing has changed)
                         continue
@@ -6409,6 +6445,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                         changes[b, resource] += 1
                         if changes[b, resource] > self.JOIN_WIDEN_AFTER:
                             widen.append(resource)
+                    for resource in widen:
+                        if changes[b, resource] > self.JOIN_GOING_ROUND_AFTER:
+                            going_round.add(b)
                     if widen:
                         new = old.widen(new, widen)
                 state_in[b] = new

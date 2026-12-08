@@ -13,30 +13,31 @@ pydis_start:
 start:
     ld hl,$8053                                                       ; 8000: 21 53 80    !S.
     ; Print "Hello\n"
-    call c8022                                                        ; 8003: cd 22 80    .".
+    call print_string                                                 ; 8003: cd 22 80    .".
     call sub_c8029                                                    ; 8006: cd 29 80    .).
     call sub_c8036                                                    ; 8009: cd 36 80    .6.
     call sub_c8048                                                    ; 800c: cd 48 80    .H.
     ld hl,$8073                                                       ; 800f: 21 73 80    !s.
     ; Print "Goodbye"
-    call c8022                                                        ; 8012: cd 22 80    .".
+    call print_string                                                 ; 8012: cd 22 80    .".
     ld hl,$8077                                                       ; 8015: 21 77 80    !w.
     ; Print "bye"
-    call c8022                                                        ; 8018: cd 22 80    .".
+    call print_string                                                 ; 8018: cd 22 80    .".
     ld hl,$807b                                                       ; 801b: 21 7b 80    !{.
     ; Print "Line one\nLine two\n"
-    call c8022                                                        ; 801e: cd 22 80    .".
+    call print_string                                                 ; 801e: cd 22 80    .".
     ret                                                               ; 8021: c9          .
 
-c8022:
+print_string:
     ; On Entry:
     ;     HL is an input
+    ; Print the string at HL, up to a 0
     ld a,(hl)                                                         ; 8022: 7e          ~
     and a                                                             ; 8023: a7          .
     ret z                                                             ; 8024: c8          .
     rst $10                                                           ; 8025: d7          .   ; Print a character
     inc hl                                                            ; 8026: 23          #
-    jr c8022                                                          ; 8027: 18 f9       ..
+    jr print_string                                                   ; 8027: 18 f9       ..
 
 sub_c8029:
     ld hl,$805a                                                       ; 8029: 21 5a 80    !Z.
@@ -89,7 +90,6 @@ pydis_end:
     assert ($80 + 'o') == $ef
 
 ; Automatically generated labels:
-;     c8022
 ;     loop_c802c
 ;     loop_c804b
 ;     sub_c8029

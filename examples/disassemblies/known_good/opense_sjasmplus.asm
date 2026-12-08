@@ -3733,6 +3733,7 @@ inputad:
 out_code:
     ; On Entry:
     ;     A is an input
+    ; Print A as a decimal digit (up to 9)
     ld e,$30                                                          ; 15ef: 1e 30       .0
     add a,e                                                           ; 15f1: 83          .
 ; $15f2 referenced 1 time by $10
@@ -11359,8 +11360,10 @@ x80_fhexs:
     pop hl                                                            ; 3871: e1          .
     push de                                                           ; 3872: d5          .
     ld a,h                                                            ; 3873: 7c          |
+    ; Write A as 2 hex digits at DE
     call l3882                                                        ; 3874: cd 82 38    ..8
     ld a,l                                                            ; 3877: 7d          }
+    ; Write A as 2 hex digits at DE
     call l3882                                                        ; 3878: cd 82 38    ..8
     pop de                                                            ; 387b: d1          .
     call stk_store                                                    ; 387c: cd b2 2a    ..*
@@ -11372,11 +11375,13 @@ l3882:
     ;     A and DE are inputs
     ; On Exit:
     ;     L is preserved
+    ; Write A as 2 hex digits at DE
     ld h,a                                                            ; 3882: 67          g
     rlca                                                              ; 3883: 07          .
     rlca                                                              ; 3884: 07          .
     rlca                                                              ; 3885: 07          .
     rlca                                                              ; 3886: 07          .
+    ; Write the low 4 bits of A as a hex digit at DE
     call l388b                                                        ; 3887: cd 8b 38    ..8
     ld a,h                                                            ; 388a: 7c          |
 ; $388b referenced 1 time by $3887
@@ -11386,6 +11391,7 @@ l388b:
     ; On Exit:
     ;     HL is preserved
     ; Convert the low 4 bits of A to a hex digit ('0' to '9', 'A' to 'F')
+    ; Write the low 4 bits of A as a hex digit at DE
     and $0f                                                           ; 388b: e6 0f       ..
     cp $0a                                                            ; 388d: fe 0a       ..
     jr c,l3893                                                        ; 388f: 38 02       8.

@@ -69,21 +69,22 @@ loop_c803e:
 sub_c8046:
     ld hl,$8097                                                       ; 8046: 21 97 80    !..
     ; Print "Lives"
-    call c8053                                                        ; 8049: cd 53 80    .S.
+    call print_string                                                 ; 8049: cd 53 80    .S.
     ld hl,$809d                                                       ; 804c: 21 9d 80    !..
     ; Print "Time"
-    call c8053                                                        ; 804f: cd 53 80    .S.
+    call print_string                                                 ; 804f: cd 53 80    .S.
     ret                                                               ; 8052: c9          .
 
-c8053:
+print_string:
     ; On Entry:
     ;     HL is an input
+    ; Print the string at HL, up to a 0
     ld a,(hl)                                                         ; 8053: 7e          ~
     and a                                                             ; 8054: a7          .
     ret z                                                             ; 8055: c8          .
     rst $10                                                           ; 8056: d7          .   ; Print a character
     inc hl                                                            ; 8057: 23          #
-    jr c8053                                                          ; 8058: 18 f9       ..
+    jr print_string                                                   ; 8058: 18 f9       ..
 
 sub_c805a:
     ld de,$80a2                                                       ; 805a: 11 a2 80    ...
@@ -130,7 +131,6 @@ pydis_end:
 
 
 ; Automatically generated labels:
-;     c8053
 ;     loop_c801c
 ;     loop_c8028
 ;     loop_c8031

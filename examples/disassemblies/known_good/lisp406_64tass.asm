@@ -5648,6 +5648,8 @@ DIV
     ;     ACL, ACL+1, AUXL, AUXL+1, XTNDL and XTNDL+1 are inputs
     ; On Exit:
     ;     Y: 0
+    ; Divide ACL (32 bits) by AUXL (16 bits), giving the quotient in ACL (16 bits) and
+    ; the remainder in XTNDL (16 bits), for AUXL up to $7fff
     ldy #$10                                       ; a005: a0 10       ..
 DIVB
     asl ACL                                        ; a007: 06 72       .r

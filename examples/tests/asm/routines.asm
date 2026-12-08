@@ -1,7 +1,8 @@
 ; Subroutines recognised by running them (December 2026), for routines (see
 ; its control file): multiplying, dividing, a square root and binary-coded
 ; decimal, numbers and blocks of memory through pointers, comparisons,
-; signed calculations, and writing a number in decimal, which py8dis
+; signed calculations, writing a number in decimal or hex, reading one,
+; strings, and a division only right for some divisors, which py8dis
 ; comments with what they work out.
 ; Assemble with: acme -o ../orig/routines.orig routines.asm
 
@@ -26,6 +27,12 @@ temp = $87
 src = $88                           ; two bytes
 dst = $8a                           ; two bytes
 count = $8c
+text_ptr = $8d                      ; two bytes
+number = $8f                        ; two bytes
+str1 = $91                          ; two bytes
+str2 = $93                          ; two bytes
+long = $95                          ; four bytes
+dvs = $99                           ; two bytes
 buffer = $0400
 oswrch = $ffee
 
@@ -58,6 +65,12 @@ start
     jsr absolute_then_add
     jsr digit
     jsr decimal
+    jsr hex
+    jsr read_decimal
+    jsr string_length
+    jsr copy_string
+    jsr compare_strings
+    jsr woz_divide
     rts
 
 ; 1. Set product (16 bits) to num1 * num2
@@ -446,4 +459,133 @@ decimal_digit
     pla
     inx
 ++
+    rts
+
+; 24. Write A as 2 hex digits (in lower case) at buffer+count, adding the
+; number of characters to count, so it's named from it
+hex
+    pha
+    lsr
+    lsr
+    lsr
+    lsr
+    jsr hex_digit
+    pla
+
+; 25. Write the low 4 bits of A as a hex digit (in lower case) at
+; buffer+count, adding the number of characters to count, so it's named
+; from it
+hex_digit
+    and #$0f
+    ora #'0'
+    cmp #'9' + 1
+    bcc +
+    adc #'a' - '9' - 2
++
+    ldx count
+    sta buffer,x
+    inc count
+    rts
+
+; 26. Read a decimal number from the text at text_ptr+Y into number (16
+; bits), leaving Y at the character after it, so it's named from it
+read_decimal
+    lda #0
+    sta number
+    sta number+1
+read_loop
+    lda (text_ptr),y
+    sec
+    sbc #'0'
+    cmp #10
+    bcs read_end
+    pha
+    asl number
+    rol number+1
+    lda number
+    ldx number+1
+    asl number
+    rol number+1
+    asl number
+    rol number+1
+    clc
+    adc number
+    sta number
+    txa
+    adc number+1
+    sta number+1
+    pla
+    clc
+    adc number
+    sta number
+    bcc +
+    inc number+1
++
+    iny
+    bne read_loop
+read_end
+    rts
+
+; 27. Set Y to the length of the string at the address in str1 (up to a
+; 0), so it's named from it
+string_length
+    ldy #0
+-
+    lda (str1),y
+    beq +
+    iny
+    bne -
++
+    rts
+
+; 28. Copy the string at str1+Y, and the CR at its end, to str2+Y, so it's
+; named from it
+copy_string
+-
+    lda (str1),y
+    sta (str2),y
+    iny
+    cmp #13
+    bne -
+    rts
+
+; 29. Compare the strings at str1+Y and str2+Y, up to a CR: the zero flag
+; set if they're the same, the carry set if the first isn't less, so it's
+; named from it
+compare_strings
+-
+    lda (str1),y
+    cmp (str2),y
+    bne +
+    iny
+    cmp #13
+    bne -
+    lda #0
++
+    rts
+
+; 30. Divide long (32 bits) by dvs (16 bits), giving the quotient in long
+; (16 bits) and the remainder in long+2 (16 bits), for dvs up to $7fff (as
+; Woz's, in LISP's DIV, which loses the top bit of the remainder as it
+; shifts it), so it says so, and its call isn't commented
+woz_divide
+    ldy #16
+-
+    asl long
+    rol long+1
+    rol long+2
+    rol long+3
+    sec
+    lda long+2
+    sbc dvs
+    tax
+    lda long+3
+    sbc dvs+1
+    bcc +
+    stx long+2
+    sta long+3
+    inc long
++
+    dey
+    bne -
     rts
