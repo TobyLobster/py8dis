@@ -1527,6 +1527,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     lda usr_address+1                                                 ; 1847: a5 02       ..
     asl a                                                             ; 1849: 0a          .
     tax                                                               ; 184a: aa          .
+    ; OR 16 bytes from tape_buffer+32 with tape_buffer+48 into l1c00+X
 ; &184b referenced 1 time by &1858
 .loop_c184b
     lda tape_buffer+32,y                                              ; 184b: b9 5c 03    ...

@@ -226,6 +226,7 @@ TESTS = [
     ("acorn_vdu",                ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "VDU sequences written with OSWRCH, decoded by acorn.py"),
     ("acorn_fixes",              ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "acorn.bbc()'s comments: VDU 31 with the column from X and the row from A after X changes, and a table of character row offsets as words"),
     ("combine_loops",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that combine bytes of memory (EOR, ORA, AND), or add them up, commented with what they do"),
+    ("sprite_loops",             ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that draw sprites on the BBC Micro's screen (down a row at a time, in a block, along, shifted, last byte first) commented with what they do"),
     ("random_numbers",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "random number generators (linear feedback shift registers), found by running them and commented"),
     ("keys_and_crtc",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "BBC Micro loops that wait for a key, test keys from a table, or set CRTC registers from a table, commented"),
     ("compare_chains",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "chains of compares (CMP, CPX or CPY then BEQ), commented with where each value goes"),

@@ -11383,6 +11383,7 @@ dest1_screen_addr_high = opcode2+2
     ldx #0                                                            ; 4500: a2 00       ..
 .plot_loop_and
     ldy sprite_width_minus_one                                        ; 4502: a4 17       ..
+    ; AND Y+1 bytes from (source2_sprite_addr_low)+X (last byte first) with (mask2_sprite_addr_low) into (dest2_screen_addr_low)
 .opcode3
 source2_sprite_addr_low = opcode3+1
 source2_sprite_addr_high = opcode3+2
@@ -11470,6 +11471,7 @@ dest3_screen_addr_high = opcode6+2
     ldx #0                                                            ; 4581: a2 00       ..
 .plot_loop_eor
     ldy sprite_pixel_width_minus_one                                  ; 4583: a4 02       ..
+    ; Exclusive-OR Y+1 bytes from (source4_sprite_addr_low)+X (last byte first) with (mask4_sprite_addr_low) into (dest4_screen_addr_low)
 .plot_internal_loop_eor
 source4_sprite_addr_low = plot_internal_loop_eor+1
 source4_sprite_addr_high = plot_internal_loop_eor+2
@@ -11524,6 +11526,7 @@ dest4_screen_addr_high = opcode8+2
     ldx #0                                                            ; 45d8: a2 00       ..
 .plot_loop_mask
     ldy sprite_pixel_width_minus_one                                  ; 45da: a4 02       ..
+    ; AND Y+1 bytes from (sprite_addr_low)+X (last byte first) with (sprite_mask_addr_low)+X (last byte first) into (screen_addr_low)
 .plot_internal_loop_mask
 sprite_addr_low = plot_internal_loop_mask+1
 sprite_addr_high = plot_internal_loop_mask+2

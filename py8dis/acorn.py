@@ -47,6 +47,7 @@ import prints6502
 import waitloops6502
 import acorninput
 import chains6502
+import combineloops6502
 import config
 import session
 import classification
@@ -511,6 +512,10 @@ def register_snippets():
     waitloops6502.add_key_table_describer(acorninput.key_table_byte)
     # (And characters read, for chains of compares, see chains6502.py)
     chains6502.add_character_text(acorninput.character_text)
+    # The screen is laid out in character cells, 640 bytes a character row
+    # (modes 0 to 3) or 320 (modes 4 to 6), for loops that go down it (see
+    # combineloops6502.py)
+    combineloops6502.add_screen_layout((0x280, 0x140))
 
     # Tables of the 32 character rows' screen addresses: for the screen at
     # &3000, with &280 bytes a row (modes 0-2), and at &5800, with &140 (modes
