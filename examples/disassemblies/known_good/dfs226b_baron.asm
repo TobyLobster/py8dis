@@ -4149,6 +4149,7 @@ l9146 = l9145+1
 .c93e6
     ; On Entry:
     ;     l00cd is an input
+    ; Increment l0f04 (2 digits, BCD)
     lda l0f04                                                         ; 33e6: ad 04 0f    ... :93e6[1]
     clc                                                               ; 33e9: 18          .   :93e9[1]
     sed                                                               ; 33ea: f8          .   :93ea[1]
@@ -8254,6 +8255,7 @@ l9146 = l9145+1
 .sub_cac4e
     ; On Entry:
     ;     l00a8 and l00a9 are inputs
+    ; Increment l00a8 (4 digits, BCD)
     sed                                                               ; 4c4e: f8          .   :ac4e[1]
     clc                                                               ; 4c4f: 18          .   :ac4f[1]
     lda l00a8                                                         ; 4c50: a5 a8       ..  :ac50[1]

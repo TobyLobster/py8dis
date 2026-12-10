@@ -59,10 +59,29 @@ name), or a label if its bytes are e.g. '#<table' and '#>table'. A number
 of one byte added to a longer one is 'the byte at count' (or 'Y', or e.g.
 '3').
 
-It doesn't comment code in decimal mode (if the CPU state knows the D flag
-is set), with an operand that the code changes or that's indirect, with the
-carry not known, or with the same byte twice in a number (e.g. 'adc ptr :
-sta ptr : bcc L : inc ptr').
+An addition or subtraction in decimal mode (after SED, or where the CPU
+state knows the D flag is set) is of numbers in binary-coded decimal, two
+digits a byte, and can be of one byte (see _bcd_text()), e.g.
+
+    ; Add 25 to score (6 digits, BCD)
+    sed
+    clc
+    lda score
+    adc #$25
+    sta score
+    lda score+1
+    adc #0
+    sta score+1
+    lda score+2
+    adc #0
+    sta score+2
+    cld
+
+with a CLD just after it as part of it (but not 'bcc L : inc c+1 : L:',
+since INC isn't decimal). It doesn't comment other code in decimal mode (an
+increment or decrement), code with an operand that the code changes or
+that's indirect, with the carry not known, or with the same byte twice in a
+number (e.g. 'adc ptr : sta ptr : bcc L : inc ptr').
 
 It also comments code that multiplies by a constant, with shifts, copies
 and additions (see comment_multiplication(), and linear.py), e.g. 'Multiply
@@ -228,7 +247,12 @@ class Arith6502:
 
     def _match_arithmetic(self, run):
         """If 'run' starts with arithmetic on a number in memory, (the binary
-        address after it, its comment or None), else None."""
+        address after it, its comment or None), else None. An addition or
+        subtraction in decimal mode (see _match_add()) is in binary-coded
+        decimal (see _bcd_text()); other code in decimal mode isn't
+        commented."""
+        if run[0][2] == "sed" or self._decimal(run[0][0]):
+            return self._match_add(run)
         for match in (self._match_increment, self._match_decrement, self._match_add):
             result = match(run)
             if result is not None:
@@ -269,7 +293,13 @@ class Arith6502:
         return self._after(run, 3), _increment_text("Decrement", [low, high])
 
     def _match_add(self, run):
-        """An addition or subtraction (see the module's docs)."""
+        """An addition or subtraction (see the module's docs). In decimal
+        mode (with the CPU state knowing the D flag is set at the start, or
+        a SED among the CLC, SEC and LDA before the ADC or SBC, where an SEI
+        or CLI can be too), it's in binary-coded decimal (see _bcd_text()),
+        can be of one byte, but not 'bcc L : inc c+1 : L:' (INC isn't
+        decimal), and a CLD just after it is part of it."""
+        decimal = self._decimal(run[0][0])
         i = 0
         source = None
         carry = None
@@ -286,9 +316,11 @@ class Arith6502:
             i = 1
         # The low byte: [clc|sec] [lda a] [clc|sec] adc|sbc b : sta c
         first = None
-        while i < len(run) and run[i][2] in ("clc", "sec", "lda"):
+        while i < len(run) and run[i][2] in ("clc", "sec", "lda", "sed", "sei", "cli"):
             mnemonic = run[i][2]
-            if mnemonic == "lda":
+            if mnemonic in ("sed", "sei", "cli"):
+                decimal = decimal or mnemonic == "sed"
+            elif mnemonic == "lda":
                 if first is not None or source is not None or negated:
                     return None
                 first = self._byte(run[i][0], run[i][1])
@@ -317,6 +349,8 @@ class Arith6502:
         # inc|dec c+1 : L:
         branch, step = ("bcc", "inc") if op == "adc" else ("bcs", "dec")
         if i + 1 < len(run) and run[i][2] == branch:
+            if decimal:
+                return None
             high = self._memory_byte(run, i + 1, (step,))
             if high is None or not self._branch_to(run, i, branch, self._after(run, i + 1)):
                 return None
@@ -335,16 +369,20 @@ class Arith6502:
                 seconds.append(byte_second)
                 results.append(byte_result)
                 i += 3
-        if len(results) < 2:
+        if len(results) < (1 if decimal else 2):
             return None
         if carry is None:
             carry = self.state_before(operation_addr)["c"]
             if carry not in (True, False, 0, 1):
                 return None
             carry = bool(carry)
-        if self._decimal(run[0][0]):
-            return None
         end = self._after(run, i - 1)
+        if decimal:
+            if negated:
+                return None
+            if i < len(run) and run[i][2] == "cld":
+                end = self._after(run, i)
+            return end, _bcd_text(op, carry, firsts, seconds, results)
         if negated:
             text = _negated_text(op, carry, firsts, seconds, results)
             return None if text is None else (end, text)
@@ -802,14 +840,71 @@ _BEFORE_SHIFTS = {"lda", "ldx", "ldy", "sta", "stx", "sty", "tax", "tay", "txa",
 # ************************************************************************************************
 # What they say
 
-def _increment_text(verb, number):
+def _increment_text(verb, number, bcd=False):
     """The comment for incrementing or decrementing ('verb') a number in
     memory (a list of _Byte, low byte first), or None if a byte of it is
-    there twice."""
+    there twice. (With 'bcd', in binary-coded decimal, see _names().)"""
     if _repeats(number):
         return None
-    names, suffix = _names([number], number)
+    names, suffix = _names([number], number, bcd)
     return utils.LazyString("%s %s %s", verb, names[0], suffix)
+
+
+def _bcd_value(number):
+    """The value of a number whose bytes are all immediate (or None, for a
+    byte of 0) in binary-coded decimal (e.g. 150 for the bytes $50, $01),
+    or None if it isn't immediate, or a digit isn't 0 to 9."""
+    value = _immediate_value(number)
+    if value is None:
+        return None
+    digits = "{0:x}".format(value)
+    if not digits.isdigit():
+        return None
+    return int(digits)
+
+
+def _bcd_text(op, carry, firsts, seconds, results):
+    """The comment for an addition ('adc') or subtraction ('sbc') in
+    decimal mode, so of numbers in binary-coded decimal (two digits a
+    byte), as _add_text() is for binary: e.g. 'Add 1 to score (6 digits,
+    BCD)' (as 'Increment score (6 digits, BCD)'), 'Add the byte at points
+    to score (6 digits, BCD)', 'Subtract 25 from time (4 digits, BCD)' or
+    'Set total to a + b (4 digits, BCD)'; an immediate number is shown in
+    decimal (its digits), with the carry coming in added (or for a
+    subtraction, taken off). None if there's nothing useful to say, or an
+    immediate number's digits aren't 0 to 9. (A number wrapping round, e.g.
+    adding 9999 to subtract 1, isn't worked out.)"""
+    if _repeats(results) or _repeats(firsts) or _repeats(seconds):
+        return None
+    add = op == "adc"
+    if add:
+        orders = [list(zip(*[(b, a) if swap & (1 << n) else (a, b) for n, (a, b) in enumerate(zip(firsts, seconds))]))
+                  for swap in range(1 << len(firsts))]
+        firsts, seconds = max(orders, key=lambda order: _score(order[0], order[1], results))
+        firsts, seconds = list(firsts), list(seconds)
+    in_place = _same(firsts, results)
+    extra = int(carry) if add else 1 - int(carry)
+    if _immediate_value(firsts) is not None:
+        return None
+    names, suffix = _names([results, firsts, seconds], results, bcd=True)
+    result_text, first_text, second_text = names
+    if _immediate_value(seconds) is not None:
+        value = _bcd_value(seconds)
+        if value is None:
+            return None
+        value += extra
+        if value == 0:
+            return None
+        if in_place and value == 1:
+            return _increment_text("Increment" if add else "Decrement", results, bcd=True)
+        second_text = str(value)
+    elif extra:
+        second_text = utils.LazyString("%s %s", second_text, "+ 1" if add or in_place else "- 1")
+    if in_place:
+        if add:
+            return utils.LazyString("Add %s to %s %s", second_text, result_text, suffix)
+        return utils.LazyString("Subtract %s from %s %s", second_text, result_text, suffix)
+    return utils.LazyString("Set %s to %s %s %s %s", result_text, first_text, "+" if add else "-", second_text, suffix)
 
 
 def _add_text(op, carry, firsts, seconds, results):
@@ -962,19 +1057,23 @@ def _layout(number):
     return None
 
 
-def _names(numbers, results):
+def _names(numbers, results, bcd=False):
     """How a comment shows each of the numbers (see _name()), and the
     '(16 bits)' at its end, with ', high byte first' if every number of
     two or more bytes of memory has three or more, high byte first (see
     _layout()). (Two bytes high byte first are shown as e.g.
-    'l002f:l0030'.)"""
+    'l002f:l0030'.) With 'bcd', the numbers are in binary-coded decimal,
+    so their sizes are in digits, e.g. '(4 digits, BCD)'."""
     cores = [_core(number) for number in numbers if _immediate_value(number) is None and len(_core(number)) > 1]
     down = bool(cores) and all(_layout(core) == "down" and len(core) > 2 for core in cores)
-    suffix = "({0} bits{1})".format(8 * len(results), ", high byte first" if down else "")
-    return [_name(number, len(results), down) for number in numbers], suffix
+    if bcd:
+        suffix = "({0} digits{1}, BCD)".format(2 * len(results), ", high byte first" if down else "")
+    else:
+        suffix = "({0} bits{1})".format(8 * len(results), ", high byte first" if down else "")
+    return [_name(number, len(results), down, bcd) for number in numbers], suffix
 
 
-def _name(number, width, down):
+def _name(number, width, down, bcd=False):
     """How a comment shows a number (a list of _Byte, low byte first) in an
     operation on 'width' bytes: its low byte's operand, if its bytes are in
     memory next to each other (e.g. 'ptr'), or with 'down', its high
@@ -983,14 +1082,20 @@ def _name(number, width, down):
     e.g. '_low' and '_high' after it, it's that name (see _NumberName). Its
     high bytes of 0 are left out: one byte of memory is e.g. 'the byte at
     count', and a register its name (e.g. 'Y'), and a shorter number has
-    e.g. ' (16 bits)' after it (unless it's shown as each of its bytes)."""
+    e.g. ' (16 bits)' after it (unless it's shown as each of its bytes),
+    or with 'bcd', e.g. ' (4 digits)'."""
     core = _core(number)
     if len(core) == 1:
         byte = core[0]
         if byte.kind == "mem" and width > 1:
             return utils.LazyString("the byte at %s", byte.text())
         return byte.text()
-    bits = "" if len(core) == width else " ({0} bits)".format(8 * len(core))
+    if len(core) == width:
+        bits = ""
+    elif bcd:
+        bits = " ({0} digits)".format(2 * len(core))
+    else:
+        bits = " ({0} bits)".format(8 * len(core))
     layout = _layout(core)
     if layout == "up" and not down:
         text = utils.LazyString("%s%s", core[0].text(), bits)

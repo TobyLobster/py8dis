@@ -309,7 +309,8 @@ high_byte_first16
     inc score_hi
 +   rts
 
-; 26. No comment: decimal mode
+; 26. Decimal mode: numbers in binary-coded decimal ('Increment ptr (4
+; digits, BCD)', see bcd_arithmetic)
 decimal
     sed
     clc

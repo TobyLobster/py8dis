@@ -120,7 +120,7 @@ class Delays6502:
     def _instructions(self, start, end):
         """The instructions from start to end (binary addresses), as
         [(binary address, Opcode)], or None if they aren't all instructions
-        one after another."""
+        one after another (with one at end, e.g. a branch or JMP back)."""
         result = []
         binary_addr = start
         while binary_addr <= end:
@@ -129,7 +129,7 @@ class Delays6502:
                 return None
             result.append((binary_addr, c))
             binary_addr += c.length()
-        return result if binary_addr == end + 2 and result[-1][0] == end else None
+        return result if result and result[-1][0] == end else None
 
     def _is_delay_loop(self, start, end):
         """Whether the instructions from start to the branch back at end

@@ -310,6 +310,18 @@ class Prints6502:
         that writes characters (or one in the binary that does, see
         _prints()), and nothing outside them refers to them (so the code
         comes into the loop only at its first instruction)."""
+        return self._loops_calling(lambda binary_addr, c: self._calls_printing(binary_addr, c), MAX_PRINT_LOOP)
+
+    def _loops_calling(self, calls, most, called=False):
+        """The loops with a JSR for which calls(binary address, the
+        instruction's classification) is true, as [(the binary address of
+        the first instruction, of the last)]: for each branch or JMP back,
+        the instructions from where it goes to, to it, if they're all
+        instructions, at most 'most' bytes, and nothing outside them refers
+        to them (so the code comes into the loop only at its first
+        instruction), except, if 'called', at the first instruction (e.g.
+        a subroutine that's a loop). (See _print_loops(), and
+        waitloops6502.py.)"""
         loops = []
         classifications = session.current().classifications.classifications
         labels = session.current().labels.labels
@@ -327,12 +339,17 @@ class Prints6502:
                     else:
                         target_runtime = c.target(BinaryAddr(binary_addr))
                     target, _ = movemanager.r2b(target_runtime)
-                    if target is not None and target < binary_addr and binary_addr - target <= MAX_PRINT_LOOP:
+                    if target is not None and target < binary_addr and binary_addr - target <= most:
                         instructions = self._instructions(target, binary_addr)
-                        if instructions is not None and any(i.mnemonic.lower() == "jsr" and self._calls_printing(b, i) for b, i in instructions):
+                        if instructions is not None and any(i.mnemonic.lower() == "jsr" and calls(b, i) for b, i in instructions):
                             inside = {b for b, _ in instructions}
-                            if not any(b in self.explicit_entry_points for b in inside) and all(
-                                    reference.binary_addr in inside
+
+                            def from_inside(b, reference):
+                                # (Or with 'called', anything that comes
+                                # to the first instruction)
+                                return reference.binary_addr in inside or (called and b == target)
+                            if not any(b in self.explicit_entry_points for b in inside if not (called and b == target)) and all(
+                                    from_inside(b, reference)
                                     for b in inside
                                     for reference in getattr(labels.get(movemanager.b2r(BinaryAddr(b))), "references", [])):
                                 loops.append((target, binary_addr))
@@ -353,9 +370,17 @@ class Prints6502:
         calls a routine that writes characters: in its first
         MAX_PRINTING_ROUTINE instructions, following branches and jumps
         but not calls."""
-        if start in self._printing:
-            return self._printing[start]
-        self._printing[start] = False
+        return self._routine_calls(start, self.print_routines, self._printing)
+
+    def _routine_calls(self, start, routines, cache):
+        """Whether the routine in the binary at start (a binary address)
+        calls one of 'routines' (runtime addresses): in its first
+        MAX_PRINTING_ROUTINE instructions, following branches and jumps but
+        not calls. 'cache' is a dict to remember the answers in. (See
+        _prints(), and waitloops6502.py.)"""
+        if start in cache:
+            return cache[start]
+        cache[start] = False
         seen = set()
         to_do = [start]
         while to_do and len(seen) < MAX_PRINTING_ROUTINE:
@@ -367,8 +392,8 @@ class Prints6502:
                 continue
             seen.add(binary_addr)
             mnemonic = c.mnemonic.lower()
-            if mnemonic == "jsr" and _operand_address(binary_addr, c) in self.print_routines:
-                self._printing[start] = True
+            if mnemonic == "jsr" and _operand_address(binary_addr, c) in routines:
+                cache[start] = True
                 return True
             if mnemonic in ("rts", "rti", "brk") or (mnemonic == "jmp" and "(" in c.instruction_template):
                 continue
@@ -522,12 +547,20 @@ class Prints6502:
     # ********************************************************************************************
     # Following the code
 
-    def _follow(self, start, known, memory, region):
+    def _follow(self, start, known, memory, region, calls=None, again=False):
         """Follow the code from start (a binary address), from what's known
         ('known': registers and flags, see _registers(); 'memory': what's
         stored where, see _stored_before()): until it leaves 'region' (a set
         of binary addresses: a loop's), or if region is None until it
-        returns (an RTS that isn't from a routine it calls). Returns (the
+        returns (an RTS that isn't from a routine it calls). 'calls', if
+        given, is a function that's called for each JSR first, with (the
+        runtime address called, the registers, the flags), as dicts it can
+        change: if it returns True, the call is taken as done (it can raise
+        _Unknown); otherwise it's followed as below (see waitloops6502.py).
+        Where it left the region (a binary address) is noted in
+        follow_exit; with 'again', it also stops when it comes back to
+        start (not in a routine it calls), noting 'again' there, and what's
+        known then in follow_state (as known and memory). Returns (the
         characters written, each a number or None if it isn't known, the
         address of the routine that wrote each, the runtime addresses of the
         bytes read from the binary, in order, and for each character the
@@ -611,6 +644,11 @@ class Prints6502:
             if steps > MAX_PRINT_STEPS or len(chars) > MAX_PRINT_CHARACTERS:
                 raise _Unknown()
             if depth == 0 and region is not None and pc not in region:
+                self.follow_exit = pc
+                break
+            if again and depth == 0 and pc == start and steps > 1:
+                self.follow_exit = "again"
+                self.follow_state = (dict(registers, **flags), memory)
                 break
             c = classification.get_classification(pc)
             if not isinstance(c, self.Opcode):
@@ -708,7 +746,9 @@ class Prints6502:
                 next_pc, _ = movemanager.r2b(RuntimeAddr(_operand_address(pc, c)))
             elif mnemonic == "jsr":
                 routine = _operand_address(pc, c)
-                if routine in self.print_routines:
+                if calls is not None and calls(routine, registers, flags):
+                    pass
+                elif routine in self.print_routines:
                     for char in self.print_routines[routine][0]:
                         chars.append(registers["a"] if char is None else char)
                         targets.append(routine)
@@ -746,6 +786,7 @@ class Prints6502:
                 raise _Unknown()
             if next_pc is None:
                 if depth == 0 and region is not None:
+                    self.follow_exit = None
                     break
                 raise _Unknown()
             pc = next_pc

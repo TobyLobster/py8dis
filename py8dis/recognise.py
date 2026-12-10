@@ -699,13 +699,21 @@ def add_label_name(binary_addr, recognised):
     another label has the name ('multiply_2'). Not if what's found is only
     part of what it does (Recognised.partial): 'y_mod_a' for a routine that
     also writes a digit at the end of a buffer would say it's all it does."""
+    base = label_name(recognised)
+    if base is None or recognised.partial:
+        return
+    add_routine_name(binary_addr, base)
+
+
+def add_routine_name(binary_addr, base):
+    """Give the routine at binary_addr the label name 'base' (e.g.
+    'multiply') as an optional label: used if nothing else names it (e.g.
+    the control file), with a number after it if another label has the name
+    ('multiply_2'). (See add_label_name(), and acornhardware.py.)"""
     import disassembly
     import movemanager
     import session
     from memorymanager import BinaryAddr
-    base = label_name(recognised)
-    if base is None or recognised.partial:
-        return
     runtime_addr = movemanager.b2r(BinaryAddr(binary_addr))
     optional_labels = session.current().disassembly.optional_labels
     if runtime_addr in optional_labels:

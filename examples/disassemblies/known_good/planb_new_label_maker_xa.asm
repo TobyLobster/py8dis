@@ -10530,14 +10530,14 @@ wait_clock_write_value
 
 // ***************************************************************************************
 check_sound_on_off
-    ldx #inkey_key_q                                                  // 401d: a2 ef       ..
-    jsr read_key                                                      // 401f: 20 54 49     TI
+    ldx #inkey_key_q                                                  // 401d: a2 ef       ..  // X=inkey key value
+    jsr read_key                                                      // 401f: 20 54 49     TI // Is the 'Q' key pressed?
     bcc skip                                                          // 4022: 90 04       ..
     ldx #0                                                            // 4024: a2 00       ..
     stx suppress_sound_flag                                           // 4026: 86 41       .A
 skip
-    ldx #inkey_key_w                                                  // 4028: a2 de       ..
-    jsr read_key                                                      // 402a: 20 54 49     TI
+    ldx #inkey_key_w                                                  // 4028: a2 de       ..  // X=inkey key value
+    jsr read_key                                                      // 402a: 20 54 49     TI // Is the 'W' key pressed?
     bcc return_7                                                      // 402d: 90 04       ..
     ldx #$ff                                                          // 402f: a2 ff       ..
     stx suppress_sound_flag                                           // 4031: 86 41       .A
@@ -10546,16 +10546,16 @@ return_7
 
 // ***************************************************************************************
 check_paws
-    ldx #inkey_key_o                                                  // 4034: a2 c9       ..
-    jsr read_key                                                      // 4036: 20 54 49     TI
+    ldx #inkey_key_o                                                  // 4034: a2 c9       ..  // X=inkey key value
+    jsr read_key                                                      // 4036: 20 54 49     TI // Is the 'O' key pressed?
     bcc return_7                                                      // 4039: 90 f8       ..
     jsr set_inverse_colours                                           // 403b: 20 a3 50     .P
     jsr print_following_string                                        // 403e: 20 4e 3e     N>
     .asc $1f, " ", 3, "  PAWS ", $80 + ' '                            // 4041: 1f 20 03... . .
 
 paws_loop
-    ldx #inkey_key_p                                                  // 404c: a2 c8       ..
-    jsr read_key                                                      // 404e: 20 54 49     TI
+    ldx #inkey_key_p                                                  // 404c: a2 c8       ..  // X=inkey key value
+    jsr read_key                                                      // 404e: 20 54 49     TI // Is the 'P' key pressed?
     bcc paws_loop                                                     // 4051: 90 f9       ..
     jsr reset_current_text_colours                                    // 4053: 20 98 50     .P
     jsr print_following_string                                        // 4056: 20 4e 3e     N>
@@ -11905,18 +11905,18 @@ check_fire_key_local
 check_ZXShift_keys
     // On Entry:
     //     current_room, player_x, player_y and stack_ptr are inputs
-    ldx #inkey_key_z                                                  // 4839: a2 9e       ..
-    jsr read_key                                                      // 483b: 20 54 49     TI
+    ldx #inkey_key_z                                                  // 4839: a2 9e       ..  // X=inkey key value
+    jsr read_key                                                      // 483b: 20 54 49     TI // Is the 'Z' key pressed?
     bcc not_Z                                                         // 483e: 90 03       ..
     jsr handle_z_pressed                                              // 4840: 20 b4 48     .H
 not_Z
-    ldx #inkey_key_x                                                  // 4843: a2 bd       ..
-    jsr read_key                                                      // 4845: 20 54 49     TI
+    ldx #inkey_key_x                                                  // 4843: a2 bd       ..  // X=inkey key value
+    jsr read_key                                                      // 4845: 20 54 49     TI // Is the 'X' key pressed?
     bcc not_X                                                         // 4848: 90 03       ..
     jsr handle_x_pressed                                              // 484a: 20 df 48     .H
 not_X
-    ldx #inkey_key_shift                                              // 484d: a2 ff       ..
-    jsr read_key                                                      // 484f: 20 54 49     TI
+    ldx #inkey_key_shift                                              // 484d: a2 ff       ..  // X=inkey key value
+    jsr read_key                                                      // 484f: 20 54 49     TI // Is the 'SHIFT' key pressed?
     bcc not_Shift                                                     // 4852: 90 03       ..
     jmp handle_shift_pressed                                          // 4854: 4c 09 49    L.I
 
@@ -11926,8 +11926,8 @@ not_Shift
 check_fire_key
     lda ammo_bar_level                                                // 485a: a5 33       .3
     beq check_fire_key_done                                           // 485c: f0 0a       ..
-    ldx #inkey_key_space                                              // 485e: a2 9d       ..
-    jsr read_key                                                      // 4860: 20 54 49     TI
+    ldx #inkey_key_space                                              // 485e: a2 9d       ..  // X=inkey key value
+    jsr read_key                                                      // 4860: 20 54 49     TI // Is the 'SPACE' key pressed?
     bcc check_fire_key_done                                           // 4863: 90 03       ..
     jsr handle_fire_key_pressed                                       // 4865: 20 6b 48     kH
 check_fire_key_done
@@ -12369,8 +12369,8 @@ return_25
 
 // ***************************************************************************************
 check_return_key
-    ldx #inkey_key_return                                             // 4aff: a2 b6       ..
-    jsr read_key                                                      // 4b01: 20 54 49     TI
+    ldx #inkey_key_return                                             // 4aff: a2 b6       ..  // X=inkey key value
+    jsr read_key                                                      // 4b01: 20 54 49     TI // Is the 'RETURN' key pressed?
     bcc return_25                                                     // 4b04: 90 f8       ..
     ldy current_room_cache                                            // 4b06: ac 00 04    ...
 check_for_doors_loop
@@ -12725,11 +12725,11 @@ press_space
 wait_for_space_loop
     jsr wait                                                          // 4e35: 20 fe 3f     .?
     jsr check_sound_on_off                                            // 4e38: 20 1d 40     .@
-    ldx #inkey_key_space                                              // 4e3b: a2 9d       ..
-    jsr read_key                                                      // 4e3d: 20 54 49     TI
+    ldx #inkey_key_space                                              // 4e3b: a2 9d       ..  // X=inkey key value
+    jsr read_key                                                      // 4e3d: 20 54 49     TI // Is the 'SPACE' key pressed?
     bcs space_pressed                                                 // 4e40: b0 0c       ..
-    ldx #inkey_key_shift                                              // 4e42: a2 ff       ..
-    jsr read_key                                                      // 4e44: 20 54 49     TI
+    ldx #inkey_key_shift                                              // 4e42: a2 ff       ..  // X=inkey key value
+    jsr read_key                                                      // 4e44: 20 54 49     TI // Is the 'SHIFT' key pressed?
     bcs return_27                                                     // 4e47: b0 04       ..
     dec temp_byte                                                     // 4e49: c6 0b       ..
     bne wait_for_space_loop                                           // 4e4b: d0 e8       ..

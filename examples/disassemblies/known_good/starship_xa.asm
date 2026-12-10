@@ -5186,6 +5186,8 @@ not_cloaked
     iny                                                               // 3eb0: c8          .   :2db0[1]
     iny                                                               // 3eb1: c8          .   :2db1[1]
 convert_offset_to_score
+    // Add the byte at scores_for_destroying_enemy_ships,Y to score_delta (4 digits,
+    // BCD)
     lda scores_for_destroying_enemy_ships,y                           // 3eb2: b9 75 2d    .u- :2db2[1]
     clc                                                               // 3eb5: 18          .   :2db5[1]
     sei                                                               // 3eb6: 78          x   :2db6[1]
@@ -5207,6 +5209,7 @@ unused74
 // ----------------------------------------------------------------------------------
 apply_delta_to_score
 apply_delta_to_score1
+    // Add score_delta (4 digits) to score_as_bcd (6 digits, BCD)
     lda score_delta_low                                               // 3ed0: ad 63 2d    .c- :2dd0[1]
     clc                                                               // 3ed3: 18          .   :2dd3[1]
     sei                                                               // 3ed4: 78          x   :2dd4[1]
@@ -6956,6 +6959,8 @@ leading_zero1
     jsr OSWRCH                                                        // 4d18: 20 ee ff     .. :3c18[1]   // Write character A
     dey                                                               // 4d1b: 88          .   :3c1b[1]
     bpl plot_score_in_debriefing_loop                                 // 4d1c: 10 e9       ..  :3c1c[1]
+    // Set previous_score_as_bcd to score_as_bcd - previous_score_as_bcd (6 digits,
+    // BCD)
     lda score_as_bcd                                                  // 4d1e: ad 65 2d    .e- :3c1e[1]
     sec                                                               // 4d21: 38          8   :3c21[1]
     sei                                                               // 4d22: 78          x   :3c22[1]

@@ -44,6 +44,8 @@ what the call returned.
 
 from commands import *
 import prints6502
+import waitloops6502
+import acorninput
 import config
 import session
 import classification
@@ -68,6 +70,9 @@ import acornatom
 
 # What stores straight to the hardware do (see hardware())
 import acornhardware
+
+# Calls to routines that wrap OSBYTE and OSWORD (see mos_labels())
+import acornwrappers
 
 
 # ************************************************************************************************
@@ -489,6 +494,19 @@ def register_snippets():
     # (And what loops that write with them write: see prints6502.py)
     for addr, chars in _VDU_CALLS.items():
         prints6502.add_print_routine(addr, chars, describe_vdu)
+
+    # OSBYTE 19 waits for the next vertical sync, 50 a second, so a loop
+    # that calls it N times is 'Wait for N vertical syncs' (see
+    # waitloops6502.py)
+    waitloops6502.add_wait_call(0xfff4, "vertical sync", "vertical syncs", 50, lambda registers: registers["a"] == 0x13)
+
+    # OSRDCH and OSBYTE &81 read keys, so a loop that calls them until a key
+    # is one of some is e.g. 'Wait until 'Y' or 'N' is typed' (see
+    # acorninput.py)
+    waitloops6502.add_input_call(0xffe0, acorninput.osrdch_input)
+    waitloops6502.add_input_call(0xfff4, acorninput.osbyte_input)
+    waitloops6502.add_input_describer("character", acorninput.describe_typed)
+    waitloops6502.add_input_describer("key", acorninput.describe_pressed)
 
     # Tables of the 32 character rows' screen addresses: for the screen at
     # &3000, with &280 bytes a row (modes 0-2), and at &5800, with &140 (modes
@@ -945,7 +963,8 @@ def mos_labels():
     """Set up what all the Acorn machines share: name the MOS's entry points
     (each with a subroutine hook to comment the calls to it), the OS vectors
     and some OS workspace, and register the snippets, the VDU sequence
-    analysis hook and the memory regions. (bbc(), electron(), b_plus() and
+    analysis hook, the one for calls to routines that wrap OSBYTE and
+    OSWORD (see acornwrappers.py) and the memory regions. (bbc(), electron(), b_plus() and
     master() all call this, then name their own hardware.)
 
     The names are optional labels, so they're only in the output if the
@@ -956,6 +975,9 @@ def mos_labels():
     register_snippets()
     if comment_vdu_sequences not in session.current().trace.analysis_hooks:
         session.current().trace.analysis_hooks.append(comment_vdu_sequences)
+    # (And calls to routines that wrap OSBYTE and OSWORD, see acornwrappers.py)
+    if acornwrappers.comment_wrapper_calls not in session.current().trace.analysis_hooks:
+        session.current().trace.analysis_hooks.append(acornwrappers.comment_wrapper_calls)
     memory_regions()
 
     optional_label(0x00f2, "os_text_ptr")

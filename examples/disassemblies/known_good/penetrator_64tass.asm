@@ -5074,6 +5074,7 @@ c75ec
     sta stopScrolling                                                 ; 75f6: 85 7f       ..
     lda gameMode                                                      ; 75f8: a5 7b       %.
     bne return_15                                                     ; 75fa: d0 0c       P.
+    ; Decrement lb2a9 (2 digits, BCD)
     sed                                                               ; 75fc: f8          x
     lda lb2a9                                                         ; 75fd: ad a9 b2    -)2
     sec                                                               ; 7600: 38          .
@@ -5327,6 +5328,7 @@ c7746
     adc lb2ab                                                         ; 7754: 6d ab b2    .+2
     sta lb2ab                                                         ; 7757: 8d ab b2    .+2
     bcc c7765                                                         ; 775a: 90 09       ..
+    ; Increment lb2ac (2 digits, BCD)
     lda #0                                                            ; 775c: a9 00       ).
     adc lb2ac                                                         ; 775e: 6d ac b2    .,2 ; +1 because carry is set
     sta lb2ac                                                         ; 7761: 8d ac b2    .,2

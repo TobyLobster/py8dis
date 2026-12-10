@@ -405,6 +405,7 @@ section pydis, org = &2000, filename = "arith16_baron"
 .sub_c218d
     ; On Entry:
     ;     l0071 and ptr are inputs
+    ; Increment ptr (4 digits, BCD)
     sed                                                               ; 218d: f8          .
     clc                                                               ; 218e: 18          .
     lda ptr                                                           ; 218f: a5 70       .p

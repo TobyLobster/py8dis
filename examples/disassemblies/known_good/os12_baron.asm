@@ -5785,7 +5785,7 @@ lc4ab = lc4aa+1
 ; &da11 referenced 1 time by &da1b
 .loop_cda11
     txa                                                               ; da11: 8a          .
-    jsr sub_cf02a                                                     ; da12: 20 2a f0     *.
+    jsr test_key_x                                                    ; da12: 20 2a f0     *.
     cpx #&80                                                          ; da15: e0 80       ..
     ror l00fc                                                         ; da17: 66 fc       f.
     tax                                                               ; da19: aa          .
@@ -10267,8 +10267,9 @@ le5b4 = le5b3+1
 .cef16
     lda l025a                                                         ; ef16: ad 5a 02    .Z.
     and #&b7                                                          ; ef19: 29 b7       ).
+    ; Is the 'SHIFT' key pressed? (reading the keyboard directly)
     ldx #0                                                            ; ef1b: a2 00       ..
-    jsr sub_cf02a                                                     ; ef1d: 20 2a f0     *.
+    jsr test_key_x                                                    ; ef1d: 20 2a f0     *.
     stx l00fa                                                         ; ef20: 86 fa       ..
     clv                                                               ; ef22: b8          .
     bpl cef2a                                                         ; ef23: 10 05       ..
@@ -10277,7 +10278,7 @@ le5b4 = le5b3+1
 ; &ef2a referenced 1 time by &ef23
 .cef2a
     inx                                                               ; ef2a: e8          .
-    jsr sub_cf02a                                                     ; ef2b: 20 2a f0     *.
+    jsr test_key_x                                                    ; ef2b: 20 2a f0     *.
     bcc ceeeb                                                         ; ef2e: 90 bb       ..
     bpl cef34                                                         ; ef30: 10 02       ..
     ora #&40 ; '@'                                                    ; ef32: 09 40       .@
@@ -10286,7 +10287,7 @@ le5b4 = le5b3+1
     sta l025a                                                         ; ef34: 8d 5a 02    .Z.
     ldx l00ec                                                         ; ef37: a6 ec       ..
     beq cef4d                                                         ; ef39: f0 12       ..
-    jsr sub_cf02a                                                     ; ef3b: 20 2a f0     *.
+    jsr test_key_x                                                    ; ef3b: 20 2a f0     *.
     bmi cef50                                                         ; ef3e: 30 10       0.
     cpx l00ec                                                         ; ef40: e4 ec       ..
 ; &ef42 referenced 1 time by &ef52
@@ -10405,7 +10406,7 @@ le5b4 = le5b3+1
 .cefe9
     ldx l00ed                                                         ; efe9: a6 ed       ..
     beq ceff8                                                         ; efeb: f0 0b       ..
-    jsr sub_cf02a                                                     ; efed: 20 2a f0     *.
+    jsr test_key_x                                                    ; efed: 20 2a f0     *.
     stx l00ed                                                         ; eff0: 86 ed       ..
     bmi ceff8                                                         ; eff2: 30 04       0.
     ldx #0                                                            ; eff4: a2 00       ..
@@ -10429,7 +10430,7 @@ le5b4 = le5b3+1
 
 ; &f00f referenced 1 time by &ef0b
 .cf00f
-    jsr sub_cf02a                                                     ; f00f: 20 2a f0     *.
+    jsr test_key_x                                                    ; f00f: 20 2a f0     *.
 ; &f012 referenced 1 time by &effa
 .cf012
     lda l00ec                                                         ; f012: a5 ec       ..
@@ -10456,7 +10457,7 @@ le5b4 = le5b3+1
     rts                                                               ; f029: 60          `
 
 ; &f02a referenced 7 times by &da12, &ef1d, &ef2b, &ef3b, &efed, &f00f, &f0d4
-.sub_cf02a
+.test_key_x
     ; On Entry:
     ;     X is an input
     ; On Exit:
@@ -10483,6 +10484,8 @@ le5b4 = le5b3+1
     ;     V: &f00f -> &ef01 rts
     ;     V: &f0d4 -> &f134 rts -> &ef01 rts
     ; Disable keyboard auto-scanning
+    ; Test whether the key whose internal key number is in X is pressed (reading the
+    ; keyboard directly: bit 7 of the System VIA's port A is set if it is)
     ldy #3                                                            ; f02a: a0 03       ..
     sty system_via_register_b                                         ; f02c: 8c 40 fe    .@.
     ; Make bits 0 to 6 of System VIA port A outputs, and bit 7 an input
@@ -10616,7 +10619,7 @@ le5b4 = le5b3+1
 .cf0d1
     txa                                                               ; f0d1: 8a          .
     bpl cf0d9                                                         ; f0d2: 10 05       ..
-    jsr sub_cf02a                                                     ; f0d4: 20 2a f0     *.
+    jsr test_key_x                                                    ; f0d4: 20 2a f0     *.
     bcs cf12e                                                         ; f0d7: b0 55       .U
 ; &f0d9 referenced 1 time by &f0d2
 .cf0d9
@@ -13727,8 +13730,8 @@ endsection
 ;     l0367:                                    7
 ;     l0810:                                    7
 ;     return_52:                                7
-;     sub_cf02a:                                7
 ;     system_via_ifr:                           7
+;     test_key_x:                               7
 ;     OSNEWL:                                   6
 ;     acia_control_or_status:                   6
 ;     cc5a8:                                    6
@@ -16836,7 +16839,6 @@ endsection
 ;     sub_cee7a
 ;     sub_ceead
 ;     sub_cf01f
-;     sub_cf02a
 ;     sub_cf055
 ;     sub_cf058
 ;     sub_cf065

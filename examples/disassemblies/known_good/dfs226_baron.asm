@@ -4145,6 +4145,7 @@ nmi_XXX5 = c0d1f+1
 .c93e6
     ; On Entry:
     ;     l00cd is an input
+    ; Increment l0f04 (2 digits, BCD)
     lda l0f04                                                         ; 93e6: ad 04 0f    ...
     clc                                                               ; 93e9: 18          .
     sed                                                               ; 93ea: f8          .
@@ -8250,6 +8251,7 @@ nmi_XXX5 = c0d1f+1
 .sub_cac4e
     ; On Entry:
     ;     l00a8 and l00a9 are inputs
+    ; Increment l00a8 (4 digits, BCD)
     sed                                                               ; ac4e: f8          .
     clc                                                               ; ac4f: 18          .
     lda l00a8                                                         ; ac50: a5 a8       ..

@@ -27,6 +27,19 @@ the code that sets it up, as for VDU sequences), e.g.:
   port A all outputs') and timers ('Start User VIA timer 1 at 10000
   (counting down at 1 MHz)').
 
+The System VIA's port A is the slow data bus, which the keyboard and the
+sound chip are on. A byte stored there and then sent to the sound chip (the
+latch's line 0 set low) is described as the SN76489 takes it, e.g. 'Silence
+tone 1 (sound chip byte &9F)' (see sound_chip_text()); a key's internal
+number stored there and read back (with keyboard auto-scanning off, bit 7
+is set if it's pressed) as "Is the 'SPACE' key pressed? (reading the
+keyboard directly)". A routine that does either with a register it's
+called with (see _hardware_routine()) gets a comment after its label ('Write
+A to the sound chip (SN76489)', 'Test whether the key whose internal key
+number is in X is pressed ...') and a name ('write_a_to_sound_chip',
+'test_key_x'), and each call to it with the register known gets the
+comment for that value.
+
 add_bit_names() also says what the bits of the VIAs' interrupt flag
 registers are, for loops that wait for one: 'Wait until bit 1 of
 system_via_ifr is set (vertical sync)' (see waits.add_bit_names()).
@@ -42,12 +55,16 @@ C0 and C1) is remembered only through a straight run of code (see
 Cpu6502.straight_runs()) up to a JSR.
 """
 
+import classification
 import config
 import disassembly
+import movemanager
+import recognise
 import session
 import utils
 import waits
 from align import Align
+import memorymanager
 from memorymanager import BinaryAddr, BinaryLocation
 from acornosbyte import ula_control_text
 
@@ -61,7 +78,7 @@ SYSTEM_VIA = 0xfe40
 USER_VIA = 0xfe60
 
 # The VIAs' registers (offsets from their base addresses) that are described
-_ORB, _DDRB, _DDRA = 0x0, 0x2, 0x3
+_ORB, _ORA, _DDRB, _DDRA, _ORA_NH = 0x0, 0x1, 0x2, 0x3, 0xf
 _T1C_L, _T1C_H, _T1L_L, _T1L_H, _T2C_L, _T2C_H = 0x4, 0x5, 0x6, 0x7, 0x8, 0x9
 _ACR, _IFR, _IER = 0xb, 0xd, 0xe
 
@@ -69,6 +86,13 @@ _ACR, _IFR, _IER = 0xb, 0xd, 0xe
 # 65C02's STZ, which stores 0), and the register each stores
 _STORES = {0x8d: "a", 0x8e: "x", 0x8c: "y", 0x9c: None}
 _JSR = 0x20
+
+# The reads of an absolute address (LDA, LDX, LDY, BIT, CMP)
+_READS = (0xad, 0xae, 0xac, 0x2c, 0xcd)
+
+# The most instructions in a routine that writes to the sound chip or
+# tests a key that's followed (see _walk())
+_MAX_WALK = 40
 
 # The physical colours (0-7, then 8-15 flashing between two)
 _COLOURS = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
@@ -98,6 +122,163 @@ def add_bit_names():
         meanings = dict(enumerate(names))
         meanings[7] = "any enabled interrupt"
         waits.add_bit_names(via + _IFR, meanings)
+
+
+def sound_chip_text(value):
+    """What writing a byte to the SN76489 sound chip does, e.g. 'Silence
+    tone 1 (sound chip byte &9F)'. A byte with bit 7 set picks a register
+    (bits 5-6: tone 1, 2 or 3, or the noise; bit 4: its volume, or its
+    pitch, or for the noise its kind) and sets it, or its low 4 bits, from
+    bits 0-3 (the volume as an attenuation: 0 loudest, 15 silent); one with
+    bit 7 clear sets the high 6 bits of the last tone pitch picked."""
+    hex2 = config.get_assembler().hex2
+    channel = ("tone 1", "tone 2", "tone 3", "the noise")[(value >> 5) & 3]
+    data = value & 15
+    if not value & 0x80:
+        text = "Set the high 6 bits of the pitch to {0}".format(value & 0x3f)
+    elif value & 0x10:
+        if data == 15:
+            text = "Silence {0}".format(channel)
+        else:
+            text = "Set {0}'s volume to {1} out of 15".format(channel, 15 - data)
+            text = text[0].upper() + text[1:]
+    elif channel == "the noise":
+        rate = ("the high rate", "the medium rate", "the low rate", "tone 3's frequency")[data & 3]
+        text = "Set the noise to {0} noise at {1}".format("white" if data & 4 else "periodic", rate)
+    else:
+        text = "Set the low 4 bits of {0}'s pitch to {1}".format(channel, data)
+    return "{0} (sound chip byte {1})".format(text, hex2(value))
+
+
+def key_text(key):
+    """The comment for testing a key by its internal key number (as the
+    keyboard is scanned directly, through the System VIA's port A), e.g.
+    "Is the 'SPACE' key pressed? (reading the keyboard directly)"; or None
+    if its name isn't known."""
+    from acornosbyte import key_name
+    name = key_name((key & 0x7f) ^ 0xff)
+    if not name.startswith("'"):
+        return None
+    return "Is the {0} key pressed? (reading the keyboard directly)".format(name)
+
+
+def _is_port_a(address):
+    """Whether address is the System VIA's port A (with or without
+    handshake), which the keyboard and the sound chip are on."""
+    return address in (SYSTEM_VIA + _ORA, SYSTEM_VIA + _ORA_NH)
+
+
+def _walk(cpu, start):
+    """Follow the routine at start (a binary address) to its RTS, for
+    _hardware_routine(), keeping track of where each register's value came
+    from: ('entry', register) for a register as the routine was called
+    with it, ('const', value) for an immediate, or None. Returns [(what:
+    'store' or 'read', address, value, binary address)] for each store to
+    or read from an absolute or zero page address (not indexed), or None if
+    the routine does something it can't follow (a forward branch, a JSR, a
+    JMP, more than _MAX_WALK instructions). A backward branch (a delay) is
+    taken as falling through, and a register it changes isn't known."""
+    regs = {r: ("entry", r) for r in "axy"}
+    stack = []
+    memory = {}
+    effects = []
+    binary_addr = start
+    memory_binary = session.current().memory.binary
+    for _ in range(_MAX_WALK):
+        c = classification.get_classification(binary_addr)
+        if not isinstance(c, cpu.Opcode):
+            return None
+        mnemonic = c.mnemonic.lower()
+        template = c.instruction_template.upper()
+        plain = c.operand_length in (1, 2) and "#" not in template and "(" not in template and "," not in template
+        operand = None
+        if c.operand_length in (1, 2):
+            operand = memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8 if c.operand_length == 2 else 0)
+        if mnemonic in ("lda", "ldx", "ldy"):
+            if "#" in template:
+                regs[mnemonic[2]] = ("const", operand)
+            elif plain:
+                effects.append(("read", operand, None, binary_addr))
+                regs[mnemonic[2]] = memory.get(operand)
+            else:
+                regs[mnemonic[2]] = None
+        elif mnemonic in ("sta", "stx", "sty", "stz"):
+            if not plain:
+                return None
+            value = ("const", 0) if mnemonic == "stz" else regs[mnemonic[2]]
+            effects.append(("store", operand, value, binary_addr))
+            memory[operand] = value
+        elif mnemonic in ("tax", "tay", "txa", "tya"):
+            regs[mnemonic[2]] = regs[mnemonic[1]]
+        elif mnemonic == "pha":
+            stack.append(regs["a"])
+        elif mnemonic == "php":
+            stack.append(None)
+        elif mnemonic in ("pla", "plp"):
+            if not stack:
+                return None
+            value = stack.pop()
+            if mnemonic == "pla":
+                regs["a"] = value
+        elif mnemonic in ("nop", "sei", "cli", "clc", "sec", "cld", "sed", "clv"):
+            pass
+        elif mnemonic in ("bit", "cmp", "cpx", "cpy"):
+            if plain:
+                effects.append(("read", operand, None, binary_addr))
+        elif mnemonic in ("and", "ora", "eor", "adc", "sbc"):
+            if plain:
+                effects.append(("read", operand, None, binary_addr))
+            regs["a"] = None
+        elif mnemonic in ("asl", "lsr", "rol", "ror", "inc", "dec"):
+            if c.operand_length == 0:
+                regs["a"] = None
+            elif plain:
+                memory[operand] = None
+        elif mnemonic in ("inx", "dex"):
+            regs["x"] = None
+        elif mnemonic in ("iny", "dey"):
+            regs["y"] = None
+        elif mnemonic in ("bne", "beq", "bpl", "bmi", "bcc", "bcs", "bvc", "bvs"):
+            target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+            if target is None or target > binary_addr:
+                return None
+        elif mnemonic == "rts":
+            return effects
+        else:
+            return None
+        binary_addr += c.length()
+    return None
+
+
+def _hardware_routine(cpu, start):
+    """What the routine at start does with the hardware, if it's one of: a
+    routine that writes a register's value as it's called with to the sound
+    chip (to the System VIA's port A, then sets the sound chip's write
+    enable low, then high: the addressable latch's line 0), as ('sound',
+    the register); or one that tests a key, by its internal key number in
+    a register, by writing it to port A with keyboard auto-scanning off
+    (line 3 low) and reading port A (bit 7 is set if it's pressed), as
+    ('key', the register). Else None."""
+    effects = _walk(cpu, start)
+    if effects is None:
+        return None
+    port_a = None
+    latch = []
+    auto_scan_off = False
+    for k, (what, address, value, _) in enumerate(effects):
+        if what == "store" and _is_port_a(address) and value is not None and value[0] == "entry" and port_a is None:
+            port_a = (k, value[1])
+        elif what == "store" and address == SYSTEM_VIA + _ORB and value is not None and value[0] == "const":
+            latch.append((k, value[1] & 15))
+            if value[1] & 15 == 3:
+                auto_scan_off = True
+        elif what == "read" and _is_port_a(address) and port_a is not None and auto_scan_off:
+            return "key", port_a[1]
+    if port_a is not None:
+        after = [v for k, v in latch if k > port_a[0]]
+        if 0 in after and 8 in after[after.index(0):]:
+            return "sound", port_a[1]
+    return None
 
 
 def colour_name(colour):
@@ -272,6 +453,9 @@ def comment_hardware():
         crtc_register = crtc_store = None
         timer_lows = {}
         c0 = c1 = None
+        # (And the last value stored to the System VIA's port A, with the
+        # store's index in the run and register, or None)
+        port_a = None
         for k, binary_addr in enumerate(run):
             opcode = memory_binary[binary_addr]
             if opcode == _JSR:
@@ -279,6 +463,7 @@ def comment_hardware():
                 crtc_register = crtc_store = None
                 timer_lows = {}
                 c0 = c1 = None
+                port_a = None
                 continue
             if opcode not in _STORES:
                 continue
@@ -313,7 +498,13 @@ def comment_hardware():
             elif address & 0xfff0 in _VIA_NAMES:
                 via, offset = address & 0xfff0, address & 0xf
                 name = _VIA_NAMES[via]
-                if offset == _ORB:
+                if offset in (_ORA, _ORA_NH) and via == SYSTEM_VIA:
+                    port_a = (value, k, register)
+                    # (A key's number, then a read of port A: a key test)
+                    if value is not None and any(memory_binary[later] in _READS and _is_port_a(
+                            memory_binary[later + 1] + 256 * memory_binary[later + 2]) for later in run[k + 1:k + 3]):
+                        text = key_text(value)
+                elif offset == _ORB:
                     if via == SYSTEM_VIA and value is not None:
                         line, high = value & 7, (value >> 3) & 1
                         if line == 4:
@@ -321,6 +512,11 @@ def comment_hardware():
                         elif line == 5:
                             c1 = high
                         text = latch_text(value, c0, c1, hex4)
+                        if line == 0 and not high and port_a is not None and port_a[0] is not None:
+                            # (A byte on port A, then the sound chip's
+                            # write enable low: the byte goes to the chip)
+                            text = sound_chip_text(port_a[0])
+                            also.append(port_a[1:])
                         if line in (4, 5) and effects and effects[-1][2] == 9 - line and c0 is not None and c1 is not None:
                             # (The other of C0 and C1 set by the store
                             # before: one comment for both, before that
@@ -363,3 +559,77 @@ def comment_hardware():
                 boundary = k
         for start, text, _ in effects:
             comment(run[start], text)
+    _comment_hardware_routines(cpu, comment)
+
+
+def _comment_hardware_routines(cpu, comment):
+    """Comment the routines that write to the sound chip or test a key (see
+    _hardware_routine()), after their labels, give them names
+    ('write_a_to_sound_chip', 'test_key_x'), and comment each call to one
+    where the register is known with what it does: e.g. 'Silence tone 1
+    (sound chip byte &9F)' or "Is the 'SPACE' key pressed? (reading the
+    keyboard directly)", before the code that sets the register (see
+    comment_hardware())."""
+    moves = session.current().moves.move_id_for_binary_addr
+    classifications = session.current().classifications.classifications
+    calls = {}
+    for range_start, range_end in memorymanager.loaded_ranges():
+        binary_addr = range_start
+        while binary_addr < range_end:
+            c = classifications[binary_addr]
+            if not isinstance(c, cpu.Opcode):
+                binary_addr += 1
+                continue
+            if c.mnemonic.lower() == "jsr" and cpu.cpu_states[binary_addr] is not None:
+                target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+                if target is not None:
+                    calls.setdefault(target, []).append(binary_addr)
+            binary_addr += c.length()
+    for target, callers in sorted(calls.items()):
+        routine = _hardware_routine(cpu, target)
+        if routine is None:
+            continue
+        kind, register = routine
+        if kind == "sound":
+            text = "Write {0} to the sound chip (SN76489)".format(register.upper())
+            name = "write_{0}_to_sound_chip".format(register)
+        else:
+            text = "Test whether the key whose internal key number is in {0} is pressed (reading the keyboard directly: bit 7 of the System VIA's port A is set if it is)".format(register.upper())
+            name = "test_key_{0}".format(register)
+        disassembly.comment_binary(BinaryLocation(BinaryAddr(target), moves[target]), text, word_wrap=True,
+                                   indent=1, align=Align.AFTER_LABEL, auto_generated=True)
+        recognise.add_routine_name(target, name)
+        for caller in callers:
+            state = cpu.state_before(caller)
+            value = state[register].value
+            if value is None:
+                continue
+            call_text = sound_chip_text(value) if kind == "sound" else key_text(value)
+            if call_text is None:
+                continue
+            comment(_setup_start(cpu, caller, state[register]), call_text)
+
+
+def _setup_start(cpu, binary_addr, value):
+    """Where the code that sets up a register for the instruction at
+    binary_addr starts: the instruction that loaded it with an immediate,
+    or last changed it (a RegState's previous_load_imm and
+    previous_adjust), if that's in the code just before it (back to a
+    label, or a JSR, at most 8 instructions); otherwise binary_addr."""
+    wanted = {value.previous_load_imm, value.previous_adjust} - {None}
+    labels = session.current().labels.labels
+    start = binary_addr
+    at = binary_addr
+    for _ in range(8):
+        if movemanager.b2r(BinaryAddr(at)) in labels and at != binary_addr:
+            break
+        before = cpu._before(at)
+        if before is None:
+            break
+        c = classification.get_classification(before)
+        if c.mnemonic.lower() in ("jsr", "rts", "rti", "jmp", "brk"):
+            break
+        at = before
+        if at in wanted:
+            start = at
+    return start

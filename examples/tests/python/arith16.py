@@ -9,9 +9,10 @@ name its bytes' labels share, e.g. 'dest' for 'dest_lo' and 'dest_hi',
 'values_high,X', unless that's a label somewhere else ('speed'); and with
 byte_names(), 'total' for 'total_fraction', 'total_pixels' and
 'total_screens', and 'big' for 'big_top', 'big_middle' and 'big_bottom'
-(high byte first). There's no
-comment in decimal mode, through a pointer, with the carry not known, or
-with the same byte twice in a number."""
+(high byte first). In decimal mode, the numbers are in binary-coded
+decimal ('Increment ptr (4 digits, BCD)', see bcd_arithmetic). There's no
+comment through a pointer, with the carry not known, or with the same byte
+twice in a number."""
 
 from commands import *
 
