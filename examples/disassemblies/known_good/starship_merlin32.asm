@@ -8,6 +8,16 @@
 
 ; Constants
 inkey_key_delete                        equ 166
+inkey_key_f0                            equ 223
+inkey_key_f1                            equ 142
+inkey_key_f2                            equ 141
+inkey_key_f3                            equ 140
+inkey_key_f4                            equ 235
+inkey_key_f5                            equ 139
+inkey_key_f6                            equ 138
+inkey_key_f7                            equ 233
+inkey_key_f8                            equ 137
+inkey_key_f9                            equ 136
 osbyte_acknowledge_escape               equ 126
 osbyte_flush_buffer_class               equ 15
 osbyte_inkey                            equ 129
@@ -3624,6 +3634,7 @@ unused46
     dfb $ea, $ea, $ea                                                 ; 3546: ea ea ea    ... :2446[1]
 
 pause_game
+    ; Wait until the 'DELETE' key is pressed
     ldx #inkey_key_delete                                             ; 3549: a2 a6       ..  :2449[1]   ; X=inkey key value
     ldy #$a6                                                          ; 354b: a0 a6       ..  :244b[1]
     lda #osbyte_inkey                                                 ; 354d: a9 81       ..  :244d[1]
@@ -7274,16 +7285,16 @@ plot_line_of_underscores_at_y_loop
     rts                                                               ; 5165: 60          `   :4065[1]
 
 combat_preparation_screen_key_table
-    dfb $df                                                           ; 5166: df          .   :4066[1]
-    dfb $8e                                                           ; 5167: 8e          .   :4067[1]
-    dfb $8d                                                           ; 5168: 8d          .   :4068[1]
-    dfb $8c                                                           ; 5169: 8c          .   :4069[1]
-    dfb $eb                                                           ; 516a: eb          .   :406a[1]
-    dfb $8b                                                           ; 516b: 8b          .   :406b[1]
-    dfb $8a                                                           ; 516c: 8a          .   :406c[1]
-    dfb $e9                                                           ; 516d: e9          .   :406d[1]
-    dfb $89                                                           ; 516e: 89          .   :406e[1]
-    dfb $88                                                           ; 516f: 88          .   :406f[1]
+    dfb inkey_key_f0                                                  ; 5166: df          .   :4066[1]
+    dfb inkey_key_f1                                                  ; 5167: 8e          .   :4067[1]
+    dfb inkey_key_f2                                                  ; 5168: 8d          .   :4068[1]
+    dfb inkey_key_f3                                                  ; 5169: 8c          .   :4069[1]
+    dfb inkey_key_f4                                                  ; 516a: eb          .   :406a[1]
+    dfb inkey_key_f5                                                  ; 516b: 8b          .   :406b[1]
+    dfb inkey_key_f6                                                  ; 516c: 8a          .   :406c[1]
+    dfb inkey_key_f7                                                  ; 516d: e9          .   :406d[1]
+    dfb inkey_key_f8                                                  ; 516e: 89          .   :406e[1]
+    dfb inkey_key_f9                                                  ; 516f: 88          .   :406f[1]
 ; A table of 4 bytes, indexed by X (0 to 3), read at $41a9
 game_options
 option_sound
@@ -7372,6 +7383,7 @@ wait_for_return
     ldx #1                                                            ; 52bd: a2 01       ..  :41bd[1]
     ldy #0                                                            ; 52bf: a0 00       ..  :41bf[1]
     jsr OSBYTE                                                        ; 52c1: 20 f4 ff     .. :41c1[1]   ; Flush input buffers (X non-zero)
+    ; Wait until '`' or RETURN is typed
 wait_for_return_loop
     lda #osbyte_inkey                                                 ; 52c4: a9 81       ..  :41c4[1]
     ldx #$32                                                          ; 52c6: a2 32       .2  :41c6[1]
@@ -7460,6 +7472,7 @@ get_keypress
     jsr OSBYTE                                                        ; 5354: 20 f4 ff     .. :4254[1]   ; Clear escape condition and perform escape effects
     lda #$0a                                                          ; 5357: a9 0a       ..  :4257[1]
     sta x_pixels                                                      ; 5359: 85 7a       .z  :4259[1]
+    ; Test the 10 keys in the table at combat_preparation_screen_key_table
 check_next_key
     dec x_pixels                                                      ; 535b: c6 7a       .z  :425b[1]
     bmi get_keypress                                                  ; 535d: 30 df       0.  :425d[1]
@@ -8004,6 +8017,7 @@ finished_the_frontiers
     lda #$62                                                          ; 5932: a9 62       .b  :4832[1]
     sta screen_start_high                                             ; 5934: 85 79       .y  :4834[1]
     jsr plot_stars                                                    ; 5936: 20 24 1d     $. :4836[1]
+    ; Wait until RETURN is typed
 wait_for_return_in_frontiers
     inc rnd_1                                                         ; 5939: ee d1 1c    ... :4839[1]
     sei                                                               ; 593c: 78          x   :483c[1]

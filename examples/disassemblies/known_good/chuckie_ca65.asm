@@ -1678,6 +1678,8 @@ rnd:
     ; On Entry:
     ;     C is an input
     ;     rndseed, rndseed + 1, rndseed + 2 and rndseed + 3 are inputs
+    ; Step the random number generator in rndseed to rndseed + 3 (a 32-bit shift
+    ; register)
     lda rndseed                                                       ; 1aa4: a5 66       .f
     and #$48                                                          ; 1aa6: 29 48       )H
     adc #$38                                                          ; 1aa8: 69 38       i8
@@ -5250,6 +5252,7 @@ choosekeys:
 waitforkey:
     ; On Entry:
     ;     keys, read and read + 1 are inputs
+    ; Wait until a key is pressed
     lda #osbyte_scan_keyboard                                         ; 305c: a9 79       .y  :095c[1]
     ldx #(255 - inkey_key_shift) ^ 128                                ; 305e: a2 80       ..  :095e[1]   ; X=internal key number EOR 128
     jsr OSBYTE                                                        ; 3060: 20 f4 ff     .. :0960[1]   ; Test for 'SHIFT' key pressed (X=128)

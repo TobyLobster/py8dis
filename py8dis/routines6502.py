@@ -15,6 +15,9 @@ recognise.py), on a line after its label (after its notes), e.g.
         ldy #8
     ...
 
+A random number generator (see random6502.py) is looked for first, and a
+subroutine that is one isn't tried otherwise.
+
 A subroutine is tried if it's called with JSR, its code (with the
 subroutines it calls) is at most MAX_ROUTINE_INSTRUCTIONS instructions,
 it has a shift or rotate and an ADC or SBC (as these calculations do), or
@@ -196,8 +199,10 @@ class Routines6502:
         self._routine_constants = {}
         self._routine_free = None
         recognised = {}
+        # (Random number generators, see random6502.py)
+        randoms = self.comment_random_routines(callees)
         for entry in sorted(callees):
-            if not self._routine_candidate(entry):
+            if entry in randoms or not self._routine_candidate(entry):
                 continue
             text = self._recognise_routine(entry)
             if text is not None:
@@ -546,7 +551,7 @@ class Routines6502:
     # ********************************************************************************************
     # Running a routine
 
-    def _run_routine(self, entry, values, rng, info):
+    def _run_routine(self, entry, values, rng, info, stop=None):
         """Run the subroutine at entry (a binary address) until it returns,
         with A, X and Y, and bytes of memory, as 'values' gives them (any
         other byte of memory it reads before writing, other than a table's
@@ -557,15 +562,17 @@ class Routines6502:
         address: (binary address, length)}). Returns what it leaves: {'A',
         'X', 'Y', and each byte of memory it read or wrote (not the stack's):
         its value}, or None if it meets something it can't follow (see
-        _Failed)."""
+        _Failed). With 'stop' (a binary address), the run ends when it gets
+        there (not in a subroutine it calls), as at an RTS: for a run of
+        code that isn't a subroutine (see random6502.py)."""
         try:
-            return self._run_routine_steps(entry, values, rng, info)
+            return self._run_routine_steps(entry, values, rng, info, stop)
         except (_TooLong, _LeftOut):
             return recognise.TOO_LONG
         except _Failed:
             return None
 
-    def _run_routine_steps(self, entry, values, rng, info):
+    def _run_routine_steps(self, entry, values, rng, info, stop=None):
         mem = {}
         inputs, written, names = info["inputs"], info["written"], info["names"]
         windows, pointer_uses = info["windows"], info["pointer_uses"]
@@ -808,7 +815,9 @@ class Routines6502:
                 raise _Failed()
             mnemonic, mode, operand, length, target = decoded
             next_pc = pc + length
-            if mnemonic in ("jsr", "jmp") and mode == mode_addr and operand in printers:
+            if pc == stop and depth == 0:
+                mnemonic = "rts"
+            elif mnemonic in ("jsr", "jmp") and mode == mode_addr and operand in printers:
                 info["prints"] = True
                 for char in printers[operand][0]:
                     printed.append(regs["a"] if char is None else char)

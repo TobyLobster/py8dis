@@ -536,6 +536,19 @@ def is_code(binary_addr):
         return False
     return c.is_code(binary_addr)
 
+def separate_byte(binary_addr):
+    """Make the byte at binary_addr a line of its own: a Byte of its own if
+    it isn't classified, else split from the classification it's in (see
+    split_classification()), for a comment or an expression of its own
+    (e.g. a byte of a table of keys, see waitloops6502.py, or of CRTC
+    registers, see acornhardware.py)."""
+    if not is_classified(binary_addr, 1):
+        add_classification(binary_addr, Byte(1))
+    else:
+        split_classification(binary_addr, warn=False)
+        split_classification(binary_addr + 1, warn=False)
+
+
 def split_classification(binary_addr, *, warn):
     """If e.g. a move boundary is in the middle of an instruction, then split the classification.
 

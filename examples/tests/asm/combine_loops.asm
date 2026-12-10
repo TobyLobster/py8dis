@@ -4,11 +4,10 @@
 ; sprite), with a count or index not known coming in ('X+1 bytes', '(dst)+Y',
 ; 'N bytes, N being count'), every 8th byte, a value (EOR, AND, ORA, and
 ; 'Invert' for EOR &FF), bytes masked with a value, a mask then OR, and sums
-; and exclusive-ORs into A or a byte of memory, and whole pages (the
-; pointer's high byte going up a page at a time). Not commented: a loop that
-; changes its pointer otherwise, a loop with a JSR, and one that uses a byte
-; twice.
-; Assemble with:
+; and exclusive-ORs into A or a byte of memory, whole pages (the pointer's
+; high byte going up a page at a time), and an index from memory. Not
+; commented: a loop that changes its pointer otherwise, a loop with a JSR,
+; and one that uses a byte twice. Assemble with:
 ;
 ;   acme -o ../orig/combine_loops.orig combine_loops.asm
 ;
@@ -137,6 +136,18 @@ loop15
     inc dst+1
     dex
     bne loop15
+
+    ; 11. An index from a byte of memory
+    jsr nothing
+    ldx #4
+loop16
+    ldy count
+    lda (src),y
+    eor (dst),y
+    sta (dst),y
+    inc count
+    dex
+    bne loop16
 
     ; Not commented: the pointer changes, a JSR, a byte twice
     ldy #0

@@ -40,6 +40,11 @@ number is in X is pressed ...') and a name ('write_a_to_sound_chip',
 'test_key_x'), and each call to it with the register known gets the
 comment for that value.
 
+A loop that sets CRTC registers from a table (see _comment_crtc_tables())
+gets e.g. 'Set CRTC registers 0 to 13 from the table at l3494', and each
+byte of the table says what it sets, e.g. 'Set the characters displayed
+per row to 40 (CRTC register 1)'.
+
 add_bit_names() also says what the bits of the VIAs' interrupt flag
 registers are, for loops that wait for one: 'Wait until bit 1 of
 system_via_ifr is set (vertical sync)' (see waits.add_bit_names()).
@@ -65,8 +70,14 @@ import utils
 import waits
 from align import Align
 import memorymanager
-from memorymanager import BinaryAddr, BinaryLocation
+from binaryaddrtype import BinaryAddrType
+from memorymanager import BinaryAddr, BinaryLocation, RuntimeAddr
 from acornosbyte import ula_control_text
+
+# The longest loop (in bytes) that sets CRTC registers from a table (see
+# _comment_crtc_tables()), and the most times round it's followed
+_MAX_CRTC_LOOP = 40
+_MAX_CRTC_ROUNDS = 32
 
 # The hardware's addresses
 CRTC_ADDRESS = 0xfe00
@@ -560,6 +571,138 @@ def comment_hardware():
         for start, text, _ in effects:
             comment(run[start], text)
     _comment_hardware_routines(cpu, comment)
+    _comment_crtc_tables(cpu)
+
+
+def _comment_crtc_tables(cpu):
+    """Comment each loop that sets CRTC registers from a table (up to
+    _MAX_CRTC_LOOP bytes, with stores to the CRTC's address and data
+    registers and a load at an index), e.g. 'Set CRTC registers 0 to 13
+    from the table at l3494' (or '... (their numbers from the table at
+    ...)', or 'from the table of registers and values at ...' for each
+    register's number then its value), and each byte of the table with what
+    it sets, e.g. 'Set the characters displayed per row to 32 (CRTC
+    register 1)'. Only for registers the 6845 has (0 to 17). The loop is
+    followed (with Prints6502._follow(), from what's known coming in) until
+    it leaves; each value stored to the data register must be the byte of
+    the binary read last before it (as loaded, if the program changes it,
+    which the comment says)."""
+    from acorn import _crtc_description
+    from prints6502 import _Unknown
+    if not hasattr(cpu, "_written"):
+        cpu._written = cpu._written_addresses()
+    if not hasattr(cpu, "print_routines"):
+        cpu.print_routines = session.current().extras.get("print_routines", {})
+    memory_binary = session.current().memory.binary
+    moves = session.current().moves.move_id_for_binary_addr
+    done = set()
+    for start, end in sorted(cpu._loops_calling(None, _MAX_CRTC_LOOP, called=True, needs_call=False), key=lambda loop: loop[0] - loop[1]):
+        instructions = cpu._instructions(start, end)
+        stores = {_operand(b, c) for b, c in instructions if c.mnemonic.lower() in ("sta", "stx", "sty") and _plain(c)}
+        indexed = any(c.mnemonic.lower() in ("lda", "ldx", "ldy") and c.operand_length == 2
+                      and c.instruction_template.upper().endswith((",X", ",Y")) for _, c in instructions)
+        if not (CRTC_ADDRESS in stores and CRTC_DATA in stores and indexed) or start in done:
+            continue
+        region = {b for b, _ in instructions}
+        state = cpu._state_coming_in(start)
+        if state is None or cpu._called(start, region):
+            continue
+        recent = []
+        sets = []
+        selected = [None]
+        changed = set()
+        # (The bytes the loop reads at addresses it names, not at an index:
+        # its variables, which aren't taken as they're loaded)
+        named = {_operand(b, c) for b, c in instructions if _plain(c)}
+
+        def read_hook(address, memory):
+            if address not in memory and address not in named:
+                binary_addr, _ = movemanager.r2b(RuntimeAddr(address))
+                if binary_addr is not None and memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+                    recent.append((address, memory_binary[binary_addr]))
+                    # (A table the program changes is taken as loaded)
+                    if address in cpu._written:
+                        changed.add(address)
+                        return memory_binary[binary_addr]
+            return None
+
+        def store_hook(address, value):
+            if address == CRTC_ADDRESS:
+                source = recent[-1][0] if recent and recent[-1][1] == value else None
+                selected[0] = (value, source)
+            elif address == CRTC_DATA:
+                source = recent[-1][0] if recent and recent[-1][1] == value else None
+                sets.append((selected[0], value, source))
+
+        known, memory = cpu._registers(state), cpu._stored_before(start)
+        cpu.follow_read_hook, cpu.follow_store_hook = read_hook, store_hook
+        previous = None
+        try:
+            for _ in range(_MAX_CRTC_ROUNDS):
+                cpu.follow_exit = None
+                cpu._follow(start, known, memory, region, None, again=True)
+                if cpu.follow_exit != "again" or cpu.follow_state == previous:
+                    break
+                previous = cpu.follow_state
+                known, memory = cpu.follow_state
+        except _Unknown:
+            continue
+        finally:
+            cpu.follow_read_hook = cpu.follow_store_hook = None
+        # (Each a register known, one the 6845 has (0 to 17), set to a byte
+        # of the table, each byte once)
+        if len(sets) < 2 or any(selected_ is None or selected_[0] is None or not 0 <= selected_[0] <= 17
+                                or value is None or source is None for selected_, value, source in sets):
+            continue
+        sources = [source for _, _, source in sets]
+        if len(set(sources)) != len(sources) or max(sources) - min(sources) >= 256:
+            continue
+        registers = [selected_[0] for selected_, _, _ in sets]
+        for (register, _), value, source in sets:
+            binary_addr, _ = movemanager.r2b(RuntimeAddr(source))
+            classification.separate_byte(binary_addr)
+            disassembly.comment_binary(BinaryLocation(BinaryAddr(binary_addr), moves[binary_addr]),
+                                       _crtc_description(register, value), align=Align.INLINE, auto_generated=True)
+        table = disassembly.get_label(RuntimeAddr(min(sources)), BinaryAddr(start), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        ordered = sorted(set(registers))
+        if ordered == list(range(ordered[0], ordered[-1] + 1)) and len(ordered) > 2:
+            numbers = "{0} to {1}".format(ordered[0], ordered[-1])
+        else:
+            numbers = ", ".join(str(r) for r in ordered[:-1]) + " and " + str(ordered[-1])
+        register_sources = [source for (_, source), _, _ in sets]
+        notes = []
+        what = "the table at"
+        if all(source is not None for source in register_sources) and len(set(register_sources)) == len(register_sources):
+            register_table = disassembly.get_label(RuntimeAddr(min(register_sources)), BinaryAddr(start),
+                                                   binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            if all(r + 1 == v for r, v in zip(register_sources, sources)):
+                # (Each register's number, then its value)
+                table, what = register_table, "the table of registers and values at"
+            else:
+                notes.append(utils.LazyString("their numbers from the table at %s", register_table))
+        read = [source for source in sources + register_sources if source is not None]
+        if changed & set(read) and cpu._stores_into(min(read), max(read)):
+            notes.append("as loaded: the program changes them")
+        text = utils.LazyString("Set CRTC registers %s from %s %s", numbers, what, table)
+        if notes:
+            text += utils.LazyString(" (" + "; ".join(["%s"] * len(notes)) + ")", *notes)
+        disassembly.comment_loop(BinaryAddr(start), text, cpu._state_coming_in(start) is not None)
+        done.add(start)
+
+
+def _operand(binary_addr, c):
+    """The address (or value) an instruction has as its operand."""
+    memory_binary = session.current().memory.binary
+    if c.operand_length == 1:
+        return memory_binary[binary_addr + 1]
+    return memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8)
+
+
+def _plain(c):
+    """Whether an instruction's operand is an address, not indexed or
+    indirect."""
+    template = c.instruction_template.upper()
+    return c.operand_length in (1, 2) and "#" not in template and "(" not in template and "," not in template
 
 
 def _comment_hardware_routines(cpu, comment):

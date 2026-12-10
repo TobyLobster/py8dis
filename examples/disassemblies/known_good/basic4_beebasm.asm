@@ -966,10 +966,12 @@ OSCLI   = &fff7
     rts                                                               ; 83d2: 60          `
 
 ; &83d3 referenced 2 times by &aa7a, &aad3
-.sub_c83d3
+.next_random
     ; On Entry:
     ;     C is an input
     ;     l000d, l000e, l000f, l0010 and l0011 are inputs
+    ; Step the random number generator in l000d to l0011, as BBC BASIC's RND does (32
+    ; steps of a 33-bit shift register), and set A to l000d
     ldy #2                                                            ; 83d3: a0 02       ..
 ; &83d5 referenced 1 time by &8407
 .c83d5
@@ -8037,7 +8039,7 @@ l8909 = l8826+227
     ; On Entry:
     ;     C is an input
     ;     l000d, l000e, l000f, l0010 and l0011 are inputs
-    jsr sub_c83d3                                                     ; aa7a: 20 d3 83     ..
+    jsr next_random                                                   ; aa7a: 20 d3 83     ..
 ; &aa7d referenced 1 time by &aaab
 .caa7d
     stz l002e                                                         ; aa7d: 64 2e       d.
@@ -8090,7 +8092,7 @@ l8909 = l8826+227
     lda (l0019),y                                                     ; aacd: b1 19       ..
     cmp #&28 ; '('                                                    ; aacf: c9 28       .(
     beq caa9a                                                         ; aad1: f0 c7       ..
-    jsr sub_c83d3                                                     ; aad3: 20 d3 83     ..
+    jsr next_random                                                   ; aad3: 20 d3 83     ..
     ldx #&0d                                                          ; aad6: a2 0d       ..
 ; &aad8 referenced 2 times by &a052, &b1d8
 .sub_caad8
@@ -12636,6 +12638,7 @@ save pydis_start, pydis_end
 ;     l0526:                   2
 ;     l0527:                   2
 ;     l0700:                   2
+;     next_random:             2
 ;     return_14:               2
 ;     return_16:               2
 ;     return_23:               2
@@ -12645,7 +12648,6 @@ save pydis_start, pydis_end
 ;     sub_c81bd:               2
 ;     sub_c8287:               2
 ;     sub_c828a:               2
-;     sub_c83d3:               2
 ;     sub_c8429:               2
 ;     sub_c8da8:               2
 ;     sub_c8fae:               2
@@ -14774,7 +14776,6 @@ save pydis_start, pydis_end
 ;     sub_c834f
 ;     sub_c83aa
 ;     sub_c83c2
-;     sub_c83d3
 ;     sub_c8429
 ;     sub_c8aa8
 ;     sub_c8d86

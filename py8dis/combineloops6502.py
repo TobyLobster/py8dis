@@ -478,7 +478,7 @@ class CombineLoops6502:
         kind, address = base
         if kind == "ptr":
             pointer = disassembly.get_label(RuntimeAddr(address), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-            text = utils.LazyString("(%s)%s%s", pointer, "" if index_name is None else "+" + self._name_text(index_name),
+            text = utils.LazyString("(%s)%s%s", pointer, "" if index_name is None else utils.LazyString("+%s", self._name_text(index_name)),
                                     "+{0}".format(lowest) if lowest else "")
         else:
             runtime = (address + lowest) & (0xff if address < 0x100 else 0xffff)
@@ -492,7 +492,8 @@ class CombineLoops6502:
         """A value not known coming in, as an index in a comment."""
         if isinstance(name, str):
             return name
-        return str(self._name(name, self._current))
+        # (A label, whose name isn't chosen until the output is made)
+        return self._name(name, self._current)
 
     def _combine_describe(self, follower, trial, start):
         """The comment for what a loop did (see the module's docs), or

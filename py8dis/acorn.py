@@ -507,6 +507,7 @@ def register_snippets():
     waitloops6502.add_input_call(0xfff4, acorninput.osbyte_input)
     waitloops6502.add_input_describer("character", acorninput.describe_typed)
     waitloops6502.add_input_describer("key", acorninput.describe_pressed)
+    waitloops6502.add_key_table_describer(acorninput.key_table_byte)
 
     # Tables of the 32 character rows' screen addresses: for the screen at
     # &3000, with &280 bytes a row (modes 0-2), and at &5800, with &140 (modes
@@ -1110,6 +1111,10 @@ def hardware(machine):
         # (And what the bits of the VIAs' interrupt flags mean, for loops
         # that wait for one, e.g. vertical sync)
         acornhardware.add_bit_names()
+        # (And reading the keyboard through the System VIA's port A, for
+        # loops that wait for a key, see acorninput.py)
+        for port_a in (0xfe4f, 0xfe41):
+            waitloops6502.add_input_port(port_a, acorninput.port_a_input)
 
 def add_oswrsc():
     """Name OSWRSC (&ffb3), which only the B+ and Master have, with its

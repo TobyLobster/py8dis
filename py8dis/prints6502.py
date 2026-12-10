@@ -440,6 +440,38 @@ class Prints6502:
                 binary_addr += c.length()
         return written
 
+    def _stores_into(self, low, high):
+        """Whether the code is known to store into the bytes from runtime
+        address low to high: at one of them (not indexed), or at an index
+        whose possible values the CPU state knows (see
+        Cpu6502._table_uses()), e.g. 'sta table,x' with X 0 to 3; not at an
+        index that isn't known, e.g. 'sta before - 1,y', which
+        _written_addresses() counts as writing the 256 bytes from it. For a
+        table that's read, to say the program changes it."""
+        stores = getattr(self, "_store_targets", None)
+        if stores is None:
+            stores = self._store_targets = set()
+            classifications = session.current().classifications.classifications
+            for range_start, range_end in memorymanager.loaded_ranges():
+                binary_addr = range_start
+                while binary_addr < range_end:
+                    c = classifications[binary_addr]
+                    if not isinstance(c, self.Opcode):
+                        binary_addr += 1
+                        continue
+                    mnemonic = c.mnemonic.lower()
+                    template = c.instruction_template.upper()
+                    if ((mnemonic in _STORES or mnemonic in _READ_MODIFY_WRITE) and c.operand_length in (1, 2) and "#" not in c.prefix
+                            and "(" not in template and not template.endswith((",X", ",Y"))):
+                        stores.add(_operand_address(binary_addr, c))
+                    binary_addr += c.length()
+            uses, _ = self._table_uses()
+            for base, table_uses in uses.items():
+                for _, _, values, kind in table_uses:
+                    if kind != "read":
+                        stores.update((base + value) & 0xffff for value in values)
+        return any(low <= address <= high for address in stores)
+
     def _stored_before(self, binary_addr):
         """What the code just before binary_addr stores in memory, as
         {runtime address: value}: the stores (STA, STX, STY or STZ, zero
@@ -591,6 +623,13 @@ class Prints6502:
             """The byte at a runtime address: stored while following, or in
             the binary as loaded if the code never writes it, or None."""
             address &= 0xffff
+            # (What reading some addresses gives, e.g. the keyboard, for a
+            # loop that waits for input, see waitloops6502.add_input_port())
+            hook = getattr(self, "follow_read_hook", None)
+            if hook is not None:
+                value = hook(address, memory)
+                if value is not None:
+                    return value
             if address in memory:
                 return memory[address]
             if address in self._written:
@@ -662,7 +701,13 @@ class Prints6502:
                 set_nz(value)
             elif mnemonic in _STORES:
                 value = 0 if mnemonic == "stz" else registers[mnemonic[2]]
-                memory[address_of(pc, c)] = value
+                address = address_of(pc, c)
+                memory[address] = value
+                # (Noted for some, e.g. the stores to the CRTC from a table,
+                # see acornhardware.py)
+                hook = getattr(self, "follow_store_hook", None)
+                if hook is not None:
+                    hook(address, value)
             elif mnemonic in ("tax", "tay", "txa", "tya"):
                 value = registers[mnemonic[1]]
                 registers[mnemonic[2]] = value
@@ -716,6 +761,30 @@ class Prints6502:
                         flags["c"], value = bool(a & 1), (a >> 1) | ((int(carry) << 7) if mnemonic == "ror" else 0)
                     registers["a"] = value
                     set_nz(value)
+            elif mnemonic in ("asl", "lsr", "rol", "ror"):
+                # (Of a byte of memory)
+                address = address_of(pc, c)
+                a, carry = read(address), flags["c"]
+                if a is None or (mnemonic in ("rol", "ror") and carry is None):
+                    memory[address] = flags["c"] = None
+                    set_nz(None)
+                else:
+                    if mnemonic in ("asl", "rol"):
+                        flags["c"], value = bool(a & 0x80), ((a << 1) & 0xff) | (int(carry) if mnemonic == "rol" else 0)
+                    else:
+                        flags["c"], value = bool(a & 1), (a >> 1) | ((int(carry) << 7) if mnemonic == "ror" else 0)
+                    memory[address] = value
+                    set_nz(value)
+            elif mnemonic == "bit":
+                a, n = registers["a"], operand_value(pc, c)
+                flags["z"] = None if a is None or n is None else (a & n) == 0
+                if "#" not in c.prefix:
+                    flags["n"] = None if n is None else n >= 0x80
+                    flags["v"] = None if n is None else bool(n & 0x40)
+            elif mnemonic in ("sei", "cli"):
+                pass
+            elif mnemonic == "clv":
+                flags["v"] = False
             elif mnemonic in ("clc", "sec"):
                 flags["c"] = mnemonic == "sec"
             elif mnemonic in ("cld", "sed"):
@@ -747,8 +816,12 @@ class Prints6502:
                 next_pc, _ = movemanager.r2b(RuntimeAddr(_operand_address(pc, c)))
             elif mnemonic == "jsr":
                 routine = _operand_address(pc, c)
-                if calls is not None and calls(routine, registers, flags):
-                    pass
+                done = calls(routine, registers, flags) if calls is not None else False
+                if done:
+                    # (A routine taken as done whose effects on memory
+                    # aren't known: nothing stored is known afterwards)
+                    if done == "opaque":
+                        memory.clear()
                 elif routine in self.print_routines:
                     for char in self.print_routines[routine][0]:
                         chars.append(registers["a"] if char is None else char)

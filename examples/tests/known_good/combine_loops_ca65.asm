@@ -30,9 +30,9 @@ loop_c2002:
     dey                                                               ; 2008: 88          .
     bpl loop_c2002                                                    ; 2009: 10 f7       ..
     ldy #0                                                            ; 200b: a0 00       ..
-    jsr sub_c20c5                                                     ; 200d: 20 c5 20     .
+    jsr sub_c20d7                                                     ; 200d: 20 d7 20     .
     ldy #8                                                            ; 2010: a0 08       ..
-    jsr sub_c20c5                                                     ; 2012: 20 c5 20     .
+    jsr sub_c20d7                                                     ; 2012: 20 d7 20     .
     ldy #$17                                                          ; 2015: a0 17       ..
     ldx #6                                                            ; 2017: a2 06       ..
     ; Exclusive-OR 6 bytes at (dst)+23 (every 8th byte) with $3c
@@ -50,16 +50,16 @@ loop_c2019:
     ldx #$0f                                                          ; 2027: a2 0f       ..
     ; Invert 16 bytes at table
 loop_c2029:
-    lda table,x                                                       ; 2029: bd d2 20    ..
+    lda table,x                                                       ; 2029: bd e4 20    ..
     eor #$ff                                                          ; 202c: 49 ff       I.
-    sta table,x                                                       ; 202e: 9d d2 20    ..
+    sta table,x                                                       ; 202e: 9d e4 20    ..
     dex                                                               ; 2031: ca          .
     bpl loop_c2029                                                    ; 2032: 10 f5       ..
     ldx #3                                                            ; 2034: a2 03       ..
     ; OR 4 bytes from table onto zpblock
 loop_c2036:
     lda zpblock,x                                                     ; 2036: b5 78       .x
-    ora table,x                                                       ; 2038: 1d d2 20    ..
+    ora table,x                                                       ; 2038: 1d e4 20    ..
     sta zpblock,x                                                     ; 203b: 95 78       .x
     dex                                                               ; 203d: ca          .
     bpl loop_c2036                                                    ; 203e: 10 f6       ..
@@ -94,7 +94,7 @@ loop_c205c:
     lda #0                                                            ; 2069: a9 00       ..
     ; Set A to the sum of 71 bytes from table (and the carries)
 loop_c206b:
-    adc return_1,x                                                    ; 206b: 7d d1 20    }.
+    adc return_1,x                                                    ; 206b: 7d e3 20    }.
     dex                                                               ; 206e: ca          .
     bne loop_c206b                                                    ; 206f: d0 fa       ..
     ldy #0                                                            ; 2071: a0 00       ..
@@ -109,7 +109,7 @@ loop_c2074:
 loop_c207b:
     lda sum                                                           ; 207b: a5 77       .w
     clc                                                               ; 207d: 18          .
-    adc table,x                                                       ; 207e: 7d d2 20    }.
+    adc table,x                                                       ; 207e: 7d e4 20    }.
     sta sum                                                           ; 2081: 85 77       .w
     dex                                                               ; 2083: ca          .
     bpl loop_c207b                                                    ; 2084: 10 f5       ..
@@ -125,61 +125,72 @@ c208a:
     inc l0073                                                         ; 2093: e6 73       .s
     dex                                                               ; 2095: ca          .
     bne c208a                                                         ; 2096: d0 f2       ..
-    ldy #0                                                            ; 2098: a0 00       ..
-    ldx #4                                                            ; 209a: a2 04       ..
-loop_c209c:
-    lda (src),y                                                       ; 209c: b1 70       .p  ; Offset Y=0
-    eor (dst),y                                                       ; 209e: 51 72       Qr
-    sta (dst),y                                                       ; 20a0: 91 72       .r
-    inc dst                                                           ; 20a2: e6 72       .r
-    dex                                                               ; 20a4: ca          .
-    bne loop_c209c                                                    ; 20a5: d0 f5       ..
-    ldy #7                                                            ; 20a7: a0 07       ..
-loop_c20a9:
-    lda (src),y                                                       ; 20a9: b1 70       .p
-    jsr return_2                                                      ; 20ab: 20 c4 20     .
-    eor (dst),y                                                       ; 20ae: 51 72       Qr
-    sta (dst),y                                                       ; 20b0: 91 72       .r
-    dey                                                               ; 20b2: 88          .
-    bpl loop_c20a9                                                    ; 20b3: 10 f4       ..
-    ldy #7                                                            ; 20b5: a0 07       ..
-loop_c20b7:
-    lda (src),y                                                       ; 20b7: b1 70       .p
-    eor (dst),y                                                       ; 20b9: 51 72       Qr
-    sta (dst),y                                                       ; 20bb: 91 72       .r
-    eor (mask),y                                                      ; 20bd: 51 74       Qt
-    sta (dst),y                                                       ; 20bf: 91 72       .r
-    dey                                                               ; 20c1: 88          .
-    bpl loop_c20b7                                                    ; 20c2: 10 f3       ..
+    jsr return_2                                                      ; 2098: 20 d6 20     .
+    ldx #4                                                            ; 209b: a2 04       ..
+    ; Exclusive-OR 4 bytes from (src)+count onto (dst)+count
+loop_c209d:
+    ldy count                                                         ; 209d: a4 76       .v
+    lda (src),y                                                       ; 209f: b1 70       .p
+    eor (dst),y                                                       ; 20a1: 51 72       Qr
+    sta (dst),y                                                       ; 20a3: 91 72       .r
+    inc count                                                         ; 20a5: e6 76       .v
+    dex                                                               ; 20a7: ca          .
+    bne loop_c209d                                                    ; 20a8: d0 f3       ..
+    ldy #0                                                            ; 20aa: a0 00       ..
+    ldx #4                                                            ; 20ac: a2 04       ..
+loop_c20ae:
+    lda (src),y                                                       ; 20ae: b1 70       .p  ; Offset Y=0
+    eor (dst),y                                                       ; 20b0: 51 72       Qr
+    sta (dst),y                                                       ; 20b2: 91 72       .r
+    inc dst                                                           ; 20b4: e6 72       .r
+    dex                                                               ; 20b6: ca          .
+    bne loop_c20ae                                                    ; 20b7: d0 f5       ..
+    ldy #7                                                            ; 20b9: a0 07       ..
+loop_c20bb:
+    lda (src),y                                                       ; 20bb: b1 70       .p
+    jsr return_2                                                      ; 20bd: 20 d6 20     .
+    eor (dst),y                                                       ; 20c0: 51 72       Qr
+    sta (dst),y                                                       ; 20c2: 91 72       .r
+    dey                                                               ; 20c4: 88          .
+    bpl loop_c20bb                                                    ; 20c5: 10 f4       ..
+    ldy #7                                                            ; 20c7: a0 07       ..
+loop_c20c9:
+    lda (src),y                                                       ; 20c9: b1 70       .p
+    eor (dst),y                                                       ; 20cb: 51 72       Qr
+    sta (dst),y                                                       ; 20cd: 91 72       .r
+    eor (mask),y                                                      ; 20cf: 51 74       Qt
+    sta (dst),y                                                       ; 20d1: 91 72       .r
+    dey                                                               ; 20d3: 88          .
+    bpl loop_c20c9                                                    ; 20d4: 10 f3       ..
 return_2:
     ; On Exit:
     ;     A and Y are preserved
-    rts                                                               ; 20c4: 60          `
+    rts                                                               ; 20d6: 60          `
 
-sub_c20c5:
+sub_c20d7:
     ; On Entry:
     ;     Y: 0 or 8
     ;     count, dst, dst+1, src and src+1 are inputs
-    ldx count                                                         ; 20c5: a6 76       .v
+    ldx count                                                         ; 20d7: a6 76       .v
     ; Exclusive-OR X+1 bytes from (src)+Y onto (dst)+Y
-loop_c20c7:
-    lda (dst),y                                                       ; 20c7: b1 72       .r
-    eor (src),y                                                       ; 20c9: 51 70       Qp
-    sta (dst),y                                                       ; 20cb: 91 72       .r
-    iny                                                               ; 20cd: c8          .
-    dex                                                               ; 20ce: ca          .
-    bpl loop_c20c7                                                    ; 20cf: 10 f6       ..
+loop_c20d9:
+    lda (dst),y                                                       ; 20d9: b1 72       .r
+    eor (src),y                                                       ; 20db: 51 70       Qp
+    sta (dst),y                                                       ; 20dd: 91 72       .r
+    iny                                                               ; 20df: c8          .
+    dex                                                               ; 20e0: ca          .
+    bpl loop_c20d9                                                    ; 20e1: 10 f6       ..
 return_1:
-    rts                                                               ; 20d1: 60          `
+    rts                                                               ; 20e3: 60          `
 
 ; A table of 71 bytes, indexed by X (1 to 71), read at $206b
 ; A table of 16 bytes, indexed by X (0 to 15), read at $2029, $2038 and $207e, and written at $202e
 table:
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 20d2: 00 00 00... ...
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 20e6: 00 00 00... ...
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 20fa: 00 00 00... ...
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                             ; 210e: 00 00 00... ...
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0                                   ; 2119: 00 00 00... ...
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 20e4: 00 00 00... ...
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 20f8: 00 00 00... ...
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  ; 210c: 00 00 00... ...
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                             ; 2120: 00 00 00... ...
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0                                   ; 212b: 00 00 00... ...
 pydis_end:
 
 
@@ -196,21 +207,22 @@ pydis_end:
 ;     loop_c206b
 ;     loop_c2074
 ;     loop_c207b
-;     loop_c209c
-;     loop_c20a9
-;     loop_c20b7
-;     loop_c20c7
+;     loop_c209d
+;     loop_c20ae
+;     loop_c20bb
+;     loop_c20c9
+;     loop_c20d9
 ;     return_1
 ;     return_2
-;     sub_c20c5
+;     sub_c20d7
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 290 bytes
-;     Code                     = 210 bytes (72%)
-;     Data                     = 80 bytes (28%)
+;     Total size (Code + Data) = 308 bytes
+;     Code                     = 228 bytes (74%)
+;     Data                     = 80 bytes (26%)
 ;
-;     Number of instructions   = 113
+;     Number of instructions   = 122
 ;     Number of data bytes     = 80 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 0 bytes

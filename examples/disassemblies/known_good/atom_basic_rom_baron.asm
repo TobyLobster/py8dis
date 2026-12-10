@@ -2016,6 +2016,8 @@ lc959 = cc958+1
     rts                                                               ; c985: 60          `
 
 .function_rnd
+    ; Step the random number generator in rnd_seed to rnd_seed+4, as BBC BASIC's RND
+    ; does (32 steps of a 33-bit shift register)
     ldy #&20 ; ' '                                                    ; c986: a0 20       .
 ; &c988 referenced 1 time by &c99b
 .loop_cc988
