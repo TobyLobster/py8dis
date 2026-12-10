@@ -225,6 +225,7 @@ TESTS = [
     ("acorn_vectors",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "the ways of setting an Acorn OS vector that acorn.py recognises"),
     ("acorn_vdu",                ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "VDU sequences written with OSWRCH, decoded by acorn.py"),
     ("acorn_fixes",              ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "acorn.bbc()'s comments: VDU 31 with the column from X and the row from A after X changes, and a table of character row offsets as words"),
+    ("acorn_hardware",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "a BBC Micro program's stores straight to the CRTC, video ULA, ROM select register and VIAs, commented by acorn.bbc()"),
     ("atom_test",                ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "an Acorn Atom program, with acorn.atom(): OS calls, what OSWRCH writes, #F7D1's string, kernel routines, a vector, the hardware"),
     ("atom_basic",               ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "an Acorn Atom BASIC program in an ATM file, listed by acorn.atom_basic_program(), with the machine code its LINK calls traced"),
     ("atom_hardware",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "an Acorn Atom program's writes to the 8255 (graphics mode, keyboard row, speaker, colour set) and tests of its inputs, commented by acorn.atom()"),

@@ -377,8 +377,10 @@ c8032
     ora l0d64                                                         // 803b: 0d 64 0d    .d.
     sta system_via_acr                                                // 803e: 8d 4b fe    .K.
     lda system_via_sr                                                 // 8041: ad 4a fe    .J.
+    // Clear System VIA interrupt flags: shift register
     lda #4                                                            // 8044: a9 04       ..
     sta system_via_ifr                                                // 8046: 8d 4d fe    .M.
+    // Disable System VIA interrupts: shift register
     sta system_via_ier                                                // 8049: 8d 4e fe    .N.
     ldy l0d65                                                         // 804c: ac 65 0d    .e.
     tya                                                               // 804f: 98          .
@@ -1135,6 +1137,7 @@ c84f6
 // $850f referenced 1 time by $83f2
 c850f
     sta l0d65                                                         // 850f: 8d 65 0d    .e.
+    // Enable System VIA interrupts: shift register
     lda #$84                                                          // 8512: a9 84       ..
     sta system_via_ier                                                // 8514: 8d 4e fe    .N.
     lda system_via_acr                                                // 8517: ad 4b fe    .K.
@@ -1886,6 +1889,7 @@ sub_c89a7
     pha                                                               // 89aa: 48          H
     tya                                                               // 89ab: 98          .
     pha                                                               // 89ac: 48          H
+    // Page in sideways ROM 0
     lda #0                                                            // 89ad: a9 00       ..
     sta romsel                                                        // 89af: 8d 30 fe    .0.
     jmp c80be                                                         // 89b2: 4c be 80    L..

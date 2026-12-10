@@ -519,7 +519,7 @@ class Delays6502:
         loops = [self._poll_once(body, branch, starting, v) for v in range(256)]
         if None not in loops:
             compares = any(c.mnemonic.lower() in ("cmp", "cpx", "cpy") for _, c in body)
-            return waits.describe_wait(loops, name, config.get_assembler().hex, compares)
+            return waits.describe_wait(loops, name, config.get_assembler().hex, compares, waits.bit_names(memory[0]))
         # (A compare with a register that isn't known)
         if len(body) == 1 and body[0][1].mnemonic.lower() in ("cmp", "cpx", "cpy") and branch in ("beq", "bne"):
             register = {"cmp": "a", "cpx": "x", "cpy": "y"}[body[0][1].mnemonic.lower()]

@@ -5776,6 +5776,7 @@ cd9fd
     stx l0284                                                         ; da00: 8e 84 02    ...
 ; $da03 referenced 1 time by $d9e4
 cda03
+    ; Make bits 0 to 3 of System VIA port B outputs, and bits 4 to 7 inputs
     ldx #$0f                                                          ; da03: a2 0f       ..
     stx system_via_ddrb                                               ; da05: 8e 42 fe    .B.
 ; $da08 referenced 1 time by $da0e
@@ -5861,10 +5862,12 @@ loop_cda6e
     jsr sub_cf055                                                     ; da7d: 20 55 f0     U.
 ; $da80 referenced 1 time by $da7b
 cda80
+    ; Enable System VIA interrupts: vertical sync, analogue conversion and timers 1 and 2
     ldx #$f2                                                          ; da80: a2 f2       ..
     stx system_via_ier                                                ; da82: 8e 4e fe    .N.
     ldx #4                                                            ; da85: a2 04       ..
     stx system_via_pcr                                                ; da87: 8e 4c fe    .L.
+    ; Set System VIA auxiliary control: timer 1 continuous, timer 2 counting pulses on PB6
     lda #$60 ; '`'                                                    ; da8a: a9 60       .`
     sta system_via_acr                                                ; da8c: 8d 4b fe    .K.
     lda #$0e                                                          ; da8f: a9 0e       ..
@@ -5876,6 +5879,7 @@ cda80
     inc l0277                                                         ; da9f: ee 77 02    .w.
 ; $daa2 referenced 1 time by $da9d
 cdaa2
+    ; Start System VIA timer 1
     lda #$27 ; '''                                                    ; daa2: a9 27       .'
     sta system_via_t1l_h                                              ; daa4: 8d 47 fe    .G.
     sta system_via_t1c_h                                              ; daa7: 8d 45 fe    .E.
@@ -5950,6 +5954,7 @@ loop_cdb19
     jsr osbyte159EntryPoint                                           ; db1b: 20 7f ee     ..
     dex                                                               ; db1e: ca          .
     bne loop_cdb19                                                    ; db1f: d0 f8       ..
+    ; Start System VIA timer 2 at 0 (counting down at 1 MHz)
     stx system_via_t2c_l                                              ; db21: 8e 48 fe    .H. ; X=0
     stx system_via_t2c_h                                              ; db24: 8e 49 fe    .I.
 ; $db27 referenced 1 time by $db14
@@ -6332,8 +6337,10 @@ cdd47
     ldy l0285                                                         ; dd56: ac 85 02    ...
     dey                                                               ; dd59: 88          .
     bne cdcf3                                                         ; dd5a: d0 97       ..
+    ; Clear User VIA interrupt flags: printer (CA1)
     lda #2                                                            ; dd5c: a9 02       ..
     sta user_via_ifr                                                  ; dd5e: 8d 6d fe    .m.
+    ; Disable User VIA interrupts: printer (CA1)
     sta user_via_ier                                                  ; dd61: 8d 6e fe    .n.
     ldx #3                                                            ; dd64: a2 03       ..
     jmp ce13a                                                         ; dd66: 4c 3a e1    L:.
@@ -6345,9 +6352,11 @@ cdd69
     rol                                                               ; dd6b: 2a          *
     rol                                                               ; dd6c: 2a          *
     bpl cddca                                                         ; dd6d: 10 5b       .[
+    ; Clear System VIA interrupt flags: timer 2
     lda #$20 ; ' '                                                    ; dd6f: a9 20       .
     ldx #0                                                            ; dd71: a2 00       ..
     sta system_via_ifr                                                ; dd73: 8d 4d fe    .M.
+    ; Start System VIA timer 2
     stx system_via_t2c_h                                              ; dd76: 8e 49 fe    .I.
 ; $dd79 referenced 1 time by $de28
 sub_cdd79
@@ -6406,6 +6415,7 @@ return_27
 ; $ddca referenced 1 time by $dd6d
 cddca
     bcc cde47                                                         ; ddca: 90 7b       .{
+    ; Clear System VIA interrupt flags: timer 1
     lda #$40 ; '@'                                                    ; ddcc: a9 40       .@
     sta system_via_ifr                                                ; ddce: 8d 4d fe    .M.
     lda l0283                                                         ; ddd1: ad 83 02    ...
@@ -7277,6 +7287,7 @@ ce13a
     jsr osbyte145EntryPoint                                           ; e143: 20 60 e4     `.
     ror l02d2                                                         ; e146: 6e d2 02    n..
     bmi return_30                                                     ; e149: 30 45       0E
+    ; Enable User VIA interrupts: printer (CA1)
     ldy #$82                                                          ; e14b: a0 82       ..
     sty user_via_ier                                                  ; e14d: 8c 6e fe    .n.
     sta user_via_register_a                                           ; e150: 8d 61 fe    .a.
@@ -9086,8 +9097,10 @@ sub_ce9ea
     ;     X: $e1fe -> $e20d rts -> $e135 jsr -> $e1b3 lda
     ;     C: $e1fe -> $e20b bcs
     bcc ce9f5                                                         ; e9ea: 90 09       ..
+    ; Turn the SHIFT LOCK light on
     ldy #7                                                            ; e9ec: a0 07       ..
     sty system_via_register_b                                         ; e9ee: 8c 40 fe    .@.
+    ; Turn the CAPS LOCK light on
     dey                                                               ; e9f1: 88          .   ; Y=6
     sty system_via_register_b                                         ; e9f2: 8c 40 fe    .@.
 ; $e9f5 referenced 1 time by $e9ea
@@ -9468,9 +9481,11 @@ sub_ceb21
 ; $eb22 referenced 1 time by $ed95
 ceb22
     sei                                                               ; eb22: 78          x
+    ; Make System VIA port A all outputs
     ldy #$ff                                                          ; eb23: a0 ff       ..
     sty system_via_ddra                                               ; eb25: 8c 43 fe    .C.
     sta system_via_register_a_no_handshake                            ; eb28: 8d 4f fe    .O.
+    ; Enable the sound chip
     iny                                                               ; eb2b: c8          .   ; Y=0
     sty system_via_register_b                                         ; eb2c: 8c 40 fe    .@.
     ldy #2                                                            ; eb2f: a0 02       ..
@@ -9479,6 +9494,7 @@ ceb22
 loop_ceb31
     dey                                                               ; eb31: 88          .
     bne loop_ceb31                                                    ; eb32: d0 fd       ..
+    ; Disable the sound chip
     ldy #8                                                            ; eb34: a0 08       ..
     sty system_via_register_b                                         ; eb36: 8c 40 fe    .@.
     ldy #4                                                            ; eb39: a0 04       ..
@@ -10200,6 +10216,7 @@ ceeda
     lda l00ec                                                         ; eedc: a5 ec       ..
     ora l00ed                                                         ; eede: 05 ed       ..
     bne ceee8                                                         ; eee0: d0 06       ..
+    ; Enable System VIA interrupts: keyboard
     lda #$81                                                          ; eee2: a9 81       ..
     sta system_via_ier                                                ; eee4: 8d 4e fe    .N.
     inx                                                               ; eee7: e8          .   ; X=0
@@ -10236,6 +10253,7 @@ ceeeb
     rts                                                               ; ef01: 60          `
 
     bvc cef0e                                                         ; ef02: 50 0a       P.
+    ; Disable System VIA interrupts: keyboard
     lda #1                                                            ; ef04: a9 01       ..
     sta system_via_ier                                                ; ef06: 8d 4e fe    .N.
     bcs cef13                                                         ; ef09: b0 08       ..
@@ -10468,8 +10486,10 @@ sub_cf02a
     ;     V: $efed -> $ef01 rts
     ;     V: $f00f -> $ef01 rts
     ;     V: $f0d4 -> $f134 rts -> $ef01 rts
+    ; Disable keyboard auto-scanning
     ldy #3                                                            ; f02a: a0 03       ..
     sty system_via_register_b                                         ; f02c: 8c 40 fe    .@.
+    ; Make bits 0 to 6 of System VIA port A outputs, and bit 7 an input
     ldy #$7f                                                          ; f02f: a0 7f       ..
     sty system_via_ddra                                               ; f031: 8c 43 fe    .C.
     stx system_via_register_a_no_handshake                            ; f034: 8e 4f fe    .O.
@@ -10614,12 +10634,15 @@ cf0de
 ; $f0e3 referenced 1 time by $f124
 cf0e3
     jsr sub_cf129                                                     ; f0e3: 20 29 f1     ).
+    ; Make bits 0 to 6 of System VIA port A outputs, and bit 7 an input
     lda #$7f                                                          ; f0e6: a9 7f       ..
     sta system_via_ddra                                               ; f0e8: 8d 43 fe    .C.
+    ; Disable keyboard auto-scanning
     lda #3                                                            ; f0eb: a9 03       ..
     sta system_via_register_b                                         ; f0ed: 8d 40 fe    .@.
     lda #$0f                                                          ; f0f0: a9 0f       ..
     sta system_via_register_a_no_handshake                            ; f0f2: 8d 4f fe    .O.
+    ; Clear System VIA interrupt flags: keyboard
     lda #1                                                            ; f0f5: a9 01       ..
     sta system_via_ifr                                                ; f0f7: 8d 4d fe    .M.
     stx system_via_register_a_no_handshake                            ; f0fa: 8e 4f fe    .O.
@@ -10690,6 +10713,7 @@ cf12e
     ;     C: $eefd -> $ef01 rts -> $da25 ror
     ;     C: $f129 -> $f134 rts -> $efe6 jsr -> $e505 ror
     ;     V: $f129 -> $f134 rts -> $ef01 rts
+    ; Enable keyboard auto-scanning
     lda #$0b                                                          ; f12e: a9 0b       ..
     sta system_via_register_b                                         ; f130: 8d 40 fe    .@.
     txa                                                               ; f133: 8a          .

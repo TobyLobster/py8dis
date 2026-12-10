@@ -66,6 +66,9 @@ from acornosbyte import osbyte_hook
 # The Acorn Atom (see atom() below)
 import acornatom
 
+# What stores straight to the hardware do (see hardware())
+import acornhardware
+
 
 # ************************************************************************************************
 def pre_trace_writing_to_vector(p):
@@ -261,7 +264,9 @@ def _crtc_description(register, value):
     """What VDU 23,0 setting a register of the 6845 CRTC does, e.g.
     'Disable the cursor (CRTC register 10 = 32)', or 'Set the characters
     displayed per row to 80 (CRTC register 1)': for register 10, the
-    cursor's blink mode (bits 5 and 6) and first scan line (bits 0 to 4)."""
+    cursor's blink mode (bits 5 and 6) and first scan line (bits 0 to 4).
+    The value can be a number, None ('?') or text (e.g. 'A', for a store
+    straight to the CRTC: see acornhardware.py)."""
     def p(v):
         return "?" if v is None else str(v)
     if not isinstance(register, int) or register not in _CRTC_REGISTERS and register != 10:
@@ -274,7 +279,7 @@ def _crtc_description(register, value):
             text = "Show a {0} cursor from scan line {1}".format(("steady", None, "fast blinking", "slow blinking")[mode], first)
         return "{0} (CRTC register 10 = {1})".format(text, value)
     if register == 10:
-        return "Set the cursor's blink and first scan line to ? (CRTC register 10)"
+        return "Set the cursor's blink and first scan line to {0} (CRTC register 10)".format(p(value))
     return "Set {0} to {1} (CRTC register {2})".format(_CRTC_REGISTERS[register], p(value), register)
 
 def _vdu_text(chars, new_line=""):
@@ -1051,7 +1056,8 @@ def hardware(machine):
     that FRED, JIM and SHEILA (&fc00-&feff) are I/O (see io_range()). For a
     machine with a 6845 CRTC (all but the Electron), the register numbers
     stored to crtc_address_register are named too (from
-    crtc_registers_enum).
+    crtc_registers_enum), and what stores to the CRTC, video ULA, ROM select
+    register and VIAs do is commented (see acornhardware.py).
 
     For the 6502 second processor, it names only its side of the Tube's
     registers, at &fef8-&feff, and marks only those as I/O."""
@@ -1073,6 +1079,15 @@ def hardware(machine):
         # defining the constants used
         for instruction, reg in [("sta crtc_address_register", 'a'), ("stx crtc_address_register", 'x'), ("sty crtc_address_register", 'y')]:
             session.current().trace.substitute_constant_list.append(cpu6502.SubConst(instruction, reg, crtc_registers_enum, True))
+
+        # Comment what stores straight to the CRTC, the video ULA, the ROM
+        # select register and the VIAs do (see acornhardware.py)
+        session.current().extras["acorn.hardware_machine"] = machine
+        if acornhardware.comment_hardware not in session.current().trace.analysis_hooks:
+            session.current().trace.analysis_hooks.append(acornhardware.comment_hardware)
+        # (And what the bits of the VIAs' interrupt flags mean, for loops
+        # that wait for one, e.g. vertical sync)
+        acornhardware.add_bit_names()
 
 def add_oswrsc():
     """Name OSWRSC (&ffb3), which only the B+ and Master have, with its

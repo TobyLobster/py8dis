@@ -13,12 +13,31 @@ turns that into a comment, e.g. 'Wait until bit 6 of status is set'.
 import utils
 
 
-def describe_wait(loops, name, hex, compares=False):
+def add_bit_names(address, names):
+    """Say what the bits of the byte at address mean, for the comments on
+    loops that wait for one of them (see describe_wait()): 'names' is {bit
+    number: meaning}, e.g. {1: 'vertical sync'} for the BBC Micro's System
+    VIA interrupt flag register, which gives 'Wait until bit 1 of
+    system_via_ifr is set (vertical sync)'."""
+    import session
+    session.current().extras.setdefault("waits.bit_names", {})[address] = names
+
+
+def bit_names(address):
+    """What the bits of the byte at address mean ({bit number: meaning}),
+    as add_bit_names() says, or {}."""
+    import session
+    return session.current().extras.get("waits.bit_names", {}).get(address, {})
+
+
+def describe_wait(loops, name, hex, compares=False, names=None):
     """The comment for a polling loop, from 'loops' (a list of 256 bools:
     whether the loop goes round again when the byte it reads is each value),
-    'name' (the byte, as text or a label: e.g. 'status' or 'port $fb') and
-    'hex' (the assembler's hex formatter), e.g. 'Wait until bit 6 of status
-    is set', 'Wait until status is 0', 'Wait until status isn't 0', 'Wait
+    'name' (the byte, as text or a label: e.g. 'status' or 'port $fb'),
+    'hex' (the assembler's hex formatter) and 'names' (what the byte's bits
+    mean, if known: see add_bit_names()), e.g. 'Wait until bit 6 of status
+    is set' (with ' (vertical sync)' after it, if that's what the bit
+    means), 'Wait until status is 0', 'Wait until status isn't 0', 'Wait
     until any of bits 5 and 6 of status is set' (or clear, e.g. a key
     pressed, 'in a,($fe) : and $1f : cp $1f : jr z,loop'), 'Wait until bits
     5 and 6 of status are clear' (or set), or 'Wait until status is $10 or
@@ -36,10 +55,11 @@ def describe_wait(loops, name, hex, compares=False):
 
     # One bit
     for k in range(8):
+        meaning = " ({0})".format(names[k]) if names and k in names else ""
         if all(loops[v] == bool(v >> k & 1) for v in range(256)):
-            return _join("bit {0} of ".format(k), name, " is clear")
+            return _join("bit {0} of ".format(k), name, " is clear" + meaning)
         if all(loops[v] != bool(v >> k & 1) for v in range(256)):
-            return _join("bit {0} of ".format(k), name, " is set")
+            return _join("bit {0} of ".format(k), name, " is set" + meaning)
     # One value
     if len(ends) == 1:
         return _join("", name, " is {0}".format(value(ends[0])))
@@ -56,7 +76,7 @@ def describe_wait(loops, name, hex, compares=False):
         if any(loops[v] != loops[v ^ (1 << k)] for v in range(256)):
             mask |= 1 << k
     bits = [k for k in range(8) if mask >> k & 1]
-    listed = "bits " + _bit_list(bits)
+    listed = "bits " + bit_list(bits)
     if all(loops[v] == (v & mask == 0) for v in range(256)):
         return _join("any of {0} of ".format(listed), name, " is set")
     if all(loops[v] == (v & mask != 0) for v in range(256)):
@@ -79,9 +99,10 @@ def _range(ends, name, value):
     return None
 
 
-def _bit_list(bits):
+def bit_list(bits):
     """Bit numbers in order, as text, with a run of three or more as a
-    range: e.g. '5 and 6', or '0 to 4', or '0, 2 and 4 to 7'."""
+    range: e.g. '5 and 6', or '0 to 4', or '0, 2 and 4 to 7' (also used by
+    acornhardware.py)."""
     parts = []
     i = 0
     while i < len(bits):

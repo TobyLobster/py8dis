@@ -45,6 +45,22 @@ The output is for beebasm by default; for Baron, its successor, run the control 
 
 **Names the hardware**, in FRED, JIM and SHEILA (&FC00-&FEFF), e.g. `crtc_address_register`, `system_via_ier`, `system_via_register_b`, for the machine's own hardware. The CRTC register numbers stored to `crtc_address_register` are named too. &FC00-&FEFF is marked as I/O (see [`io_range()`](../commands.md#io_range)).
 
+**Says what stores straight to the hardware do** (the BBC Micro, B+ and Master; `acornhardware.py`). Games often write to the hardware themselves rather than through the OS, so each store of a known value is commented, on a line of its own before the code that does it: the store and the code that sets up its value (and, for the CRTC, the code that selects the register first; for a timer, the store of its low byte), as VDU sequences are. E.g. `; Disable the cursor (CRTC register 10 = 32)` goes before `lda #crtc_cursor_start : sta crtc_address_register : lda #32 : sta crtc_register_data`. The comments are:
+
+- the CRTC, once a register has been selected: `; Disable the cursor (CRTC register 10 = 32)`, as for VDU 23,0; with a value that isn't known, `; Set the screen start address (high byte) to A (CRTC register 12)`;
+- the video ULA's control register: `; Set video ULA control: 80 columns, 2 MHz clock, cursor segment 0`, as for OSBYTE &9A;
+- its palette: `; Set palette entry 1 to physical colour 1 (red)` (the top four bits are the entry, the bottom four the physical colour EOR 7);
+- the paged ROM select register: `; Page in sideways ROM 4`;
+- the System VIA's port B, which sets a line of the addressable latch:
+  - `; Enable the sound chip` and `; Disable keyboard auto-scanning`;
+  - `; Turn the CAPS LOCK light on`;
+  - C0 and C1, with `; Set the screen start for hardware scrolling to &3000 (C0 = 1, C1 = 1)` once both are known (one comment for two stores in a row that set both);
+- the VIAs' interrupt enable and flag registers: `; Enable System VIA interrupts: vertical sync`, `; Clear all User VIA interrupt flags`;
+- the auxiliary control and data direction registers: `; Set User VIA auxiliary control: timer 1 continuous, timer 2 one-shot`, `; Make bits 0 to 6 of System VIA port A outputs, and bit 7 an input`;
+- the timers: `; Start User VIA timer 1 at 10000 (counting down at 1 MHz)` when the low byte was stored just before.
+
+A value counts only if it's known for certain. What an earlier store set (the CRTC register selected, a timer's low byte, C0 and C1) is remembered through straight-line code, up to a label or a JSR. Loops that wait for one of the VIAs' interrupt flags say what it is, e.g. `; Wait until bit 1 of system_via_ifr is set (vertical sync)`.
+
 **Names some of the OS workspace** (`os_text_ptr`, `romsel_copy`, `osrdsc_ptr`), and groups the memory locations at the top of the disassembly by region (zero page, the stack, the OS vectors, the OS and language workspace, user memory, paged ROM, the MOS ROM, the hardware and the MOS entry points).
 
 **Says what loops that print write.** A loop that writes characters with OSWRCH, OSASCI, NVWRCH or OSNEWL is followed, from what's known coming into it and the bytes it reads from a table, and what it writes is described as VDU commands (see [snippets-and-hooks.md](../snippets-and-hooks.md)): e.g. `; Position text cursor at (33,17)` and `; Print "ENERGY"` before Starship Command's `ldx #8 : loop lda energy_string,x : jsr oswrch : dex : bpl loop` (`; (read from the table last byte first)`, since the table holds it backwards). Where that can't be worked out, the snippet below still says `; print message`.

@@ -619,14 +619,20 @@ def read_or_write_memory_mapped_io(call):
 
 def video_ula_control(call):
     """The comment for OSBYTE &9A with a known X (its x_other): what X sets
-    in the video ULA's control register (at &FE20): the number of columns
-    (bits 2-3: 10, 20, 40 or 80), the clock rate (bit 4: 1 or 2 MHz, for
-    modes 4-7 or 0-3), the cursor's segments (bits 5-7, each drawn if its
-    bit is set: segment 0 is bit 7), teletext (bit 1) and whether the
-    flashing colours are inverted (bit 0). E.g. for mode 0's &9C: 'Set video
-    ULA control: 80 columns, 2 MHz clock, cursor segment 0, and reset flash
+    in the video ULA's control register (see ula_control_text()), and that
+    the OS resets the flash cycle. E.g. for mode 0's &9C: 'Set video ULA
+    control: 80 columns, 2 MHz clock, cursor segment 0, and reset flash
     cycle'."""
-    val = call.x
+    return ula_control_text(call.x) + ", and reset flash cycle"
+
+def ula_control_text(val):
+    """What writing val to the video ULA's control register (at &FE20)
+    sets: the number of columns (bits 2-3: 10, 20, 40 or 80), the clock
+    rate (bit 4: 1 or 2 MHz, for modes 4-7 or 0-3), the cursor's segments
+    (bits 5-7, each drawn if its bit is set: segment 0 is bit 7), teletext
+    (bit 1) and whether the flashing colours are inverted (bit 0). E.g. for
+    &9C: 'Set video ULA control: 80 columns, 2 MHz clock, cursor segment 0'.
+    (Also for writes straight to the register: see acornhardware.py.)"""
     columns = (10, 20, 40, 80)[(val >> 2) & 3]
     clock = 2 if val & 0x10 else 1
     segments = [str(segment) for segment, bit in ((0, 0x80), (1, 0x40), (2, 0x20)) if val & bit]
@@ -641,7 +647,6 @@ def video_ula_control(call):
         com += ", teletext"
     if val & 1:
         com += ", flashing colours inverted"
-    com += ", and reset flash cycle"
     return com
 
 def acia_control(call):
