@@ -9268,6 +9268,7 @@ cea5f
     bne cea89                                                         ; ea61: d0 26       .&
     iny                                                               ; ea63: c8          .
     lda (os_text_ptr),y                                               ; ea64: b1 f2       ..
+    ; If A is $22 or $7c go to cea89, if $21 go on, otherwise go to cea77
     cmp #$7c ; '|'                                                    ; ea66: c9 7c       .|
     beq cea89                                                         ; ea68: f0 1f       ..
     cmp #$22 ; '"'                                                    ; ea6a: c9 22       ."

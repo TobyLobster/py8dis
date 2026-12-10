@@ -3729,6 +3729,8 @@ loop_c91ba:
 c91cc:
     lda l00c0                                                         ; 91cc: a5 c0       ..
     and #$3f ; '?'                                                    ; 91ce: 29 3f       )?
+    ; If A is $3a go to c921f, if $3d go to c923f, if $35 go to c925a, otherwise go to
+    ; c91df
     cmp #$3a ; ':'                                                    ; 91d0: c9 3a       .:
     beq c921f                                                         ; 91d2: f0 4b       .K
     cmp #$3d ; '='                                                    ; 91d4: c9 3d       .=
@@ -7108,6 +7110,7 @@ ca5c4:
     jsr sub_c8456                                                     ; a5ce: 20 56 84     V.
     sta l109f                                                         ; a5d1: 8d 9f 10    ...
     bcs ca5e2                                                         ; a5d4: b0 0c       ..
+    ; If A is $23, $28 or $50 go to ca5e5, otherwise go to ca5e2
     cmp #$23 ; '#'                                                    ; a5d6: c9 23       .#
     beq ca5e5                                                         ; a5d8: f0 0b       ..
     cmp #$28 ; '('                                                    ; a5da: c9 28       .(

@@ -1124,6 +1124,8 @@ check_end_of_statement
 loop_cc4e7
     iny                                                               ; c4e7: c8          .
     lda (parsing_ptr_low),y                                           ; c4e8: b1 05       ..
+    ; If A is $20 go to loop_cc4e7, if $0d or $3b go to consolidate_text_pointer,
+    ; otherwise go to lc55c
     cmp #$20 ; ' '                                                    ; c4ea: c9 20       .
     beq loop_cc4e7                                                    ; c4ec: f0 f9       ..
     cmp #$3b ; ';'                                                    ; c4ee: c9 3b       .;

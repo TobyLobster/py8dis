@@ -2979,6 +2979,9 @@ le98b = ce98a+1
     bpl cee40                                                         ; ee61: 10 dd       ..
 ; &ee63 referenced 1 time by &ee2d
 .cee63
+    ; If A is &0d go to cee3e, if &0a go to cee8b, if &0c go to ceeaa, if 8 go to
+    ; cee85, if &1e go to cee93, if &0b go to ceea4, if 7 go to ceeda, if 9 go on,
+    ; otherwise go to cee33
     cmp #&0d                                                          ; ee63: c9 0d       ..
     beq cee3e                                                         ; ee65: f0 d7       ..
     cmp #&0a                                                          ; ee67: c9 0a       ..

@@ -679,9 +679,13 @@ class Prints6502:
 
         pc = start
         steps = 0
+        # (A budget of steps shared by many follows, if one's given, e.g.
+        # for a loop that waits for input, followed for each character)
+        budget = getattr(self, "follow_step_budget", None)
+        max_steps = MAX_PRINT_STEPS if budget is None else min(MAX_PRINT_STEPS, budget[0])
         while True:
             steps += 1
-            if steps > MAX_PRINT_STEPS or len(chars) > MAX_PRINT_CHARACTERS:
+            if steps > max_steps or len(chars) > MAX_PRINT_CHARACTERS:
                 raise _Unknown()
             if depth == 0 and region is not None and pc not in region:
                 self.follow_exit = pc
@@ -864,6 +868,8 @@ class Prints6502:
                     break
                 raise _Unknown()
             pc = next_pc
+        if budget is not None:
+            budget[0] -= steps
         return chars, targets, reads, char_reads
 
 

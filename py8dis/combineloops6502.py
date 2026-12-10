@@ -156,6 +156,8 @@ class _Follower:
         self.written = set()
         self.stack = []
         self.stores = []
+        # (The last value stored at each place, as (base, offset))
+        self.stored = {}
         self.iterations = 0
         self.carries = False
 
@@ -221,9 +223,8 @@ class _Follower:
         base, offset = self.place(binary_addr, c, mode)
         if mode == "plain":
             return self.read_plain(base[1])
-        for store in reversed(self.stores):
-            if (store[1], store[2]) == (base, offset):
-                return store[3]
+        if (base, offset) in self.stored:
+            return self.stored[(base, offset)]
         return ("mem", base, offset)
 
     def follow(self):
@@ -254,6 +255,7 @@ class _Follower:
                     self.written.add(base[1])
                 else:
                     self.stores.append((pc, base, offset, value))
+                    self.stored[(base, offset)] = value
             elif mnemonic in ("tax", "tay", "txa", "tya"):
                 value = self.regs[mnemonic[1]]
                 self.regs[mnemonic[2]] = value

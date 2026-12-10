@@ -72,6 +72,11 @@ MAX_WAIT_LOOP = 64
 # same input, to see that it would go round for ever
 MAX_INPUT_ROUNDS = 4
 
+# The most instructions followed in all for a loop that waits for input
+# (for every character, or key, it's followed with), so that one that calls a
+# routine that does a lot, e.g. drawing, doesn't take long
+MAX_INPUT_STEPS = 200000
+
 # How many keys a loop that waits while one is pressed must test, if it
 # tests more than one: a scan of the whole keyboard
 MIN_SCANNED_KEYS = 64
@@ -360,6 +365,9 @@ class WaitLoops6502:
             if text is not None:
                 disassembly.comment_loop(BinaryAddr(start), text, self._state_coming_in(start) is not None)
                 covered.append((start, end))
+        # (Which other comments needn't say again what they wait for, see
+        # chains6502.py)
+        self.input_loops_commented = covered
 
     def comment_key_tables(self):
         """Comment each loop that tests keys whose numbers it reads from a
@@ -404,6 +412,10 @@ class WaitLoops6502:
             if len(addresses) < MIN_TABLE_KEYS or addresses[-1] - addresses[0] >= MAX_KEY_TABLE:
                 continue
             steps = {b - a for a, b in zip(addresses, addresses[1:])}
+            # (Not a table any of whose bytes is part of an instruction:
+            # the code would say otherwise)
+            if any(classification.in_code(movemanager.r2b(RuntimeAddr(address))[0]) for address in addresses):
+                continue
             expressions = {address: describe(value, key) for address, (value, key) in keys.items()}
             if any(e is None for e in expressions.values()):
                 continue
@@ -644,12 +656,15 @@ class WaitLoops6502:
         # that isn't known)
         for opaque in (False, True):
             self._input_opaque = opaque
+            self.follow_step_budget = [MAX_INPUT_STEPS]
             try:
                 return self._input_text_followed(start, region, known, memory)
             except _Unknown:
                 pass
             finally:
                 self._input_opaque = False
+                self.input_steps_used = MAX_INPUT_STEPS - self.follow_step_budget[0]
+                self.follow_step_budget = None
         return None
 
     def _input_text_followed(self, start, region, known, memory):

@@ -652,6 +652,7 @@ sub_cf38e
 // $f396 referenced 2 times by $f35e, $f3bc
 cf396
     jsr cf291                                                         // f396: 20 91 f2     ..
+    // If A is $3a go to cf32e, if $0d or $3b go to cf36b, if $5c go to cf360
     cmp #$3a // ':'                                                   // f399: c9 3a       .:
     beq cf32e                                                         // f39b: f0 91       ..
     cmp #$3b // ';'                                                   // f39d: c9 3b       .;

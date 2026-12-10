@@ -658,6 +658,9 @@ def _comment_crtc_tables(cpu):
         if len(set(sources)) != len(sources) or max(sources) - min(sources) >= 256:
             continue
         registers = [selected_[0] for selected_, _, _ in sets]
+        # (Not a table any of whose bytes is part of an instruction)
+        if any(classification.in_code(movemanager.r2b(RuntimeAddr(source))[0]) for source in sources):
+            continue
         for (register, _), value, source in sets:
             binary_addr, _ = movemanager.r2b(RuntimeAddr(source))
             classification.separate_byte(binary_addr)

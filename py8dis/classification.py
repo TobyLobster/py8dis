@@ -536,12 +536,24 @@ def is_code(binary_addr):
         return False
     return c.is_code(binary_addr)
 
+def in_code(binary_addr):
+    """Whether the byte at binary_addr is part of an instruction (its opcode
+    or an operand byte)."""
+    classifications = session.current().classifications.classifications
+    at = binary_addr
+    while at > 0 and classifications[at] is INSIDE_A_CLASSIFICATION:
+        at -= 1
+    c = classifications[at]
+    return c is not None and c is not INSIDE_A_CLASSIFICATION and c.is_code(at)
+
+
 def separate_byte(binary_addr):
     """Make the byte at binary_addr a line of its own: a Byte of its own if
     it isn't classified, else split from the classification it's in (see
     split_classification()), for a comment or an expression of its own
     (e.g. a byte of a table of keys, see waitloops6502.py, or of CRTC
-    registers, see acornhardware.py)."""
+    registers, see acornhardware.py). (Not for a byte of an instruction:
+    callers check in_code() first.)"""
     if not is_classified(binary_addr, 1):
         add_classification(binary_addr, Byte(1))
     else:

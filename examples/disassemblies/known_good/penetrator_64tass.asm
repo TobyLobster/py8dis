@@ -3585,6 +3585,7 @@ c6d9c
     jsr serviceAudio                                                  ; 6dab: 20 03 60    ...
     pla                                                               ; 6dae: 68          .
     and #$7f                                                          ; 6daf: 29 7f       ..
+    ; If A is $0d go to c6dee, if 8 go to c6de1, if $20 go to c6dd5
     cmp #$0d                                                          ; 6db1: c9 0d       I.
     beq c6dee                                                         ; 6db3: f0 39       p.
     cmp #8                                                            ; 6db5: c9 08       I.

@@ -2083,6 +2083,8 @@ la6cc = ca6cb+1
 ; &adb9 referenced 1 time by &adb4
 .cadb9
     jsr sub_ca14f                                                     ; adb9: 20 4f a1     o.
+    ; If A is &22 go to cae16, if &28 go to cadf6, if &ab go to cadf1, otherwise go to
+    ; cadcb
     cmp #&22 ; '"'                                                    ; adbc: c9 22       I"
     beq cae16                                                         ; adbe: f0 56       .v
     cmp #&28 ; '('                                                    ; adc0: c9 28       I(
@@ -3111,6 +3113,7 @@ la6cc = ca6cb+1
     beq return_17                                                     ; b671: f0 4d       .m
     ldx l0100                                                         ; b673: ae 00 01    ...
     lda basic_input_buffer,x                                          ; b676: bd 00 02    ...
+    ; If A is &22 go to cb6c1, if &de go to cb6d2, if &3f go to lb6d5
     cmp #&22 ; '"'                                                    ; b679: c9 22       I"
     beq cb6c1                                                         ; b67b: f0 44       .d
     cmp #&de                                                          ; b67d: c9 de       I.

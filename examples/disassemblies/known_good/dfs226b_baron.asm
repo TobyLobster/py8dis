@@ -3729,6 +3729,8 @@ l9146 = l9145+1
 .c91cc
     lda l00c0                                                         ; 31cc: a5 c0       ..  :91cc[1]
     and #&3f ; '?'                                                    ; 31ce: 29 3f       )?  :91ce[1]
+    ; If A is &3a go to c921f, if &3d go to c923f, if &35 go to c925a, otherwise go to
+    ; c91df
     cmp #&3a ; ':'                                                    ; 31d0: c9 3a       .:  :91d0[1]
     beq c921f                                                         ; 31d2: f0 4b       .K  :91d2[1]
     cmp #&3d ; '='                                                    ; 31d4: c9 3d       .=  :91d4[1]
@@ -7108,6 +7110,7 @@ l9146 = l9145+1
     jsr sub_c8456                                                     ; 45ce: 20 56 84     V. :a5ce[1]
     sta l109f                                                         ; 45d1: 8d 9f 10    ... :a5d1[1]
     bcs ca5e2                                                         ; 45d4: b0 0c       ..  :a5d4[1]
+    ; If A is &23, &28 or &50 go to ca5e5, otherwise go to ca5e2
     cmp #&23 ; '#'                                                    ; 45d6: c9 23       .#  :a5d6[1]
     beq ca5e5                                                         ; 45d8: f0 0b       ..  :a5d8[1]
     cmp #&28 ; '('                                                    ; 45da: c9 28       .(  :a5da[1]

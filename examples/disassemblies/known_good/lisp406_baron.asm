@@ -1462,6 +1462,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .NXCHAR
     jsr GTCHAR                                     ; 87d6: 20 6c 87     l.
 .RPT
+    ; If A is &0a, &0d or ' ' go to NXCHAR, if &27 go on, otherwise go to PARQU
     cmp #&0d                                       ; 87d9: c9 0d       ..
     beq NXCHAR                                     ; 87db: f0 f9       ..
     cmp #&0a                                       ; 87dd: c9 0a       ..
@@ -1663,6 +1664,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ;     X is an input
     ;     DEPTH, HANDLE, LEVEL and LSBUFF are inputs
     jsr GTCHAR                                     ; 8911: 20 6c 87     l.
+    ; If A is &0d or ' ' go to LCHAR, if ')' go to LISTND, otherwise go to PUTBCK
     cmp #' '                                       ; 8914: c9 20       .
     beq LCHAR                                      ; 8916: f0 f9       ..
     cmp #&0d                                       ; 8918: c9 0d       ..
@@ -2200,6 +2202,8 @@ section pydis, org = &8000, filename = "lisp406_baron"
     lda (ARG),y                                    ; 8beb: b1 30       .0
 .PATOMB
     beq OKP                                        ; 8bed: f0 24       .$  ; If char atom
+    ; If A is NUMF go to PNUM, if SUBRF go to HASH, if FSUBRF go on, otherwise go to
+    ; BADAT
     cmp #NUMF                                      ; 8bef: c9 04       ..
     beq PNUM                                       ; 8bf1: f0 4b       .K  ; If number atom
     cmp #SUBRF                                     ; 8bf3: c9 08       ..
@@ -3086,6 +3090,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .NEXTU
     ldy #0                                         ; 90f1: a0 00       ..
     lda (RELBS),y                                  ; 90f3: b1 7a       .z  ; Sort out type
+    ; If A is CHARF go to URC, if SUBRF or FSUBRF go to URS, if NUMF go to URN
     cmp #CHARF                                     ; 90f5: c9 00       ..
     beq URC                                        ; 90f7: f0 1e       ..
     cmp #SUBRF                                     ; 90f9: c9 08       ..

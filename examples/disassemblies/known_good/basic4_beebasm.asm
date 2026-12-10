@@ -215,6 +215,8 @@ OSCLI   = &fff7
     tax                                                               ; 802d: aa          .
     tya                                                               ; 802e: 98          .
     pha                                                               ; 802f: 48          H
+    ; If X is 9 go to c804c, if 4 go to c8070, if 2 or &27 go to c8040, otherwise go to
+    ; c806a
     cpx #9                                                            ; 8030: e0 09       ..
     beq c804c                                                         ; 8032: f0 18       ..
     cpx #4                                                            ; 8034: e0 04       ..
@@ -1645,6 +1647,7 @@ l8909 = l8826+227
     jsr c8f9d                                                         ; 8aa8: 20 9d 8f     ..
     ldy #0                                                            ; 8aab: a0 00       ..
     stz l003d                                                         ; 8aad: 64 3d       d=
+    ; If A is &0d, &3a or &5c go to c8b1b, if &2e go to c8a91
     cmp #&3a ; ':'                                                    ; 8aaf: c9 3a       .:
     beq c8b1b                                                         ; 8ab1: f0 68       .h
     cmp #&0d                                                          ; 8ab3: c9 0d       ..
@@ -2385,6 +2388,8 @@ l8909 = l8826+227
     ; On Entry:
     ;     l0037, l0037+1, l003b and l003c are inputs
     lda (l0037)                                                       ; 8e6f: b2 37       .7
+    ; If A is &0d go to return_8, if &20 go to c8e6c, if &26 go to c8e7d, otherwise go
+    ; to c8e8d
     cmp #&0d                                                          ; 8e71: c9 0d       ..
     beq return_8                                                      ; 8e73: f0 27       .'
     cmp #&20 ; ' '                                                    ; 8e75: c9 20       .
@@ -2837,6 +2842,8 @@ l8909 = l8826+227
     ldy l000a                                                         ; 90b0: a4 0a       ..
     dey                                                               ; 90b2: 88          .
     lda (l000b),y                                                     ; 90b3: b1 0b       ..
+    ; If A is &2a go to c9069, if &5b go to loop_c90a6, if &a2 go to loop_c90ad, if &3d
+    ; go to c9123, otherwise go to c90c5
     cmp #&2a ; '*'                                                    ; 90b5: c9 2a       .*
     beq c9069                                                         ; 90b7: f0 b0       ..
     cmp #&5b ; '['                                                    ; 90b9: c9 5b       .[
@@ -3167,6 +3174,7 @@ l8909 = l8826+227
 ; &9276 referenced 3 times by &92ad, &92dc, &92eb
 .c9276
     jsr c8f9d                                                         ; 9276: 20 9d 8f     ..
+    ; If A is &0d, &3a or &8b go to c9285, otherwise go to c929e
     cmp #&3a ; ':'                                                    ; 9279: c9 3a       .:
     beq c9285                                                         ; 927b: f0 08       ..
     cmp #&0d                                                          ; 927d: c9 0d       ..
@@ -3185,6 +3193,7 @@ l8909 = l8826+227
     stz l0014                                                         ; 928b: 64 14       d.
     stz l0015                                                         ; 928d: 64 15       d.
     jsr c8f9d                                                         ; 928f: 20 9d 8f     ..
+    ; If A is &0d, &3a or &8b go to c9288, otherwise go to c929e
     cmp #&3a ; ':'                                                    ; 9292: c9 3a       .:
     beq c9288                                                         ; 9294: f0 f2       ..
     cmp #&0d                                                          ; 9296: c9 0d       ..
@@ -3193,6 +3202,7 @@ l8909 = l8826+227
     beq c9288                                                         ; 929c: f0 ea       ..
 ; &929e referenced 1 time by &9283
 .c929e
+    ; If A is &7e go to c9274, if &2c go to c9259, if &3b go to loop_c928b
     cmp #&7e ; '~'                                                    ; 929e: c9 7e       .~
     beq c9274                                                         ; 92a0: f0 d2       ..
     cmp #&2c ; ','                                                    ; 92a2: c9 2c       .,
@@ -3322,6 +3332,8 @@ l8909 = l8826+227
     stx l001a                                                         ; 9343: 86 1a       ..
     ldx l000a                                                         ; 9345: a6 0a       ..
     stx l001b                                                         ; 9347: 86 1b       ..
+    ; If A is &27 go to c932a, if &8a go to c9304, if &89 go to c931e, otherwise go to
+    ; loop_c9355
     cmp #&27 ; '''                                                    ; 9349: c9 27       .'
     beq c932a                                                         ; 934b: f0 dd       ..
     cmp #&8a                                                          ; 934d: c9 8a       ..
@@ -3821,6 +3833,7 @@ l8909 = l8826+227
     jsr sub_c9bba                                                     ; 9615: 20 ba 9b     ..
     cpy #1                                                            ; 9618: c0 01       ..
     beq c95f1                                                         ; 961a: f0 d5       ..
+    ; If A is &28 go to c9635, if &24 or &25 go to c9628, otherwise go to c9632
     cmp #&28 ; '('                                                    ; 961c: c9 28       .(
     beq c9635                                                         ; 961e: f0 15       ..
     cmp #&24 ; '$'                                                    ; 9620: c9 24       .$
@@ -4329,6 +4342,7 @@ l8909 = l8826+227
     jsr c8f9d                                                         ; 98dc: 20 9d 8f     ..
 ; &98df referenced 1 time by &98fe
 .loop_c98df
+    ; If A is &0d, &3a or &8b go to c990c
     cmp #&3a ; ':'                                                    ; 98df: c9 3a       .:
     beq c990c                                                         ; 98e1: f0 29       .)
     cmp #&0d                                                          ; 98e3: c9 0d       ..
@@ -5088,6 +5102,7 @@ l8909 = l8826+227
     ; On Entry:
     ;     A and Y are inputs
     ;     l000b, l000c and l00ff are inputs
+    ; If A is &0d, &3a or &8b go to c9c80, otherwise go to c9c2d
     cmp #&3a ; ':'                                                    ; 9c74: c9 3a       .:
     beq c9c80                                                         ; 9c76: f0 08       ..
     cmp #&0d                                                          ; 9c78: c9 0d       ..
@@ -8632,6 +8647,8 @@ l8909 = l8826+227
     ldy l001b                                                         ; ad78: a4 1b       ..
     inc l001b                                                         ; ad7a: e6 1b       ..
     lda (l0019),y                                                     ; ad7c: b1 19       ..
+    ; If A is &20 go to cad78, if &2d go to cad19, if &22 go to cad5b, if &2b go to
+    ; sub_cad8e, otherwise go to cad91
     cmp #&20 ; ' '                                                    ; ad7e: c9 20       .
     beq cad78                                                         ; ad80: f0 f6       ..
     cmp #&2d ; '-'                                                    ; ad82: c9 2d       .-
@@ -9910,6 +9927,7 @@ l8909 = l8826+227
 ; &b485 referenced 2 times by &b481, &b4c0
 .cb485
     lda (l000b),y                                                     ; b485: b1 0b       ..
+    ; If A is &0d go to cb4c2, if &f4 go to cb495, if &22 go on, otherwise go to cb497
     cmp #&0d                                                          ; b487: c9 0d       ..
     beq cb4c2                                                         ; b489: f0 37       .7
     cmp #&f4                                                          ; b48b: c9 f4       ..
@@ -10405,6 +10423,7 @@ l8909 = l8826+227
 ; &b7b3 referenced 4 times by &b7cc, &b7dc, &b7e0, &b7e4
 .cb7b3
     lda (l000b),y                                                     ; b7b3: b1 0b       ..
+    ; If A is &0d, &3a or &8b go to cb805
     cmp #&0d                                                          ; b7b5: c9 0d       ..
     beq cb805                                                         ; b7b7: f0 4c       .L
     cmp #&3a ; ':'                                                    ; b7b9: c9 3a       .:
@@ -10735,6 +10754,7 @@ l8909 = l8826+227
     sty l003e                                                         ; b981: 84 3e       .>
     jsr c8f9d                                                         ; b983: 20 9d 8f     ..
     dec l000a                                                         ; b986: c6 0a       ..
+    ; If A is &0d, &3a or &8b go to cb997
     cmp #&3a ; ':'                                                    ; b988: c9 3a       .:
     beq cb997                                                         ; b98a: f0 0b       ..
     cmp #&0d                                                          ; b98c: c9 0d       ..

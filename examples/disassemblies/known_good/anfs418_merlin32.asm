@@ -5019,6 +5019,7 @@ c9aef
 
 ; $9afb referenced 1 time by $9af4
 c9afb
+    ; If A is 6 go to c9b3c, if 5 go to c9b56, if 4 go to c9b4c, if 1 go to c9b20
     cmp #6                                                            ; 9afb: c9 06       ..
     beq c9b3c                                                         ; 9afd: f0 3d       .=
     cmp #5                                                            ; 9aff: c9 05       ..
@@ -6214,6 +6215,7 @@ loop_ca1a8
 ; $a1a9 referenced 1 time by $a148
 ca1a9
     lda (l00be),y                                                     ; a1a9: b1 be       ..
+    ; If A is $0d go to ca1be, if $20 or $2e go to ca1b7, otherwise go to loop_ca1a8
     cmp #$0d                                                          ; a1ab: c9 0d       ..
     beq ca1be                                                         ; a1ad: f0 0f       ..
     cmp #$2e ; '.'                                                    ; a1af: c9 2e       ..
@@ -7755,6 +7757,7 @@ sub_caa89
 ; $aa8a referenced 2 times by $aa83, $aaab
 caa8a
     lda laab1,x                                                       ; aa8a: bd b1 aa    ...
+    ; If A is $fe go to caaad, if $fd go to caaa9, if $fc go on, otherwise go to caaa1
     cmp #$fe                                                          ; aa8d: c9 fe       ..
     beq caaad                                                         ; aa8f: f0 1c       ..
     cmp #$fd                                                          ; aa91: c9 fd       ..

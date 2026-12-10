@@ -18,6 +18,8 @@ described (see waitloops6502.add_input_describer()):
   acornwrappers.py), or 'Wait while the 'SHIFT' key is pressed'; with Y
   less than &80 it reads a character with a time limit (X, Y*256 centiseconds), leaving it in X with
   Y 0 and C clear, or Y &ff and C set if none is typed in time;
+- OSBYTE &91 with X = 0 reads a character from the keyboard buffer, leaving
+  it in Y with C clear, or C set if the buffer is empty;
 - OSBYTE &7a and &79 scan the keyboard: &7a (and &79 with X less than
   &80) leaves X the internal key number of the first key pressed from 16
   (or X), or &ff if none is; &79 with X &80 or more tests the key whose
@@ -104,6 +106,16 @@ def osbyte_input(registers, flags, scenario, tested):
         else:
             registers["x"], registers["y"], flags["c"] = character, 0, False
         return "character"
+    if a == 0x91 and x == 0:
+        # (A character from the keyboard buffer, in Y, with C set if it's
+        # empty)
+        character = scenario["character"]
+        _osbyte_exit(registers, flags, a)
+        if character is None:
+            flags["c"] = True
+        else:
+            registers["y"], flags["c"] = character, False
+        return "character"
     if (a == 0x7a or (a == 0x79 and x is not None and x < 0x80)) and (a == 0x7a or x is not None):
         # (The first key pressed, from 16 or X)
         first = 16 if a == 0x7a else x
@@ -171,9 +183,9 @@ def key_table_byte(value, key):
     return expression
 
 
-def _character_text(value):
+def character_text(value):
     """How a comment shows a character: e.g. "'K'", or 'RETURN', or
-    'character 9'."""
+    'character 9'. (See also chains6502.add_character_text().)"""
     if value in _CHARACTER_NAMES:
         return _CHARACTER_NAMES[value]
     if 33 <= value <= 126:
@@ -199,10 +211,14 @@ def describe_typed(values):
     case)", "Wait until '1' to '4' is typed" or "Wait until 'Y', 'N' or
     RETURN is typed", or for most characters, those that don't make it
     leave, e.g. 'Wait until a character other than ESCAPE is typed'; or None
-    if that's more than _MAX_LISTED values or ranges."""
+    if that's more than _MAX_LISTED values or ranges. A character with bit 7
+    set isn't listed if the same with bit 7 clear is."""
     values = set(values)
 
     def listed(values):
+        # (Not characters with bit 7 set whose bit 7 clear is listed too,
+        # e.g. 206 with 'N' after 'and #&5f': hardly ever typed)
+        values = {v for v in values if v < 0x80 or (v & 0x7f) not in values}
         # (Letters in either case once, and runs of digits or letters, if
         # that's few enough; else runs of any characters, e.g. ''A' to
         # DELETE')
@@ -241,9 +257,9 @@ def _typed_parts(values, by_kind):
             while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1:
                 j += 1
             if j - i >= 2:
-                parts.append("{0} to {1}".format(_character_text(ordered[i]), _character_text(ordered[j])))
+                parts.append("{0} to {1}".format(character_text(ordered[i]), character_text(ordered[j])))
             else:
-                parts.extend(_character_text(v) for v in ordered[i:j + 1])
+                parts.extend(character_text(v) for v in ordered[i:j + 1])
             i = j + 1
         return parts, False
     letters = [v for v in values if _kind(v) in ("upper", "lower")]
@@ -258,9 +274,9 @@ def _typed_parts(values, by_kind):
         while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1 and _kind(ordered[j + 1]) == _kind(ordered[i]) is not None:
             j += 1
         if j - i >= 2:
-            parts.append("{0} to {1}".format(_character_text(ordered[i]), _character_text(ordered[j])))
+            parts.append("{0} to {1}".format(character_text(ordered[i]), character_text(ordered[j])))
         else:
-            parts.extend(_character_text(v) for v in ordered[i:j + 1])
+            parts.extend(character_text(v) for v in ordered[i:j + 1])
         i = j + 1
     return parts, either_case
 
