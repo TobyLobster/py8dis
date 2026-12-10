@@ -7379,7 +7379,7 @@ section pydis, org = &1f00, filename = "starship_baron"
     ldx #1                                                            ; 52bd: a2 01       ..  :41bd[1]
     ldy #0                                                            ; 52bf: a0 00       ..  :41bf[1]
     jsr OSBYTE                                                        ; 52c1: 20 f4 ff     .. :41c1[1]   ; Flush input buffers (X non-zero)
-    ; Wait until '`' or RETURN is typed
+    ; Wait until '£' or RETURN is typed
 .wait_for_return_loop
     lda #osbyte_inkey                                                 ; 52c4: a9 81       ..  :41c4[1]
     ldx #&32                                                          ; 52c6: a2 32       .2  :41c6[1]

@@ -8,7 +8,9 @@ described (see waitloops6502.add_input_describer()):
 - OSRDCH returns the character typed in A, with C clear (it's set only for
   Escape, which isn't followed): e.g. 'Wait until 'K' or 'P' is typed
   (either case)' for 'loop jsr OSRDCH : and #&df : cmp #'K' : beq k : cmp
-  #'P' : bne loop', or 'Wait until '1' to '4' is typed';
+  #'P' : bne loop', or 'Wait until '1' to '4' is typed' (character 96,
+  ASCII's backtick, is shown as '£', as the BBC Micro, Electron and Master
+  have it);
 - OSBYTE &81 with Y &80 or more (usually &ff) and X a negative INKEY
   number tests whether that key is pressed, leaving X and Y &ff and C set
   if it is, 0 and C clear if not (as MOS 1.20 does): e.g. 'Wait until the
@@ -46,9 +48,12 @@ _HARMLESS_OSBYTES = (0x04, 0x0b, 0x0c, 0x0f, 0x13, 0x15, 0x76, 0x7c, 0x7e, 0xd2,
 # finds (internal key numbers 16 to 127)
 _SCANNED_KEYS = frozenset(internal ^ 0xff for internal in range(16, 128))
 
-# Names of characters that OSRDCH returns that aren't printable
+# Names of characters that OSRDCH returns that aren't printable, or that
+# aren't what ASCII has: on the BBC Micro, the Electron and the Master,
+# character 96 (ASCII's backtick) is the pound sign, which the '£' key
+# types
 _CHARACTER_NAMES = {
-    9: "TAB", 13: "RETURN", 27: "ESCAPE", 32: "SPACE", 127: "DELETE", 135: "COPY",
+    9: "TAB", 13: "RETURN", 27: "ESCAPE", 32: "SPACE", 96: "'£'", 127: "DELETE", 135: "COPY",
     136: "cursor left", 137: "cursor right", 138: "cursor down", 139: "cursor up",
 }
 
