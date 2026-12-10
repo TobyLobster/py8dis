@@ -5455,6 +5455,7 @@ c9e10
     jsr sub_c9e3f                                                     ; 9e10: 20 3f 9e     ?.
     jsr sub_c9783                                                     ; 9e13: 20 83 97     ..
     ldy #3                                                            ; 9e16: a0 03       ..
+    ; OR 4 bytes from (l0004) onto l002a
 ; $9e18 referenced 1 time by $9e21
 loop_c9e18
     lda (l0004),y                                                     ; 9e18: b1 04       ..
@@ -5473,6 +5474,7 @@ c9e2a
     jsr sub_c9e3f                                                     ; 9e2a: 20 3f 9e     ?.
     jsr sub_c9783                                                     ; 9e2d: 20 83 97     ..
     ldy #3                                                            ; 9e30: a0 03       ..
+    ; Exclusive-OR 4 bytes from (l0004) onto l002a
 ; $9e32 referenced 1 time by $9e3b
 loop_c9e32
     lda (l0004),y                                                     ; 9e32: b1 04       ..
@@ -5507,6 +5509,7 @@ c9e4d
     jsr sub_c9e6d                                                     ; 9e53: 20 6d 9e     m.
     jsr sub_c9783                                                     ; 9e56: 20 83 97     ..
     ldy #3                                                            ; 9e59: a0 03       ..
+    ; AND 4 bytes from (l0004) onto l002a
 ; $9e5b referenced 1 time by $9e64
 loop_c9e5b
     lda (l0004),y                                                     ; 9e5b: b1 04       ..
@@ -8119,6 +8122,7 @@ caae8
 sub_caaeb
     jsr sub_c9779                                                     ; aaeb: 20 79 97     y.
     ldx #3                                                            ; aaee: a2 03       ..
+    ; Invert 4 bytes at l002a
 ; $aaf0 referenced 1 time by $aaf7
 loop_caaf0
     lda l002a,x                                                       ; aaf0: b5 2a       .*

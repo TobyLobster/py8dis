@@ -1619,6 +1619,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     bne c18ea                                                         ; 18cb: d0 1d       P.
     ldx #0                                                            ; 18cd: a2 00       ..
     stx flashpill                                                     ; 18cf: 86 46       .f
+    ; Exclusive-OR 8 bytes from character_rom+648 onto l1cf8
 ; &18d1 referenced 1 time by &18dd
 .loop_c18d1
     lda l1cf8,x                                                       ; 18d1: bd f8 1c    ...

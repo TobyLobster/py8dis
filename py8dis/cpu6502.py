@@ -64,6 +64,9 @@ that print with what they write (comment_print_loops(), see prints6502.py),
 and loops that wait for something a number of times, e.g. 'Wait for 25
 vertical syncs' (comment_wait_loops(), see waitloops6502.py), and loops that
 wait for input, e.g. 'Wait until 'Y' or 'N' is typed' (comment_input_loops()),
+loops that combine bytes of memory or add them up, e.g. 'Exclusive-OR 8
+bytes from sprite onto (l0070)' or 'Set A to the sum of 71 bytes from table'
+(comment_combine_loops(), see combineloops6502.py),
 arithmetic on numbers of two or more bytes in memory, e.g. 'Add 40 to
 screen (16 bits)' (comment_arithmetic(), see arith6502.py), code that
 multiplies by a constant, e.g. 'Multiply A by 10' (comment_multiplication()),
@@ -85,6 +88,7 @@ import idioms6502
 import prints6502
 import routines6502
 import waitloops6502
+import combineloops6502
 import heapq
 import config
 import disassembly
@@ -1250,7 +1254,7 @@ def branch_operand(mnemonic, binary_addr, target):
         label = operand
     return output.Instruction(mnemonic, label)
 
-class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, cpu.Cpu):
+class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, combineloops6502.CombineLoops6502, cpu.Cpu):
     """Class representing a 6502 CPU (see the module's description).
 
     'opcodes' maps each documented opcode to an instance of one of the
@@ -1518,6 +1522,7 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         self.code_analysis_fns.append(self.comment_print_loops)         # 'Print "Hello"' for loops that print with the machine's routines (see prints6502.py)
         self.code_analysis_fns.append(self.comment_wait_loops)          # 'Wait for 25 vertical syncs' for loops that call a routine that waits (see waitloops6502.py)
         self.code_analysis_fns.append(self.comment_input_loops)         # 'Wait until 'Y' or 'N' is typed' for loops that read input until it's one of some values (see waitloops6502.py)
+        self.code_analysis_fns.append(self.comment_combine_loops)       # 'Exclusive-OR 8 bytes from sprite onto (l0070)' for loops that combine bytes of memory, or add them up (see combineloops6502.py)
         self.code_analysis_fns.append(self.comment_multiplication)      # 'Multiply A by 10' for shifts and additions that multiply by a constant (see arith6502.py)
         self.code_analysis_fns.append(self.comment_arithmetic)          # 'Add 40 to screen (16 bits)' for arithmetic on numbers in memory (see arith6502.py)
         self.code_analysis_fns.append(self.comment_idioms)              # 'Negate A', 'Convert A (0 to 15) to a hex digit', 'Copy X pages of memory' (see idioms6502.py)

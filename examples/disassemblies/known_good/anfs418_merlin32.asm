@@ -2210,6 +2210,7 @@ sub_c8b1a
     sta l00b0                                                         ; 8b21: 85 b0       ..
     clc                                                               ; 8b23: 18          .
     ldy #$76 ; 'v'                                                    ; 8b24: a0 76       .v
+    ; Set A to the sum of 119 bytes from (l00b0) (and the carries)
 ; $8b26 referenced 1 time by $8b29
 loop_c8b26
     adc (l00b0),y                                                     ; 8b26: 71 b0       q.
@@ -3000,6 +3001,7 @@ sub_c8f99
     ldy #$76 ; 'v'                                                    ; 8fab: a0 76       .v
     lda #0                                                            ; 8fad: a9 00       ..
     clc                                                               ; 8faf: 18          .
+    ; Set A to the sum of 119 bytes from l1000 (and the carries)
 ; $8fb0 referenced 1 time by $8fb4
 loop_c8fb0
     adc l1000,y                                                       ; 8fb0: 79 00 10    y..
@@ -3039,6 +3041,7 @@ sub_c8fcb
     ldy #$76 ; 'v'                                                    ; 8fcf: a0 76       .v
     lda #0                                                            ; 8fd1: a9 00       ..
     clc                                                               ; 8fd3: 18          .
+    ; Set A to the sum of 119 bytes from (l00cc) (and the carries)
 ; $8fd4 referenced 1 time by $8fd7
 loop_c8fd4
     adc (l00cc),y                                                     ; 8fd4: 71 cc       q.

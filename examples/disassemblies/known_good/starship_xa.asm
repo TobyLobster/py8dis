@@ -2559,6 +2559,7 @@ unused28
 
 plot_starship
     ldx #$0f                                                          // 2e8e: a2 0f       ..  :1d8e[1]
+    // Exclusive-OR 16 bytes from user_defined_characters onto starship_top_screen_address
 plot_starship_top_loop
     lda user_defined_characters,x                                     // 2e90: bd 00 0c    ... :1d90[1]
     eor starship_top_screen_address,x                                 // 2e93: 5d 38 6b    ]8k :1d93[1]
@@ -2566,6 +2567,7 @@ plot_starship_top_loop
     dex                                                               // 2e99: ca          .   :1d99[1]
     bpl plot_starship_top_loop                                        // 2e9a: 10 f4       ..  :1d9a[1]
     ldx #$0f                                                          // 2e9c: a2 0f       ..  :1d9c[1]
+    // Exclusive-OR 16 bytes from user_defined_characters + 16 onto starship_bottom_screen_address
 plot_starship_bottom_loop
     lda user_defined_characters + 16,x                                // 2e9e: bd 10 0c    ... :1d9e[1]
     eor starship_bottom_screen_address,x                              // 2ea1: 5d 78 6c    ]xl :1da1[1]
@@ -3881,6 +3883,7 @@ return20
 
 invert_energy_text
     ldy #$2f                                                          // 3729: a0 2f       ./  :2629[1]
+    // Invert 48 bytes at energy_screen_address
 invert_energy_text_loop
     lda energy_screen_address,y                                       // 372b: b9 48 6e    .Hn :262b[1]
     eor #$ff                                                          // 372e: 49 ff       I.  :262e[1]

@@ -312,7 +312,7 @@ class Prints6502:
         comes into the loop only at its first instruction)."""
         return self._loops_calling(lambda binary_addr, c: self._calls_printing(binary_addr, c), MAX_PRINT_LOOP)
 
-    def _loops_calling(self, calls, most, called=False):
+    def _loops_calling(self, calls, most, called=False, needs_call=True):
         """The loops with a JSR for which calls(binary address, the
         instruction's classification) is true, as [(the binary address of
         the first instruction, of the last)]: for each branch or JMP back,
@@ -320,8 +320,9 @@ class Prints6502:
         instructions, at most 'most' bytes, and nothing outside them refers
         to them (so the code comes into the loop only at its first
         instruction), except, if 'called', at the first instruction (e.g.
-        a subroutine that's a loop). (See _print_loops(), and
-        waitloops6502.py.)"""
+        a subroutine that's a loop). Without 'needs_call', any loop (no JSR
+        needed). (See _print_loops(), waitloops6502.py and
+        combineloops6502.py.)"""
         loops = []
         classifications = session.current().classifications.classifications
         labels = session.current().labels.labels
@@ -341,7 +342,7 @@ class Prints6502:
                     target, _ = movemanager.r2b(target_runtime)
                     if target is not None and target < binary_addr and binary_addr - target <= most:
                         instructions = self._instructions(target, binary_addr)
-                        if instructions is not None and any(i.mnemonic.lower() == "jsr" and calls(b, i) for b, i in instructions):
+                        if instructions is not None and (not needs_call or any(i.mnemonic.lower() == "jsr" and calls(b, i) for b, i in instructions)):
                             inside = {b for b, _ in instructions}
 
                             def from_inside(b, reference):

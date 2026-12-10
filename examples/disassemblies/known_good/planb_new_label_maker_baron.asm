@@ -11189,6 +11189,7 @@ play_area_screen_addr_high = clear_play_area_loop+2
     ldx #3                                                            ; 4413: a2 03       ..
 .eor_top_two_bits_loop
     ldy #2                                                            ; 4415: a0 02       ..
+    ; Exclusive-OR 3 bytes at (temp_addr_low) with &c0
 .eor_top_two_bits_internal_loop
     lda (temp_addr_low),y                                             ; 4417: b1 1d       ..
     eor #&c0                                                          ; 4419: 49 c0       I.

@@ -6311,6 +6311,7 @@ drawInvertVisibleScreen
     sta tempBlock+8                                                   ; 7f0e: 85 5e       ..
     ldy #0                                                            ; 7f10: a0 00        .
     ldx #$20                                                          ; 7f12: a2 20       ".
+    ; Exclusive-OR 8192 bytes at (tempBlock+7) with $7f
 ; $7f14 referenced 2 times by $7f1b, $7f20
 c7f14
     lda (tempBlock+7),y                                               ; 7f14: b1 5d       1.
