@@ -112,6 +112,7 @@ l210e               = $210e
 l210f               = $210f
 l2110               = $2110
 l2200               = $2200
+l2201               = $2201
 l2209               = $2209
 l220b               = $220b
 l220c               = $220c
@@ -259,6 +260,7 @@ sub_ce068
     //     X is an input
     //     l009a and l009a+1 are inputs
     ldy #0                                                            // e068: a0 00       ..
+    // Copy 10 bytes of memory from basic_error_number+X to l009a
 // $e06a referenced 1 time by $e073
 loop_ce06a
     lda basic_error_number,x                                          // e06a: b5 00       ..
@@ -279,6 +281,7 @@ loop_ce079
     sta l00a5,y                                                       // e079: 99 a5 00    ...            // A=$20
     dey                                                               // e07c: 88          .
     bpl loop_ce079                                                    // e07d: 10 fa       ..
+    // Copy bytes of memory from (l009a) to l00a5, up to but not including the first $0d (at most 7 bytes)
 // $e07f referenced 1 time by $e08d
 loop_ce07f
     iny                                                               // e07f: c8          .
@@ -1069,6 +1072,7 @@ sub_ce487
     ldx #2                                                            // e48f: a2 02       ..
     iny                                                               // e491: c8          .
     iny                                                               // e492: c8          .
+    // Copy 8-X bytes of memory from l2108+Y to l009c+X
 // $e493 referenced 2 times by $e48d, $e49c
 ce493
     lda l2108,y                                                       // e493: b9 08 21    ..!
@@ -1409,6 +1413,7 @@ loop_ce66c
 // $e67f referenced 2 times by $e643, $e66e
 ce67f
     ldx #0                                                            // e67f: a2 00       ..
+    // Copy 8 bytes of memory from l00a5 to l2008+Y
 // $e681 referenced 1 time by $e68a
 loop_ce681
     lda l00a5,x                                                       // e681: b5 a5       ..
@@ -1417,6 +1422,7 @@ loop_ce681
     inx                                                               // e687: e8          .
     cpx #8                                                            // e688: e0 08       ..
     bne loop_ce681                                                    // e68a: d0 f5       ..
+    // Copy 8 bytes of memory from l009c to l2200+Y
 // $e68c referenced 1 time by $e693
 loop_ce68c
     lda l009b,x                                                       // e68c: b5 9b       ..
@@ -2102,6 +2108,8 @@ ce9c8
     ldx l00c3                                                         // e9d6: a6 c3       ..
     lda #8                                                            // e9d8: a9 08       ..
     sta l00c5                                                         // e9da: 85 c5       ..
+    // Copy 8 bytes of memory from l2008+X to l2200+Y (every 2nd byte)
+    // Copy 8 bytes of memory from l2108+X to l2201+Y (every 2nd byte)
 // $e9dc referenced 1 time by $e9ed
 loop_ce9dc
     lda l2008,x                                                       // e9dc: bd 08 20    ..
@@ -4075,6 +4083,7 @@ pydis_end
 //     l210f
 //     l2110
 //     l2200
+//     l2201
 //     l2209
 //     l220b
 //     l220c

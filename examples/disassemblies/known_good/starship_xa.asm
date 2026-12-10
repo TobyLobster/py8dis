@@ -6302,6 +6302,7 @@ initialise_starship_sprite
     asl                                                               // 467f: 0a          .   :357f[1]
     tay                                                               // 4680: a8          .   :3580[1]
     ldx #0                                                            // 4681: a2 00       ..  :3581[1]
+    // Copy 32 bytes of memory from starship_sprite_1+Y to user_defined_characters
 initialise_starship_sprite_loop
     lda starship_sprite_1,y                                           // 4683: b9 60 2c    .`, :3583[1]
     sta user_defined_characters,x                                     // 4686: 9d 00 0c    ... :3586[1]
@@ -7743,6 +7744,7 @@ score_is_zero
 higher_score
     stx temp7                                                         // 5629: 86 88       ..  :4529[1]
     ldx #$70                                                          // 562b: a2 70       .p  :452b[1]
+    // Copy 112-N bytes of memory from high_score_table+N to high_score_table + 16+N, last byte first, N being temp7
 move_records_down_a_slot_loop
     cpx temp7                                                         // 562d: e4 88       ..  :452d[1]
     beq finished_moving_records                                       // 562f: f0 0a       ..  :452f[1]
@@ -7789,6 +7791,7 @@ escape_not_pressed
     lda score_as_bcd + 2                                              // 5676: ad 67 2d    .g- :4576[1]
     sta high_score_table,x                                            // 5679: 9d 35 43    .5C :4579[1]
     ldy #0                                                            // 567c: a0 00       ..  :457c[1]
+    // Copy N bytes of memory from input_buffer to high_score_table + 3+X, N being y_pixels
 copy_name_loop
     cpy y_pixels                                                      // 567e: c4 7b       .{  :457e[1]
     beq pad_name_loop                                                 // 5680: f0 0a       ..  :4580[1]
@@ -7797,6 +7800,7 @@ copy_name_loop
     inx                                                               // 5688: e8          .   :4588[1]
     iny                                                               // 5689: c8          .   :4589[1]
     bne copy_name_loop                                                // 568a: d0 f2       ..  :458a[1]
+    // Set 13-Y bytes of memory at high_score_table + 3+X to 32
 pad_name_loop
     cpy #$0d                                                          // 568c: c0 0d       ..  :458c[1]
     beq finished_padding_name                                         // 568e: f0 09       ..  :458e[1]
@@ -7946,6 +7950,8 @@ start
     sta temp0_high                                                    // 58b9: 85 81       ..  :47b9[1]
     ldy #0                                                            // 58bb: a0 00       ..  :47bb[1]
     ldx #0                                                            // 58bd: a2 00       ..  :47bd[1]
+    // Set 256 bytes of memory at (temp0_low) (every 2nd byte) to 128
+    // Copy 256 bytes of memory from initial_star_positions to (temp0_low)+1 (every 2nd byte)
 initialise_stars_loop
     lda #$80                                                          // 58bf: a9 80       ..  :47bf[1]
     sta (temp0_low),y                                                 // 58c1: 91 80       ..  :47c1[1]

@@ -76,6 +76,8 @@ sys_entry
     lda ted_keyboard_latch                                            ; 1040: ad 08 ff    ...
     sta l107a                                                         ; 1043: 8d 7a 10    ...
     ldx #$27 ; '''                                                    ; 1046: a2 27       .'
+    ; Set 40 bytes of memory at screen_memory to 81
+    ; Set 40 bytes of memory at colour_ram to 113
 ; $1048 referenced 1 time by $1053
 loop_c1048
     lda #$51 ; 'q'                                                    ; 1048: a9 51       .q

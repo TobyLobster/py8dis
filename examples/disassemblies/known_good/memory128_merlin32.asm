@@ -865,6 +865,7 @@ card_face_origin
 fill_unique_array
     ldx #$0f                                                          ; 2585: a2 0f       ..
     ldy #0                                                            ; 2587: a0 00       ..
+    ; Clear 16 bytes of memory at used
 ; $2589 referenced 1 time by $258f
 clear_used
     lda #0                                                            ; 2589: a9 00       ..
@@ -920,6 +921,7 @@ out_loop
     lda #0                                                            ; 25e9: a9 00       ..
     adc l00fb                                                         ; 25eb: 65 fb       ..
     sta l00fb                                                         ; 25ed: 85 fb       ..
+    ; Copy 4-Y bytes of memory from (l00fa)+Y to (l00fc)+Y
 ; $25ef referenced 1 time by $25f6
 inner_loop
     lda (l00fa),y                                                     ; 25ef: b1 fa       ..

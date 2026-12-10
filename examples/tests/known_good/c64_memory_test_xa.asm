@@ -58,6 +58,7 @@ sys_entry
     jsr lffd2                                                         // 081d: 20 d2 ff     R.
     dec cpu_port                                                      // 0820: c6 01       F.  // Set the memory configuration to RAM only ($34)
     ldx #0                                                            // 0822: a2 00       ..
+    // Copy 256 bytes of memory from ld000 to l4000
 // $0824 referenced 1 time by $082b
 loop_c0824
     lda ld000,x                                                       // 0824: bd 00 d0    ..P

@@ -122,6 +122,7 @@ l7fe0   = $7fe0
 ; Screen memory ($8000-$97ff)
 l8000   = $8000
 l8001   = $8001
+l8020   = $8020
 l80e0   = $80e0
 l8100   = $8100
 l8101   = $8101
@@ -952,6 +953,7 @@ cf554
     ldx #0                                                            ; f570: a2 00       ..
     stx workspace_stack_pointer                                       ; f572: 86 04       ..
     ldx #3                                                            ; f574: a2 03       ..
+    ; Copy 4 bytes of memory from l03c1 to l0052
 ; $f576 referenced 1 time by $f57c
 loop_cf576
     lda l03c1,x                                                       ; f576: bd c1 03    ...
@@ -978,6 +980,7 @@ loop_cf586
 ; $f597 referenced 1 time by $f582
 cf597
     ldx #3                                                            ; f597: a2 03       ..
+    ; Copy 4 bytes of memory from l005a to l03c1
 ; $f599 referenced 1 time by $f59f
 loop_cf599
     lda l005a,x                                                       ; f599: b5 5a       .Z
@@ -1546,6 +1549,7 @@ sub_cf84f
     ; On Exit:
     ;     C: set
     ldy #0                                                            ; f84f: a0 00       ..
+    ; Copy 10 bytes of memory from basic_error_number+X to l00c9
 ; $f851 referenced 1 time by $f85a
 loop_cf851
     lda basic_error_number,x                                          ; f851: b5 00       ..
@@ -2092,6 +2096,7 @@ kernel_save
     plp                                                               ; faf5: 28          (
     beq cfa86                                                         ; faf6: f0 8e       ..
     ldx #4                                                            ; faf8: a2 04       ..
+    ; Copy 4 bytes of memory from l00cf to l00d3
 ; $fafa referenced 1 time by $faff
 loop_cfafa
     lda l00ce,x                                                       ; fafa: b5 ce       ..
@@ -2766,6 +2771,7 @@ cfe06
 cfe08
     ldy #$20 ; ' '                                                    ; fe08: a0 20       .
     jsr wait_for_flyback                                              ; fe0a: 20 66 fe     f. ; Wait for the start of the next field flyback
+    ; Copy 224 bytes of memory from l8020 to l8000
 ; $fe0d referenced 1 time by $fe14
 loop_cfe0d
     lda l8000,y                                                       ; fe0d: b9 00 80    ...
@@ -2773,6 +2779,7 @@ loop_cfe0d
     iny                                                               ; fe13: c8          .
     bne loop_cfe0d                                                    ; fe14: d0 f7       ..
     jsr wait_for_flyback_or_now                                       ; fe16: 20 6b fe     k. ; Wait for the field flyback, unless it's under way
+    ; Copy 256 bytes of memory from l8100 to l80e0
 ; $fe19 referenced 1 time by $fe20
 loop_cfe19
     lda l8100,y                                                       ; fe19: b9 00 81    ...
@@ -4152,6 +4159,7 @@ pydis_end
 ;     l7fe0
 ;     l8000
 ;     l8001
+;     l8020
 ;     l80e0
 ;     l8100
 ;     l8101

@@ -247,6 +247,7 @@ l10e2   = &10e2
 l10e3   = &10e3
 l10e4   = &10e4
 l1100   = &1100
+l1101   = &1101
 l1109   = &1109
 l110b   = &110b
 l110c   = &110c
@@ -645,6 +646,7 @@ l8004 = service_entry+1
     cpx #&40 ; '@'                                                    ; 2165: e0 40       .@  :8165[1]
     bne loop_c8161                                                    ; 2167: d0 f8       ..  :8167[1]
     ldx #6                                                            ; 2169: a2 06       ..  :8169[1]
+    ; Copy 7 bytes of memory from l1000 to l00c5
 ; &216b referenced 1 time by &8171[1]
 .loop_c816b
     lda l1000,x                                                       ; 216b: bd 00 10    ... :816b[1]
@@ -877,6 +879,7 @@ l8004 = service_entry+1
     ; On Entry:
     ;     &cb, l00c5, l00c6, l00c7, l00c8, l00c9 and l00ca are inputs
     ldx #6                                                            ; 226d: a2 06       ..  :826d[1]
+    ; Copy 7 bytes of memory from l00c5 to l1058
 ; &226f referenced 1 time by &8275[1]
 .loop_c826f
     lda l00c5,x                                                       ; 226f: b5 c5       ..  :826f[1]
@@ -1116,6 +1119,7 @@ l8004 = service_entry+1
     tax                                                               ; 238b: aa          .   :838b[1]
     ldy #&12                                                          ; 238c: a0 12       ..  :838c[1]
     lda #0                                                            ; 238e: a9 00       ..  :838e[1]
+    ; Clear 16 bytes of memory at (l00b0)+2
 ; &2390 referenced 1 time by &8395[1]
 .loop_c8390
     dey                                                               ; 2390: 88          .   :8390[1]
@@ -1950,6 +1954,7 @@ l8004 = service_entry+1
     lda l0f0e,y                                                       ; 2837: b9 0e 0f    ... :8837[1]
     sta l00c2                                                         ; 283a: 85 c2       ..  :883a[1]
     jsr sub_c8b4d                                                     ; 283c: 20 4d 8b     M. :883c[1]
+    ; Copy 8-X bytes of memory from l0f08+Y to l00bc+X
 ; &283f referenced 2 times by &8835[1], &8848[1]
 .c883f
     lda l0f08,y                                                       ; 283f: b9 08 0f    ... :883f[1]
@@ -2383,6 +2388,7 @@ l8004 = service_entry+1
 .c8aeb
     ldx #0                                                            ; 2aeb: a2 00       ..  :8aeb[1]
     jsr sub_c8b25                                                     ; 2aed: 20 25 8b     %. :8aed[1]
+    ; Copy 8 bytes of memory from l00c5 to l0e08+Y
 ; &2af0 referenced 1 time by &8af9[1]
 .loop_c8af0
     lda l00c5,x                                                       ; 2af0: b5 c5       ..  :8af0[1]
@@ -2391,6 +2397,7 @@ l8004 = service_entry+1
     inx                                                               ; 2af6: e8          .   :8af6[1]
     cpx #8                                                            ; 2af7: e0 08       ..  :8af7[1]
     bne loop_c8af0                                                    ; 2af9: d0 f5       ..  :8af9[1]
+    ; Copy 8 bytes of memory from l00bc to l1000+Y
 ; &2afb referenced 1 time by &8b02[1]
 .loop_c8afb
     lda l00bb,x                                                       ; 2afb: b5 bb       ..  :8afb[1]
@@ -4484,6 +4491,9 @@ l9146 = l9145+1
     stx l00b0                                                         ; 358d: 86 b0       ..  :958d[1]
     ldx #7                                                            ; 358f: a2 07       ..  :958f[1]
     ldy #&1b                                                          ; 3591: a0 1b       ..  :9591[1]
+    ; Copy 7 bytes of memory from l9afa (every 3rd byte) to (l00b0)+27 (every 3rd byte)
+    ; Copy 7 bytes of memory from l9afb (every 3rd byte) to (l00b0)+28 (every 3rd byte)
+    ; Set 7 bytes of memory at (l00b0)+29 (every 3rd byte) to romsel_copy
 ; &3593 referenced 1 time by &95a5[1]
 .loop_c9593
     lda c9adf,y                                                       ; 3593: b9 df 9a    ... :9593[1]
@@ -4523,6 +4533,8 @@ l9146 = l9145+1
     bmi c9628                                                         ; 35d2: 30 54       0T  :95d2[1]
     jsr sub_c9aa3                                                     ; 35d4: 20 a3 9a     .. :95d4[1]
     ldy #0                                                            ; 35d7: a0 00       ..  :95d7[1]
+    ; Copy 64 bytes of memory from (l00b0)+192 to l10c0
+    ; Copy 192 bytes of memory from (l00b0) to l1100
 ; &35d9 referenced 1 time by &95e8[1]
 .loop_c95d9
     lda (l00b0),y                                                     ; 35d9: b1 b0       ..  :95d9[1]
@@ -4935,6 +4947,7 @@ l9146 = l9145+1
 ; &3835 referenced 1 time by &982f[1]
 .c9835
     ldx #3                                                            ; 3835: a2 03       ..  :9835[1]
+    ; Copy 4 bytes of memory from l1069 to l00b6
 ; &3837 referenced 1 time by &983d[1]
 .loop_c9837
     lda l1069,x                                                       ; 3837: bd 69 10    .i. :9837[1]
@@ -4951,6 +4964,7 @@ l9146 = l9145+1
 .c984c
     jsr c9dd5                                                         ; 384c: 20 d5 9d     .. :984c[1]
     ldx #3                                                            ; 384f: a2 03       ..  :984f[1]
+    ; Copy 4 bytes of memory from l00b6 to l1069
 ; &3851 referenced 1 time by &9857[1]
 .loop_c9851
     lda l00b6,x                                                       ; 3851: b5 b6       ..  :9851[1]
@@ -5441,6 +5455,8 @@ l9146 = l9145+1
 .l9aec
     equb &1b, &ff, &1e, &ff, &21, &ff, &24, &ff, &27, &ff, &2a, &ff   ; 3aec: 1b ff 1e... ... :9aec[1]
     equb &2d, &ff                                                     ; 3af8: 2d ff       -.  :9af8[1]
+.l9afa
+l9afb = l9afa+1
     equw sub_c9785                                                    ; 3afa: 85 97       ..  :9afa[1]
     equb 0                                                            ; 3afc: 00          .   :9afc[1]
     equw sub_c9d9b                                                    ; 3afd: 9b 9d       ..  :9afd[1]
@@ -5723,6 +5739,8 @@ l9146 = l9145+1
 .c9c8b
     lda #8                                                            ; 3c8b: a9 08       ..  :9c8b[1]
     sta l10c4                                                         ; 3c8d: 8d c4 10    ... :9c8d[1]
+    ; Copy 8 bytes of memory from l0e08+X to l1100+Y (every 2nd byte)
+    ; Copy 8 bytes of memory from l0f08+X to l1101+Y (every 2nd byte)
 ; &3c90 referenced 1 time by &9ca2[1]
 .loop_c9c90
     lda l0e08,x                                                       ; 3c90: bd 08 0e    ... :9c90[1]
@@ -6394,6 +6412,7 @@ l9146 = l9145+1
     lda #&20 ; ' '                                                    ; 405a: a9 20       .   :a05a[1]
     jsr sub_c9f0f                                                     ; 405c: 20 0f 9f     .. :a05c[1]
     ldx #2                                                            ; 405f: a2 02       ..  :a05f[1]
+    ; Copy 3 bytes of memory from l1110+Y to l1114+Y
 ; &4061 referenced 1 time by &a069[1]
 .loop_ca061
     lda l1110,y                                                       ; 4061: b9 10 11    ... :a061[1]
@@ -6964,6 +6983,10 @@ l9146 = l9145+1
     sta l00ab                                                         ; 4480: 85 ab       ..  :a480[1]
     jsr sub_c833a                                                     ; 4482: 20 3a 83     :. :a482[1]
     ldx #0                                                            ; 4485: a2 00       ..  :a485[1]
+    ; Copy 8 bytes of memory from l0e08+Y to l00c5
+    ; Copy 8 bytes of memory from l0e08+Y to l1050
+    ; Copy 8 bytes of memory from l0f08+Y to l00bb
+    ; Copy 8 bytes of memory from l0f08+Y to l1047
 ; &4487 referenced 1 time by &a49b[1]
 .loop_ca487
     lda l0e08,y                                                       ; 4487: b9 08 0e    ... :a487[1]
@@ -7045,6 +7068,7 @@ l9146 = l9145+1
 ; &451f referenced 2 times by &a4e1[1], &a515[1]
 .sub_ca51f
     ldx #&11                                                          ; 451f: a2 11       ..  :a51f[1]
+    ; Swap 18 bytes of memory at l00ba with l1045
 ; &4521 referenced 1 time by &a52d[1]
 .loop_ca521
     lda l1045,x                                                       ; 4521: bd 45 10    .E. :a521[1]
@@ -8842,6 +8866,9 @@ l0600 = c05ff+1
     lda #&8e                                                          ; 4f0c: a9 8e       ..  :af0c[1]
     sta tube_status_1_and_tube_control                                ; 4f0e: 8d e0 fe    ... :af0e[1]
     ldy #0                                                            ; 4f11: a0 00       ..  :af11[1]
+    ; Copy 256 bytes of memory from tube_host_code1 to c0400
+    ; Copy 256 bytes of memory from tube_host_code2 to l0500
+    ; Copy 256 bytes of memory from tube_host_code2+256 to l0600
 ; &4f13 referenced 1 time by &af26[1]
 .loop_caf13
     lda tube_host_code1,y                                             ; 4f13: b9 79 af    .y. :af13[1]
@@ -8854,6 +8881,7 @@ l0600 = c05ff+1
     bne loop_caf13                                                    ; 4f26: d0 eb       ..  :af26[1]
     jsr sub_c0421                                                     ; 4f28: 20 21 04     !. :af28[1]
     ldx #&41 ; 'A'                                                    ; 4f2b: a2 41       .A  :af2b[1]
+    ; Copy 66 bytes of memory from tube_host_code3 to tube_brkv_handler_fwd
 ; &4f2d referenced 1 time by &af33[1]
 .loop_caf2d
     lda tube_host_code3,x                                             ; 4f2d: bd 38 af    .8. :af2d[1]
@@ -11133,6 +11161,7 @@ lb6ce = cb6cd+1
     jsr read_hex_number                                               ; 5bdd: 20 67 ba     g. :bbdd[1]
     bcs cbbd0                                                         ; 5be0: b0 ee       ..  :bbe0[1]
     ldx #3                                                            ; 5be2: a2 03       ..  :bbe2[1]
+    ; Copy 4 bytes of memory from l00bc to l00b1
 ; &5be4 referenced 1 time by &bbe9[1]
 .loop_cbbe4
     lda l00bc,x                                                       ; 5be4: b5 bc       ..  :bbe4[1]
@@ -11357,6 +11386,7 @@ lb6ce = cb6cd+1
     lda l00bd                                                         ; 5d26: a5 bd       ..  :bd26[1]
     pha                                                               ; 5d28: 48          H   :bd28[1]
     ldx #3                                                            ; 5d29: a2 03       ..  :bd29[1]
+    ; Copy 4 bytes of memory from l00b1 to l00ba
 ; &5d2b referenced 1 time by &bd30[1]
 .loop_cbd2b
     lda l00b1,x                                                       ; 5d2b: b5 b1       ..  :bd2b[1]
@@ -11421,6 +11451,7 @@ lb6ce = cb6cd+1
     jsr tube_entry                                                    ; 5d91: 20 06 04     .. :bd91[1]
     ldy #5                                                            ; 5d94: a0 05       ..  :bd94[1]
     jsr cbe89                                                         ; 5d96: 20 89 be     .. :bd96[1]
+    ; Set 256 bytes of memory at (l00b8) to tube_data_register_3
 ; &5d99 referenced 1 time by &bda1[1]
 .loop_cbd99
     lda tube_data_register_3                                          ; 5d99: ad e5 fe    ... :bd99[1]
@@ -14200,6 +14231,7 @@ save pydis_start, pydis_end
 ;     l10e3
 ;     l10e4
 ;     l1100
+;     l1101
 ;     l1109
 ;     l110b
 ;     l110c
@@ -14231,6 +14263,8 @@ save pydis_start, pydis_end
 ;     l9191
 ;     l91a0
 ;     l9aec
+;     l9afa
+;     l9afb
 ;     l9b0f
 ;     l9b18
 ;     l9b21

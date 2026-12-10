@@ -934,6 +934,7 @@ cc409
 
 statement_os_command
     ldx #0                                                            ; c40f: a2 00       ..
+    ; Copy bytes of memory from (parsing_ptr_low)+Y to input_buffer, up to and including the first $0d
 ; $c411 referenced 1 time by $c41c
 loop_cc411
     lda (parsing_ptr_low),y                                           ; c411: b1 05       ..
@@ -2684,6 +2685,7 @@ statement_string_store
     ldy #$54 ; 'T'                                                    ; cd62: a0 54       .T
     jsr sub_cc3cd                                                     ; cd64: 20 cd c3     ..
     ldy #$ff                                                          ; cd67: a0 ff       ..
+    ; Copy bytes of memory from (l0052) to (l0054), up to and including the first $0d
 ; $cd69 referenced 1 time by $cd70
 loop_ccd69
     iny                                                               ; cd69: c8          .
@@ -2893,6 +2895,7 @@ cce5f
     sec                                                               ; ce71: 38          8
     jsr sub_ccea2                                                     ; ce72: 20 a2 ce     ..
     ldy #$ff                                                          ; ce75: a0 ff       ..
+    ; Copy bytes of memory from (l0056) to (l0058), up to and including the first $0d
 ; $ce77 referenced 1 time by $ce7e
 loop_cce77
     iny                                                               ; ce77: c8          .

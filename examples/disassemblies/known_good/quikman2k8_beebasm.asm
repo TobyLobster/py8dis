@@ -53,6 +53,7 @@ l02a5               = &02a5
 spriteclr           = &02b2
 l02b3               = &02b3
 spriteimg1          = &02ba
+l02bb               = &02bb
 spriteimg2          = &02c2
 spritelast          = &02cc
 l02cd               = &02cd
@@ -132,6 +133,8 @@ GETIN   = &ffe4
     stx vic_memory_setup                                              ; 1026: 8e 05 90    ...
     jsr sub_c1577                                                     ; 1029: 20 77 15     ..
     ldx #&16                                                          ; 102c: a2 16       ..
+    ; Copy 22 bytes of memory from l1be3 to screen_memory+483
+    ; Set 22 bytes of memory at colour_ram+483 to 3
 ; &102e referenced 1 time by &103a
 .loop_c102e
     lda l1be2,x                                                       ; 102e: bd e2 1b    ...
@@ -222,6 +225,7 @@ GETIN   = &ffe4
     jsr sub_c1cae                                                     ; 10bf: 20 ae 1c     ..
     ldx #0                                                            ; 10c2: a2 00       ..
     stx extraqman                                                     ; 10c4: 86 47       .g
+    ; Set 6 bytes of memory at l1a06 to 176
 ; &10c6 referenced 1 time by &10ce
 .loop_c10c6
     lda #&b0                                                          ; 10c6: a9 b0       ..
@@ -237,6 +241,7 @@ GETIN   = &ffe4
     ldx #0                                                            ; 10d3: a2 00       ..
     stx qmandir                                                       ; 10d5: 86 43       .c
     stx joyval                                                        ; 10d7: 86 42       .b
+    ; Copy 10 bytes of memory from l1c92 to spritex
 ; &10d9 referenced 1 time by &10e2
 .loop_c10d9
     lda l1c92,x                                                       ; 10d9: bd 92 1c    ...
@@ -992,6 +997,8 @@ GETIN   = &ffe4
 ; &1564 referenced 4 times by &1048, &10b4, &1265, &13f3
 .sub_c1564
     ldy #0                                                            ; 1564: a0 00       ..
+    ; Copy 16 bytes of memory from l1c55 to penalty
+    ; Copy 16 bytes of memory from l1c92 to spritex
 ; &1566 referenced 1 time by &1574
 .loop_c1566
     ldx l1c55,y                                                       ; 1566: be 55 1c    .u.
@@ -1017,6 +1024,8 @@ GETIN   = &ffe4
     lda #&93                                                          ; 1588: a9 93       ..  ; A=character to output
     jsr CHROUT                                                        ; 158a: 20 d2 ff     R. ; Output &93 (clear screen)
     ldx #&15                                                          ; 158d: a2 15       ..
+    ; Copy 235 bytes of memory from l1a15 to screen_memory+21
+    ; Copy 235 bytes of memory from l1af8 to screen_memory+248
 ; &158f referenced 1 time by &159c
 .loop_c158f
     lda l1a00,x                                                       ; 158f: bd 00 1a    ...
@@ -1029,6 +1038,9 @@ GETIN   = &ffe4
     ldx #6                                                            ; 15a0: a2 06       ..
     jsr sub_c15f9                                                     ; 15a2: 20 f9 15     ..
     ldx #0                                                            ; 15a5: a2 00       ..
+    ; Copy 5 bytes of memory from l1c50 to spriteclr
+    ; Set 5 bytes of memory at spriteimg1 to 120
+    ; Set 5 bytes of memory at spriteimg2 to 29
 ; &15a7 referenced 1 time by &15ba
 .loop_c15a7
     lda l1c50,x                                                       ; 15a7: bd 50 1c    .p.
@@ -1044,6 +1056,8 @@ GETIN   = &ffe4
     jsr sub_c1cae                                                     ; 15be: 20 ae 1c     ..
     dey                                                               ; 15c1: 88          .
     beq c15d1                                                         ; 15c2: f0 0d       ..
+    ; Set Y bytes of memory at screen_memory+485 to 45
+    ; Set Y bytes of memory at colour_ram+485 to 7
 ; &15c4 referenced 1 time by &15cf
 .loop_c15c4
     lda #&2d ; '-'                                                    ; 15c4: a9 2d       .-
@@ -1444,6 +1458,7 @@ GETIN   = &ffe4
     cpy #&10                                                          ; 17d2: c0 10       ..
     bne loop_c17ce                                                    ; 17d4: d0 f8       P.
     tay                                                               ; 17d6: a8          .   ; Y=0
+    ; Copy 8 bytes of memory from (basic_int_to_float_vector) to tape_buffer+32+X
 ; &17d7 referenced 1 time by &17e0
 .loop_c17d7
     lda (basic_int_to_float_vector),y                                 ; 17d7: b1 05       ..
@@ -1509,6 +1524,7 @@ GETIN   = &ffe4
     asl a                                                             ; 182f: 0a          .
     asl a                                                             ; 1830: 0a          .
     tax                                                               ; 1831: aa          .
+    ; Copy 8 bytes of memory from (basic_int_to_float_vector) to tape_buffer+48+X
 ; &1832 referenced 1 time by &183b
 .loop_c1832
     lda (basic_int_to_float_vector),y                                 ; 1832: b1 05       ..
@@ -1603,6 +1619,8 @@ GETIN   = &ffe4
     dec ppilltimer                                                    ; 18b3: c6 10       F.
     bne c18c7                                                         ; 18b5: d0 10       P.
     ldy #4                                                            ; 18b7: a0 04       ..
+    ; Copy 4 bytes of memory from l1c51 to l02b3
+    ; Set 4 bytes of memory at l02bb to 120
 ; &18b9 referenced 1 time by &18c5
 .loop_c18b9
     lda l1c50,y                                                       ; 18b9: b9 50 1c    .p.
@@ -1835,6 +1853,7 @@ GETIN   = &ffe4
 ; &1a0f referenced 2 times by &1916, &1927
 .l1a0f
     equb &b0, &b2, &b0, &b0, &b0, &b0                                 ; 1a0f: b0 b2 b0... ...
+.l1a15
     equb &37, &3a, &3a, &3a, &3a, &3a, &3a, &3a ; petscii "7:::::::"  ; 1a15: 37 3a 3a... 7::
     equb &3a, &3a, &3d, &3a, &3a, &3a, &3a, &3a ; petscii "::=:::::"  ; 1a1d: 3a 3a 3d... ::=
     equb &3a, &3a, &3a, &3a, &38, &39 ; petscii "::::89"              ; 1a25: 3a 3a 3a... :::
@@ -1877,6 +1896,7 @@ GETIN   = &ffe4
     equb &20, &20, &39, &20, &20, &20, &20, &20 ; petscii "  9     "  ; 1aec: 20 20 39...   9
     equb &39, &20, &20 ; petscii "9  "                                ; 1af4: 39 20 20    9
     equb &1e                                                          ; 1af7: 1e          .
+.l1af8
     equb &20, &20, &20, &20, &3a, &3a, &3a, &38 ; petscii "    :::8"  ; 1af8: 20 20 20...
     equb &1e                                                          ; 1b00: 1e          .
     equb &31, &20, &35, &3a, &3a, &3a, &3a, &3a ; petscii "1 5:::::"  ; 1b01: 31 20 35... 1 5
@@ -1923,6 +1943,7 @@ GETIN   = &ffe4
 .l1be2
     equb &36                                                          ; 1be2: 36          6
 ; A table of 22 bytes, indexed by X (1 to 22), read at &102e
+.l1be3
     equb &3f, &b2, &b0, &b0, &b8, &a0, &92, &88, &95, &92, &93, &94   ; 1be3: 3f b2 b0... ?..
     equb &a0, &a0, &86, &b7, &bd, &90, &8c, &81, &99                  ; 1bef: a0 a0 86... ...
 ; &1bf8 referenced 1 time by &120e
@@ -2516,6 +2537,7 @@ save pydis_start - 2, pydis_end
 ;     l02a4
 ;     l02a5
 ;     l02b3
+;     l02bb
 ;     l02cd
 ;     l02ce
 ;     l02de
@@ -2523,9 +2545,12 @@ save pydis_start - 2, pydis_end
 ;     l1a06
 ;     l1a07
 ;     l1a0f
+;     l1a15
 ;     l1ae3
+;     l1af8
 ;     l1b17
 ;     l1be2
+;     l1be3
 ;     l1bf8
 ;     l1c00
 ;     l1c50

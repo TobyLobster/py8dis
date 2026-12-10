@@ -3885,6 +3885,7 @@ editInit
     sta dangerTickIdx                                                 ; 6f41: 85 8a       ..
     sta pause                                                         ; 6f43: 85 93       ..
     tax                                                               ; 6f45: aa          *   ; X=0 ; Technically not needed, given the existing callers
+    ; Clear 1536 bytes of memory at lb322
 ; $6f46 referenced 1 time by $6f59
 loop_c6f46
     sta lb422,x                                                       ; 6f46: 9d 22 b4    ..4 ; A=0
@@ -4320,6 +4321,7 @@ gameLevelInit
     sta pause                                                         ; 71b4: 85 93       ..
     sta fireCoolDown                                                  ; 71b6: 85 94       ..
     tax                                                               ; 71b8: aa          *   ; X=0
+    ; Clear 1536 bytes of memory at lb322
 ; $71b9 referenced 1 time by $71cc
 loop_c71b9
     sta lb422,x                                                       ; 71b9: 9d 22 b4    ..4 ; A=0
@@ -7693,6 +7695,7 @@ c868d
     lda #$71                                                          ; 868d: a9 71       ).
     sta audioMask                                                     ; 868f: 85 96       ..
     ldx #$0c                                                          ; 8691: a2 0c       ".
+    ; Copy 13 bytes of memory from lad9f to Bit1Mask
 ; $8693 referenced 1 time by $8699
 loop_c8693
     lda lad9f,x                                                       ; 8693: bd 9f ad    =.-

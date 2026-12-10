@@ -5061,7 +5061,8 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         traced and analysed, so it can use the CPU states (e.g. for comments
         and expressions). As before tracing, bytes one match covers aren't
         matched again. Then the same for the effect patterns
-        (post_trace_effects())."""
+        (post_trace_effects()). Then comment the loops that copy or fill
+        that nothing else has (comment_copy_loops())."""
         # Make a byte array of memory
         memory_binary = session.current().memory.binary
         bytes_array = bytes([0 if x is None else x for x in memory_binary])
@@ -5108,6 +5109,10 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         # Then the effect patterns' matches, as last found (see
         # find_entry_points_from_effects())
         self.post_trace_effects()
+
+        # Then the loops that only copy or fill that none of those commented
+        # (see combineloops6502.py)
+        self.comment_copy_loops()
 
     def find_entry_points_from_effects(self):
         """Find the matches of the effect patterns (see effectpattern.py),

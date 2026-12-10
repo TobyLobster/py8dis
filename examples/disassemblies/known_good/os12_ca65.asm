@@ -2816,6 +2816,7 @@ ccbc1:
 osword10EntryPoint:
     jsr sub_cd03e                                                     ; cbf3: 20 3e d0     >.
     ldy #0                                                            ; cbf6: a0 00       ..
+    ; Copy 8 bytes of memory from (l00de) to (l00f0)+1
 ; $cbf8 referenced 1 time by $cbff
 loop_ccbf8:
     lda (l00de),y                                                     ; cbf8: b1 de       ..
@@ -3169,6 +3170,7 @@ ccde6:
 ; $cde8 referenced 1 time by $cde0
 ccde8:
     sta l00da                                                         ; cde8: 85 da       ..
+    ; Swap N bytes of memory at l0300+X with l0300+Y, N being l00da
 ; $cdea referenced 1 time by $cdfc
 loop_ccdea:
     lda l0300,x                                                       ; cdea: bd 00 03    ...
@@ -3368,6 +3370,7 @@ sub_cceac:
 ccebf:
     lda l0358                                                         ; cebf: ad 58 03    .X.
     ldy l034f                                                         ; cec2: ac 4f 03    .O.
+    ; Set Y bytes of memory at (l00d8) to A
 ; $cec5 referenced 1 time by $cec8
 loop_ccec5:
     dey                                                               ; cec5: 88          .
@@ -4705,6 +4708,7 @@ cd48a:
 ; $d48c referenced 2 times by $d47e, $d484
 cd48c:
     sta l00da                                                         ; d48c: 85 da       ..
+    ; Copy N bytes of memory from l0300+X to l0300+Y, N being l00da
 ; $d48e referenced 1 time by $d498
 loop_cd48e:
     lda l0300,x                                                       ; d48e: bd 00 03    ...
@@ -7645,6 +7649,8 @@ loop_ce2e1:
 ; $e2ed referenced 1 time by $e2dc
 ce2ed:
     ldx #3                                                            ; e2ed: a2 03       ..
+    ; Copy 4 bytes of memory from l02f8 to l02f4
+    ; Copy 4 bytes of memory from l02f8 to l02f0
 ; $e2ef referenced 1 time by $e2f9
 loop_ce2ef:
     lda l02f8,x                                                       ; e2ef: bd f8 02    ...
@@ -7843,6 +7849,7 @@ ce3f6:
     sbc l00fa                                                         ; e3fb: e5 fa       ..
     sta l00fa                                                         ; e3fd: 85 fa       ..
     beq ce40d                                                         ; e3ff: f0 0c       ..
+    ; Copy N bytes of memory from l0b01+X to l0b01+Y, N being l00fa
 ; $e401 referenced 1 time by $e40b
 loop_ce401:
     lda l0b01,x                                                       ; e401: bd 01 0b    ...
@@ -8846,6 +8853,7 @@ osword1EntryPoint:
 ; $e8d8 referenced 1 time by $e8d3
 ce8d8:
     ldy #4                                                            ; e8d8: a0 04       ..
+    ; Copy 5 bytes of memory from l028d+X (last byte first) to (l00f0)
 ; $e8da referenced 1 time by $e8e1
 loop_ce8da:
     lda l028d,x                                                       ; e8da: bd 8d 02    ...
@@ -8870,6 +8878,7 @@ ce8ee:
     pha                                                               ; e8ee: 48          H
     tax                                                               ; e8ef: aa          .
     ldy #4                                                            ; e8f0: a0 04       ..
+    ; Copy 5 bytes of memory from (l00f0) (last byte first) to l028d+X
 ; $e8f2 referenced 1 time by $e8f9
 loop_ce8f2:
     lda (l00f0),y                                                     ; e8f2: b1 f0       ..
@@ -10877,6 +10886,7 @@ cf1c4:
     beq cf1ed                                                         ; f1d1: f0 1a       ..
     ldx #3                                                            ; f1d3: a2 03       ..
     lda #$ff                                                          ; f1d5: a9 ff       ..
+    ; Copy 4 bytes of memory from l03be to l00b0
 ; $f1d7 referenced 1 time by $f1e1
 loop_cf1d7:
     pha                                                               ; f1d7: 48          H
@@ -11037,6 +11047,8 @@ cf277:
     tay                                                               ; f28a: a8          .
     jsr sub_cf25a                                                     ; f28b: 20 5a f2     Z.
     ldy #2                                                            ; f28e: a0 02       ..
+    ; Copy 8 bytes of memory from (l00c8)+2 to l03be
+    ; Copy 8 bytes of memory from (l00c8)+2 to l00b0
 ; $f290 referenced 1 time by $f29b
 loop_cf290:
     lda (l00c8),y                                                     ; f290: b1 c8       ..
@@ -11055,6 +11067,7 @@ loop_cf290:
 cf2a7:
     sta l03c6                                                         ; f2a7: 8d c6 03    ... ; A=0
     sta l03c7                                                         ; f2aa: 8d c7 03    ...
+    ; Copy 8 bytes of memory from (l00c8)+10 to l00b0
 ; $f2ad referenced 1 time by $f2b5
 loop_cf2ad:
     lda (l00c8),y                                                     ; f2ad: b1 c8       ..
@@ -11330,6 +11343,7 @@ cf3f2:
     jsr cf6b4                                                         ; f410: 20 b4 f6     ..
     plp                                                               ; f413: 28          (
     ldx #$ff                                                          ; f414: a2 ff       ..
+    ; Copy bytes of memory from l03b2 to l03a7, up to and including the first 0
 ; $f416 referenced 1 time by $f41d
 loop_cf416:
     inx                                                               ; f416: e8          .
@@ -11357,6 +11371,7 @@ cf436:
 ; $f43c referenced 1 time by $f437
 cf43c:
     ldx #$ff                                                          ; f43c: a2 ff       ..
+    ; Copy bytes of memory from l03d2 to l0380, up to and including the first 0
 ; $f43e referenced 1 time by $f445
 loop_cf43e:
     inx                                                               ; f43e: e8          .
@@ -13098,6 +13113,7 @@ sub_cfb81:
     ;     A: $f4b1 -> $f4b4 sta
     ;     V: $f66a -> $f672 bvs
     ldy #$ff                                                          ; fb81: a0 ff       ..
+    ; Copy bytes of memory from l0301+X to l03d2, up to and including the first 0
 ; $fb83 referenced 1 time by $fb8b
 loop_cfb83:
     iny                                                               ; fb83: c8          .

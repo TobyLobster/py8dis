@@ -1119,6 +1119,8 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     sta io_address_ptr                                                ; e924: 85 ac       ..
     sta screen_line_ptr                                               ; e926: 85 d1       .Q
     ldy #0                                                            ; e928: a0 00       ..
+    ; Copy 960 bytes of memory from (io_address_ptr) to (io_end_ptr)
+    ; Copy 960 bytes of memory from (screen_line_ptr) to (colour_ram_line_ptr)
 ; &e92a referenced 2 times by &e93d, &e947
 .ce92a
     lda (io_address_ptr),y                                            ; e92a: b1 ac       ..
@@ -1281,6 +1283,8 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     pla                                                               ; ea04: 68          .
     tax                                                               ; ea05: aa          .
     ldy #&27 ; '''                                                    ; ea06: a0 27       .'
+    ; Set 40 bytes of memory at (colour_ram_line_ptr) to text_colour
+    ; Set 40 bytes of memory at (screen_line_ptr) to 32
 ; &ea08 referenced 1 time by &ea12
 .loop_cea08
     lda text_colour                                                   ; ea08: ad 86 02    ...
@@ -2871,6 +2875,9 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 
 ; &f2a1 referenced 4 times by &f29c, &f2b8, &ff6e, &ff7d
 .cf2a1
+    ; Copy 9-Y bytes of memory from logical_file_table+1+Y to logical_file_table+Y
+    ; Copy 9-Y bytes of memory from device_number_table+1+Y to device_number_table+Y
+    ; Copy 9-Y bytes of memory from secondary_address_table+1+Y to secondary_address_table+Y
     iny                                                               ; f2a1: c8          H
     cpy #&0a                                                          ; f2a2: c0 0a       ..
     bpl cf2bb                                                         ; f2a4: 10 15       ..
@@ -3082,6 +3089,8 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     ;     X and Y are inputs
     ;     colour_ram_line_ptr, colour_ram_line_ptr+1, screen_line_ptr and
     ;     screen_line_ptr+1 are inputs
+    ; Copy X+1 bytes of memory from (colour_ram_line_ptr)+Y+1 to (colour_ram_line_ptr)+Y
+    ; Copy X+1 bytes of memory from (screen_line_ptr)+Y+1 to (screen_line_ptr)+Y
     iny                                                               ; f3cc: c8          H
     lda (colour_ram_line_ptr),y                                       ; f3cd: b1 f3       ..
     dey                                                               ; f3cf: 88          .
@@ -3152,6 +3161,7 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
     bpl loop_cf40f                                                    ; f423: 10 ea       ..
     jsr sub_cf9df                                                     ; f425: 20 df f9     ..
     ldy #&17                                                          ; f428: a0 17       ..
+    ; Copy 23-N bytes of memory from screen_line_links+1+N to screen_line_links+2+N, last byte first, N being cursor_row
 ; &f42a referenced 1 time by &f437
 .loop_cf42a
     cpy cursor_row                                                    ; f42a: c4 d6       DV
@@ -3188,6 +3198,8 @@ section pydis, org = &e000, filename = "open_roms_kernal_baron"
 ; &f464 referenced 1 time by &f490
 .cf464
     ldy #&27 ; '''                                                    ; f464: a0 27       .'
+    ; Copy 40 bytes of memory from (io_address_ptr) to (io_end_ptr)
+    ; Copy 40 bytes of memory from (screen_line_ptr) to (colour_ram_line_ptr)
 ; &f466 referenced 1 time by &f46f
 .loop_cf466
     lda (io_address_ptr),y                                            ; f466: b1 ac       ..
@@ -4864,6 +4876,7 @@ lfc8a = cfc89+1
     ;     keyboard_buffer_length is an input
     ldy #1                                                            ; fd1d: a0 01       ..
     sei                                                               ; fd1f: 78          .
+    ; Copy N-1 bytes of memory from keyboard_buffer+1 to keyboard_buffer, N being keyboard_buffer_size
 ; &fd20 referenced 1 time by &fd2a
 .loop_cfd20
     lda keyboard_buffer,y                                             ; fd20: b9 77 02    ...

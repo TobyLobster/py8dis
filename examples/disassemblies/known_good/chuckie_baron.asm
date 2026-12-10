@@ -1997,6 +1997,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jsr plotsprite                                                    ; 1caa: 20 02 19     ..
     ldy temp2                                                         ; 1cad: a4 89       ..
     ldx #0                                                            ; 1caf: a2 00       ..
+    ; Copy 5 bytes of memory from (mapdataptr)+Y+1 (every 2nd byte) to birdcharx
+    ; Copy 5 bytes of memory from (mapdataptr)+Y+2 (every 2nd byte) to birdchary
 .putbirdsloop
     iny                                                               ; 1cb1: c8          .
     lda (mapdataptr),y                                                ; 1cb2: b1 51       .Q
@@ -4112,6 +4114,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ldx temp1                                                         ; 2929: a6 88       ..
     jsr gethiscoreaddr                                                ; 292b: 20 7c 27     |'
     ldy #8                                                            ; 292e: a0 08       ..
+    ; Copy bytes of memory from hiscorenamebuffer to (hiscoreaddr)+8, up to but not including the first &0d (at most 8 bytes)
 .copynewhiscorenameloop
     lda hiscorenamebuffer-8,y                                         ; 2930: b9 9a 29    ..)
     cmp #&0d                                                          ; 2933: c9 0d       ..
@@ -4361,6 +4364,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     ldy #0                                                            ; 2adb: a0 00       ..
     jsr OSBYTE                                                        ; 2add: 20 f4 ff     ..            ; Select TAPE filing system at 1200 baud (X=12)
     ldx #0                                                            ; 2ae0: a2 00       ..
+    ; Copy 2048 bytes of memory from codemain_end to showkeys
 .copyloop
     lda codemain_end,x                                                ; 2ae2: bd 00 30    ..0
     sta showkeys,x                                                    ; 2ae5: 9d 00 09    ...
@@ -4533,6 +4537,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
 ; ----------------------------------------------------------------------------------
 .initallplayers
     ldx #3                                                            ; 2c00: a2 03       ..
+    ; Clear 4 bytes of memory at playerlevel
+    ; Set 4 bytes of memory at lives to 5
 .resetplayerdataloop
     lda #0                                                            ; 2c02: a9 00       ..
     sta playerlevel,x                                                 ; 2c04: 95 24       .$
@@ -4887,6 +4893,8 @@ section pydis, org = &1100, filename = "chuckie_baron"
     sta playerbonus + 2,x                                             ; 2e24: 9d 0a 05    ...
     sta playerbonusexpiredflag,x                                      ; 2e27: 9d 0b 05    ...
     ldy #&10                                                          ; 2e2a: a0 10       ..
+    ; Clear 16 bytes of memory at collectedeggsflags+X
+    ; Clear 16 bytes of memory at collectedseedflags+X
 .clearcollectedflags
     sta collectedeggsflags,x                                          ; 2e2c: 9d 10 05    ...            ; A=0
     sta collectedseedflags,x                                          ; 2e2f: 9d 20 05    . .
@@ -4914,6 +4922,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     sta playerdataoffset                                              ; 2e44: 85 4e       .N
     tax                                                               ; 2e46: aa          .
     ldy #0                                                            ; 2e47: a0 00       ..
+    ; Copy 8 bytes of memory from playerscore+X to score
 .restoreplayerdataloop
     lda playerscore,x                                                 ; 2e49: bd 00 05    ...
     sta score,y                                                       ; 2e4c: 99 28 00    .(.
@@ -4923,6 +4932,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     bcc restoreplayerdataloop                                         ; 2e53: 90 f4       ..
     ldx playerdataoffset                                              ; 2e55: a6 4e       .N
     ldy #0                                                            ; 2e57: a0 00       ..
+    ; Copy 4 bytes of memory from playerbonus+X to bonus
 .restoreplayerdataloop2
     lda playerbonus,x                                                 ; 2e59: bd 08 05    ...
     sta bonus,y                                                       ; 2e5c: 99 3a 00    .:.
@@ -4954,6 +4964,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     sta playerlevel,x                                                 ; 2e79: 95 24       .$
     ldx playerdataoffset                                              ; 2e7b: a6 4e       .N
     ldy #0                                                            ; 2e7d: a0 00       ..
+    ; Copy 8 bytes of memory from score to playerscore+X
 .saveplayerdataloop
     lda score,y                                                       ; 2e7f: b9 28 00    .(.
     sta playerscore,x                                                 ; 2e82: 9d 00 05    ...
@@ -4963,6 +4974,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
     bcc saveplayerdataloop                                            ; 2e89: 90 f4       ..
     ldx playerdataoffset                                              ; 2e8b: a6 4e       .N
     ldy #0                                                            ; 2e8d: a0 00       ..
+    ; Copy 4 bytes of memory from bonus to playerbonus+X
 .saveplayerdataloop2
     lda bonus,y                                                       ; 2e8f: b9 3a 00    .:.
     sta playerbonus,x                                                 ; 2e92: 9d 08 05    ...

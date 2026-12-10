@@ -3466,6 +3466,7 @@ PLAQER
     ; **** LESSP
 LESSP
     ldx #1                                         ; 9327: a2 01       ..
+    ; Swap 2 bytes of memory at ARGB with ARGA
 SWIP
     lda ARGA,x                                     ; 9329: b5 3a       .:
     ldy ARGB,x                                     ; 932b: b4 3c       .<
@@ -4470,6 +4471,9 @@ CLOCK
     jsr TIMER                                      ; 9911: 20 e0 98     .. ; Time in TIMEW
     ldx #5                                         ; 9914: a2 05       ..
     ldy #0                                         ; 9916: a0 00       ..
+    ; Clear 6 bytes of memory at REM40
+    ; Clear 6 bytes of memory at AUX40
+    ; Copy 6 bytes of memory from TIMEW to ACL40
 MCLK1
     tya                                            ; 9918: 98          .   ; A=0
     sta REM40,x                                    ; 9919: 9d 07 04    ... ; Zero remainder
@@ -5550,6 +5554,8 @@ NOPE
 ERCN
     ldy #0                                         ; 9f95: a0 00       ..
     ldx #1                                         ; 9f97: a2 01       ..
+    ; Copy 2 bytes of memory from ERRCNT to ACL
+    ; Clear 2 bytes of memory at ERRCNT
 ERCND
     lda ERRCNT,x                                   ; 9f99: b5 0d       ..
     sta ACL,x                                      ; 9f9b: 95 72       .r

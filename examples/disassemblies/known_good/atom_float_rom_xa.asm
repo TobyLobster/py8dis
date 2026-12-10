@@ -609,6 +609,7 @@ unpack_from_floatptr_into_float8A
     sta float8A_rounding                                              // d1e9: 85 5e       .^
     sta float8A_overflow                                              // d1eb: 85 58       .X
     sta float8A_sign                                                  // d1ed: 85 57       .W
+    // Copy 5 bytes of memory from (floatptr_low) to float8A_exponent
 loop_cd1ef
     lda (floatptr_low),y                                              // d1ef: b1 6f       .o
     sta float8A_exponent,y                                            // d1f1: 99 59 00    .Y.
@@ -1463,6 +1464,7 @@ set_float8B_equal_to_float8A
     //     float8A_exponent, float8A_man1, float8A_man2, float8A_man3, float8A_man4,
     //     float8A_overflow, float8A_rounding and float8A_sign are inputs
     ldx #8                                                            // d6c3: a2 08       ..
+    // Copy 8 bytes of memory from float8A_sign to float8B_sign
 copy_float_loop
     lda float8A_sign - 1,x                                            // d6c5: b5 56       .V
     sta float8B_sign - 1,x                                            // d6c7: 95 5e       .^
@@ -1702,6 +1704,7 @@ unpack_from_floatptr_into_float8B
     sta float8B_rounding                                              // d808: 85 66       .f
     sta float8B_overflow                                              // d80a: 85 60       .`
     sta float8B_sign                                                  // d80c: 85 5f       ._
+    // Copy 5 bytes of memory from (floatptr_low) to float8B_exponent
 unpack_loop
     lda (floatptr_low),y                                              // d80e: b1 6f       .o
     sta float8B_exponent,y                                            // d810: 99 61 00    .a.
@@ -1761,6 +1764,7 @@ pack_float8A_into_floatptr
     and #$7f                                                          // d84c: 29 7f       ).
     ora float8A_sign                                                  // d84e: 05 57       .W
     sta (floatptr_low),y                                              // d850: 91 6f       .o
+    // Copy 3 bytes of memory from float8A_man2 to (floatptr_low)+2
 loop_cd852
     iny                                                               // d852: c8          .
     lda float8A_exponent,y                                            // d853: b9 59 00    .Y.
@@ -1924,6 +1928,7 @@ copy_float8B_mantissa_to_float8A
     //     float8A_sign, float8B_man1, float8B_man2, float8B_man3, float8B_man4 and
     //     float8B_rounding are inputs
     ldx #5                                                            // d913: a2 05       ..
+    // Copy 5 bytes of memory from float8B_man1 to float8A_man1
 copy_mantissa_loop4
     lda float8B_man1 - 1,x                                            // d915: b5 61       .a
     sta float8A_man1 - 1,x                                            // d917: 95 59       .Y
@@ -1944,6 +1949,7 @@ swap_float8A_and_floatptr
     jsr pack_float8A_into_floatptr                                    // d926: 20 3d d8     =.
 copy_float8B_to_float8A
     ldx #8                                                            // d929: a2 08       ..
+    // Copy 8 bytes of memory from float8B_sign to float8A_sign
 copy_float8B_loop
     lda float8B_sign - 1,x                                            // d92b: b5 5e       .^
     sta float8A_sign - 1,x                                            // d92d: 95 56       .V
@@ -2173,6 +2179,8 @@ skip7
 skip8
     ldx #5                                                            // da68: a2 05       ..
     ldy #0                                                            // da6a: a0 00       ..
+    // Copy 5 bytes of memory from float8A_man1 to result_man1
+    // Clear 5 bytes of memory at float8A_man1
 copy_mantissa_loop1
     lda float8A_man1 - 1,x                                            // da6c: b5 59       .Y
     sta result_man1 - 1,x                                             // da6e: 95 66       .f
@@ -2285,6 +2293,7 @@ skip_underflow
     inc float8A_overflow                                              // db00: e6 58       .X
 skip_overflow
     ldx #5                                                            // db02: a2 05       ..
+    // Copy 5 bytes of memory from float8A_man1 to result_man1
 copy_mantissa_loop5
     lda float8A_man1 - 1,x                                            // db04: b5 59       .Y
     sta result_man1 - 1,x                                             // db06: 95 66       .f

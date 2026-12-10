@@ -96,6 +96,7 @@ sys_entry
 ; $1c5f referenced 1 time by $1c4c
 sub_c1c5f
     ldx #0                                                            ; 1c5f: a2 00       ..
+    ; Copy 256 bytes of memory from ld000 to l4000
 ; $1c61 referenced 1 time by $1c68
 loop_c1c61
     lda ld000,x                                                       ; 1c61: bd 00 d0    ..P
@@ -113,6 +114,7 @@ c1c76
     lda #$3f ; '?'                                                    ; 1c76: a9 3f       .?
     sta mmu_configuration                                             ; 1c78: 8d 00 ff    ... ; Set the MMU to bank 0 (RAM 0 only)
     ldx #0                                                            ; 1c7b: a2 00       ..
+    ; Copy 256 bytes of memory from ld000 to screen_memory
 ; $1c7d referenced 1 time by $1c84
 loop_c1c7d
     lda ld000,x                                                       ; 1c7d: bd 00 d0    ..P

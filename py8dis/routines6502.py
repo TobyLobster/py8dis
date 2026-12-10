@@ -199,6 +199,8 @@ class Routines6502:
         self._routine_constants = {}
         self._routine_free = None
         recognised = {}
+        # (Kept, for comment_copy_loops(), see combineloops6502.py)
+        self.recognised_routines = recognised
         # (Random number generators, see random6502.py)
         randoms = self.comment_random_routines(callees)
         for entry in sorted(callees):

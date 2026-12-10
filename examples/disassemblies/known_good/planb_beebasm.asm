@@ -10661,6 +10661,13 @@ sound7_pitch = sound7+4
     sta collision_map_byte_to_write                                   ; 412a: 85 0c       ..
     ldy #0                                                            ; 412c: a0 00       ..
     lda #0                                                            ; 412e: a9 00       ..
+    ; Clear 256 bytes of memory at clock
+    ; Clear 256 bytes of memory at l0f00
+    ; Clear 256 bytes of memory at l1000
+    ; Clear 256 bytes of memory at l1100
+    ; Clear 256 bytes of memory at l110c
+    ; Clear 256 bytes of memory at dying_items
+    ; Clear 256 bytes of memory at enemies_state
 .clear_memory_loop
     sta clock,y                                                       ; 4130: 99 00 0e    ... ; A=0
     sta l0f00,y                                                       ; 4133: 99 00 0f    ...
@@ -10692,6 +10699,7 @@ sound7_pitch = sound7+4
     sty number_of_dying_items                                         ; 4160: 84 19       ..
     sty cell_x                                                        ; 4162: 84 00       ..
     sty temp_byte                                                     ; 4164: 84 0b       ..
+    ; Copy 256 bytes of memory from (current_room_low) to current_room_cache
 .copy_current_room_data_to_cache_loop
     lda (current_room_low),y                                          ; 4166: b1 08       ..
     sta current_room_cache,y                                          ; 4168: 99 00 04    ...
@@ -10742,6 +10750,7 @@ routine_addr_high = opcode1+2
 ;     0x14: x cell position
 ;     0x15: current_room_door_info
     ldx #4                                                            ; 419f: a2 04       ..
+    ; Copy 5 bytes of memory from current_room_cache+Y (last byte first) to current_room_header
 .copy_door_info_loop
     lda current_room_cache,y                                          ; 41a1: b9 00 04    ...
     sta current_room_header,x                                         ; 41a4: 95 11       ..
@@ -11338,6 +11347,7 @@ play_area_screen_addr_high = clear_play_area_loop+2
     ldx #0                                                            ; 44bf: a2 00       ..
 .plot_loop_set
     ldy sprite_pixel_width_minus_one                                  ; 44c1: a4 02       ..
+    ; Copy Y+1 bytes of memory from (source1_sprite_addr_low)+X (last byte first) to (dest1_screen_addr_low)
 .plot_internal_loop_set
 source1_sprite_addr_low = plot_internal_loop_set+1
 source1_sprite_addr_high = plot_internal_loop_set+2
@@ -11425,6 +11435,7 @@ dest2_screen_addr_high = opcode5+2
 .plot_loop_clear
     ldx sprite_pixel_width_minus_one                                  ; 4544: a6 02       ..
     lda #0                                                            ; 4546: a9 00       ..
+    ; Clear X bytes of memory at (dest3_screen_addr_low)
 .plot_internal_loop_clear
     dex                                                               ; 4548: ca          .
 .opcode6
@@ -13115,6 +13126,8 @@ copy_highscores_dest_addr_high = opcode11+2
     beq next_highscore                                                ; 528a: f0 26       .&
     ldx #&19                                                          ; 528c: a2 19       ..
     ldy cell_x                                                        ; 528e: a4 00       ..
+    ; Copy 25 bytes of memory from highscore_table_names+Y to highscore_table_names + 25+Y
+    ; Set 25 bytes of memory at highscore_table_names+Y to 32
 .copy_highscore_name_loop
     lda highscore_table_names,y                                       ; 5290: b9 00 06    ...
     sta highscore_table_names + 25,y                                  ; 5293: 99 19 06    ...

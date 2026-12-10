@@ -30,8 +30,11 @@ a page at a time, as in 'Exclusive-OR 8192 bytes at (screen) with &7F' for
 'inc screen+1' after each 256), and what's worked out from such bytes (EOR,
 ORA, AND, ADC). Index registers and counters that are known
 coming in are followed exactly; one that isn't (e.g. 'ldx count' before the
-loop) is followed with values 5, 6 and 7, to say how many bytes in terms of
-it ('X bytes', 'X+1 bytes', 'N bytes, N being count'). Then:
+loop, or 'cpy end' in it) is followed with values 5, 6 and 7 (or 0, 1 and
+2, for a register counting up to a value), to say how many bytes in terms
+of it ('X bytes', 'X+1 bytes', 'N bytes, N being count', '16-X bytes'), and
+where from ('table+X', for X counting up from where it is: each number is
+said in whichever way is the same for every value, see _Number). Then:
 
 - each store through an index (or a pointer) must be of the byte there
   combined with something: another run of bytes ('Exclusive-OR 8 bytes from
@@ -51,6 +54,32 @@ it ('X bytes', 'X+1 bytes', 'N bytes, N being count'). Then:
 Stores by more than one instruction to the same place (two columns of a
 sprite, or a loop unrolled) are described as one run if they make one, else
 a line for each.
+
+Loops that only copy or fill are described too ('Copy 8 bytes of memory
+from table to workspace', 'Clear 16 bytes of memory at (l0070)', 'Set 40
+bytes of memory at (dst) to fill_byte'; stores by several instructions at
+addresses that make one run as one, 'Copy 2048 bytes of memory from code to
+dest' for a page each; two runs exchanged, 'Swap 2 bytes of memory at ARGB
+with ARGA'), but only once the snippets
+(snippets6502.py) and the other analyses have had their say: they're left
+for comment_copy_loops(), which comments each that no other loop comment
+covers (see disassembly.is_loop_commented()), so 'Copy 8 bytes of memory
+from source to dest' from a snippet, or 'Copy X pages of memory ...' from
+idioms6502.py, stays as it was; nor one in a subroutine recognised as a
+whole (routines6502.py, e.g. 'Copy the string at the address in src, and
+the CR at its end, to the address in dst'); nor one that starts where a
+bigger loop does (the inner loop of a copy of pages, which a comment at
+their start would seem to describe). A loop that goes on until a byte it reads
+is a value ('cmp #13 : bne loop', or 'beq done' after loading it) is
+followed with that the 5th, 6th or 7th time round: 'Copy bytes of memory
+from (src) to (dst), up to and including the first 13', or 'up to but not
+including' if it isn't stored, with ' (at most 256 bytes)' if the loop
+stops anyway (followed up to _UNTIL_LIMIT times with the value never
+there).
+
+The labels in a comment are made only once it's used (_Label), since a
+label changes the output even if nothing refers to it (it splits a run of
+data), and most of the comments worked out aren't used.
 
 Sprites are drawn with more than that, which is followed too:
 
@@ -84,6 +113,7 @@ uses otherwise or its own code (but for an operand written before the
 loop), or uses a byte twice.
 """
 
+import collections
 import itertools
 import classification
 import config
@@ -93,17 +123,44 @@ import session
 import utils
 from align import Align
 from prints6502 import _operand_address
+from chains6502 import _Constant8
 from binaryaddrtype import BinaryAddrType
 from memorymanager import BinaryAddr, RuntimeAddr
 
 # The longest loop (in bytes) that's looked at
 MAX_COMBINE_LOOP = 64
 
-# The most instructions followed in a loop
-MAX_COMBINE_STEPS = 50000
+# The most instructions followed in a loop (enough for a loop that copies
+# 32K a byte at a time)
+MAX_COMBINE_STEPS = 150000
+
+# How many instructions before a loop that only copies or fills are looked
+# at for the start of a subroutine recognised as a whole (which says what it
+# does, see CombineLoops6502.comment_copy_loops())
+MAX_ROUTINE_RUN_IN = 40
+
+# The most instructions followed in a loop with a value for something not
+# known coming in (which are small, e.g. 5, 6 and 7, so a loop that takes
+# more is counting something else, e.g. pages up to an address)
+MAX_TRIAL_STEPS = 40000
+
+# How many instructions a loop that changes a pointer's low byte may take
+# for each of the values of _POINTER_TRIALS to be tried; a longer one is
+# only followed with the first and last (see
+# CombineLoops6502._pointer_trials())
+MAX_POINTER_TRIAL_STEPS = 5000
 
 # The values a count that isn't known coming in is followed with
 _TRIALS = (5, 6, 7)
+
+# The values a register that counts up to a value and isn't known coming in
+# is followed with, if _TRIALS don't do (they may be past the value)
+_LOW_TRIALS = (0, 1, 2)
+
+# How many times round a loop that goes on until a byte it reads is a value
+# is followed to see whether it stops anyway (see
+# CombineLoops6502._combine_followed())
+_UNTIL_LIMIT = 300
 
 # The values the low byte of a pointer a loop changes is followed with (see
 # CombineLoops6502._pointer_trials()): each of 0 to 7 in the low 3 bits (as
@@ -199,6 +256,14 @@ class _Follower:
                 self.regs[r] = _Lin(r.upper())
         self.flags = {"z": None, "n": None, "c": known.get("c"), "d": known.get("d")}
         self.flag_source = None
+        # (For a loop that goes on until a byte it reads is a value, e.g.
+        # 'cmp #13 : bne loop': the value, and the time round it's taken to
+        # be that value; and how many times it's been tested)
+        self.until = None
+        self.until_count = 0
+        self.operands = {}
+        self.steps = 0
+        self.max_steps = MAX_COMBINE_STEPS
         # (A byte not known coming in is shown by its address)
         self.memory = {address: value for address, value in memory.items() if value is not None}
         self.initial = dict(self.memory)
@@ -228,11 +293,25 @@ class _Follower:
             self.flag_source = None
         else:
             self.flags["z"] = self.flags["n"] = None
-            self.flag_source = value.name if isinstance(value, _Lin) else None
+            if isinstance(value, _Lin):
+                self.flag_source = value.name
+            elif _is_mem(value):
+                # (A byte the loop reads: whether it's 0)
+                self.flag_source = ("until", 0, None)
+            else:
+                self.flag_source = None
 
     def place(self, binary_addr, c, mode):
         """Where an indexed (or plain) operand is, as (base, offset): base
-        ('abs', address) or ('ptr', zero page address)."""
+        ('abs', address) or ('ptr', zero page address). Notes, for each
+        base, the first operand (binary address, length) it's from, which
+        a comment names it as (see CombineLoops6502._place_text())."""
+        base, offset = self._place(binary_addr, c, mode)
+        if base not in self.operands:
+            self.operands[base] = (binary_addr + 1, c.operand_length)
+        return base, offset
+
+    def _place(self, binary_addr, c, mode):
         memory_binary = session.current().memory.binary
         operand = memory_binary[binary_addr + 1]
         if c.operand_length == 2:
@@ -339,7 +418,8 @@ class _Follower:
             if pc == self.start:
                 self.iterations += 1
             steps += 1
-            if steps > MAX_COMBINE_STEPS:
+            self.steps = steps
+            if steps > self.max_steps:
                 raise _Fail()
             c = classification.get_classification(pc)
             mnemonic = c.mnemonic.lower()
@@ -430,7 +510,19 @@ class _Follower:
                     self.flag_source = None
                 else:
                     self.flags["z"] = self.flags["c"] = self.flags["n"] = None
-                    self.flag_source = value.name if isinstance(value, _Lin) and isinstance(operand, int) else None
+                    # (A count to a byte not known coming in, e.g. 'cpy
+                    # end', is followed with values for that byte)
+                    if isinstance(value, _Lin) and isinstance(operand, int):
+                        self.flag_source = value.name
+                    elif isinstance(value, int) and isinstance(operand, _Lin) and not isinstance(operand.name, str):
+                        self.flag_source = operand.name
+                    elif register == "a" and _is_mem(value) and isinstance(operand, int):
+                        # (Whether a byte the loop reads is a value, e.g. 13,
+                        # and the binary address of the operand that says
+                        # it, if it's immediate, to show it as written)
+                        self.flag_source = ("until", operand, pc + 1 if mode == "imm" else None)
+                    else:
+                        self.flag_source = None
             elif mnemonic in ("asl", "lsr", "rol", "ror") and mode == "imp":
                 a, carry = self.regs["a"], self.flags["c"]
                 if mnemonic in ("rol", "ror") and carry is not False:
@@ -470,6 +562,12 @@ class _Follower:
                     target, _ = movemanager.r2b(c.target(BinaryAddr(pc)))
                     if target is not None and self.skip_if_zero(pc, target):
                         value = False
+                if (value is None and flag == "z" and self.until is not None and isinstance(self.flag_source, tuple)
+                        and self.flag_source[:2] == ("until", self.until[0])):
+                    # (The byte read is taken to be the value the
+                    # until[1]th time it's tested)
+                    self.until_count += 1
+                    value = self.until_count >= self.until[1]
                 if value is None:
                     raise _Stuck(self.flag_source)
                 taken = bool(value) == (mnemonic in ("beq", "bmi", "bcs"))
@@ -497,22 +595,88 @@ class CombineLoops6502:
         (see the module's docs)."""
         loops = self._loops_calling(None, MAX_COMBINE_LOOP, called=True, needs_call=False)
         covered = []
+        # (Loops that only copy or fill, which other code may comment, e.g.
+        # a snippet's 'Copy 8 bytes of memory from source to dest', or a page
+        # loop's: left for comment_copy_loops(), once they have)
+        self.copy_loops = []
         for start, end in sorted(loops, key=lambda loop: loop[0] - loop[1]):
             if any(s <= start and end <= e for s, e in covered):
                 continue
             instructions = self._instructions(start, end)
             if not self._might_combine(instructions):
                 continue
+            self._copy_only = False
             try:
                 text = self._combine_text(start, end, instructions)
             except _Fail:
                 text = None
             if text is not None:
-                disassembly.comment_loop(BinaryAddr(start), text, self._state_coming_in(start) is not None)
+                runs_on = self._state_coming_in(start) is not None
+                if self._copy_only:
+                    # (Not a loop that starts where a bigger one not
+                    # described does, e.g. the inner loop of a copy of
+                    # pages, which a comment at their start would seem to
+                    # describe)
+                    if not any(s == start and e > end for s, e in loops):
+                        self.copy_loops.append((start, end, text, runs_on))
+                else:
+                    _make_labels(text)
+                    disassembly.comment_loop(BinaryAddr(start), text, runs_on)
                 covered.append((start, end))
 
+    def comment_copy_loops(self):
+        """Comment each loop comment_combine_loops() found that only copies
+        or fills ('Copy 8 bytes of memory from (src) to (dst)', 'Clear 16
+        bytes of memory at table'), unless other code has commented a loop
+        from its start to its end, or at the loads just before it, which a
+        snippet's comment starts with (e.g. 'ldx #7'). Called once the
+        snippets are done (see Cpu6502.post_trace_with_regex())."""
+        done = []
+        routines = {entry for entry, recognised in getattr(self, "recognised_routines", {}).items() if not recognised.partial}
+        for start, end, text, runs_on in getattr(self, "copy_loops", ()):
+            if any(s <= start and end <= e for s, e in done):
+                continue
+            done.append((start, end))
+            first = start
+            for _ in range(3):
+                before = self._instruction_before(first)
+                if before is None or before[1].mnemonic.lower() not in ("lda", "ldx", "ldy"):
+                    break
+                first = before[0]
+            if any(disassembly.is_loop_commented(BinaryAddr(binary_addr)) for binary_addr in range(first, end + 1)):
+                continue
+            # (Nor a loop in a subroutine recognised as a whole, e.g. 'Copy Y
+            # bytes from the address in src to the address in dst', see
+            # routines6502.py: one that the code runs on into it from)
+            binary_addr = start
+            for _ in range(MAX_ROUTINE_RUN_IN):
+                if binary_addr in routines:
+                    break
+                before = self._instruction_before(binary_addr)
+                if before is None:
+                    break
+                binary_addr = before[0]
+            if binary_addr in routines:
+                continue
+            _make_labels(text)
+            disassembly.comment_loop(BinaryAddr(start), text, runs_on)
+
+    def _instruction_before(self, binary_addr):
+        """The instruction just before binary_addr that runs on into it, as
+        (binary address, opcode), or None."""
+        for length in (1, 2, 3):
+            before = binary_addr - length
+            c = classification.get_classification(before) if before >= 0 else None
+            if isinstance(c, self.Opcode) and c.length() == length:
+                state = self.cpu_states[before]
+                if c.is_block_end() or (state is not None and state.always_branch):
+                    return None
+                return before, c
+        return None
+
     def _might_combine(self, instructions):
-        """Whether a loop has an EOR, ORA, AND or ADC, and no JSR; and
+        """Whether a loop has an EOR, ORA, AND or ADC, or an STA at an index
+        or through a pointer (which may copy or fill), and no JSR; and
         nothing that has an operand the code changes, but for an absolute
         address at an index (e.g. 'lda sprite,x' with 'sprite' changed
         before the loop, outside it), which is taken as a pointer, the
@@ -534,22 +698,27 @@ class CombineLoops6502:
                         or operand in stored or operand + 1 in stored):
                     return False
                 self._modified_operands.add(binary_addr)
-            if mnemonic in ("eor", "ora", "and", "adc"):
+            if mnemonic in ("eor", "ora", "and", "adc") or (mnemonic == "sta" and _mode(c) != "plain"):
                 found = True
         return found
 
-    def _run(self, start, region, known, memory, trial=None):
+    def _run(self, start, region, known, memory, trial=None, max_steps=MAX_COMBINE_STEPS):
         """Follow the loop (with the value not known coming in 'trial', if
         given, as (name, value)), and return the _Follower."""
         known = dict(known)
         memory = dict(memory)
+        until = None
         if trial is not None:
             name, value = trial
             if isinstance(name, str):
                 known[name.lower()] = value
+            elif isinstance(name, tuple):
+                until = (name[1], value)
             else:
                 memory[name] = value
         follower = _Follower(self, start, region, known, memory)
+        follower.until = until
+        follower.max_steps = max_steps
         follower.follow()
         # (A pointer used must stay the same, but for its high byte going
         # up a page at a time, or its low byte if it's known, which place()
@@ -611,7 +780,15 @@ class CombineLoops6502:
         at a time down the screen (640 bytes a character row)'. (A count not
         known coming in is followed with values for it too.) Else None."""
         followers = []
-        for low in _POINTER_TRIALS:
+        lows = list(_POINTER_TRIALS)
+        while lows:
+            low = lows.pop(0)
+            if followers and followers[0][2].steps > MAX_POINTER_TRIAL_STEPS:
+                # (A long loop, e.g. a copy of many bytes through a pointer
+                # stepped a byte at a time, isn't a sprite: one more trial,
+                # the last, will do, rather than 8 of them)
+                lows = []
+                low = _POINTER_TRIALS[-1]
             trial_memory = dict(memory)
             trial_memory.update({pointer: low for pointer in pointers})
             try:
@@ -625,7 +802,7 @@ class CombineLoops6502:
                     return None
                 for n in _TRIALS:
                     try:
-                        followers.append((low, (stuck.name, n), self._run(start, region, known, trial_memory, (stuck.name, n))))
+                        followers.append((low, (stuck.name, n), self._run(start, region, known, trial_memory, (stuck.name, n), MAX_TRIAL_STEPS)))
                     except (_Stuck, _Fail):
                         return None
         # (Which of the pointers go about the screen isn't known, so each
@@ -647,7 +824,7 @@ class CombineLoops6502:
                 continue
             finally:
                 self._layout = None
-            if texts[0][0] is not None and all(key == texts[0][1] for _, key in texts):
+            if texts[0][0] is not None and _agree([key for _, key in texts]):
                 return texts[0][0]
         return None
 
@@ -662,23 +839,41 @@ class CombineLoops6502:
             if stuck.name is None:
                 return None
             name = stuck.name
-        # The count isn't known coming in: follow it with values for it
-        followers = []
-        for n in _TRIALS:
+        # The count isn't known coming in: follow it with values for it (or
+        # for a register counting up to a value, values below it); or, for a
+        # loop that goes on until a byte it reads is a value, with that the
+        # 5th, 6th or 7th time
+        for trials in ((_TRIALS,) if isinstance(name, tuple) else (_TRIALS, _LOW_TRIALS)):
+            text = self._trial_text(start, region, known, memory, name, trials)
+            if text is not None:
+                break
+        else:
+            return None
+        if isinstance(name, tuple):
+            # (And whether it stops anyway after so many: followed with the
+            # value never there, up to _UNTIL_LIMIT times)
             try:
-                followers.append(self._run(start, region, known, memory, (name, n)))
+                follower = self._run(start, region, known, memory, (name, _UNTIL_LIMIT), MAX_TRIAL_STEPS)
             except (_Stuck, _Fail):
                 return None
+            if follower.until_count < _UNTIL_LIMIT:
+                stores = collections.Counter(pc for pc, _, _, _ in follower.stores)
+                text = utils.LazyString("%s (at most %s)", text, utils.count_with_units(max(stores.values(), default=0), "byte", "bytes"))
+        return text
+
+    def _trial_text(self, start, region, known, memory, name, trials):
+        """The comment for the loop from start, followed with each of
+        'trials' as the value of 'name' (not known coming in), if what each
+        says is the same (see _agree()); or None."""
         texts = []
-        for follower, n in zip(followers, _TRIALS):
+        for n in trials:
             try:
+                follower = self._run(start, region, known, memory, (name, n), MAX_TRIAL_STEPS)
                 texts.append(self._combine_describe(follower, (name, n), start))
-            except _Fail:
+            except (_Stuck, _Fail):
                 return None
-        # (The same text for each value, so the number of bytes is the value
-        # plus the same each time: compared by what each says, since the
-        # labels aren't named yet)
-        if texts[0][0] is None or any(key != texts[0][1] for _, key in texts):
+        # (Compared by what each says, since the labels aren't named yet)
+        if texts[0][0] is None or not _agree([key for _, key in texts]):
             return None
         return texts[0][0]
 
@@ -687,7 +882,7 @@ class CombineLoops6502:
         name, or a byte's label."""
         if isinstance(name, str):
             return name
-        return disassembly.get_label(RuntimeAddr(name), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        return _Label(name, binary_addr, getattr(self, "_operands", {}).get(("abs", name)))
 
     def _run_of(self, places, binary_addr, trial_name):
         """How a comment shows the bytes at places ([(base, offset)], one for
@@ -717,19 +912,41 @@ class CombineLoops6502:
             raise _Fail()
         step = steps.pop() if steps else 1
         lowest = ordered[0]
-        self._keys.append((base, index_name, lowest, step))
-        kind, address = base
-        if kind in ("ptr", "ptr16"):
-            pointer = disassembly.get_label(RuntimeAddr(address), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-            text = utils.LazyString("(%s)%s%s", pointer, "" if index_name is None else utils.LazyString("+%s", self._name_text(index_name)),
-                                    "+{0}".format(lowest) if lowest else "")
+        self._keys.append((base, index_name, step))
+        text = self._place_text(base, lowest, index_name, binary_addr)
+        if self._trial is not None and index_name is None:
+            # (Or, followed with a value for something not known coming in,
+            # from a place that moves with it, e.g. 'table+X' for X counting
+            # up from where it is)
+            name, n = self._trial
+            number = _Number({"abs": lowest, "rel": lowest - n}, "abs")
+            self._keys.append(number)
+            text = _Choice(number, {"abs": text, "rel": self._place_text(base, lowest - n, name if isinstance(name, str) else "N", binary_addr)})
         else:
-            runtime = (address + lowest) & (0xff if address < 0x100 else 0xffff)
-            label = disassembly.get_label(RuntimeAddr(runtime), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-            text = label if index_name is None else utils.LazyString("%s+%s", label, self._name_text(index_name))
+            self._keys.append(lowest)
         if step != 1:
             text = utils.LazyString("%s (every %s byte)", text, _ordinal(step))
         return text, len(deltas)
+
+    def _place_text(self, base, offset, index_name, binary_addr):
+        """How a comment shows the byte at base+offset (+ the index, if
+        given), e.g. 'table+X', '(l0070)+Y+8'."""
+        kind, address = base
+        if kind == "flat":
+            # (An address, see _flattened(): named as an operand at it is)
+            runtime = offset & 0xffff
+            label = _Label(runtime, binary_addr, self._operands.get(("abs", runtime)))
+            return label if index_name is None else utils.LazyString("%s+%s", label, self._name_text(index_name))
+        # (Named as the instruction's operand names it, where that's the
+        # address: e.g. as a bank's label, see commodore.py)
+        operand = self._operands.get(base) if kind != "ptr16" else None
+        if kind in ("ptr", "ptr16"):
+            pointer = _Label(address, binary_addr, operand)
+            return utils.LazyString("(%s)%s%s", pointer, "" if index_name is None else utils.LazyString("+%s", self._name_text(index_name)),
+                                    "+{0}".format(offset) if offset else "")
+        runtime = (address + offset) & (0xff if address < 0x100 else 0xffff)
+        label = _Label(runtime, binary_addr, operand if offset == 0 else None, None if operand is None else operand[0])
+        return label if index_name is None else utils.LazyString("%s+%s", label, self._name_text(index_name))
 
     def _screen_run(self, base, deltas, index_name, binary_addr):
         """How a comment shows bytes through a pointer that goes about the
@@ -755,7 +972,7 @@ class CombineLoops6502:
                 or columns != list(range(columns[0], columns[-1] + 1)) or columns[0] != 0 or 0 not in (rows[0], rows[-1])):
             raise _Fail()
         direction = "down" if rows[0] == 0 else "up"
-        pointer = disassembly.get_label(RuntimeAddr(base[1]), BinaryAddr(binary_addr), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        pointer = _Label(base[1], binary_addr)
         if len(columns) == 1:
             # (How many is said with the number of bytes)
             self._keys.append((base, "screen", stride, direction))
@@ -780,20 +997,47 @@ class CombineLoops6502:
         labels are named)."""
         self._current = start
         self._keys = []
+        self._trial = trial
+        self._operands = follower.operands
         trial_name = trial[0] if trial else None
 
         def count_text(count):
             if trial is None:
                 return utils.count_with_units(count, "byte", "bytes")
+            if isinstance(trial[0], tuple):
+                # (Up to a byte that's a value: whether that byte is
+                # included, the same each time)
+                if count not in (trial[1], trial[1] - 1):
+                    raise _Fail()
+                self._until_included = count == trial[1]
+                self._keys.append(("until", self._until_included))
+                return "bytes"
+            # (The value plus the same each time, e.g. 'X+1 bytes' for a count
+            # down, or the same less the value, e.g. '128-X bytes' for X
+            # counting up to 128; never the same each time, which would mean
+            # the value isn't the count)
             name, n = trial
+            name = name if isinstance(name, str) else "N"
             extra = count - n
             plus = "+{0}".format(extra) if extra > 0 else ("{0}".format(extra) if extra else "")
-            text = "{0}{1} bytes".format(name if isinstance(name, str) else "N", plus)
-            self._keys.append(text)
-            return text
+            number = _Number({"plus": extra, "minus": count + n}, "plus")
+            self._keys.append(number)
+            return _Choice(number, {"plus": "{0}{1} bytes".format(name, plus), "minus": "{0}-{1} bytes".format(count + n, name)})
+
+        def until_ending():
+            # (', up to and including the first 13', for a loop that goes on
+            # until a byte it reads is a value)
+            if trial is None or not isinstance(trial[0], tuple):
+                return None
+            if self._until_included is None:
+                raise _Fail()
+            _, value, operand = trial[0]
+            return utils.LazyString(", up to %s the first %s", "and including" if self._until_included else "but not including",
+                                    value if operand is None else _Constant8(operand))
 
         ending = None
-        if trial is not None and not isinstance(trial[0], str):
+        self._until_included = None
+        if trial is not None and isinstance(trial[0], int):
             ending = utils.LazyString(", N being %s", self._name(trial[0], start))
 
         if follower.stores:
@@ -807,25 +1051,80 @@ class CombineLoops6502:
                 keys = len(self._keys)
                 try:
                     line, is_combine = self._store_line([store[1:] for store in follower.stores], min(by_store), trial_name, count_text)
-                    if is_combine:
-                        if ending is not None:
-                            line = utils.LazyString("%s%s", line, ending)
-                        return line, tuple(self._keys)
+                    for end in (until_ending(), ending):
+                        if end is not None:
+                            line = utils.LazyString("%s%s", line, end)
+                    return line, self._marked_keys(not is_combine)
                 except _Fail:
                     pass
                 del self._keys[keys:]
+            if len(by_store) == 2:
+                # (Two runs of bytes exchanged, e.g. 'lda a,x : pha : lda
+                # b,x : sta a,x : pla : sta b,x')
+                swapped = self._swap_line(by_store, trial_name, count_text)
+                if swapped is not None:
+                    for end in (until_ending(), ending):
+                        if end is not None:
+                            swapped = utils.LazyString("%s%s", swapped, end)
+                    return swapped, self._marked_keys(True)
+            if len(by_store) > 1:
+                # (Stores by more than one instruction to different
+                # addresses, e.g. a page each, as one run if they make one:
+                # 'Copy 2048 bytes of memory from code to dest' for eight
+                # 'lda code+256*n,x : sta dest+256*n,x')
+                flat = _flattened(follower.stores)
+                if flat is not None:
+                    keys = len(self._keys)
+                    try:
+                        line, is_combine = self._store_line(flat, min(by_store), trial_name, count_text)
+                        for end in (until_ending(), ending):
+                            if end is not None:
+                                line = utils.LazyString("%s%s", line, end)
+                        return line, self._marked_keys(not is_combine)
+                    except _Fail:
+                        pass
+                    del self._keys[keys:]
             lines = []
             combined = False
             for pc in sorted(by_store):
                 line, is_combine = self._store_line(by_store[pc], pc, trial_name, count_text)
                 lines.append(line)
                 combined = combined or is_combine
-            if not combined:
-                return None, None
-            if ending is not None:
-                lines[-1] = utils.LazyString("%s%s", lines[-1], ending)
-            return utils.LazyString("\n".join(["%s"] * len(lines)), *lines), tuple(self._keys)
+            for end in (until_ending(), ending):
+                if end is not None:
+                    lines[-1] = utils.LazyString("%s%s", lines[-1], end)
+            return utils.LazyString("\n".join(["%s"] * len(lines)), *lines), self._marked_keys(not combined)
+        if trial is not None and isinstance(trial[0], tuple):
+            raise _Fail()
+        self._copy_only = False
         return self._sum_text(follower, trial_name, count_text, "" if ending is None else ending), tuple(self._keys)
+
+    def _swap_line(self, by_store, trial_name, count_text):
+        """For the stores of two instructions (by_store: pc to [(base,
+        offset, value)]), if each stores the bytes the other was at, the
+        line 'Swap N bytes of memory at one with other'; else None."""
+        (pc1, one), (pc2, two) = sorted(by_store.items())
+        if len(one) != len(two):
+            return None
+        for (base1, offset1, value1), (base2, offset2, value2) in zip(one, two):
+            if value1 != ("mem", base2, offset2) or value2 != ("mem", base1, offset1):
+                return None
+        keys = len(self._keys)
+        try:
+            one_text, count = self._run_of([(base, offset) for base, offset, _ in one], pc1, trial_name)
+            two_text, _ = self._run_of([(base, offset) for base, offset, _ in two], pc2, trial_name)
+            self._keys.append(("swap",))
+            return utils.LazyString("Swap %s of memory at %s with %s", count_text(count), one_text, two_text)
+        except _Fail:
+            del self._keys[keys:]
+            return None
+
+    def _marked_keys(self, copy_only):
+        """The keys for a description (see _combine_describe()), marked if
+        it only copies or fills (noted in _copy_only, for
+        comment_combine_loops())."""
+        self._copy_only = copy_only
+        return tuple(self._keys) + (("copy only",) if copy_only else ())
 
     def _store_line(self, stores, pc, trial_name, count_text):
         """The line for the stores an instruction made, one each time round,
@@ -846,9 +1145,16 @@ class CombineLoops6502:
         form = forms.pop()
         count_shown = count_text(count)
         if form == "copy":
-            source_text, _ = self._run_of([s[1:] for s in sources], pc, trial_name)
-            source_text = self._order_text(source_text, [s[1:] for s in sources], stores)
-            return utils.LazyString("Copy %s from %s to %s", count_shown, source_text, dest_text), False
+            source_places = [s[1:] for s in sources]
+            source_text, _ = self._run_of(source_places, pc, trial_name)
+            source_text = self._order_text(source_text, source_places, stores)
+            dest_places = [(base, offset) for base, offset, _ in stores]
+            if _direction(source_places) < 0 and _direction(dest_places) < 0 and _overlap(source_places, dest_places):
+                # (Bytes moved up within a run, which must go last byte
+                # first, as they do. Not compared between trial values: how
+                # far they overlap can depend on the value)
+                return utils.LazyString("Copy %s of memory from %s to %s, last byte first", count_shown, source_text, dest_text), False
+            return utils.LazyString("Copy %s of memory from %s to %s", count_shown, source_text, dest_text), False
         if form[0] == "two":
             # (Two runs of bytes into a third place)
             texts = []
@@ -864,7 +1170,13 @@ class CombineLoops6502:
         if form == "fill":
             if len(set(sources)) != 1:
                 raise _Fail()
-            return utils.LazyString("Set %s at %s to %s", count_shown, dest_text, hex2(sources[0])), False
+            value = sources[0]
+            self._keys.append(("fill", value))
+            if value == 0:
+                return utils.LazyString("Clear %s of memory at %s", count_shown, dest_text), False
+            if isinstance(value, _Lin):
+                return utils.LazyString("Set %s of memory at %s to %s", count_shown, dest_text, self._name_text(value.name)), False
+            return utils.LazyString("Set %s of memory at %s to %d", count_shown, dest_text, value), False
         op = form[1]
         if form[0] == "imm":
             if len(set(sources)) != 1:
@@ -900,12 +1212,7 @@ class CombineLoops6502:
         """The source's text, with ' (last byte first)' if it's read in the
         other order to the bytes written (e.g. 'lda sprite,x : ... : dex',
         going down the screen)."""
-        def direction(places):
-            deltas = [offset.delta if isinstance(offset, _Lin) else offset for _, offset in places]
-            if len(deltas) < 2 or not all(isinstance(d, int) for d in deltas):
-                return 0
-            return (deltas[-1] > deltas[0]) - (deltas[-1] < deltas[0])
-        if direction(sources) * direction([(base, offset) for base, offset, _ in stores]) < 0:
+        if _direction(sources) * _direction([(base, offset) for base, offset, _ in stores]) < 0:
             return utils.LazyString("%s (last byte first)", source_text)
         return source_text
 
@@ -924,7 +1231,7 @@ class CombineLoops6502:
             if isinstance(offset, int):
                 address = (base[1] + offset) & 0xffff
                 if base[0] == "abs":
-                    return disassembly.get_label(RuntimeAddr(address), BinaryAddr(pc), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                    return _Label(address, pc)
             raise _Fail()
         text, _ = self._run_of(places, pc, trial_name)
         return text
@@ -958,6 +1265,177 @@ class CombineLoops6502:
                 return utils.LazyString("Add %s from %s to %s%s%s", count_shown, source_text, target, carries, ending)
             return utils.LazyString("Exclusive-OR %s from %s into %s%s", count_shown, source_text, target, ending)
         return None
+
+
+class _Number:
+    """A number in a comment for a loop followed with values for something
+    not known coming in (see CombineLoops6502._combine_followed()), as each
+    of the ways it can be said ('values': mode to number, None where that
+    way can't say it), one of which is chosen (_agree()) once it's known
+    which is the same for every value: e.g. for the lowest byte a run
+    reaches, 'abs' (the same place each time) or 'rel' (that place less
+    the value, e.g. 'table+X' when X counts up from where it is); for a
+    count, 'plus' (the count less the value: 'X+1 bytes') or 'minus' (the
+    count plus the value: '128-X bytes')."""
+
+    def __init__(self, values, mode):
+        self.values = values
+        self.mode = mode
+
+    def __eq__(self, other):
+        return isinstance(other, _Number) and self.values[self.mode] == other.values[other.mode]
+
+    def __hash__(self):
+        return hash(self.values[self.mode])
+
+
+class _Label(utils.LazyString):
+    """The label for a runtime address, used at a binary address, in a
+    comment: not made (disassembly.get_label()) until the comment is used
+    (see _make_labels()), since a label can change the output even if
+    nothing uses it (e.g. splitting a run of data), and most of the comments
+    worked out for loops (with values for what isn't known coming in, or
+    not chosen) aren't used."""
+
+    def __init__(self, runtime_addr, binary_addr, operand=None, usage=None):
+        # ('operand': an instruction's operand (binary address, length) that
+        # is the address, which is then named as the instruction names it;
+        # else 'usage', the binary address of an operand that's near it, to
+        # name it as used there, or failing that binary_addr)
+        super().__init__("%s")
+        self.runtime_addr = runtime_addr
+        self.binary_addr = binary_addr
+        self.operand = operand
+        self.usage = usage
+        self.ref = None
+
+    def make(self):
+        if self.ref is not None:
+            return
+        if self.operand is not None:
+            operand_addr, length = self.operand
+            if length == 2:
+                self.ref = classification.get_address16(operand_addr)
+            else:
+                self.ref = classification.get_address8(operand_addr)
+        else:
+            self.ref = disassembly.get_label(RuntimeAddr(self.runtime_addr), BinaryAddr(self.usage if self.usage is not None else self.binary_addr),
+                                             binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+
+    @property
+    def _args(self):
+        return (self.ref,)
+
+    @_args.setter
+    def _args(self, value):
+        pass
+
+
+def _make_labels(value):
+    """Make the labels (see _Label) in a comment that's used."""
+    if isinstance(value, _Label):
+        value.make()
+    elif isinstance(value, utils.LazyString):
+        for arg in value._args:
+            _make_labels(arg)
+
+
+class _Choice(utils.LazyString):
+    """Text that's one of several ('texts', mode to text), as the _Number
+    'number' is said. (Only the chosen text's labels are seen, see
+    output.label_refs())."""
+
+    def __init__(self, number, texts):
+        super().__init__("%s")
+        self.number = number
+        self.texts = texts
+
+    @property
+    def _args(self):
+        return (self.texts[self.number.mode],)
+
+    @_args.setter
+    def _args(self, value):
+        pass
+
+
+def _agree(keys):
+    """Whether what the descriptions of a loop followed with values for
+    something not known coming in say ('keys', each a tuple) is the same:
+    each _Number in the first said one of its ways that's the same for
+    every one (which is chosen), and the rest equal."""
+    first = keys[0]
+    if any(len(key) != len(first) for key in keys):
+        return False
+    for i, item in enumerate(first):
+        if isinstance(item, _Number):
+            others = [key[i] for key in keys]
+            if not all(isinstance(other, _Number) for other in others):
+                return False
+            for mode, value in item.values.items():
+                if value is not None and all(other.values.get(mode) == value for other in others):
+                    item.mode = mode
+                    break
+            else:
+                return False
+        elif any(key[i] != item for key in keys):
+            return False
+    return True
+
+
+def _direction(places):
+    """For places [(base, offset)] in the order they're reached, 1 if they
+    go up, -1 if down, else 0."""
+    deltas = [offset.delta if isinstance(offset, _Lin) else offset for _, offset in places]
+    if len(deltas) < 2 or not all(isinstance(d, int) for d in deltas):
+        return 0
+    return (deltas[-1] > deltas[0]) - (deltas[-1] < deltas[0])
+
+
+def _overlap(one, other):
+    """Whether two lists of places [(base, offset)] have a byte in common,
+    as far as can be told: at addresses, or by the same pointer, with the
+    same value not known coming in (if any) as the index."""
+    def where(base, offset):
+        name, delta = (offset.name, offset.delta) if isinstance(offset, _Lin) else (None, offset)
+        if base[0] in ("abs", "flat"):
+            return ("abs", name, (base[1] + delta) & 0xffff)
+        return (base, name, delta)
+    return bool({where(*place) for place in one} & {where(*place) for place in other})
+
+
+def _flattened(stores):
+    """Stores [(pc, base, offset, value)] at addresses (and of bytes from
+    addresses, or values), as [(base, offset, value)] with each address as
+    an offset from 0 (base ('flat', 0)), so that stores by several
+    instructions can be one run; or None if any isn't at an address."""
+    def flat(base, offset):
+        if base[0] != "abs" or not isinstance(offset, int):
+            return None
+        return ("flat", 0), (base[1] + offset) & 0xffff
+    result = []
+    for _, base, offset, value in stores:
+        place = flat(base, offset)
+        if place is None:
+            return None
+        if _is_mem(value):
+            source = flat(value[1], value[2])
+            if source is None:
+                return None
+            value = ("mem",) + source
+        elif not isinstance(value, (int, _Lin)):
+            return None
+        result.append(place + (value,))
+    # (Each byte copied from the one in the same place in the run of
+    # sources, as the comment says: in order, or the other way)
+    pairs = sorted((offset, value[2]) for _, offset, value in result if _is_mem(value))
+    if pairs:
+        if len(pairs) != len(result):
+            return None
+        sources = [source for _, source in pairs]
+        if not (all(a < b for a, b in zip(sources, sources[1:])) or all(a > b for a, b in zip(sources, sources[1:]))):
+            return None
+    return result
 
 
 def _shift_text(shift):
@@ -1013,7 +1491,8 @@ def _combine_form(value, dest):
     (('plot', 'ora'), source byte, mask) for (dest AND mask) OR source, or
     (('two', op), (one byte, another), None) for one op another (neither
     dest). Raises _Fail for anything else."""
-    if isinstance(value, int):
+    if isinstance(value, int) or (isinstance(value, _Lin) and value.delta == 0):
+        # (A value, or a register or byte of memory not known coming in)
         return "fill", value, None
     if _is_mem(value):
         if value == dest:

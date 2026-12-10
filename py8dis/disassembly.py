@@ -196,7 +196,18 @@ def comment_loop(binary_loc, text, runs_on, word_wrap=False):
     it reads as part of the routine (or block of code) the loop starts,
     rather than before the routine's label."""
     align = Align.BEFORE_LABEL if runs_on else Align.AFTER_LABEL
-    comment_binary(binary_loc, text, word_wrap=word_wrap, indent=1, align=align, auto_generated=True)
+    new_comment = comment_binary(binary_loc, text, word_wrap=word_wrap, indent=1, align=align, auto_generated=True)
+    # (Marked, so that loops left for later can see one is commented, see
+    # is_loop_commented())
+    if new_comment is not None:
+        new_comment.loop_comment = True
+
+def is_loop_commented(binary_loc):
+    """Whether comment_loop() has commented a loop at binary_loc (a
+    BinaryLocation, or a binary address as for comment_binary())."""
+    binary_loc = movemanager.make_binloc(binary_loc)
+    annotations = session.current().disassembly.annotations
+    return binary_loc in annotations and any(getattr(a, "loop_comment", False) for a in annotations[binary_loc])
 
 def comment_binary(binary_loc, text, *, word_wrap=False, indent=0, align=Align.BEFORE_LABEL, auto_generated=True, priority=None):
     """Add a comment, either inline or standalone.
@@ -206,18 +217,19 @@ def comment_binary(binary_loc, text, *, word_wrap=False, indent=0, align=Align.B
     move it's in: see movemanager.make_binloc()). An auto_generated comment
     isn't added at an address marked with no_automatic_comment().
     'priority' orders it among the annotations with the same 'align' at the
-    same place (lowest first)."""
+    same place (lowest first). Returns the Comment (None if not added)."""
 
     annotations = session.current().disassembly.annotations
     binary_loc = movemanager.make_binloc(binary_loc)
     if auto_generated and (binary_loc.binary_addr in session.current().trace.no_auto_comment_set):
-        return
+        return None
 
     new_comment = Comment(text, word_wrap, indent, align=align, priority=priority, auto_generated=auto_generated)
     if not auto_generated:
         new_comment.source = utils.control_file_source()
 
     annotations[binary_loc].append(new_comment)
+    return new_comment
 
 def add_raw_annotation(binary_loc, text, *, align=Align.BEFORE_LABEL, priority=None):
     """Add a raw string to the output.

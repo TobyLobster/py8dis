@@ -120,6 +120,7 @@ l00ff       = $00ff
 
 ; Stack ($0100-$01ff)
 l0100   = $0100
+l0101   = $0101
 l0106   = $0106
 l01ff   = $01ff
 
@@ -2221,6 +2222,7 @@ sub_c8da8:
     tya                                                               ; 8db2: 98          .   ; A=0
     adc l0038                                                         ; 8db3: 65 38       e8
     sta l003a                                                         ; 8db5: 85 3a       .:
+    ; Copy bytes of memory from (l0039)+1 to (l0037)+1, up to and including the first $0d
 ; $8db7 referenced 1 time by $8dbe
 loop_c8db7:
     iny                                                               ; 8db7: c8          .
@@ -3064,6 +3066,7 @@ c91d1:
     lda (l002a)                                                       ; 91df: b2 2a       .*
     sta l002c                                                         ; 91e1: 85 2c       .,
     dey                                                               ; 91e3: 88          .   ; Y=0
+    ; Copy N bytes of memory from l0600 to (l002c), N being l0036
 ; $91e4 referenced 1 time by $91ec
 loop_c91e4:
     lda l0600,y                                                       ; 91e4: b9 00 06    ...
@@ -4430,6 +4433,7 @@ c9937:
     iny                                                               ; 9943: c8          .   ; Y=2
     cpy l0039                                                         ; 9944: c4 39       .9
     beq return_15                                                     ; 9946: f0 31       .1
+    ; Copy N-2 bytes of memory from (l0037)+2 to (l0002)+2, N being l0039
 ; $9948 referenced 1 time by $994f
 loop_c9948:
     lda (l0037),y                                                     ; 9948: b1 37       .7
@@ -7462,6 +7466,8 @@ ca74d:
     phx                                                               ; a753: da          .
     ldx #$f8                                                          ; a754: a2 f8       ..
     ldy #4                                                            ; a756: a0 04       ..
+    ; Clear 4 bytes of memory at l0031
+    ; Copy 4 bytes of memory from l0031 (last byte first) to l0042
 ; $a758 referenced 1 time by $a761
 loop_ca758:
     lda l0039,x                                                       ; a758: b5 39       .9
@@ -8946,6 +8952,7 @@ caedc:
     sta l0036                                                         ; aee7: 85 36       .6
     beq return_29                                                     ; aee9: f0 f0       ..
     ldy #0                                                            ; aeeb: a0 00       ..
+    ; Copy N bytes of memory from l0600+X to l0600, N being l002a
 ; $aeed referenced 1 time by $aef7
 loop_caeed:
     lda l0600,x                                                       ; aeed: bd 00 06    ...
@@ -9014,6 +9021,7 @@ caf3d:
 caf4d:
     lda l002a                                                         ; af4d: a5 2a       .*
     beq caf03                                                         ; af4f: f0 b2       ..
+    ; Copy N bytes of memory from l0600+X to l0600, N being l002a
 ; $af51 referenced 1 time by $af5b
 loop_caf51:
     lda l0600,x                                                       ; af51: bd 00 06    ...
@@ -9209,6 +9217,7 @@ sub_cb057:
     txa                                                               ; b061: 8a          .
     sta (l0004)                                                       ; b062: 92 04       ..
     ldy #0                                                            ; b064: a0 00       ..
+    ; Copy 255-X bytes of memory from l0101+X to (l0004)+1
 ; $b066 referenced 1 time by $b06f
 loop_cb066:
     inx                                                               ; b066: e8          .
@@ -9303,6 +9312,7 @@ cb0e2:
     tax                                                               ; b0ee: aa          .
     txs                                                               ; b0ef: 9a          .
     ldy #0                                                            ; b0f0: a0 00       ..
+    ; Copy 255-X bytes of memory from (l0004)+1 to l0101+X
 ; $b0f2 referenced 1 time by $b0fb
 loop_cb0f2:
     iny                                                               ; b0f2: c8          .
@@ -9544,6 +9554,7 @@ cb235:
     lda (l002a)                                                       ; b247: b2 2a       .*
     sta l0037                                                         ; b249: 85 37       .7
     ldy l0036                                                         ; b24b: a4 36       .6
+    ; Copy Y bytes of memory from (l0037) to l0600
 ; $b24d referenced 1 time by $b254
 loop_cb24d:
     dey                                                               ; b24d: 88          .
@@ -11186,6 +11197,7 @@ cbbaf:
 ; $bbd0 referenced 1 time by $bbcc
 cbbd0:
     ldy #$ff                                                          ; bbd0: a0 ff       ..
+    ; Copy bytes of memory from (l003b) to (l003d), up to and including the first $0d
 ; $bbd2 referenced 1 time by $bbd9
 loop_cbbd2:
     iny                                                               ; bbd2: c8          .
@@ -11405,6 +11417,7 @@ sub_cbcaa:
     lda (l0037),y                                                     ; bcbf: b1 37       .7
     sbc #0                                                            ; bcc1: e9 00       ..
     sta l003a                                                         ; bcc3: 85 3a       .:
+    ; Copy X bytes of memory from (l0004)+1 to (l0039)+1
 ; $bcc5 referenced 1 time by $bccb
 loop_cbcc5:
     lda (l0004),y                                                     ; bcc5: b1 04       ..
@@ -11427,6 +11440,7 @@ cbcd5:
     ldy #0                                                            ; bcd7: a0 00       ..
     tax                                                               ; bcd9: aa          .
     beq cbce6                                                         ; bcda: f0 0a       ..
+    ; Copy X bytes of memory from (l0004)+1 to (l0037)
 ; $bcdc referenced 1 time by $bce4
 loop_cbcdc:
     iny                                                               ; bcdc: c8          .
@@ -14511,6 +14525,7 @@ pydis_end:
 ;     l00fe
 ;     l00ff
 ;     l0100
+;     l0101
 ;     l0106
 ;     l01ff
 ;     l0400

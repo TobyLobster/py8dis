@@ -225,6 +225,8 @@ c088b
     lda NDX                                                           ; 0927: a5 c6       .F
     sta l0982                                                         ; 0929: 8d 82 09    ...
     ldx #$27 ; '''                                                    ; 092c: a2 27       .'
+    ; Set 40 bytes of memory at VICSCN to 81
+    ; Set 40 bytes of memory at colour_ram to 1
 ; $092e referenced 1 time by $0939
 loop_c092e
     lda #$51 ; 'q'                                                    ; 092e: a9 51       .q

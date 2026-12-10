@@ -1834,6 +1834,7 @@ la6cc = ca6cb+1
     cmp #&20 ; ' '                                                    ; ac34: c9 20       I
     bne cac49                                                         ; ac36: d0 11       P.
     ldx #1                                                            ; ac38: a2 01       ..
+    ; Copy N-1 bytes of memory from basic_input_buffer+1 to basic_input_buffer, N being basic_search_char
 ; &ac3a referenced 1 time by &ac43
 .loop_cac3a
     lda basic_input_buffer,x                                          ; ac3a: bd 00 02    ...
@@ -4345,6 +4346,7 @@ lbd26 = cbd25+1
     sta basic_dim_flag                                                ; be50: 85 0c       ..
     bpl cbe77                                                         ; be52: 10 23       .#
     ldx #4                                                            ; be54: a2 04       ..
+    ; Copy 5 bytes of memory from fac1_exponent to fac2_exponent
 ; &be56 referenced 1 time by &be5b
 .loop_cbe56
     lda fac1_exponent,x                                               ; be56: b5 61       ..

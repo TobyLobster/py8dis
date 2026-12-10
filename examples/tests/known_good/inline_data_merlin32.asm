@@ -130,6 +130,7 @@ sub_c2083
     pla                                                               ; 2086: 68          h
     sta l0071                                                         ; 2087: 85 71       .q
     ldy #0                                                            ; 2089: a0 00       ..
+    ; Copy bytes of memory from (l0070)+1 to l0101, up to and including the first 0
 loop_c208b
     iny                                                               ; 208b: c8          .
     lda (l0070),y                                                     ; 208c: b1 70       .p
