@@ -11,8 +11,6 @@ osfind_open_output          = 128
 ; Zero page (&0000-&00ff)
 l0000       = &0000
 l0001       = &0001
-l00a6       = &00a6
-l00ae       = &00ae
 l00b0       = &00b0
 l00b1       = &00b1
 l00b2       = &00b2
@@ -319,7 +317,6 @@ l039d   = &039d
 l039e   = &039e
 l03a7   = &03a7
 l03b2   = &03b2
-l03bc   = &03bc
 l03be   = &03be
 l03c2   = &03c2
 l03c4   = &03c4
@@ -1949,7 +1946,7 @@ lc4ab = lc4aa+1
     jmp cca02                                                         ; c732: 4c 02 ca    L..
 
 .osword9EntryPoint
-    ; Copy 4 bytes of memory to l0328
+    ; Copy 4 bytes of memory from (l00f0) to l0328
     ldy #3                                                            ; c735: a0 03       ..
 ; &c737 referenced 1 time by &c73d
 .loop_cc737
@@ -2122,9 +2119,9 @@ lc4ab = lc4aa+1
 
 ; &c839 referenced 1 time by &cbbb
 .vdu20EntryPoint
+    ; Clear 6 bytes of memory at l0357
     ldx #5                                                            ; c839: a2 05       ..
     lda #0                                                            ; c83b: a9 00       ..
-    ; Clear 6 bytes of memory from l0357 onwards
 ; &c83d referenced 1 time by &c841
 .loop_cc83d
     sta l0357,x                                                       ; c83d: 9d 57 03    .W. ; A=0
@@ -2279,7 +2276,7 @@ lc4ab = lc4aa+1
     ldy #0                                                            ; c91a: a0 00       ..
     sty l00dc                                                         ; c91c: 84 dc       ..
     sty l00de                                                         ; c91e: 84 de       ..
-    ; Copy Y bytes of memory
+    ; Copy 256 bytes of memory from (l00de) to (l00dc)
 ; &c920 referenced 1 time by &c925
 .loop_cc920
     lda (l00de),y                                                     ; c920: b1 de       ..
@@ -2290,7 +2287,7 @@ lc4ab = lc4aa+1
 .cc927
     pla                                                               ; c927: 68          h
     jsr sub_cd03e                                                     ; c928: 20 3e d0     >.
-    ; Copy 8 bytes of memory from l031c
+    ; Copy 8 bytes of memory from l031c to (l00de)
     ldy #7                                                            ; c92b: a0 07       ..
 ; &c92d referenced 1 time by &c933
 .loop_cc92d
@@ -2437,8 +2434,8 @@ lc4ab = lc4aa+1
     ; Used on entry:
     ;     l00d0: &c9ed jsr -> &c5a8 and
     lda #0                                                            ; c9bd: a9 00       ..
+    ; Clear 45 bytes of memory at l0300
     ldx #&2c ; ','                                                    ; c9bf: a2 2c       .,
-    ; Clear 45 bytes of memory from l0300 onwards
 ; &c9c1 referenced 1 time by &c9c5
 .loop_cc9c1
     sta l0300,x                                                       ; c9c1: 9d 00 03    ... ; A=0
@@ -2704,7 +2701,7 @@ lc4ab = lc4aa+1
     ldx #&7f                                                          ; cb1e: a2 7f       ..
     lda #0                                                            ; cb20: a9 00       ..
     sta l00d0                                                         ; cb22: 85 d0       ..
-    ; Clear 127 bytes of memory from l0300 onwards
+    ; Clear 127 bytes of memory at l0300
 ; &cb24 referenced 1 time by &cb28
 .loop_ccb24
     sta l0300 - 1,x                                                   ; cb24: 9d ff 02    ... ; A=0
@@ -2807,8 +2804,8 @@ lc4ab = lc4aa+1
 
 .osword10EntryPoint
     jsr sub_cd03e                                                     ; cbf3: 20 3e d0     >.
-    ldy #0                                                            ; cbf6: a0 00       ..
     ; Copy 8 bytes of memory from (l00de) to (l00f0)+1
+    ldy #0                                                            ; cbf6: a0 00       ..
 ; &cbf8 referenced 1 time by &cbff
 .loop_ccbf8
     lda (l00de),y                                                     ; cbf8: b1 de       ..
@@ -2940,9 +2937,9 @@ lc4ab = lc4aa+1
     ;     romsel_copy: &f189 sta
     lda #&0f                                                          ; cd07: a9 0f       ..
     sta l0367                                                         ; cd09: 8d 67 03    .g.
+    ; Set 7 bytes of memory at l0368 to 12
     lda #&0c                                                          ; cd0c: a9 0c       ..
     ldy #6                                                            ; cd0e: a0 06       ..
-    ; Set 7 bytes of memory from l0368 onwards to 12
 ; &cd10 referenced 1 time by &cd14
 .loop_ccd10
     sta l0368,y                                                       ; cd10: 99 68 03    .h. ; A=&0c
@@ -3309,7 +3306,7 @@ lc4ab = lc4aa+1
 .cce7f
     ldy l034f                                                         ; ce7f: ac 4f 03    .O.
     dey                                                               ; ce82: 88          .
-    ; Copy Y+1 bytes of memory
+    ; Copy Y+1 bytes of memory from (l00da) to (l00d8)
 ; &ce83 referenced 1 time by &ce88
 .loop_cce83
     lda (l00da),y                                                     ; ce83: b1 da       ..
@@ -5026,6 +5023,7 @@ lc4ab = lc4aa+1
     ldx #3                                                            ; d5dc: a2 03       ..
     pla                                                               ; d5de: 68          h
     tay                                                               ; d5df: a8          .
+    ; Copy 4 bytes of memory from l0310 to (l00f0)+Y-3
 ; &d5e0 referenced 1 time by &d5e7
 .loop_cd5e0
     lda l0310,x                                                       ; d5e0: bd 10 03    ...
@@ -5825,8 +5823,8 @@ lc4ab = lc4aa+1
     bne loop_cda44                                                    ; da4e: d0 f4       ..
     sta user_via_ddra                                                 ; da50: 8d 63 fe    .c.
     txa                                                               ; da53: 8a          .   ; A=0
+    ; Clear 30 bytes of memory at l00e2
     ldx #&e2                                                          ; da54: a2 e2       ..
-    ; Clear 30 bytes of memory from l00e2 onwards
 ; &da56 referenced 1 time by &da59
 .loop_cda56
     sta l0000,x                                                       ; da56: 95 00       ..  ; A=0
@@ -5844,7 +5842,8 @@ lc4ab = lc4aa+1
     jsr sub_cfb0a                                                     ; da68: 20 0a fb     ..
     lda #&7f                                                          ; da6b: a9 7f       ..
     inx                                                               ; da6d: e8          .   ; X=1
-    ; Set 2 bytes of memory from system_via_ifr onwards, and 2 bytes from user_via_ifr onwards to 127
+    ; Set 2 bytes of memory at system_via_ifr to 127
+    ; Set 2 bytes of memory at user_via_ifr to 127
 ; &da6e referenced 1 time by &da75
 .loop_cda6e
     sta system_via_ifr,x                                              ; da6e: 9d 4d fe    .M. ; A=&7f
@@ -7640,9 +7639,9 @@ lc4ab = lc4aa+1
     bne loop_ce2e1                                                    ; e2eb: d0 f4       ..
 ; &e2ed referenced 1 time by &e2dc
 .ce2ed
-    ldx #3                                                            ; e2ed: a2 03       ..
     ; Copy 4 bytes of memory from l02f8 to l02f4
     ; Copy 4 bytes of memory from l02f8 to l02f0
+    ldx #3                                                            ; e2ed: a2 03       ..
 ; &e2ef referenced 1 time by &e2f9
 .loop_ce2ef
     lda l02f8,x                                                       ; e2ef: bd f8 02    ...
@@ -8844,8 +8843,8 @@ le5b4 = le5b3+1
     ldx l0283                                                         ; e8d5: ae 83 02    ...
 ; &e8d8 referenced 1 time by &e8d3
 .ce8d8
-    ldy #4                                                            ; e8d8: a0 04       ..
     ; Copy 5 bytes of memory from l028d+X (last byte first) to (l00f0)
+    ldy #4                                                            ; e8d8: a0 04       ..
 ; &e8da referenced 1 time by &e8e1
 .loop_ce8da
     lda l028d,x                                                       ; e8da: bd 8d 02    ...
@@ -8869,8 +8868,8 @@ le5b4 = le5b3+1
 .ce8ee
     pha                                                               ; e8ee: 48          H
     tax                                                               ; e8ef: aa          .
-    ldy #4                                                            ; e8f0: a0 04       ..
     ; Copy 5 bytes of memory from (l00f0) (last byte first) to l028d+X
+    ldy #4                                                            ; e8f0: a0 04       ..
 ; &e8f2 referenced 1 time by &e8f9
 .loop_ce8f2
     lda (l00f0),y                                                     ; e8f2: b1 f0       ..
@@ -8884,7 +8883,7 @@ le5b4 = le5b3+1
     rts                                                               ; e901: 60          `
 
 .osword0EntryPoint
-    ; Copy 3 bytes of memory to l02b3
+    ; Copy 3 bytes of memory from (l00f0)+2 to l02b3
     ldy #4                                                            ; e902: a0 04       ..
 ; &e904 referenced 1 time by &e90c
 .loop_ce904
@@ -9045,8 +9044,8 @@ le5b4 = le5b3+1
     ;     X: &daba -> &dabd jsr -> &dc16 stx
     lda #&10                                                          ; e9c8: a9 10       ..
     sta l0284                                                         ; e9ca: 8d 84 02    ...
+    ; Set 256 bytes of memory at l0b00 to 16
     ldx #0                                                            ; e9cd: a2 00       ..
-    ; Set 256 bytes of memory from l0b00 onwards to 16
 ; &e9cf referenced 1 time by &e9d3
 .loop_ce9cf
     sta l0b00,x                                                       ; e9cf: 9d 00 0b    ... ; A=&10
@@ -9697,8 +9696,8 @@ le5b4 = le5b3+1
     beq cec90                                                         ; ec7a: f0 14       ..
     lda #0                                                            ; ec7c: a9 00       ..
     sta l02cf,x                                                       ; ec7e: 9d cf 02    ...
+    ; Clear 4 bytes of memory at l082c
     ldy #4                                                            ; ec81: a0 04       ..
-    ; Clear 4 bytes of memory from l082c onwards
 ; &ec83 referenced 1 time by &ec87
 .loop_cec83
     sta l082c - 1,y                                                   ; ec83: 99 2b 08    .+. ; A=0
@@ -9736,8 +9735,8 @@ le5b4 = le5b3+1
     sta l0818,x                                                       ; eca6: 9d 18 08    ...
     sta l02cf,x                                                       ; eca9: 9d cf 02    ...
     sta l0800,x                                                       ; ecac: 9d 00 08    ...
+    ; Set 4 bytes of memory at l082c to A
     ldy #3                                                            ; ecaf: a0 03       ..
-    ; Set 4 bytes of memory from l082c onwards
 ; &ecb1 referenced 1 time by &ecb5
 .loop_cecb1
     sta l082c,y                                                       ; ecb1: 99 2c 08    .,.
@@ -10876,9 +10875,9 @@ lf1a4 = lf1a3+1
     jsr sub_cf631                                                     ; f1cd: 20 31 f6     1.
     pla                                                               ; f1d0: 68          h
     beq cf1ed                                                         ; f1d1: f0 1a       ..
+    ; Copy 4 bytes of memory from l03be to l00b0
     ldx #3                                                            ; f1d3: a2 03       ..
     lda #&ff                                                          ; f1d5: a9 ff       ..
-    ; Copy 4 bytes of memory from l03be to l00b0
 ; &f1d7 referenced 1 time by &f1e1
 .loop_cf1d7
     pha                                                               ; f1d7: 48          H
@@ -11038,14 +11037,14 @@ lf1a4 = lf1a3+1
     lda (l00c8),y                                                     ; f288: b1 c8       ..
     tay                                                               ; f28a: a8          .
     jsr sub_cf25a                                                     ; f28b: 20 5a f2     Z.
-    ldy #2                                                            ; f28e: a0 02       ..
     ; Copy 8 bytes of memory from (l00c8)+2 to l03be
     ; Copy 8 bytes of memory from (l00c8)+2 to l00b0
+    ldy #2                                                            ; f28e: a0 02       ..
 ; &f290 referenced 1 time by &f29b
 .loop_cf290
     lda (l00c8),y                                                     ; f290: b1 c8       ..
-    sta l03bc,y                                                       ; f292: 99 bc 03    ...
-    sta l00ae,y                                                       ; f295: 99 ae 00    ...
+    sta l03be - 2,y                                                   ; f292: 99 bc 03    ...
+    sta l00b0 - 2,y                                                   ; f295: 99 ae 00    ...
     iny                                                               ; f298: c8          .
     cpy #&0a                                                          ; f299: c0 0a       ..
     bne loop_cf290                                                    ; f29b: d0 f3       ..
@@ -11063,7 +11062,7 @@ lf1a4 = lf1a3+1
 ; &f2ad referenced 1 time by &f2b5
 .loop_cf2ad
     lda (l00c8),y                                                     ; f2ad: b1 c8       ..
-    sta l00a6,y                                                       ; f2af: 99 a6 00    ...
+    sta l00b0 - 10,y                                                  ; f2af: 99 a6 00    ...
     iny                                                               ; f2b2: c8          .
     cpy #&12                                                          ; f2b3: c0 12       ..
     bne loop_cf2ad                                                    ; f2b5: d0 f6       ..
@@ -11334,8 +11333,8 @@ lf1a4 = lf1a3+1
     jsr sub_cf631                                                     ; f40d: 20 31 f6     1.
     jsr cf6b4                                                         ; f410: 20 b4 f6     ..
     plp                                                               ; f413: 28          (
-    ldx #&ff                                                          ; f414: a2 ff       ..
     ; Copy bytes of memory from l03b2 to l03a7, up to and including the first 0
+    ldx #&ff                                                          ; f414: a2 ff       ..
 ; &f416 referenced 1 time by &f41d
 .loop_cf416
     inx                                                               ; f416: e8          .
@@ -11362,25 +11361,25 @@ lf1a4 = lf1a3+1
 
 ; &f43c referenced 1 time by &f437
 .cf43c
-    ldx #&ff                                                          ; f43c: a2 ff       ..
     ; Copy bytes of memory from l03d2 to l0380, up to and including the first 0
+    ldx #&ff                                                          ; f43c: a2 ff       ..
 ; &f43e referenced 1 time by &f445
 .loop_cf43e
     inx                                                               ; f43e: e8          .
     lda l03d2,x                                                       ; f43f: bd d2 03    ...
     sta l0380,x                                                       ; f442: 9d 80 03    ...
     bne loop_cf43e                                                    ; f445: d0 f7       ..
+    ; Set 8 bytes of memory at l038c to 255
     lda #&ff                                                          ; f447: a9 ff       ..
     ldx #8                                                            ; f449: a2 08       ..
-    ; Set 8 bytes of memory from l038c onwards to 255
 ; &f44b referenced 1 time by &f44f
 .loop_cf44b
     sta l038c - 1,x                                                   ; f44b: 9d 8b 03    ... ; A=&ff
     dex                                                               ; f44e: ca          .
     bne loop_cf44b                                                    ; f44f: d0 fa       ..
     txa                                                               ; f451: 8a          .   ; A=0
+    ; Clear 10 bytes of memory at l0394
     ldx #&14                                                          ; f452: a2 14       ..
-    ; Clear 10 bytes of memory from l0394 onwards
 ; &f454 referenced 1 time by &f45a
 .loop_cf454
     sta l0394 - 20,x                                                  ; f454: 9d 80 03    ... ; A=0
@@ -12148,9 +12147,9 @@ lf1a4 = lf1a3+1
     ;     l00eb: &f7ff jsr -> &f89d jsr -> &f998 bmi
     ;     l00ff: &f7ff jsr -> &f89d jsr -> &f99c bmi
     php                                                               ; f7ec: 08          .
+    ; Clear 4 bytes of memory at l03cb
     ldx #3                                                            ; f7ed: a2 03       ..
     lda #0                                                            ; f7ef: a9 00       ..
-    ; Clear 4 bytes of memory from l03cb onwards
 ; &f7f1 referenced 1 time by &f7f5
 .loop_cf7f1
     sta l03cb,x                                                       ; f7f1: 9d cb 03    ... ; A=0
@@ -13110,7 +13109,7 @@ lf1a4 = lf1a3+1
 .loop_cfb83
     iny                                                               ; fb83: c8          .
     inx                                                               ; fb84: e8          .
-    lda l0300,x                                                       ; fb85: bd 00 03    ...
+    lda l0301 - 1,x                                                   ; fb85: bd 00 03    ...
     sta l03d2,y                                                       ; fb88: 99 d2 03    ...
     bne loop_cfb83                                                    ; fb8b: d0 f6       ..
     rts                                                               ; fb8d: 60          `
@@ -13545,10 +13544,14 @@ lffb3 = osbyte150EntryPoint+1
     assert &e6 == >uservJumper
     assert &e30f == ce310 - 1
     assert &0211 == filev - 1
+    assert &a6 == l00b0 - 10
+    assert &ae == l00b0 - 2
     assert &02b1 == l02b3 - 2
     assert &02ff == l0300 - 1
+    assert &0300 == l0301 - 1
     assert &038b == l038c - 1
     assert &0380 == l0394 - 20
+    assert &03bc == l03be - 2
     assert &082b == l082c - 1
     assert &d93f == ld940 - 1
     assert &d951 == ld952 - 1
@@ -14827,8 +14830,6 @@ save pydis_start, pydis_end
 ;     irq2v:                                    1
 ;     jim_reset_address_low:                    1
 ;     keyv:                                     1
-;     l00a6:                                    1
-;     l00ae:                                    1
 ;     l00c9:                                    1
 ;     l00e1:                                    1
 ;     l00e9:                                    1
@@ -14882,7 +14883,6 @@ save pydis_start, pydis_end
 ;     l0396:                                    1
 ;     l0398:                                    1
 ;     l03a7:                                    1
-;     l03bc:                                    1
 ;     l03c4:                                    1
 ;     l03c5:                                    1
 ;     l03cc:                                    1
@@ -16029,8 +16029,6 @@ save pydis_start, pydis_end
 ;     cfbc7
 ;     l0000
 ;     l0001
-;     l00a6
-;     l00ae
 ;     l00b0
 ;     l00b1
 ;     l00b2
@@ -16304,7 +16302,6 @@ save pydis_start, pydis_end
 ;     l039e
 ;     l03a7
 ;     l03b2
-;     l03bc
 ;     l03be
 ;     l03c2
 ;     l03c4

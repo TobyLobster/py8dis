@@ -111,6 +111,8 @@ current_room_cache      = $0400
 dying_items             = $0500
 arrow_slots             = $0580
 highscore_table_names   = $0600
+l06ed                   = $06ed
+l06f4                   = $06f4
 highscore_table_scores  = $06fa
 
 ; OS workspace ($0800-$0dff)
@@ -10371,7 +10373,7 @@ draw_bar
     lda bar_pixels_set_table + 1,x                                    ; 3f4e: bd 5c 3f    .\?
     ldx #6                                                            ; 3f51: a2 06       ..
     iny                                                               ; 3f53: c8          .
-    ; Set 6 bytes of memory
+    ; Set 6 bytes of memory at (print_addr_low)+Y to A
 draw_bar_loop
     sta (print_addr_low),y                                            ; 3f54: 91 2f       ./
     iny                                                               ; 3f56: c8          .
@@ -10430,7 +10432,7 @@ print_decremented_bar
     lda bar_pixels_set_table,x                                        ; 3f97: bd 5b 3f    .[?
     ldx #6                                                            ; 3f9a: a2 06       ..
     iny                                                               ; 3f9c: c8          .
-    ; Set 6 bytes of memory
+    ; Set 6 bytes of memory at (print_addr_low)+Y to A
 draw_bar_loop2
     sta (print_addr_low),y                                            ; 3f9d: 91 2f       ./
     iny                                                               ; 3f9f: c8          .
@@ -10659,15 +10661,11 @@ clear_memory
     ;     C: set
     lda #$80                                                          ; 4128: a9 80       ..
     sta collision_map_byte_to_write                                   ; 412a: 85 0c       ..
-    ldy #0                                                            ; 412c: a0 00       ..
-    lda #0                                                            ; 412e: a9 00       ..
-    ; Clear 256 bytes of memory at clock
-    ; Clear 256 bytes of memory at l0f00
-    ; Clear 256 bytes of memory at l1000
-    ; Clear 256 bytes of memory at l1100
-    ; Clear 256 bytes of memory at l110c
+    ; Clear 1036 bytes of memory at clock
     ; Clear 256 bytes of memory at dying_items
     ; Clear 256 bytes of memory at enemies_state
+    ldy #0                                                            ; 412c: a0 00       ..
+    lda #0                                                            ; 412e: a9 00       ..
 clear_memory_loop
     sta clock,y                                                       ; 4130: 99 00 0e    ... ; A=0
     sta l0f00,y                                                       ; 4133: 99 00 0f    ...
@@ -11142,7 +11140,7 @@ write_collision_map_loop
     ldy sprite_pixel_width_minus_one                                  ; 43c9: a4 02       ..
     dey                                                               ; 43cb: 88          .
     lda collision_map_byte_to_write                                   ; 43cc: a5 0c       ..
-    ; Set Y+1 bytes of memory from the address in collision_map_dest_low onwards
+    ; Set Y+1 bytes of memory at (collision_map_dest_low) to A
 inner_loop
 collision_map_dest_low = inner_loop+1
 collision_map_dest_high = inner_loop+2
@@ -11193,8 +11191,8 @@ update_collision_map_at_player
     sta temp_addr_high                                                ; 4411: 85 1e       ..
     ldx #3                                                            ; 4413: a2 03       ..
 eor_top_two_bits_loop
-    ldy #2                                                            ; 4415: a0 02       ..
     ; Exclusive-OR 3 bytes at (temp_addr_low) with $c0
+    ldy #2                                                            ; 4415: a0 02       ..
 eor_top_two_bits_internal_loop
     lda (temp_addr_low),y                                             ; 4417: b1 1d       ..
     eor #$c0                                                          ; 4419: 49 c0       I.
@@ -11434,8 +11432,8 @@ plot_sprite_xy_clear
     sta sprite_pixel_width_minus_one                                  ; 4542: 85 02       ..
 plot_loop_clear
     ldx sprite_pixel_width_minus_one                                  ; 4544: a6 02       ..
-    lda #0                                                            ; 4546: a9 00       ..
     ; Clear X bytes of memory at (dest3_screen_addr_low)
+    lda #0                                                            ; 4546: a9 00       ..
 plot_internal_loop_clear
     dex                                                               ; 4548: ca          .
 opcode6
@@ -12440,7 +12438,7 @@ update_key_count
     beq plot_updated_number                                           ; 4b5d: f0 2c       .,
     lda current_room_cache + 3,y                                      ; 4b5f: b9 03 04    ...
     pha                                                               ; 4b62: 48          H
-    ; Copy 256 bytes of memory from current_room_cache
+    ; Copy 256 bytes of memory from current_room_cache to (current_room_low)
     ldy #0                                                            ; 4b63: a0 00       ..
 copy_cache_back_to_room_definition
     lda current_room_cache,y                                          ; 4b65: b9 00 04    ...
@@ -12457,8 +12455,8 @@ copy_cache_back_to_room_definition
     ora #$80                                                          ; 4b7b: 09 80       ..
     and #$f8                                                          ; 4b7d: 29 f8       ).
     sta (temp_addr_low),y                                             ; 4b7f: 91 1d       ..
-    ; Copy 256 bytes of memory to current_room_cache
 skip_reset_door_animation
+    ; Copy 256 bytes of memory from (current_room_low) to current_room_cache
     ldy #0                                                            ; 4b81: a0 00       ..
 copy_room_definition_to_cache_loop
     lda (current_room_low),y                                          ; 4b83: b1 08       ..
@@ -12519,7 +12517,7 @@ no_teleport_destination_found
 change_room
     ldx stack_ptr                                                     ; 4bee: a6 36       .6
     txs                                                               ; 4bf0: 9a          .
-    ; Copy 256 bytes of memory from current_room_cache
+    ; Copy 256 bytes of memory from current_room_cache to (current_room_low)
     ldy #0                                                            ; 4bf1: a0 00       ..
 copy_current_room_cache_back_to_definition_loop
     lda current_room_cache,y                                          ; 4bf3: b9 00 04    ...
@@ -13136,6 +13134,8 @@ copy_highscore_name_loop
     bne copy_highscore_name_loop                                      ; 529d: d0 f1       ..
     ldx #7                                                            ; 529f: a2 07       ..
     ldy cell_y                                                        ; 52a1: a4 01       ..
+    ; Copy 7 bytes of memory from l06f4+Y to l06ed+Y
+    ; Copy 7 bytes of memory from score_digits_0 to l06f4+Y
 copy_score_loop
     lda highscore_table_scores,y                                      ; 52a3: b9 fa 06    ...
     sta highscore_table_scores - 7,y                                  ; 52a6: 99 f3 06    ...
@@ -14150,6 +14150,8 @@ pydis_end
 }
 
 ; Automatically generated labels:
+;     l06ed
+;     l06f4
 ;     l0f00
 ;     l1000
 ;     l1100

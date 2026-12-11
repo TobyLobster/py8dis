@@ -102,8 +102,8 @@ end_job             = &f969
     ldx #&45 ; 'e'                                                    ; 0854: a2 45       .e  :0519[1]
 ; &0856 referenced 1 time by &0522[1]
 .loop_c051b
-    lda (buffer_0+1) - 1,x                                            ; 0856: bd 00 03    ... :051b[1]
-    sta (buffer_0+70) - 1,x                                           ; 0859: 9d 45 03    .e. :051e[1]
+    lda buffer_0,x                                                    ; 0856: bd 00 03    ... :051b[1]
+    sta buffer_0+69,x                                                 ; 0859: 9d 45 03    .e. :051e[1]
     dex                                                               ; 085c: ca          J   :0521[1]
     bne loop_c051b                                                    ; 085d: d0 f7       P.  :0522[1]
 
@@ -160,8 +160,6 @@ end_job             = &f969
 
 .pydis_end
 
-    assert &0300 == (buffer_0+1) - 1
-    assert &0345 == (buffer_0+70) - 1
     assert &080b == basic_end
 
 save pydis_start - 2, pydis_end

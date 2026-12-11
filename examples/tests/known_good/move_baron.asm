@@ -56,8 +56,6 @@ section pydis, org = &2000, filename = "move_baron"
 
 .pydis_end
 
-    assert (c201e) = &201e
-    assert (print_and_inc_zp) = &0900
 
 endsection
 

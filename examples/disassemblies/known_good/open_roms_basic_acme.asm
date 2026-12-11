@@ -1602,7 +1602,7 @@ laabd
     !byte $a6, $20,   7, $e1, $a0,   1, $b1, $47, $85, $22, $c8, $b1  ; aaf9: a6 20 07... . .
     !byte $47, $85, $23, $20, $94, $e4, $20, $5c, $bc                 ; ab05: 47 85 23... g.#
 
-    ; Copy 3 bytes of memory to fac1_exponent
+    ; Copy 3 bytes of memory from (basic_variable_ptr) to fac1_exponent
     ldy #2                                                            ; ab0e: a0 02       ..
 ; $ab10 referenced 1 time by $ab16
 loop_cab10
@@ -1829,12 +1829,12 @@ loop_cac31
     lda basic_input_buffer                                            ; ac31: ad 00 02    ...
     cmp #$20 ; ' '                                                    ; ac34: c9 20       I
     bne cac49                                                         ; ac36: d0 11       P.
-    ldx #1                                                            ; ac38: a2 01       ..
     ; Copy N-1 bytes of memory from basic_input_buffer+1 to basic_input_buffer, N being basic_search_char
+    ldx #1                                                            ; ac38: a2 01       ..
 ; $ac3a referenced 1 time by $ac43
 loop_cac3a
     lda basic_input_buffer,x                                          ; ac3a: bd 00 02    ...
-    sta l01ff,x                                                       ; ac3d: 9d ff 01    ...
+    sta basic_input_buffer - 1,x                                      ; ac3d: 9d ff 01    ...
     inx                                                               ; ac40: e8          .
     cpx basic_search_char                                             ; ac41: e4 07       ..
     bne loop_cac3a                                                    ; ac43: d0 f5       P.
@@ -2465,8 +2465,8 @@ sub_cafd4
     ;     X is an input
     ;     basic_int_to_float_vector is an input
     lda #0                                                            ; afd4: a9 00       ..
+    ; Clear 30 bytes of memory at l0101
     ldy #$1d                                                          ; afd6: a0 1d       ..
-    ; Clear 30 bytes of memory from l0101 onwards
 ; $afd8 referenced 1 time by $afdc
 loop_cafd8
     sta l0101,y                                                       ; afd8: 99 01 01    ... ; A=0
@@ -4338,8 +4338,8 @@ cbe3f
     pla                                                               ; be4f: 68          .
     sta basic_dim_flag                                                ; be50: 85 0c       ..
     bpl cbe77                                                         ; be52: 10 23       .#
-    ldx #4                                                            ; be54: a2 04       ..
     ; Copy 5 bytes of memory from fac1_exponent to fac2_exponent
+    ldx #4                                                            ; be54: a2 04       ..
 ; $be56 referenced 1 time by $be5b
 loop_cbe56
     lda fac1_exponent,x                                               ; be56: b5 61       ..
@@ -4843,6 +4843,9 @@ pydis_end
 }
 !if (basic_cold_start) != $e394 {
     !error "Assertion failed: basic_cold_start == $e394"
+}
+!if (basic_input_buffer - 1) != $01ff {
+    !error "Assertion failed: basic_input_buffer - 1 == $01ff"
 }
 !if (basic_warm_start) != $e3b7 {
     !error "Assertion failed: basic_warm_start == $e3b7"

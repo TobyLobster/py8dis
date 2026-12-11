@@ -92,9 +92,9 @@ PLOT    = &fff0
     ldx #&0a                                                          ; 1040: a2 0a       ..  ; X=cursor row
     ldy #5                                                            ; 1042: a0 05       ..  ; Y=cursor column
     jsr PLOT                                                          ; 1044: 20 f0 ff     .. ; Move the cursor to row 10, column 5
-    ldx #&15                                                          ; 1047: a2 15       ..
     ; Set 22 bytes of memory at screen_memory to 81
     ; Set 22 bytes of memory at colour_ram to 6
+    ldx #&15                                                          ; 1047: a2 15       ..
 ; &1049 referenced 1 time by &1054
 .loop_c1049
     lda #&51 ; 'q'                                                    ; 1049: a9 51       .q

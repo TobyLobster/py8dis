@@ -121,18 +121,19 @@ sub_c2083
     sta l0070                                                         ; 2084: 85 70       .p
     pla                                                               ; 2086: 68          h
     sta l0071                                                         ; 2087: 85 71       .q
-    ldy #0                                                            ; 2089: a0 00       ..
     ; Copy bytes of memory from (l0070)+1 to l0101, up to and including the first 0
+    ldy #0                                                            ; 2089: a0 00       ..
 loop_c208b
     iny                                                               ; 208b: c8          .
     lda (l0070),y                                                     ; 208c: b1 70       .p
-    sta l0100,y                                                       ; 208e: 99 00 01    ...
+    sta l0101 - 1,y                                                   ; 208e: 99 00 01    ...
     bne loop_c208b                                                    ; 2091: d0 f8       ..
     sta l0100                                                         ; 2093: 8d 00 01    ... ; A=0
     jmp l0100                                                         ; 2096: 4c 00 01    L..
 
 pydis_end
 
+.cerror (l0101 - 1) != $0100, "Assertion failed: l0101 - 1 == $0100"
 
 ; Automatically generated labels:
 ;     c2034

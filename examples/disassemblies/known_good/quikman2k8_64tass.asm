@@ -61,7 +61,6 @@ l02a5               = $02a5
 spriteclr           = $02b2
 l02b3               = $02b3
 spriteimg1          = $02ba
-l02bb               = $02bb
 spriteimg2          = $02c2
 spritelast          = $02cc
 l02cd               = $02cd
@@ -140,12 +139,12 @@ sys_entry
     ldx #$ff                                                          ; 1024: a2 ff       ..
     stx vic_memory_setup                                              ; 1026: 8e 05 90    ...
     jsr sub_c1577                                                     ; 1029: 20 77 15     ..
-    ldx #$16                                                          ; 102c: a2 16       ..
     ; Copy 22 bytes of memory from l1be3 to screen_memory+483
     ; Set 22 bytes of memory at colour_ram+483 to 3
+    ldx #$16                                                          ; 102c: a2 16       ..
 ; $102e referenced 1 time by $103a
 loop_c102e
-    lda l1be2,x                                                       ; 102e: bd e2 1b    ...
+    lda l1be3 - 1,x                                                   ; 102e: bd e2 1b    ...
     sta screen_memory+482,x                                           ; 1031: 9d e2 1f    ...
     lda #3                                                            ; 1034: a9 03       ..
     sta colour_ram+482,x                                              ; 1036: 9d e2 97    ...
@@ -280,15 +279,16 @@ loop_c10fa
     sta spriteimg1                                                    ; 110e: 8d ba 02    ...
     lda #$a0                                                          ; 1111: a9 a0       ..
     jsr sub_c19e8                                                     ; 1113: 20 e8 19     ..
+    ; Set 5 bytes of memory at screen_memory+281 to 32
     ldx #0                                                            ; 1116: a2 00       ..
     lda #$20 ; ' '                                                    ; 1118: a9 20       .
-    ; Set 5 bytes of memory from screen_memory+281 onwards to 32
 ; $111a referenced 1 time by $1120
 loop_c111a
     sta screen_memory+281,x                                           ; 111a: 9d 19 1f    ... ; A=$20
     inx                                                               ; 111d: e8          .
     cpx #5                                                            ; 111e: e0 05       ..
     bne loop_c111a                                                    ; 1120: d0 f8       P.
+    ; Clear 11 bytes of memory at fruittimer
     ldy #$39 ; '9'                                                    ; 1122: a0 39       .9
     ldx #0                                                            ; 1124: a2 00       ..
 ; $1126 referenced 1 time by $112b
@@ -1004,9 +1004,9 @@ return_1
 
 ; $1564 referenced 4 times by $1048, $10b4, $1265, $13f3
 sub_c1564
-    ldy #0                                                            ; 1564: a0 00       ..
     ; Copy 16 bytes of memory from l1c55 to penalty
     ; Copy 16 bytes of memory from l1c92 to spritex
+    ldy #0                                                            ; 1564: a0 00       ..
 ; $1566 referenced 1 time by $1574
 loop_c1566
     ldx l1c55,y                                                       ; 1566: be 55 1c    .u.
@@ -1031,24 +1031,24 @@ sub_c1577
     sta vic_volume_aux_colour                                         ; 1585: 8d 0e 90    ...
     lda #$93                                                          ; 1588: a9 93       ..  ; A=character to output
     jsr CHROUT                                                        ; 158a: 20 d2 ff     R. ; Output $93 (clear screen)
-    ldx #$15                                                          ; 158d: a2 15       ..
-    ; Copy 235 bytes of memory from l1a15 to screen_memory+21
+    ; Copy 235 bytes of memory from l1a15 to pydis_end + 21
     ; Copy 235 bytes of memory from l1af8 to screen_memory+248
+    ldx #$15                                                          ; 158d: a2 15       ..
 ; $158f referenced 1 time by $159c
 loop_c158f
-    lda l1a00,x                                                       ; 158f: bd 00 1a    ...
+    lda l1a15 - 21,x                                                  ; 158f: bd 00 1a    ...
     sta pydis_end,x                                                   ; 1592: 9d 00 1e    ...
-    lda l1ae3,x                                                       ; 1595: bd e3 1a    ...
+    lda l1af8 - 21,x                                                  ; 1595: bd e3 1a    ...
     sta screen_memory+227,x                                           ; 1598: 9d e3 1e    ...
     inx                                                               ; 159b: e8          .
     bne loop_c158f                                                    ; 159c: d0 f1       P.
     stx dots                                                          ; 159e: 86 4a       .j  ; X=0
     ldx #6                                                            ; 15a0: a2 06       ..
     jsr sub_c15f9                                                     ; 15a2: 20 f9 15     ..
-    ldx #0                                                            ; 15a5: a2 00       ..
     ; Copy 5 bytes of memory from l1c50 to spriteclr
     ; Set 5 bytes of memory at spriteimg1 to 120
     ; Set 5 bytes of memory at spriteimg2 to 29
+    ldx #0                                                            ; 15a5: a2 00       ..
 ; $15a7 referenced 1 time by $15ba
 loop_c15a7
     lda l1c50,x                                                       ; 15a7: bd 50 1c    .p.
@@ -1458,7 +1458,7 @@ sub_c17b5
     tax                                                               ; 17ca: aa          .
     ldy #0                                                            ; 17cb: a0 00       ..
     tya                                                               ; 17cd: 98          .   ; A=0
-    ; Clear 16 bytes of memory from tape_buffer+32 onwards
+    ; Clear 16 bytes of memory at tape_buffer+32
 ; $17ce referenced 1 time by $17d4
 loop_c17ce
     sta tape_buffer+32,y                                              ; 17ce: 99 5c 03    ... ; A=0
@@ -1626,12 +1626,12 @@ c18b0
 c18b3
     dec ppilltimer                                                    ; 18b3: c6 10       F.
     bne c18c7                                                         ; 18b5: d0 10       P.
+    ; Copy 4 bytes of memory from l1c51 to spriteclr + 1
+    ; Set 4 bytes of memory at spriteimg1 + 1 to 120
     ldy #4                                                            ; 18b7: a0 04       ..
-    ; Copy 4 bytes of memory from l1c51 to l02b3
-    ; Set 4 bytes of memory at l02bb to 120
 ; $18b9 referenced 1 time by $18c5
 loop_c18b9
-    lda l1c50,y                                                       ; 18b9: b9 50 1c    .p.
+    lda l1c51 - 1,y                                                   ; 18b9: b9 50 1c    .p.
     sta spriteclr,y                                                   ; 18bc: 99 b2 02    ...
     lda #$78                                                          ; 18bf: a9 78       ..
     sta spriteimg1,y                                                  ; 18c1: 99 ba 02    ...
@@ -1690,9 +1690,9 @@ loop_c1913
     inx                                                               ; 191d: e8          .
     cpx #6                                                            ; 191e: e0 06       ..
     bne loop_c1913                                                    ; 1920: d0 f1       P.
-    ; Copy 6 bytes of memory from l1a06 to l1a0f
 ; $1922 referenced 1 time by $191b
 c1922
+    ; Copy 6 bytes of memory from l1a06 to l1a0f
     ldx #0                                                            ; 1922: a2 00       ..
 ; $1924 referenced 1 time by $192d
 loop_c1924
@@ -1701,9 +1701,9 @@ loop_c1924
     inx                                                               ; 192a: e8          .
     cpx #6                                                            ; 192b: e0 06       ..
     bne loop_c1924                                                    ; 192d: d0 f5       P.
-    ; Copy 21 bytes of memory from l1a00 to pydis_end
 ; $192f referenced 1 time by $1919
 c192f
+    ; Copy 21 bytes of memory from l1a00 to pydis_end
     ldx #$15                                                          ; 192f: a2 15       ..
 ; $1931 referenced 1 time by $1938
 loop_c1931
@@ -1938,7 +1938,6 @@ l1b17
     .byte $1e, $1e, $1e, $1e, $1e, $1e, $1e, $1e, $1e, $1e            ; 1bc3: 1e 1e 1e... ...
     .text "95:::::::::::::::::::"                                     ; 1bcd: 39 35 3a... 95:
 ; $1be2 referenced 1 time by $102e
-l1be2
     .byte $36                                                         ; 1be2: 36          6
 ; A table of 22 bytes, indexed by X (1 to 22), read at $102e
 l1be3
@@ -2107,11 +2106,11 @@ screen_memory
 .cerror (>irq_handler) != $18, "Assertion failed: >irq_handler == $18"
 .cerror (basic_end) != $100b, "Assertion failed: basic_end == $100b"
 .cerror (l1a00 - 1) != $19ff, "Assertion failed: l1a00 - 1 == $19ff"
-.cerror (l1a06) != $1a06, "Assertion failed: l1a06 == $1a06"
-.cerror (l1a0f) != $1a0f, "Assertion failed: l1a0f == $1a0f"
+.cerror (l1a15 - 21) != $1a00, "Assertion failed: l1a15 - 21 == $1a00"
+.cerror (l1af8 - 21) != $1ae3, "Assertion failed: l1af8 - 21 == $1ae3"
+.cerror (l1be3 - 1) != $1be2, "Assertion failed: l1be3 - 1 == $1be2"
+.cerror (l1c51 - 1) != $1c50, "Assertion failed: l1c51 - 1 == $1c50"
 .cerror (pydis_end - 1) != $1dff, "Assertion failed: pydis_end - 1 == $1dff"
-.cerror (sprite) != $02a1, "Assertion failed: sprite == $02a1"
-.cerror (spritelast) != $02cc, "Assertion failed: spritelast == $02cc"
 
 ; Label references by decreasing frequency:
 ;     spritex:                       24
@@ -2323,7 +2322,6 @@ screen_memory
 ;     l02de:                          1
 ;     l1a07:                          1
 ;     l1b17:                          1
-;     l1be2:                          1
 ;     l1bf8:                          1
 ;     l1c00:                          1
 ;     l1c51:                          1
@@ -2530,7 +2528,6 @@ screen_memory
 ;     l02a4
 ;     l02a5
 ;     l02b3
-;     l02bb
 ;     l02cd
 ;     l02ce
 ;     l02de
@@ -2542,7 +2539,6 @@ screen_memory
 ;     l1ae3
 ;     l1af8
 ;     l1b17
-;     l1be2
 ;     l1be3
 ;     l1bf8
 ;     l1c00

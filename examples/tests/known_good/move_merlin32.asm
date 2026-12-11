@@ -60,8 +60,6 @@ sub_c0908
 
 pydis_end
 
-    err c201e - $201e
-    err print_and_inc_zp - $0900
 
 ; Label references by decreasing frequency:
 ;     l0070:              3

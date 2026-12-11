@@ -1820,7 +1820,7 @@ OSBYTE  = &fff4
     sta numbirds                                                      ; 1b62: 85 57       .W
     lda #0                                                            ; 1b64: a9 00       ..
     tax                                                               ; 1b66: aa          .              ; X=0 ; Technically not needed, given the existing callers
-    ; Clear 512 bytes of memory from mapdata onwards
+    ; Clear 512 bytes of memory at mapdata
 .clearmaploop
     sta mapdata,x                                                     ; 1b67: 9d 00 06    ...            ; A=0
     sta mapdata + $0100,x                                             ; 1b6a: 9d 00 07    ...
@@ -2002,9 +2002,9 @@ OSBYTE  = &fff4
     jsr getspritedata                                                 ; 1ca7: 20 db 19     ..
     jsr plotsprite                                                    ; 1caa: 20 02 19     ..
     ldy temp2                                                         ; 1cad: a4 89       ..
-    ldx #0                                                            ; 1caf: a2 00       ..
     ; Copy 5 bytes of memory from (mapdataptr)+Y+1 (every 2nd byte) to birdcharx
     ; Copy 5 bytes of memory from (mapdataptr)+Y+2 (every 2nd byte) to birdchary
+    ldx #0                                                            ; 1caf: a2 00       ..
 .putbirdsloop
     iny                                                               ; 1cb1: c8          .
     lda (mapdataptr),y                                                ; 1cb2: b1 51       .Q
@@ -3848,9 +3848,9 @@ OSBYTE  = &fff4
 .resethiscoretabloop
     ldx temp3                                                         ; 279a: a6 8a       ..
     jsr gethiscoreaddr                                                ; 279c: 20 7c 27     |'
+    ; Set 5 bytes of memory at (hiscoreaddr)+11 to 32
     ldy #&0f                                                          ; 279f: a0 0f       ..
     lda #' '                                                          ; 27a1: a9 20       .
-    ; Set 5 bytes of memory from (hiscoreaddr)+11 onwards to 32
 .clearhiscorenameloop
     sta (hiscoreaddr),y                                               ; 27a3: 91 76       .v             ; A=&20
     dey                                                               ; 27a5: 88          .
@@ -3865,8 +3865,8 @@ OSBYTE  = &fff4
     lda #'A'                                                          ; 27b4: a9 41       .A
     sta (hiscoreaddr),y                                               ; 27b6: 91 76       .v
     dey                                                               ; 27b8: 88          .              ; Y=7
+    ; Clear 8 bytes of memory at (hiscoreaddr)
     lda #0                                                            ; 27b9: a9 00       ..
-    ; Clear 8 bytes of memory from (hiscoreaddr) onwards
 .clearhiscoreloop
     sta (hiscoreaddr),y                                               ; 27bb: 91 76       .v             ; A=0
     dey                                                               ; 27bd: 88          .
@@ -3908,16 +3908,16 @@ OSBYTE  = &fff4
 
 .inserthiscore
     jsr shufflehiscores                                               ; 27ed: 20 06 28     .(
-    ; Copy 8 bytes of memory from score
+    ; Copy 8 bytes of memory from score to (hiscoreaddr)
     ldy #7                                                            ; 27f0: a0 07       ..
 .inserthiscoreloop
     lda score,y                                                       ; 27f2: b9 28 00    .(.
     sta (hiscoreaddr),y                                               ; 27f5: 91 76       .v
     dey                                                               ; 27f7: 88          .
     bpl inserthiscoreloop                                             ; 27f8: 10 f8       ..
+    ; Set 8 bytes of memory at (hiscoreaddr)+8 to 32
     ldy #&0f                                                          ; 27fa: a0 0f       ..
     lda #' '                                                          ; 27fc: a9 20       .
-    ; Set 8 bytes of memory from (hiscoreaddr)+8 onwards to 32
 .insertblanknameloop
     sta (hiscoreaddr),y                                               ; 27fe: 91 76       .v             ; A=&20
     dey                                                               ; 2800: 88          .
@@ -3938,7 +3938,7 @@ OSBYTE  = &fff4
     cpx temp3                                                         ; 280c: e4 8a       ..
     bcc shuffled                                                      ; 280e: 90 22       ."
     jsr gethiscoreaddr                                                ; 2810: 20 7c 27     |'
-    ; Copy 16 bytes of memory to bigbirdxpos
+    ; Copy 16 bytes of memory from (hiscoreaddr) to bigbirdxpos
     ldy #&0f                                                          ; 2813: a0 0f       ..
 .readhiscoreloop
     lda (hiscoreaddr),y                                               ; 2815: b1 76       .v
@@ -3948,7 +3948,7 @@ OSBYTE  = &fff4
     ldx temp4                                                         ; 281d: a6 8b       ..
     inx                                                               ; 281f: e8          .
     jsr gethiscoreaddr                                                ; 2820: 20 7c 27     |'
-    ; Copy 16 bytes of memory from bigbirdxpos
+    ; Copy 16 bytes of memory from bigbirdxpos to (hiscoreaddr)
     ldy #&0f                                                          ; 2823: a0 0f       ..
 .writehiscoreloop
     lda bigbirdxpos,y                                                 ; 2825: b9 30 00    .0.
@@ -4119,10 +4119,10 @@ OSBYTE  = &fff4
     jsr OSWORD                                                        ; 2926: 20 f1 ff     ..            ; Read line from input stream (exits with C=1 if ESCAPE pressed)
     ldx temp1                                                         ; 2929: a6 88       ..
     jsr gethiscoreaddr                                                ; 292b: 20 7c 27     |'
-    ldy #8                                                            ; 292e: a0 08       ..
     ; Copy bytes of memory from hiscorenamebuffer to (hiscoreaddr)+8, up to but not including the first &0d (at most 8 bytes)
+    ldy #8                                                            ; 292e: a0 08       ..
 .copynewhiscorenameloop
-    lda hiscorenamebuffer-8,y                                         ; 2930: b9 9a 29    ..)
+    lda hiscorenamebuffer - 8,y                                       ; 2930: b9 9a 29    ..)
     cmp #&0d                                                          ; 2933: c9 0d       ..
     beq exitgethiscorename                                            ; 2935: f0 07       ..
     sta (hiscoreaddr),y                                               ; 2937: 91 76       .v
@@ -4369,8 +4369,8 @@ OSBYTE  = &fff4
     ldx #12                                                           ; 2ad9: a2 0c       ..
     ldy #0                                                            ; 2adb: a0 00       ..
     jsr OSBYTE                                                        ; 2add: 20 f4 ff     ..            ; Select TAPE filing system at 1200 baud (X=12)
-    ldx #0                                                            ; 2ae0: a2 00       ..
     ; Copy 2048 bytes of memory from codemain_end to showkeys
+    ldx #0                                                            ; 2ae0: a2 00       ..
 .copyloop
     lda codemain_end,x                                                ; 2ae2: bd 00 30    ..0
     sta showkeys,x                                                    ; 2ae5: 9d 00 09    ...
@@ -4898,9 +4898,9 @@ OSBYTE  = &fff4
     sta playerbonus + 1,x                                             ; 2e21: 9d 09 05    ...
     sta playerbonus + 2,x                                             ; 2e24: 9d 0a 05    ...
     sta playerbonusexpiredflag,x                                      ; 2e27: 9d 0b 05    ...
-    ldy #&10                                                          ; 2e2a: a0 10       ..
     ; Clear 16 bytes of memory at collectedeggsflags+X
     ; Clear 16 bytes of memory at collectedseedflags+X
+    ldy #&10                                                          ; 2e2a: a0 10       ..
 .clearcollectedflags
     sta collectedeggsflags,x                                          ; 2e2c: 9d 10 05    ...            ; A=0
     sta collectedseedflags,x                                          ; 2e2f: 9d 20 05    . .
@@ -4927,8 +4927,8 @@ OSBYTE  = &fff4
     asl a                                                             ; 2e43: 0a          .
     sta playerdataoffset                                              ; 2e44: 85 4e       .N
     tax                                                               ; 2e46: aa          .
-    ldy #0                                                            ; 2e47: a0 00       ..
     ; Copy 8 bytes of memory from playerscore+X to score
+    ldy #0                                                            ; 2e47: a0 00       ..
 .restoreplayerdataloop
     lda playerscore,x                                                 ; 2e49: bd 00 05    ...
     sta score,y                                                       ; 2e4c: 99 28 00    .(.
@@ -4937,8 +4937,8 @@ OSBYTE  = &fff4
     cpy #8                                                            ; 2e51: c0 08       ..
     bcc restoreplayerdataloop                                         ; 2e53: 90 f4       ..
     ldx playerdataoffset                                              ; 2e55: a6 4e       .N
-    ldy #0                                                            ; 2e57: a0 00       ..
     ; Copy 4 bytes of memory from playerbonus+X to bonus
+    ldy #0                                                            ; 2e57: a0 00       ..
 .restoreplayerdataloop2
     lda playerbonus,x                                                 ; 2e59: bd 08 05    ...
     sta bonus,y                                                       ; 2e5c: 99 3a 00    .:.
@@ -4969,8 +4969,8 @@ OSBYTE  = &fff4
     lda level                                                         ; 2e77: a5 50       .P
     sta playerlevel,x                                                 ; 2e79: 95 24       .$
     ldx playerdataoffset                                              ; 2e7b: a6 4e       .N
-    ldy #0                                                            ; 2e7d: a0 00       ..
     ; Copy 8 bytes of memory from score to playerscore+X
+    ldy #0                                                            ; 2e7d: a0 00       ..
 .saveplayerdataloop
     lda score,y                                                       ; 2e7f: b9 28 00    .(.
     sta playerscore,x                                                 ; 2e82: 9d 00 05    ...
@@ -4979,8 +4979,8 @@ OSBYTE  = &fff4
     cpy #8                                                            ; 2e87: c0 08       ..
     bcc saveplayerdataloop                                            ; 2e89: 90 f4       ..
     ldx playerdataoffset                                              ; 2e8b: a6 4e       .N
-    ldy #0                                                            ; 2e8d: a0 00       ..
     ; Copy 4 bytes of memory from bonus to playerbonus+X
+    ldy #0                                                            ; 2e8d: a0 00       ..
 .saveplayerdataloop2
     lda bonus,y                                                       ; 2e8f: b9 3a 00    .:.
     sta playerbonus,x                                                 ; 2e92: 9d 08 05    ...
@@ -6523,6 +6523,7 @@ OSBYTE  = &fff4
     assert &04 == SpriteId_BirdUpDown1 - SpriteId_BirdRight1
     assert &3700 == codemain_end+1792
     assert &29a2 == hiscorenamebuffer
+    assert &299a == hiscorenamebuffer - 8
     assert &08 == hiscorenamebuffer_end - hiscorenamebuffer - 1
     assert &0cd0 == map0data
     assert &0d3e == map1data

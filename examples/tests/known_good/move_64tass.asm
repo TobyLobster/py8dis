@@ -52,8 +52,6 @@ sub_c0908
 
 pydis_end
 
-.cerror (c201e) != $201e, "Assertion failed: c201e == $201e"
-.cerror (print_and_inc_zp) != $0900, "Assertion failed: print_and_inc_zp == $0900"
 
 ; Label references by decreasing frequency:
 ;     l0070:              3

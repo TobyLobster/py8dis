@@ -38,9 +38,9 @@ sub_c2022
     // On Exit:
     //     A is preserved
     pha                                                               // 2022: 48          H   A:09 X:-- Y:-- n---z-
+    // Clear 8 bytes of memory at l00c0
     ldy #7                                                            // 2023: a0 07       ..  A:09 X:-- Y:07 n---z-
     lda #0                                                            // 2025: a9 00       ..  A:00 X:-- Y:07 n---Z-
-    // Clear 8 bytes of memory from l00c0 onwards
 loop_c2027
     sta l00c0,y                                                       // 2027: 99 c0 00    ... A:00 X:-- Y:0- n----- // A=0
     dey                                                               // 202a: 88          .   A:00 X:-- Y:-- ------
@@ -49,9 +49,9 @@ loop_c2027
     rts                                                               // 202e: 60          `   A:-- X:-- Y:-- ------
 
 sub_c202f
+    // Clear 8 bytes of memory at l0040
     ldx #7                                                            // 202f: a2 07       ..  A:07 X:07 Y:ff n---z- [81]:09 [90]:07
     lda #0                                                            // 2031: a9 00       ..  A:00 X:07 Y:ff n---Z- [81]:09 [90]:07
-    // Clear 8 bytes of memory from l0040 onwards
 loop_c2033
     sta l0040,x                                                       // 2033: 95 40       .@  A:00 X:0- Y:ff n----- // A=0
     dex                                                               // 2035: ca          .   A:00 X:-- Y:ff ------
@@ -65,9 +65,9 @@ sub_c2039
     // On Exit:
     //     A is preserved
     pha                                                               // 2039: 48          H   A:03 X:ff Y:ff n---z- [70]:00 [71]:04 [81]:09 [82]:07 [90]:07
+    // Clear 256 bytes of memory at l0400
     ldy #0                                                            // 203a: a0 00       ..  A:03 X:ff Y:00 n---Z- [70]:00 [71]:04 [81]:09 [82]:07 [90]:07
     lda #0                                                            // 203c: a9 00       ..  A:00 X:ff Y:00 n---Z- [70]:00 [71]:04 [81]:09 [82]:07 [90]:07
-    // Clear 256 bytes of memory from l0400 onwards
 loop_c203e
     sta (l0070),y                                                     // 203e: 91 70       .p  A:00 X:ff Y:-- ------ [70]:00 [71]:04 // A=0
     iny                                                               // 2040: c8          .   A:00 X:ff Y:-- ------ [70]:00 [71]:04

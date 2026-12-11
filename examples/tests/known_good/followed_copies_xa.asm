@@ -10,10 +10,15 @@ fill_byte   = $0084
 end_index   = $0085
 
 // Other
-l2142   = $2142
-l2145   = $2145
+l2174   = $2174
+l2177   = $2177
 l3000   = $3000
+l3006   = $3006
+l3010   = $3010
 l3100   = $3100
+l3180   = $3180
+l3400   = $3400
+l3500   = $3500
 l4000   = $4000
 l4100   = $4100
 
@@ -21,93 +26,94 @@ l4100   = $4100
 
 pydis_start
 start
-    jsr sub_c202b                                                     // 2000: 20 2b 20     +
-    jsr sub_c2036                                                     // 2003: 20 36 20     6
-    jsr sub_c2040                                                     // 2006: 20 40 20     @
-    jsr sub_c2052                                                     // 2009: 20 52 20     R
-    jsr sub_c206d                                                     // 200c: 20 6d 20     m
+    jsr sub_c202e                                                     // 2000: 20 2e 20     .
+    jsr sub_c2039                                                     // 2003: 20 39 20     9
+    jsr sub_c2043                                                     // 2006: 20 43 20     C
+    jsr sub_c2055                                                     // 2009: 20 55 20     U
+    jsr sub_c2070                                                     // 200c: 20 70 20     p
     // Copy the string at the address in src, and the CR at its end, to the address in
     // dst
     // Set Y to the length of the string at the address in src (up to a CR)
-    jsr copy_string                                                   // 200f: 20 7b 20     {
-    jsr sub_c2089                                                     // 2012: 20 89 20     .
-    jsr sub_c2097                                                     // 2015: 20 97 20     .
-    jsr sub_c20a1                                                     // 2018: 20 a1 20     .
-    jsr sub_c20ad                                                     // 201b: 20 ad 20     .
-    jsr sub_c20b9                                                     // 201e: 20 b9 20     .
-    jsr sub_c20d8                                                     // 2021: 20 d8 20     .
-    jsr sub_c20ea                                                     // 2024: 20 ea 20     .
-    jsr sub_c20fc                                                     // 2027: 20 fc 20     .
-    rts                                                               // 202a: 60          `
+    jsr copy_string                                                   // 200f: 20 7e 20     ~
+    jsr sub_c208c                                                     // 2012: 20 8c 20     .
+    jsr sub_c209a                                                     // 2015: 20 9a 20     .
+    jsr sub_c20a4                                                     // 2018: 20 a4 20     .
+    jsr sub_c20b0                                                     // 201b: 20 b0 20     .
+    jsr sub_c20bc                                                     // 201e: 20 bc 20     .
+    jsr sub_c20db                                                     // 2021: 20 db 20     .
+    jsr sub_c20ed                                                     // 2024: 20 ed 20     .
+    jsr sub_c20ff                                                     // 2027: 20 ff 20     .
+    jsr sub_c2113                                                     // 202a: 20 13 21     .!
+    rts                                                               // 202d: 60          `
 
-sub_c202b
-    ldx #7                                                            // 202b: a2 07       ..
+sub_c202e
     // Copy 8 bytes of memory from table1 to workspace
-loop_c202d
-    lda table1,x                                                      // 202d: bd 10 21    ..!
-    sta workspace,x                                                   // 2030: 95 70       .p
-    dex                                                               // 2032: ca          .
-    bpl loop_c202d                                                    // 2033: 10 f8       ..
-    rts                                                               // 2035: 60          `
+    ldx #7                                                            // 202e: a2 07       ..
+loop_c2030
+    lda table1,x                                                      // 2030: bd 42 21    .B!
+    sta workspace,x                                                   // 2033: 95 70       .p
+    dex                                                               // 2035: ca          .
+    bpl loop_c2030                                                    // 2036: 10 f8       ..
+    rts                                                               // 2038: 60          `
 
-sub_c2036
+sub_c2039
     // On Entry:
     //     dst, dst+1, src and src+1 are inputs
-    ldy #0                                                            // 2036: a0 00       ..
+    ldy #0                                                            // 2039: a0 00       ..
     // Copy 256 bytes of memory from (src) to (dst)
-loop_c2038
-    lda (src),y                                                       // 2038: b1 80       ..
-    sta (dst),y                                                       // 203a: 91 82       ..
-    iny                                                               // 203c: c8          .
-    bne loop_c2038                                                    // 203d: d0 f9       ..
-    rts                                                               // 203f: 60          `
+loop_c203b
+    lda (src),y                                                       // 203b: b1 80       ..
+    sta (dst),y                                                       // 203d: 91 82       ..
+    iny                                                               // 203f: c8          .
+    bne loop_c203b                                                    // 2040: d0 f9       ..
+    rts                                                               // 2042: 60          `
 
-sub_c2040
-    ldx #3                                                            // 2040: a2 03       ..
+sub_c2043
     // Copy 4 bytes of memory from table1 to buffer
-    // Copy 4 bytes of memory from table2 to l2145
-loop_c2042
-    lda table1,x                                                      // 2042: bd 10 21    ..!
-    sta buffer,x                                                      // 2045: 9d 41 21    .A!
-    lda table2,x                                                      // 2048: bd 31 21    .1!
-    sta l2145,x                                                       // 204b: 9d 45 21    .E!
-    dex                                                               // 204e: ca          .
-    bpl loop_c2042                                                    // 204f: 10 f1       ..
-    rts                                                               // 2051: 60          `
+    // Copy 4 bytes of memory from table2 to l2177
+    ldx #3                                                            // 2043: a2 03       ..
+loop_c2045
+    lda table1,x                                                      // 2045: bd 42 21    .B!
+    sta buffer,x                                                      // 2048: 9d 73 21    .s!
+    lda table2,x                                                      // 204b: bd 63 21    .c!
+    sta l2177,x                                                       // 204e: 9d 77 21    .w!
+    dex                                                               // 2051: ca          .
+    bpl loop_c2045                                                    // 2052: 10 f1       ..
+    rts                                                               // 2054: 60          `
 
-sub_c2052
-    ldx #0                                                            // 2052: a2 00       ..
-    ldy #9                                                            // 2054: a0 09       ..
+sub_c2055
     // Copy 10 bytes of memory from table2 (last byte first) to buffer
-loop_c2056
-    lda table2,x                                                      // 2056: bd 31 21    .1!
-    sta buffer,y                                                      // 2059: 99 41 21    .A!
-    inx                                                               // 205c: e8          .
-    dey                                                               // 205d: 88          .
-    bpl loop_c2056                                                    // 205e: 10 f6       ..
-    rts                                                               // 2060: 60          `
+    ldx #0                                                            // 2055: a2 00       ..
+    ldy #9                                                            // 2057: a0 09       ..
+loop_c2059
+    lda table2,x                                                      // 2059: bd 63 21    .c!
+    sta buffer,y                                                      // 205c: 99 73 21    .s!
+    inx                                                               // 205f: e8          .
+    dey                                                               // 2060: 88          .
+    bpl loop_c2059                                                    // 2061: 10 f6       ..
+    rts                                                               // 2063: 60          `
 
 up_from_x
     // Copy 16-X bytes of memory from table1+X to buffer+X
-    lda table1,x                                                      // 2061: bd 10 21    ..!
-    sta buffer,x                                                      // 2064: 9d 41 21    .A!
-    inx                                                               // 2067: e8          .
-    cpx #$10                                                          // 2068: e0 10       ..
-    bne up_from_x                                                     // 206a: d0 f5       ..
-    rts                                                               // 206c: 60          `
+    lda table1,x                                                      // 2064: bd 42 21    .B!
+    sta buffer,x                                                      // 2067: 9d 73 21    .s!
+    inx                                                               // 206a: e8          .
+    cpx #$10                                                          // 206b: e0 10       ..
+    bne up_from_x                                                     // 206d: d0 f5       ..
+    rts                                                               // 206f: 60          `
 
-sub_c206d
+sub_c2070
     // On Entry:
     //     end_index is an input
-    ldy #$20 // ' '                                                   // 206d: a0 20       .
-    // Copy 32-N bytes of memory from l2111+N to l2142+N, N being end_index
-loop_c206f
-    lda table1,y                                                      // 206f: b9 10 21    ..!
-    sta buffer,y                                                      // 2072: 99 41 21    .A!
-    dey                                                               // 2075: 88          .
-    cpy end_index                                                     // 2076: c4 85       ..
-    bne loop_c206f                                                    // 2078: d0 f5       ..
-    rts                                                               // 207a: 60          `
+    ldy #$20 // ' '                                                   // 2070: a0 20       .
+    // Copy 32-N bytes of memory from l2143+N to l2174+N, N being end_index
+loop_c2072
+    lda table1,y                                                      // 2072: b9 42 21    .B!
+    sta buffer,y                                                      // 2075: 99 73 21    .s!
+    dey                                                               // 2078: 88          .
+    cpy end_index                                                     // 2079: c4 85       ..
+    bne loop_c2072                                                    // 207b: d0 f5       ..
+    rts                                                               // 207d: 60          `
 
 copy_string
     // On Entry:
@@ -115,200 +121,250 @@ copy_string
     // Copy the string at the address in src, and the CR at its end, to the address in
     // dst
     // Set Y to the length of the string at the address in src (up to a CR)
-    ldy #0                                                            // 207b: a0 00       ..
-loop_c207d
-    lda (src),y                                                       // 207d: b1 80       ..
-    sta (dst),y                                                       // 207f: 91 82       ..
-    cmp #$0d                                                          // 2081: c9 0d       ..
-    beq return_1                                                      // 2083: f0 03       ..
-    iny                                                               // 2085: c8          .
-    bne loop_c207d                                                    // 2086: d0 f5       ..
+    ldy #0                                                            // 207e: a0 00       ..
+loop_c2080
+    lda (src),y                                                       // 2080: b1 80       ..
+    sta (dst),y                                                       // 2082: 91 82       ..
+    cmp #$0d                                                          // 2084: c9 0d       ..
+    beq return_1                                                      // 2086: f0 03       ..
+    iny                                                               // 2088: c8          .
+    bne loop_c2080                                                    // 2089: d0 f5       ..
 return_1
-    rts                                                               // 2088: 60          `
+    rts                                                               // 208b: 60          `
 
-sub_c2089
-    ldx #0                                                            // 2089: a2 00       ..
+sub_c208c
     // Copy bytes of memory from message to buffer, up to but not including the first 0 (at most 256 bytes)
-loop_c208b
-    lda message,x                                                     // 208b: bd 3b 21    .;!
-    beq return_2                                                      // 208e: f0 06       ..
-    sta buffer,x                                                      // 2090: 9d 41 21    .A!
-    inx                                                               // 2093: e8          .
-    bne loop_c208b                                                    // 2094: d0 f5       ..
+    ldx #0                                                            // 208c: a2 00       ..
+loop_c208e
+    lda message,x                                                     // 208e: bd 6d 21    .m!
+    beq return_2                                                      // 2091: f0 06       ..
+    sta buffer,x                                                      // 2093: 9d 73 21    .s!
+    inx                                                               // 2096: e8          .
+    bne loop_c208e                                                    // 2097: d0 f5       ..
 return_2
-    rts                                                               // 2096: 60          `
+    rts                                                               // 2099: 60          `
 
-sub_c2097
-    lda #0                                                            // 2097: a9 00       ..
-    ldx #$0f                                                          // 2099: a2 0f       ..
-    // Clear 16 bytes of memory from workspace onwards
-loop_c209b
-    sta workspace,x                                                   // 209b: 95 70       .p  // A=0
-    dex                                                               // 209d: ca          .
-    bpl loop_c209b                                                    // 209e: 10 fb       ..
-    rts                                                               // 20a0: 60          `
+sub_c209a
+    // Clear 16 bytes of memory at workspace
+    lda #0                                                            // 209a: a9 00       ..
+    ldx #$0f                                                          // 209c: a2 0f       ..
+loop_c209e
+    sta workspace,x                                                   // 209e: 95 70       .p  // A=0
+    dex                                                               // 20a0: ca          .
+    bpl loop_c209e                                                    // 20a1: 10 fb       ..
+    rts                                                               // 20a3: 60          `
 
-sub_c20a1
+sub_c20a4
     // On Entry:
     //     dst, dst+1 and fill_byte are inputs
-    lda fill_byte                                                     // 20a1: a5 84       ..
-    ldy #0                                                            // 20a3: a0 00       ..
-    // Set 40 bytes of memory from (dst) onwards
-loop_c20a5
-    sta (dst),y                                                       // 20a5: 91 82       ..
-    iny                                                               // 20a7: c8          .
-    cpy #$28 // '('                                                   // 20a8: c0 28       .(
-    bne loop_c20a5                                                    // 20aa: d0 f9       ..
-    rts                                                               // 20ac: 60          `
+    lda fill_byte                                                     // 20a4: a5 84       ..
+    // Set 40 bytes of memory at (dst) to A
+    ldy #0                                                            // 20a6: a0 00       ..
+loop_c20a8
+    sta (dst),y                                                       // 20a8: 91 82       ..
+    iny                                                               // 20aa: c8          .
+    cpy #$28 // '('                                                   // 20ab: c0 28       .(
+    bne loop_c20a8                                                    // 20ad: d0 f9       ..
+    rts                                                               // 20af: 60          `
 
-sub_c20ad
+sub_c20b0
     // Copy 8 bytes of memory from table1 to buffer
-    ldx #8                                                            // 20ad: a2 08       ..
-loop_c20af
-    lda table1 - 1,x                                                  // 20af: bd 0f 21    ..!
-    sta buffer - 1,x                                                  // 20b2: 9d 40 21    .@!
-    dex                                                               // 20b5: ca          .
-    bne loop_c20af                                                    // 20b6: d0 f7       ..
-    rts                                                               // 20b8: 60          `
+    ldx #8                                                            // 20b0: a2 08       ..
+loop_c20b2
+    lda table1 - 1,x                                                  // 20b2: bd 41 21    .A!
+    sta buffer - 1,x                                                  // 20b5: 9d 72 21    .r!
+    dex                                                               // 20b8: ca          .
+    bne loop_c20b2                                                    // 20b9: d0 f7       ..
+    rts                                                               // 20bb: 60          `
 
-sub_c20b9
+sub_c20bc
     // On Entry:
     //     dst, l0081, l0083 and src are inputs
-    ldx #4                                                            // 20b9: a2 04       ..
-    ldy #0                                                            // 20bb: a0 00       ..
+    ldx #4                                                            // 20bc: a2 04       ..
+    ldy #0                                                            // 20be: a0 00       ..
     // Copy 4 pages of memory from the address in src to the address in dst
-c20bd
-    lda (src),y                                                       // 20bd: b1 80       ..
-    sta (dst),y                                                       // 20bf: 91 82       ..
-    iny                                                               // 20c1: c8          .
-    bne c20bd                                                         // 20c2: d0 f9       ..
-    inc l0081                                                         // 20c4: e6 81       ..
-    inc l0083                                                         // 20c6: e6 83       ..
-    dex                                                               // 20c8: ca          .
-    bne c20bd                                                         // 20c9: d0 f2       ..
-    rts                                                               // 20cb: 60          `
+c20c0
+    lda (src),y                                                       // 20c0: b1 80       ..
+    sta (dst),y                                                       // 20c2: 91 82       ..
+    iny                                                               // 20c4: c8          .
+    bne c20c0                                                         // 20c5: d0 f9       ..
+    inc l0081                                                         // 20c7: e6 81       ..
+    inc l0083                                                         // 20c9: e6 83       ..
+    dex                                                               // 20cb: ca          .
+    bne c20c0                                                         // 20cc: d0 f2       ..
+    rts                                                               // 20ce: 60          `
 
 not_known
-    lda table1,x                                                      // 20cc: bd 10 21    ..!
-    sta buffer,x                                                      // 20cf: 9d 41 21    .A!
-    inx                                                               // 20d2: e8          .
-    cpx end_index                                                     // 20d3: e4 85       ..
-    bne not_known                                                     // 20d5: d0 f5       ..
-    rts                                                               // 20d7: 60          `
+    lda table1,x                                                      // 20cf: bd 42 21    .B!
+    sta buffer,x                                                      // 20d2: 9d 73 21    .s!
+    inx                                                               // 20d5: e8          .
+    cpx end_index                                                     // 20d6: e4 85       ..
+    bne not_known                                                     // 20d8: d0 f5       ..
+    rts                                                               // 20da: 60          `
 
-sub_c20d8
-    ldx #0                                                            // 20d8: a2 00       ..
+sub_c20db
     // Copy bytes of memory from table1 to buffer, up to and including the first 9 (at most 256 bytes)
-loop_c20da
-    lda table1,x                                                      // 20da: bd 10 21    ..!
-    sta buffer,x                                                      // 20dd: 9d 41 21    .A!
-    cmp #9                                                            // 20e0: c9 09       ..
-    beq c20e7                                                         // 20e2: f0 03       ..
-    inx                                                               // 20e4: e8          .
-    bne loop_c20da                                                    // 20e5: d0 f3       ..
-c20e7
-    stx end_index                                                     // 20e7: 86 85       ..
-    rts                                                               // 20e9: 60          `
+    ldx #0                                                            // 20db: a2 00       ..
+loop_c20dd
+    lda table1,x                                                      // 20dd: bd 42 21    .B!
+    sta buffer,x                                                      // 20e0: 9d 73 21    .s!
+    cmp #9                                                            // 20e3: c9 09       ..
+    beq c20ea                                                         // 20e5: f0 03       ..
+    inx                                                               // 20e7: e8          .
+    bne loop_c20dd                                                    // 20e8: d0 f3       ..
+c20ea
+    stx end_index                                                     // 20ea: 86 85       ..
+    rts                                                               // 20ec: 60          `
 
-sub_c20ea
-    ldx #0                                                            // 20ea: a2 00       ..
+sub_c20ed
     // Copy 512 bytes of memory from l3000 to l4000
-loop_c20ec
-    lda l3000,x                                                       // 20ec: bd 00 30    ..0
-    sta l4000,x                                                       // 20ef: 9d 00 40    ..@
-    lda l3100,x                                                       // 20f2: bd 00 31    ..1
-    sta l4100,x                                                       // 20f5: 9d 00 41    ..A
-    inx                                                               // 20f8: e8          .
-    bne loop_c20ec                                                    // 20f9: d0 f1       ..
-    rts                                                               // 20fb: 60          `
+    ldx #0                                                            // 20ed: a2 00       ..
+loop_c20ef
+    lda l3000,x                                                       // 20ef: bd 00 30    ..0
+    sta l4000,x                                                       // 20f2: 9d 00 40    ..@
+    lda l3100,x                                                       // 20f5: bd 00 31    ..1
+    sta l4100,x                                                       // 20f8: 9d 00 41    ..A
+    inx                                                               // 20fb: e8          .
+    bne loop_c20ef                                                    // 20fc: d0 f1       ..
+    rts                                                               // 20fe: 60          `
 
-sub_c20fc
-    ldx #3                                                            // 20fc: a2 03       ..
+sub_c20ff
     // Swap 4 bytes of memory at table2 with buffer
-loop_c20fe
-    lda table2,x                                                      // 20fe: bd 31 21    .1!
-    pha                                                               // 2101: 48          H
-    lda buffer,x                                                      // 2102: bd 41 21    .A!
-    sta table2,x                                                      // 2105: 9d 31 21    .1!
-    pla                                                               // 2108: 68          h
-    sta buffer,x                                                      // 2109: 9d 41 21    .A!
-    dex                                                               // 210c: ca          .
-    bpl loop_c20fe                                                    // 210d: 10 ef       ..
-    rts                                                               // 210f: 60          `
+    ldx #3                                                            // 20ff: a2 03       ..
+loop_c2101
+    lda table2,x                                                      // 2101: bd 63 21    .c!
+    pha                                                               // 2104: 48          H
+    lda buffer,x                                                      // 2105: bd 73 21    .s!
+    sta table2,x                                                      // 2108: 9d 63 21    .c!
+    pla                                                               // 210b: 68          h
+    sta buffer,x                                                      // 210c: 9d 73 21    .s!
+    dex                                                               // 210f: ca          .
+    bpl loop_c2101                                                    // 2110: 10 ef       ..
+    rts                                                               // 2112: 60          `
 
-// A table of 8 bytes, indexed by X (1 to 8), read at $20af
-// A table of 8 bytes, indexed by X (0 to 7), read at $202d and $2042
+sub_c2113
+    lda #0                                                            // 2113: a9 00       ..
+    tay                                                               // 2115: a8          .   // Y=0 // Technically not needed, given the existing callers
+    // Clear 640 bytes of memory at l3000
+    // Clear 512 bytes of memory at l3400
+loop_c2116
+    sta l3000,y                                                       // 2116: 99 00 30    ..0 // A=0
+    sta l3100,y                                                       // 2119: 99 00 31    ..1
+    sta l3180,y                                                       // 211c: 99 80 31    ..1
+    sta l3400,y                                                       // 211f: 99 00 34    ..4
+    sta l3500,y                                                       // 2122: 99 00 35    ..5
+    iny                                                               // 2125: c8          .
+    bne loop_c2116                                                    // 2126: d0 ee       ..
+    rts                                                               // 2128: 60          `
+
+part_way
+    // Copy 4 bytes of memory from (src)+12 to l2177
+    ldy #$0c                                                          // 2129: a0 0c       ..
+loop_c212b
+    lda (src),y                                                       // 212b: b1 80       ..
+    sta l2177 - 12,y                                                  // 212d: 99 6b 21    .k!
+    iny                                                               // 2130: c8          .
+    cpy #$10                                                          // 2131: c0 10       ..
+    bcc loop_c212b                                                    // 2133: 90 f6       ..
+    rts                                                               // 2135: 60          `
+
+below_x
+    // Set 10 bytes of memory at l3006+X to 9
+    lda #9                                                            // 2136: a9 09       ..
+    ldy #9                                                            // 2138: a0 09       ..
+loop_c213a
+    dex                                                               // 213a: ca          .
+    sta l3010,x                                                       // 213b: 9d 10 30    ..0 // A=9
+    dey                                                               // 213e: 88          .
+    bpl loop_c213a                                                    // 213f: 10 f9       ..
+    rts                                                               // 2141: 60          `
+
+// A table of 8 bytes, indexed by X (1 to 8), read at $20b2
+// A table of 8 bytes, indexed by X (0 to 7), read at $2030 and $2045
 table1
-l2111 = table1+1
-    .byt 1, 2, 3, 4, 5, 6, 7, 8                                       // 2110: 01 02 03... ...
-    .byt   9, $0a, $0b, $0c, $0d, $0e, $0f, $10, $11, $12, $13, $14   // 2118: 09 0a 0b... ...
-    .byt $15, $16, $17, $18, $19, $1a, $1b, $1c, $1d, $1e, $1f, $20   // 2124: 15 16 17... ...
-    .byt $21                                                          // 2130: 21          !
-// A table of 4 bytes, indexed by X (0 to 3), read at $2048 and $20fe, and written at $2105
+l2143 = table1+1
+    .byt 1, 2, 3, 4, 5, 6, 7, 8                                       // 2142: 01 02 03... ...
+    .byt   9, $0a, $0b, $0c, $0d, $0e, $0f, $10, $11, $12, $13, $14   // 214a: 09 0a 0b... ...
+    .byt $15, $16, $17, $18, $19, $1a, $1b, $1c, $1d, $1e, $1f, $20   // 2156: 15 16 17... ...
+    .byt $21                                                          // 2162: 21          !
+// A table of 4 bytes, indexed by X (0 to 3), read at $204b and $2101, and written at $2108
 table2
-    .byt $a0, $a1, $a2, $a3                                           // 2131: a0 a1 a2... ...
-    .byt $a4, $a5, $a6, $a7, $a8, $a9                                 // 2135: a4 a5 a6... ...
+    .byt $a0, $a1, $a2, $a3                                           // 2163: a0 a1 a2... ...
+    .byt $a4, $a5, $a6, $a7                                           // 2167: a4 a5 a6... ...
+    .byt $a8, $a9                                                     // 216b: a8 a9       ..
 message
-    .asc "HELLO"                                                      // 213b: 48 45 4c... HEL
-    .byt 0                                                            // 2140: 00          .
+    .asc "HELLO"                                                      // 216d: 48 45 4c... HEL
+    .byt 0                                                            // 2172: 00          .
 buffer
 pydis_end
 
-#if (buffer - 1) <> $2140
-#error Assertion failed: buffer - 1 == $2140
+#if (buffer - 1) <> $2172
+#error Assertion failed: buffer - 1 == $2172
 #endif
-#if (table1 - 1) <> $210f
-#error Assertion failed: table1 - 1 == $210f
+#if (l2177 - 12) <> $216b
+#error Assertion failed: l2177 - 12 == $216b
+#endif
+#if (table1 - 1) <> $2141
+#error Assertion failed: table1 - 1 == $2141
 #endif
 
 // Automatically generated labels:
-//     c20bd
-//     c20e7
+//     c20c0
+//     c20ea
 //     l0081
 //     l0083
-//     l2111
-//     l2142
-//     l2145
+//     l2143
+//     l2174
+//     l2177
 //     l3000
+//     l3006
+//     l3010
 //     l3100
+//     l3180
+//     l3400
+//     l3500
 //     l4000
 //     l4100
-//     loop_c202d
-//     loop_c2038
-//     loop_c2042
-//     loop_c2056
-//     loop_c206f
-//     loop_c207d
-//     loop_c208b
-//     loop_c209b
-//     loop_c20a5
-//     loop_c20af
-//     loop_c20da
-//     loop_c20ec
-//     loop_c20fe
+//     loop_c2030
+//     loop_c203b
+//     loop_c2045
+//     loop_c2059
+//     loop_c2072
+//     loop_c2080
+//     loop_c208e
+//     loop_c209e
+//     loop_c20a8
+//     loop_c20b2
+//     loop_c20dd
+//     loop_c20ef
+//     loop_c2101
+//     loop_c2116
+//     loop_c212b
+//     loop_c213a
 //     return_1
 //     return_2
-//     sub_c202b
-//     sub_c2036
-//     sub_c2040
-//     sub_c2052
-//     sub_c206d
-//     sub_c2089
-//     sub_c2097
-//     sub_c20a1
-//     sub_c20ad
-//     sub_c20b9
-//     sub_c20d8
-//     sub_c20ea
-//     sub_c20fc
+//     sub_c202e
+//     sub_c2039
+//     sub_c2043
+//     sub_c2055
+//     sub_c2070
+//     sub_c208c
+//     sub_c209a
+//     sub_c20a4
+//     sub_c20b0
+//     sub_c20bc
+//     sub_c20db
+//     sub_c20ed
+//     sub_c20ff
+//     sub_c2113
 
 // Stats:
 //
-//     Total size (Code + Data) = 321 bytes
-//     Code                     = 272 bytes (85%)
-//     Data                     = 49 bytes (15%)
+//     Total size (Code + Data) = 371 bytes
+//     Code                     = 322 bytes (87%)
+//     Data                     = 49 bytes (13%)
 //
-//     Number of instructions   = 134
+//     Number of instructions   = 159
 //     Number of data bytes     = 44 bytes
 //     Number of data words     = 0 bytes
 //     Number of string bytes   = 5 bytes

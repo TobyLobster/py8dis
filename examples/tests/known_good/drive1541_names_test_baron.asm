@@ -74,13 +74,13 @@ section pydis, org = &0500, filename = "drive1541_names_test_baron"
     ; Job 1: move the head to track 1 (bump)
     lda #job_bump                                                     ; 0529: a9 c0       ..
     sta JOBS+1                                                        ; 052b: 85 01       ..
-    ; Copy 69 bytes of memory from buffer_0+1 to buffer_0+70
 
     ldy #&45 ; 'e'                                                    ; 052d: a0 45       .e
+    ; Copy 69 bytes of memory from buffer_0+1 to buffer_0+70
 ; &052f referenced 1 time by &0536
 .loop_c052f
-    lda +(buffer_0+1) - 1,y                                           ; 052f: b9 00 03    ...
-    sta +(buffer_0+70) - 1,y                                          ; 0532: 99 45 03    .e.
+    lda buffer_0,y                                                    ; 052f: b9 00 03    ...
+    sta buffer_0+69,y                                                 ; 0532: 99 45 03    .e.
     dey                                                               ; 0535: 88          .
     bne loop_c052f                                                    ; 0536: d0 f7       P.
 
@@ -137,8 +137,6 @@ section pydis, org = &0500, filename = "drive1541_names_test_baron"
 
 .pydis_end
 
-    assert ((buffer_0+1) - 1) = &0300
-    assert ((buffer_0+70) - 1) = &0345
     assert (<nmi_handler) = &49
     assert (>nmi_handler) = &05
 

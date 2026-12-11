@@ -86,9 +86,9 @@ loop_c204c
     inx                                                               // 2052: e8          .
     cpx #8                                                            // 2053: e0 08       ..
     bcc loop_c204c                                                    // 2055: 90 f5       ..
-    // Clear 256 bytes of memory at l3e00+Y
     lda #0                                                            // 2057: a9 00       ..
     ldy l3f00                                                         // 2059: ac 00 3f    ..?
+    // Clear 256 bytes of memory at l3e00+Y
     ldx #0                                                            // 205c: a2 00       ..
 // $205e referenced 1 time by $2063
 loop_c205e
@@ -96,9 +96,9 @@ loop_c205e
     iny                                                               // 2061: c8          .
     dex                                                               // 2062: ca          .
     bne loop_c205e                                                    // 2063: d0 f9       ..
-    // Set 4 bytes of memory at l3f80+Y to 255
     lda #$ff                                                          // 2065: a9 ff       ..
     ldy l0070                                                         // 2067: a4 70       .p
+    // Set 4 bytes of memory at l3f80+Y to 255
     ldx #4                                                            // 2069: a2 04       ..
 // $206b referenced 1 time by $2070
 loop_c206b

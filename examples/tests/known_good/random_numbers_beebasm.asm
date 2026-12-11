@@ -90,8 +90,8 @@ l0082   = &0082
     clc                                                               ; 204b: 18          .
     lda l0077                                                         ; 204c: a5 77       .w
     bpl c205c                                                         ; 204e: 10 0c       ..
-    ldx #2                                                            ; 2050: a2 02       ..
     ; Exclusive-OR 3 bytes from taps onto galois
+    ldx #2                                                            ; 2050: a2 02       ..
 .loop_c2052
     lda galois,x                                                      ; 2052: b5 74       .t
     eor taps,x                                                        ; 2054: 55 78       Ux

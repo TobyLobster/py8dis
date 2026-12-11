@@ -918,7 +918,7 @@ c8392
     sta l0033,x                                                       ; 8398: 95 33       .3
     lda l0031                                                         ; 839a: a5 31       .1
     sta l0032,x                                                       ; 839c: 95 32       .2
-    ; Clear X+1 bytes of memory from l0031 onwards
+    ; Clear X+1 bytes of memory at l0031
 ; $839e referenced 1 time by $83a1
 loop_c839e
     stz l0031,x                                                       ; 839e: 74 31       t1
@@ -2283,7 +2283,7 @@ c8dff
     jsr sub_c8e5f                                                     ; 8e0d: 20 5f 8e     _.
     jsr sub_c8e5f                                                     ; 8e10: 20 5f 8e     _.
     jsr sub_c8e5f                                                     ; 8e13: 20 5f 8e     _.
-    ; Copy Y bytes of memory
+    ; Copy Y bytes of memory from (l0039)+1 to (l0037)+1
 ; $8e16 referenced 1 time by $8e1b
 loop_c8e16
     lda (l0039),y                                                     ; 8e16: b1 39       .9
@@ -3075,7 +3075,7 @@ c91ef
     jsr sub_cbe6b                                                     ; 91ef: 20 6b be     k.
     cpy #0                                                            ; 91f2: c0 00       ..
     beq c9201                                                         ; 91f4: f0 0b       ..
-    ; Copy Y bytes of memory from l0601
+    ; Copy Y bytes of memory from l0601 to (l002a)+1
 ; $91f6 referenced 1 time by $91fc
 loop_c91f6
     lda l0601 - 1,y                                                   ; 91f6: b9 00 06    ...
@@ -4441,8 +4441,8 @@ sub_c9952
     ;     X: 1, 5 or 6
     ;     Y is an input
     ;     l0002, l0002+1, l0004, l0005, l003a and l003a+1 are inputs
-    ; Clear X bytes of memory
     lda #0                                                            ; 9952: a9 00       ..
+    ; Clear X bytes of memory at (l0002)+Y
 ; $9954 referenced 1 time by $9958
 loop_c9954
     sta (l0002),y                                                     ; 9954: 91 02       ..  ; A=0
@@ -5469,8 +5469,8 @@ c9e02
 c9e10
     jsr sub_c9e3f                                                     ; 9e10: 20 3f 9e     ?.
     jsr sub_c9783                                                     ; 9e13: 20 83 97     ..
-    ldy #3                                                            ; 9e16: a0 03       ..
     ; OR 4 bytes from (l0004) onto l002a
+    ldy #3                                                            ; 9e16: a0 03       ..
 ; $9e18 referenced 1 time by $9e21
 loop_c9e18
     lda (l0004),y                                                     ; 9e18: b1 04       ..
@@ -5488,8 +5488,8 @@ loop_c9e23
 c9e2a
     jsr sub_c9e3f                                                     ; 9e2a: 20 3f 9e     ?.
     jsr sub_c9783                                                     ; 9e2d: 20 83 97     ..
-    ldy #3                                                            ; 9e30: a0 03       ..
     ; Exclusive-OR 4 bytes from (l0004) onto l002a
+    ldy #3                                                            ; 9e30: a0 03       ..
 ; $9e32 referenced 1 time by $9e3b
 loop_c9e32
     lda (l0004),y                                                     ; 9e32: b1 04       ..
@@ -5523,8 +5523,8 @@ c9e4d
     jsr cbc66                                                         ; 9e50: 20 66 bc     f.
     jsr sub_c9e6d                                                     ; 9e53: 20 6d 9e     m.
     jsr sub_c9783                                                     ; 9e56: 20 83 97     ..
-    ldy #3                                                            ; 9e59: a0 03       ..
     ; AND 4 bytes from (l0004) onto l002a
+    ldy #3                                                            ; 9e59: a0 03       ..
 ; $9e5b referenced 1 time by $9e64
 loop_c9e5b
     lda (l0004),y                                                     ; 9e5b: b1 04       ..
@@ -7456,15 +7456,15 @@ ca74d
     eor l003b                                                         ; a74f: 45 3b       E;
     sta l002e                                                         ; a751: 85 2e       ..
     phx                                                               ; a753: da          .
-    ldx #$f8                                                          ; a754: a2 f8       ..
-    ldy #4                                                            ; a756: a0 04       ..
     ; Clear 4 bytes of memory at l0031
     ; Copy 4 bytes of memory from l0031 (last byte first) to l0042
+    ldx #$f8                                                          ; a754: a2 f8       ..
+    ldy #4                                                            ; a756: a0 04       ..
 ; $a758 referenced 1 time by $a761
 loop_ca758
     lda l0039,x                                                       ; a758: b5 39       .9
     stz l0039,x                                                       ; a75a: 74 39       t9
-    sta l0041,y                                                       ; a75c: 99 41 00    .A.
+    sta l0042 - 1,y                                                   ; a75c: 99 41 00    .A.
     inx                                                               ; a75f: e8          .
     dey                                                               ; a760: 88          .
     bne loop_ca758                                                    ; a761: d0 f5       ..
@@ -8138,8 +8138,8 @@ caae8
 
 sub_caaeb
     jsr sub_c9779                                                     ; aaeb: 20 79 97     y.
-    ldx #3                                                            ; aaee: a2 03       ..
     ; Invert 4 bytes at l002a
+    ldx #3                                                            ; aaee: a2 03       ..
 ; $aaf0 referenced 1 time by $aaf7
 loop_caaf0
     lda l002a,x                                                       ; aaf0: b5 2a       .*
@@ -8943,8 +8943,8 @@ caedc
     lda l002a                                                         ; aee5: a5 2a       .*
     sta l0036                                                         ; aee7: 85 36       .6
     beq return_29                                                     ; aee9: f0 f0       ..
-    ldy #0                                                            ; aeeb: a0 00       ..
     ; Copy N bytes of memory from l0600+X to l0600, N being l002a
+    ldy #0                                                            ; aeeb: a0 00       ..
 ; $aeed referenced 1 time by $aef7
 loop_caeed
     lda l0600,x                                                       ; aeed: bd 00 06    ...
@@ -9208,8 +9208,8 @@ sub_cb057
     jsr sub_cbd5e                                                     ; b05e: 20 5e bd     ^.
     txa                                                               ; b061: 8a          .
     sta (l0004)                                                       ; b062: 92 04       ..
-    ldy #0                                                            ; b064: a0 00       ..
     ; Copy 255-X bytes of memory from l0101+X to (l0004)+1
+    ldy #0                                                            ; b064: a0 00       ..
 ; $b066 referenced 1 time by $b06f
 loop_cb066
     inx                                                               ; b066: e8          .
@@ -9303,8 +9303,8 @@ cb0e2
     lda (l0004)                                                       ; b0ec: b2 04       ..
     tax                                                               ; b0ee: aa          .
     txs                                                               ; b0ef: 9a          .
-    ldy #0                                                            ; b0f0: a0 00       ..
     ; Copy 255-X bytes of memory from (l0004)+1 to l0101+X
+    ldy #0                                                            ; b0f0: a0 00       ..
 ; $b0f2 referenced 1 time by $b0fb
 loop_cb0f2
     iny                                                               ; b0f2: c8          .
@@ -11188,8 +11188,8 @@ cbbaf
     inc l003e                                                         ; bbce: e6 3e       .>
 ; $bbd0 referenced 1 time by $bbcc
 cbbd0
-    ldy #$ff                                                          ; bbd0: a0 ff       ..
     ; Copy bytes of memory from (l003b) to (l003d), up to and including the first $0d
+    ldy #$ff                                                          ; bbd0: a0 ff       ..
 ; $bbd2 referenced 1 time by $bbd9
 loop_cbbd2
     iny                                                               ; bbd2: c8          .
@@ -11210,9 +11210,9 @@ sub_cbbdc
     sta l0001                                                         ; bbe4: 85 01       ..
     sta l0003                                                         ; bbe6: 85 03       ..
     jsr sub_cbbff                                                     ; bbe8: 20 ff bb     ..
-    ; Copy 16 bytes of memory from lbf72 to l07f0
 ; $bbeb referenced 1 time by $96f4
 sub_cbbeb
+    ; Copy 16 bytes of memory from lbf72 to l07f0
     ldx #$10                                                          ; bbeb: a2 10       ..
 ; $bbed referenced 1 time by $bbf4
 loop_cbbed
@@ -11220,8 +11220,8 @@ loop_cbbed
     sta l07f0 - 1,x                                                   ; bbf0: 9d ef 07    ...
     dex                                                               ; bbf3: ca          .
     bne loop_cbbed                                                    ; bbf4: d0 f7       ..
+    ; Clear 128 bytes of memory at l0480
     ldx #$80                                                          ; bbf6: a2 80       ..
-    ; Clear 128 bytes of memory from l0480 onwards
 ; $bbf8 referenced 1 time by $bbfc
 loop_cbbf8
     stz l0480 - 1,x                                                   ; bbf8: 9e 7f 04    ...
@@ -11378,7 +11378,7 @@ cbc91
     jsr sub_cbd5e                                                     ; bc96: 20 5e bd     ^.
     ldy l0036                                                         ; bc99: a4 36       .6
     beq cbca5                                                         ; bc9b: f0 08       ..
-    ; Copy Y bytes of memory from l0600
+    ; Copy Y bytes of memory from l0600 to (l0004)+1
 ; $bc9d referenced 1 time by $bca3
 loop_cbc9d
     lda l0600 - 1,y                                                   ; bc9d: b9 ff 05    ...
@@ -11483,7 +11483,7 @@ sub_cbd12
     sta l0036                                                         ; bd14: 85 36       .6
     beq cbd23                                                         ; bd16: f0 0b       ..
     tay                                                               ; bd18: a8          .
-    ; Copy Y bytes of memory to l0600
+    ; Copy Y bytes of memory from (l0004)+1 to l0600
 ; $bd19 referenced 1 time by $bd1f
 loop_cbd19
     lda (l0004),y                                                     ; bd19: b1 04       ..
@@ -12117,6 +12117,9 @@ pydis_end
 }
 !if (copyright - rom_header - 1) != $13 {
     !error "Assertion failed: copyright - rom_header - 1 == $13"
+}
+!if (l0042 - 1) != $41 {
+    !error "Assertion failed: l0042 - 1 == $41"
 }
 !if (l0480 - 1) != $047f {
     !error "Assertion failed: l0480 - 1 == $047f"

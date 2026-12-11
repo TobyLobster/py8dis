@@ -220,6 +220,9 @@ vic_background_colour_0 = $d021
 sid_voice1_frequency_low = $d400
 sid_volume_filter_mode  = $d418
 
+; Colour RAM ($d800-$dbff)
+colour_ram  = $d800
+
 ; CIA 1 ($dc00-$dcff)
 cia1_port_a             = $dc00
 cia1_port_b             = $dc01
@@ -292,7 +295,6 @@ pydis_start:
 
 ; $e1b5 referenced 2 times by $e1ba, $e1c2
 ce1b5:
-    ; Copy Y bytes of memory
     lda (basic_index2),y                                              ; e1b5: b1 24       .$
     sta (basic_multiply_result),y                                     ; e1b7: 91 26       .&
     dey                                                               ; e1b9: 88          .
@@ -473,9 +475,9 @@ ce541:
 
 ; $e544 referenced 2 times by $f7e9, $fc44
 ce544:
+    ; Set 25 bytes of memory at screen_line_links to 128
     lda #$80                                                          ; e544: a9 80       ..
     ldy #$18                                                          ; e546: a0 18       ..
-    ; Set 25 bytes of memory from screen_line_links onwards to 128
 ; $e548 referenced 1 time by $e54c
 loop_ce548:
     sta screen_line_links,y                                           ; e548: 99 d9 00    .Y. ; A=$80
@@ -551,9 +553,9 @@ ce59e:
 
 ; $e5a0 referenced 1 time by $e518
 sub_ce5a0:
+    ; Clear 47 bytes of memory at vic_sprite0_x
     lda #0                                                            ; e5a0: a9 00       ..
     ldx #$2e ; '.'                                                    ; e5a2: a2 2e       ..
-    ; Clear 47 bytes of memory from vic_sprite0_x onwards
 ; $e5a4 referenced 1 time by $e5a8
 loop_ce5a4:
     sta vic_sprite0_x,x                                               ; e5a4: 9d 00 d0    ..P ; A=0
@@ -1149,9 +1151,9 @@ loop_ce8f3:
     jsr sub_cf972                                                     ; e8f5: 20 72 f9     ..
     dey                                                               ; e8f8: 88          .
     bne loop_ce8f3                                                    ; e8f9: d0 f8       P.
-    ; Copy 24 bytes of memory from screen_line_links+1 to screen_line_links
 ; $e8fb referenced 1 time by $e8ef
 ce8fb:
+    ; Copy 24 bytes of memory from screen_line_links+1 to screen_line_links
     ldy #0                                                            ; e8fb: a0 00       ..
 ; $e8fd referenced 1 time by $e906
 loop_ce8fd:
@@ -1166,18 +1168,18 @@ loop_ce8fd:
     lda screen_memory_page                                            ; e90f: ad 88 02    ...
     sta io_address_ptr+1                                              ; e912: 85 ad       ..
     sta io_end_ptr+1                                                  ; e914: 85 af       ..
-    lda #$d8 ; 'X'                                                    ; e916: a9 d8       .X
+    lda #>(colour_ram+40)                                             ; e916: a9 d8       .X
     sta screen_line_ptr+1                                             ; e918: 85 d2       .R
     sta colour_ram_line_ptr+1                                         ; e91a: 85 f4       ..
-    lda #0                                                            ; e91c: a9 00       ..
+    lda #<colour_ram                                                  ; e91c: a9 00       ..
     sta io_end_ptr                                                    ; e91e: 85 ae       ..
     sta colour_ram_line_ptr                                           ; e920: 85 f3       ..
-    lda #$28 ; '('                                                    ; e922: a9 28       .(
+    lda #<(colour_ram+40)                                             ; e922: a9 28       .(
     sta io_address_ptr                                                ; e924: 85 ac       ..
     sta screen_line_ptr                                               ; e926: 85 d1       .Q
-    ldy #0                                                            ; e928: a0 00       ..
     ; Copy 960 bytes of memory from (io_address_ptr) to (io_end_ptr)
-    ; Copy 960 bytes of memory from (screen_line_ptr) to (colour_ram_line_ptr)
+    ; Copy 960 bytes of memory from colour_ram+40 to colour_ram
+    ldy #0                                                            ; e928: a0 00       ..
 ; $e92a referenced 2 times by $e93d, $e947
 ce92a:
     lda (io_address_ptr),y                                            ; e92a: b1 ac       ..
@@ -1339,9 +1341,9 @@ sub_ce9ff:
     jsr sub_cebf0                                                     ; ea01: 20 f0 eb     ..
     pla                                                               ; ea04: 68          .
     tax                                                               ; ea05: aa          .
-    ldy #$27 ; '''                                                    ; ea06: a0 27       .'
     ; Set 40 bytes of memory at (colour_ram_line_ptr) to text_colour
     ; Set 40 bytes of memory at (screen_line_ptr) to 32
+    ldy #$27 ; '''                                                    ; ea06: a0 27       .'
 ; $ea08 referenced 1 time by $ea12
 loop_cea08:
     lda text_colour                                                   ; ea08: ad 86 02    ...
@@ -3209,8 +3211,8 @@ sub_cf415:
     lda screen_line_links+1,y                                         ; f420: b9 da 00    .Z.
     bpl loop_cf40f                                                    ; f423: 10 ea       ..
     jsr sub_cf9df                                                     ; f425: 20 df f9     ..
-    ldy #$17                                                          ; f428: a0 17       ..
     ; Copy 23-N bytes of memory from screen_line_links+1+N to screen_line_links+2+N, last byte first, N being cursor_row
+    ldy #$17                                                          ; f428: a0 17       ..
 ; $f42a referenced 1 time by $f437
 loop_cf42a:
     cpy cursor_row                                                    ; f42a: c4 d6       DV
@@ -3246,9 +3248,9 @@ cf439:
     sta screen_line_ptr                                               ; f462: 85 d1       .Q
 ; $f464 referenced 1 time by $f490
 cf464:
-    ldy #$27 ; '''                                                    ; f464: a0 27       .'
     ; Copy 40 bytes of memory from (io_address_ptr) to (io_end_ptr)
     ; Copy 40 bytes of memory from (screen_line_ptr) to (colour_ram_line_ptr)
+    ldy #$27 ; '''                                                    ; f464: a0 27       .'
 ; $f466 referenced 1 time by $f46f
 loop_cf466:
     lda (io_address_ptr),y                                            ; f466: b1 ac       ..
@@ -3853,8 +3855,8 @@ sub_cf8b4:
     ; On Exit:
     ;     X is preserved
     lda #0                                                            ; f8b4: a9 00       ..
+    ; Clear 29 bytes of memory at sid_voice1_frequency_low
     ldy #$1c                                                          ; f8b6: a0 1c       ..
-    ; Clear 29 bytes of memory from sid_voice1_frequency_low onwards
 ; $f8b8 referenced 1 time by $f8bc
 loop_cf8b8:
     sta sid_voice1_frequency_low,y                                    ; f8b8: 99 00 d4    ..T ; A=0
@@ -4651,7 +4653,6 @@ cfbe6:
 
 ; $fbfa referenced 2 times by $fbf1, $fc00
 cfbfa:
-    ; Copy Y+1 bytes of memory to irq_vector
     lda (load_address_temp),y                                         ; fbfa: b1 c3       .C
     sta irq_vector,y                                                  ; fbfc: 99 14 03    ...
 ; $fbff referenced 1 time by $fbf8
@@ -4926,7 +4927,7 @@ sub_cfd1d:
 ; $fd20 referenced 1 time by $fd2a
 loop_cfd20:
     lda keyboard_buffer,y                                             ; fd20: b9 77 02    ...
-    sta secondary_address_table+9,y                                   ; fd23: 99 76 02    ...
+    sta keyboard_buffer - 1,y                                         ; fd23: 99 76 02    ...
     iny                                                               ; fd26: c8          H
     cpy keyboard_buffer_size                                          ; fd27: cc 89 02    L..
     bne loop_cfd20                                                    ; fd2a: d0 f4       P.
@@ -4954,9 +4955,10 @@ default_vectors:
 
 ; $fd50 referenced 1 time by $ff87
 cfd50:
+    ; Clear 512 bytes of memory at basic_input_buffer
+    ; Clear 256 bytes of memory at l0002
     ldy #0                                                            ; fd50: a0 00       ..
     lda #0                                                            ; fd52: a9 00       ..
-    ; Clear 256 bytes of memory from basic_error_vector onwards, and 256 bytes from basic_input_buffer onwards, and 256 bytes from l0002 onwards
 ; $fd54 referenced 1 time by $fd5e
 loop_cfd54:
     sta basic_error_vector,y                                          ; fd54: 99 00 03    ... ; A=0
@@ -5773,6 +5775,7 @@ lfff8:
 pydis_end:
 
 .assert (<(cecd9 - 1)) = $d8, error, "Assertion failed: <(cecd9 - 1) = $d8"
+.assert (<(colour_ram+40)) = $28, error, "Assertion failed: <(colour_ram+40) = $28"
 .assert (<(sub_cecb3 - 1)) = $b2, error, "Assertion failed: <(sub_cecb3 - 1) = $b2"
 .assert (<(sub_cecbc - 1)) = $bb, error, "Assertion failed: <(sub_cecbc - 1) = $bb"
 .assert (<(sub_cecca - 1)) = $c9, error, "Assertion failed: <(sub_cecca - 1) = $c9"
@@ -5788,7 +5791,9 @@ pydis_end:
 .assert (<(sub_cf992 - 1)) = $91, error, "Assertion failed: <(sub_cf992 - 1) = $91"
 .assert (<(sub_cf99d - 1)) = $9c, error, "Assertion failed: <(sub_cf99d - 1) = $9c"
 .assert (<(sub_cfb5b - 1)) = $5a, error, "Assertion failed: <(sub_cfb5b - 1) = $5a"
+.assert (<colour_ram) = $00, error, "Assertion failed: <colour_ram = $00"
 .assert (>(cecd9 - 1)) = $ec, error, "Assertion failed: >(cecd9 - 1) = $ec"
+.assert (>(colour_ram+40)) = $d8, error, "Assertion failed: >(colour_ram+40) = $d8"
 .assert (>(sub_cecb3 - 1)) = $ec, error, "Assertion failed: >(sub_cecb3 - 1) = $ec"
 .assert (>(sub_cecbc - 1)) = $ec, error, "Assertion failed: >(sub_cecbc - 1) = $ec"
 .assert (>(sub_cecca - 1)) = $ec, error, "Assertion failed: >(sub_cecca - 1) = $ec"
@@ -5820,12 +5825,11 @@ pydis_end:
 .assert (default_save_handler) = $f5ed, error, "Assertion failed: default_save_handler = $f5ed"
 .assert (default_stop_handler) = $f6ed, error, "Assertion failed: default_stop_handler = $f6ed"
 .assert (irq_entry) = $ea53, error, "Assertion failed: irq_entry = $ea53"
+.assert (keyboard_buffer - 1) = $0276, error, "Assertion failed: keyboard_buffer - 1 = $0276"
 .assert (l8004 - 1) = $8003, error, "Assertion failed: l8004 - 1 = $8003"
 .assert (lf7b7 - 1) = $f7b6, error, "Assertion failed: lf7b7 - 1 = $f7b6"
 .assert (nmi_entry) = $f281, error, "Assertion failed: nmi_entry = $f281"
 .assert (reset_entry) = $fce2, error, "Assertion failed: reset_entry = $fce2"
-.assert (screen_line_links) = $d9, error, "Assertion failed: screen_line_links = $d9"
-.assert (screen_line_links+1) = $da, error, "Assertion failed: screen_line_links+1 = $da"
 
 ; Label references by decreasing frequency:
 ;     cia2_port_a:                  59

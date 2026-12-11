@@ -1860,8 +1860,8 @@ error2 = cd2e3+1
     ; On Exit:
     ;     Z: set
     ldx #8                                                            ; d8c7: a2 08       ..
+    ; Clear 8 bytes of memory at float8B_overflow
     lda #0                                                            ; d8c9: a9 00       ..
-    ; Clear 8 bytes of memory from float8B_overflow onwards
 .zero_float8B_loop
     sta float8B_overflow - 1,x                                        ; d8cb: 95 5f       ._  ; A=0
     dex                                                               ; d8cd: ca          .
@@ -1948,8 +1948,8 @@ error2 = cd2e3+1
     jsr unpack_from_floatptr_into_float8B                             ; d923: 20 04 d8     ..
     jsr pack_float8A_into_floatptr                                    ; d926: 20 3d d8     =.
 .copy_float8B_to_float8A
-    ldx #8                                                            ; d929: a2 08       ..
     ; Copy 8 bytes of memory from float8B_sign to float8A_sign
+    ldx #8                                                            ; d929: a2 08       ..
 .copy_float8B_loop
     lda float8B_sign - 1,x                                            ; d92b: b5 5e       .^
     sta float8A_sign - 1,x                                            ; d92d: 95 56       .V
@@ -2177,10 +2177,10 @@ error2 = cd2e3+1
     bcs skip8                                                         ; da64: b0 02       ..
     dec float8A_overflow                                              ; da66: c6 58       .X
 .skip8
-    ldx #5                                                            ; da68: a2 05       ..
-    ldy #0                                                            ; da6a: a0 00       ..
     ; Copy 5 bytes of memory from float8A_man1 to result_man1
     ; Clear 5 bytes of memory at float8A_man1
+    ldx #5                                                            ; da68: a2 05       ..
+    ldy #0                                                            ; da6a: a0 00       ..
 .copy_mantissa_loop1
     lda float8A_man1 - 1,x                                            ; da6c: b5 59       .Y
     sta result_man1 - 1,x                                             ; da6e: 95 66       .f
@@ -2221,10 +2221,10 @@ error2 = cd2e3+1
     ;     Y is preserved
     ldx #8                                                            ; daa4: a2 08       ..
 .dummy
+    ; Set X bytes of memory at float8A_sign to A
 error3 = dummy+1
     lda #0                                                            ; daa6: a9 00       ..
 ; overlapping: brk                                                    ; daa7: 00          .
-    ; Set X bytes of memory from float8A_sign onwards
 .zero_loop
     sta float8A_sign - 1,x                                            ; daa8: 95 56       .V
     dex                                                               ; daaa: ca          .
@@ -2292,8 +2292,8 @@ error3 = dummy+1
     bcc skip_overflow                                                 ; dafe: 90 02       ..
     inc float8A_overflow                                              ; db00: e6 58       .X
 .skip_overflow
-    ldx #5                                                            ; db02: a2 05       ..
     ; Copy 5 bytes of memory from float8A_man1 to result_man1
+    ldx #5                                                            ; db02: a2 05       ..
 .copy_mantissa_loop5
     lda float8A_man1 - 1,x                                            ; db04: b5 59       .Y
     sta result_man1 - 1,x                                             ; db06: 95 66       .f
@@ -2875,7 +2875,7 @@ error3 = dummy+1
     ; Clear $8600 to $8800
     lda #0                                                            ; df19: a9 00       ..
     tay                                                               ; df1b: a8          .   ; Y=0
-    ; Clear 512 bytes of memory from l8600 onwards
+    ; Clear 512 bytes of memory at l8600
 .loop_cdf1c
     sta l8600,y                                                       ; df1c: 99 00 86    ... ; A=0
     sta l8700,y                                                       ; df1f: 99 00 87    ...

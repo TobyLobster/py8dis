@@ -120,15 +120,16 @@ loop_c2055
     bne loop_c2055                                                    ; 205b: d0 f8       ..
 ; $205d referenced 1 time by $2058
 c205d
+    ; Clear 16 bytes of memory at table8
     ldx #$10                                                          ; 205d: a2 10       ..
-    ; Clear 16 bytes of memory from table8 onwards
 ; $205f referenced 1 time by $2063
 loop_c205f
     stz table8 - 1,x                                                  ; 205f: 9e 27 24    .'$
     dex                                                               ; 2062: ca          .
     bne loop_c205f                                                    ; 2063: d0 fa       ..
+    ; Clear 8 bytes of memory at l0090
+    ; Clear 8 bytes of memory at table9
     ldx #0                                                            ; 2065: a2 00       ..
-    ; Clear 8 bytes of memory from l0090 onwards, and 8 bytes from table9 onwards
 ; $2067 referenced 1 time by $206f
 loop_c2067
     stz l0090,x                                                       ; 2067: 74 90       t.
@@ -137,7 +138,7 @@ loop_c2067
     cpx #8                                                            ; 206d: e0 08       ..
     bne loop_c2067                                                    ; 206f: d0 f6       ..
     ldx l0075                                                         ; 2071: a6 75       .u
-    ; Clear X+1 bytes of memory from l00a0 onwards
+    ; Clear X+1 bytes of memory at l00a0
 ; $2073 referenced 1 time by $2076
 loop_c2073
     stz l00a0,x                                                       ; 2073: 74 a0       t.

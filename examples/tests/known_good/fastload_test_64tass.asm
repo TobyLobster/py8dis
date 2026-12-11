@@ -112,8 +112,8 @@ loop_c0515
     ldx #$45 ; 'e'                                                    ; 0854: a2 45       .e  :0519[1]
 ; $0856 referenced 1 time by $0522[1]
 loop_c051b
-    lda (buffer_0+1) - 1,x                                            ; 0856: bd 00 03    ... :051b[1]
-    sta (buffer_0+70) - 1,x                                           ; 0859: 9d 45 03    .e. :051e[1]
+    lda buffer_0,x                                                    ; 0856: bd 00 03    ... :051b[1]
+    sta buffer_0+69,x                                                 ; 0859: 9d 45 03    .e. :051e[1]
     dex                                                               ; 085c: ca          J   :0521[1]
     bne loop_c051b                                                    ; 085d: d0 f7       P.  :0522[1]
 
@@ -159,8 +159,6 @@ loop_c0603
 
 pydis_end
 
-.cerror ((buffer_0+1) - 1) != $0300, "Assertion failed: (buffer_0+1) - 1 == $0300"
-.cerror ((buffer_0+70) - 1) != $0345, "Assertion failed: (buffer_0+70) - 1 == $0345"
 .cerror (basic_end) != $080b, "Assertion failed: basic_end == $080b"
 
 ; Label references by decreasing frequency:

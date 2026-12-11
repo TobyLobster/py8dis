@@ -3183,6 +3183,7 @@ c6afd
     adc tempBlock+16                                                  ; 6b00: 65 66       ..
     adc #2                                                            ; 6b02: 69 02       ..
     tax                                                               ; 6b04: aa          *
+    ; Copy 3 bytes of memory from lb2aa to lb2c8+X
     ldy #2                                                            ; 6b05: a0 02        .
 ; $6b07 referenced 1 time by $6b0f
 loop_c6b07
@@ -3255,7 +3256,7 @@ uiGetHighScoreName
     lda #$5f                                                          ; 6b63: a9 5f       ).
     ldx #6                                                            ; 6b65: a2 06       ".
     stx tempBlock+18                                                  ; 6b67: 86 68       ..
-    ; Set 6 bytes of memory to 95
+    ; Set 6 bytes of memory at (zWorldPtr) to 95
     ldy #0                                                            ; 6b69: a0 00        .
 ; $6b6b referenced 1 time by $6b6f
 loop_c6b6b
@@ -3900,8 +3901,8 @@ loop_c6f46
     sta lb722,x                                                       ; 6f55: 9d 22 b7    ..7
     dex                                                               ; 6f58: ca          J
     bne loop_c6f46                                                    ; 6f59: d0 eb       Pk
+    ; Clear 5 bytes of memory at lb2af
     ldx #4                                                            ; 6f5b: a2 04       ".
-    ; Clear 5 bytes of memory from lb2af onwards
 ; $6f5d referenced 1 time by $6f61
 loop_c6f5d
     sta lb2af,x                                                       ; 6f5d: 9d af b2    ./2 ; A=0
@@ -4016,7 +4017,7 @@ c6ff9
     lda lb422,x                                                       ; 7000: bd 22 b4    =.4
     sec                                                               ; 7003: 38          .
     sbc #1                                                            ; 7004: e9 01       i.
-    ; Set 4 bytes of memory at lb622+X
+    ; Set Y bytes of memory at lb622+X to A
 ; $7006 referenced 1 time by $700b
 loop_c7006
     sta lb622,x                                                       ; 7006: 9d 22 b6    ..6
@@ -4292,8 +4293,8 @@ gameInit
     sta lb2aa                                                         ; 717c: 8d aa b2    .*2
     sta lb2ab                                                         ; 717f: 8d ab b2    .+2
     sta lb2ac                                                         ; 7182: 8d ac b2    .,2 ; A=0
+    ; Clear 5 bytes of memory at lb2af
     ldx #4                                                            ; 7185: a2 04       ".
-    ; Clear 5 bytes of memory from lb2af onwards
 ; $7187 referenced 1 time by $718b
 loop_c7187
     sta lb2af,x                                                       ; 7187: 9d af b2    ./2 ; A=0
@@ -4336,8 +4337,8 @@ loop_c71b9
     sta lb722,x                                                       ; 71c8: 9d 22 b7    ..7
     dex                                                               ; 71cb: ca          J
     bne loop_c71b9                                                    ; 71cc: d0 eb       Pk
+    ; Clear 6 bytes of memory at lb31c
     ldx #5                                                            ; 71ce: a2 05       ".
-    ; Clear 6 bytes of memory from lb31c onwards
 ; $71d0 referenced 1 time by $71d4
 loop_c71d0
     sta lb31c,x                                                       ; 71d0: 9d 1c b3    ..3 ; A=0
@@ -5152,6 +5153,7 @@ gameStatsToPlayer
     ldx #$15                                                          ; 765b: a2 15       ".
 ; $765d referenced 1 time by $7659
 c765d
+    ; Copy 11 bytes of memory from lb2a9 to lb2aa+X
     ldy #$0a                                                          ; 765d: a0 0a        .
 ; $765f referenced 1 time by $7667
 loop_c765f
@@ -5172,6 +5174,7 @@ gamePlayerToStats
     ldx #$15                                                          ; 766f: a2 15       ".
 ; $7671 referenced 1 time by $766d
 c7671
+    ; Copy 11 bytes of memory from lb2aa+X to lb2a9
     ldy #$0a                                                          ; 7671: a0 0a        .
 ; $7673 referenced 1 time by $767b
 loop_c7673
@@ -6312,9 +6315,9 @@ drawInvertVisibleScreen
     tax                                                               ; 7f0a: aa          *
     lda lad95,x                                                       ; 7f0b: bd 95 ad    =.-
     sta tempBlock+8                                                   ; 7f0e: 85 5e       ..
+    ; Exclusive-OR 8192 bytes at (tempBlock+7) with $7f
     ldy #0                                                            ; 7f10: a0 00        .
     ldx #$20                                                          ; 7f12: a2 20       ".
-    ; Exclusive-OR 8192 bytes at (tempBlock+7) with $7f
 ; $7f14 referenced 2 times by $7f1b, $7f20
 c7f14
     lda (tempBlock+7),y                                               ; 7f14: b1 5d       1.
@@ -7686,9 +7689,9 @@ loop_c8676
 c8680
     dex                                                               ; 8680: ca          J
     bpl loop_c8676                                                    ; 8681: 10 f3       .s
+    ; Clear 15 bytes of memory at lb2ca
     lda #0                                                            ; 8683: a9 00       ).
     ldx #$0e                                                          ; 8685: a2 0e       ".
-    ; Clear 15 bytes of memory from lb2ca onwards
 ; $8687 referenced 1 time by $868b
 loop_c8687
     sta lb2ca,x                                                       ; 8687: 9d ca b2    .J2 ; A=0
@@ -7698,8 +7701,8 @@ loop_c8687
 c868d
     lda #$71                                                          ; 868d: a9 71       ).
     sta audioMask                                                     ; 868f: 85 96       ..
-    ldx #$0c                                                          ; 8691: a2 0c       ".
     ; Copy 13 bytes of memory from lad9f to Bit1Mask
+    ldx #$0c                                                          ; 8691: a2 0c       ".
 ; $8693 referenced 1 time by $8699
 loop_c8693
     lda lad9f,x                                                       ; 8693: bd 9f ad    =.-
@@ -8879,7 +8882,9 @@ lb2af
 ; $b2b4 referenced 3 times by $7647, $7662, $7673
 lb2b4
     dfb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                            ; b2b4: 00 00 00... ...
-    dfb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                                  ; b2c0: 00 00 00... ...
+    dfb 0, 0, 0, 0, 0, 0, 0, 0                                        ; b2c0: 00 00 00... ...
+lb2c8
+    dfb 0, 0                                                          ; b2c8: 00 00       ..
 ; A table of 15 bytes, indexed by X (0 to 14), written at $8687
 ; $b2ca referenced 5 times by $6ad9, $6b0a, $6b29, $6b2c, $8687
 lb2ca
@@ -11097,6 +11102,7 @@ pydis_end
 ;     lb2ae
 ;     lb2af
 ;     lb2b4
+;     lb2c8
 ;     lb2ca
 ;     lb2d9
 ;     lb2fc

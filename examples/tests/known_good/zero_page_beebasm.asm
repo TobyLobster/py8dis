@@ -154,7 +154,7 @@ buffer2 = &0500
     sta l0079                                                         ; 20a2: 85 79       .y
     lda #0                                                            ; 20a4: a9 00       ..
     tay                                                               ; 20a6: a8          .   ; Y=0
-    ; Clear 256 bytes of memory from buffer onwards
+    ; Clear 256 bytes of memory at buffer
 ; &20a7 referenced 1 time by &20aa
 .loop_c20a7
     sta (l0078),y                                                     ; 20a7: 91 78       .x  ; A=0
@@ -232,7 +232,7 @@ buffer2 = &0500
     jsr sub_c20d2                                                     ; 20ec: 20 d2 20     .
     lda #0                                                            ; 20ef: a9 00       ..
     tay                                                               ; 20f1: a8          .   ; Y=0 ; Technically not needed, given the existing callers
-    ; Clear 256 bytes of memory from buffer2 onwards
+    ; Clear 256 bytes of memory at buffer2
 ; &20f2 referenced 1 time by &20f5
 .loop_c20f2
     sta (l007c),y                                                     ; 20f2: 91 7c       .|  ; A=0

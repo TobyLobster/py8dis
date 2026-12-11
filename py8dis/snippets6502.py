@@ -216,253 +216,8 @@ def _comment_loop(binary_loc, text):
     disassembly.comment_loop(binary_loc, text, runs_on)
 
 # ************************************************************************************************
-def comment_memory_copy_loop(p):
-    """Post-trace function for a loop that copies memory, counting X or Y
-    down to zero ('dex : bne loop') or past it ('dex : bpl loop'): comment
-    it, e.g. 'Copy 8 bytes of memory from source to dest'.
-
-    The count is the register's value before the loop: from the CPU state
-    after the snippet's first instruction (the LDX or LDY, if there is one),
-    or failing that the LDX or LDY's operand. With BNE, a count of N copies
-    the N bytes from addr+1 to addr+N, and a count of 0 the 256 from addr.
-    With BPL, it copies the N+1 bytes from addr, or for a count of 129 or
-    more just the one at addr+N (the first DEX or DEY then leaves the
-    register negative). The source and destination are named by the label
-    for the lowest byte copied, and if that isn't addr, the operands are
-    written as that label minus the difference. If the count isn't known,
-    the comment gives it in terms of the register (e.g. 'X bytes', from
-    addr+1, for BNE). An indirect load or
-    store (e.g. '(zp1),y') isn't named. Nothing is commented if the branch
-    doesn't go back to the loop's start."""
-
-    # Make sure the branch instruction's operand jumps to the definition of the label
-    if not p.check_branch_matches('loop'):
-        return
-
-    # Get loop initial value, look at known register state
-    comment_loc         = p.get_start_loc()
-    is_load_indirect    = p.get_memory('zp1')   # This is treated as a flag, being None if 'zp1' isn't found
-    is_store_indirect   = p.get_memory('zp2')   # This is treated as a flag, being None if 'zp2' isn't found
-    is_stop_at_zero     = p.get_memory('branch') == OPCODE_BNE      # BNE or BPL
-    offset              = 1 if is_stop_at_zero else 0
-    source_label        = ""
-    dest_label          = ""
-    reg                 = 'x' if p.get_memory('update') == OPCODE_DEX else 'y'
-    state               = p.get_state('comment')
-    bytes_to_copy       = state.pessimistic[reg].value if state and state.pessimistic[reg] else None
-    if bytes_to_copy is None:
-        bytes_to_copy = p.get_memory("start_count")
-
-    # The lowest byte copied, and how many: the loop goes on while the
-    # register isn't zero (BNE), or isn't negative (BPL). (Without a known
-    # count, it's taken to start above zero.)
-    if bytes_to_copy is not None:
-        run = _loop_run(bytes_to_copy, -1, (lambda r: r != 0) if is_stop_at_zero else (lambda r: r < 0x80))
-        if run is None:
-            return
-        offset, bytes_to_copy = run
-
-    # Name the source by the lowest byte copied (addr+offset). With an offset,
-    # the load's operand (the byte after its opcode) is written as that label
-    # minus the offset, unless it already has an expression, when the source
-    # is that expression plus the offset.
-    if is_load_indirect is None:
-        source_label = p.get_expr('addr', label_offset=0, final_offset=offset)
-
-        if offset:
-            source_binary_addr = p.get_binary_address('load')+1
-            proposed_expression = p.make_subtract_wrapped(source_label, 'addr', offset)
-            new_expression = classification.add_expression(source_binary_addr, proposed_expression, force=False)
-            if new_expression is not None and new_expression != proposed_expression:
-                source_label = make_add(new_expression, offset)
-        source_label = utils.LazyString(" from %s", source_label)
-
-    # The same for the destination
-    if is_store_indirect is None:
-        dest_label = p.get_expr('other', label_offset=0, final_offset=offset)
-
-        if offset:
-            dest_binary_addr = p.get_binary_address('store')+1
-            proposed_expression = p.make_subtract_wrapped(dest_label, 'other', offset)
-            new_expression = classification.add_expression(dest_binary_addr, proposed_expression, force=False)
-            if new_expression is not None and new_expression != proposed_expression:
-                dest_label = make_add(new_expression, offset)
-        dest_label = utils.LazyString(" to %s", dest_label)
-
-    # If the count isn't known, what to add to the register's name: "X+1"
-    # for BPL
-    offset_string = "+1" if bytes_to_copy is None and not is_stop_at_zero else ""
-
-    if bytes_to_copy is not None:
-        bytes_to_copy_string = " " + utils.count_with_units(bytes_to_copy, "byte of memory", "bytes of memory")
-    else:
-        bytes_to_copy_string = " " + reg.upper() + offset_string + " bytes of memory"
-
-    # (The labels aren't named yet, so the text is a LazyString)
-    text = utils.LazyString("Copy%s%s%s", bytes_to_copy_string, source_label, dest_label)
-    _comment_loop(comment_loc, text)
-
 # ************************************************************************************************
-def comment_memory_copy_with_limited_end_loop(p):
-    """Post-trace function for a loop that copies memory, counting X or Y
-    down to a limit ('dey : cpy #end_count : bcs loop'): comment it as
-    comment_memory_copy_loop() does, e.g. 'Copy 8 bytes of memory from
-    source to dest'. The loop copies from start_count down to end_count (or
-    just start_count, if that's below end_count), so the source and
-    destination are named by the label for the lowest byte copied, and the
-    operands are written as that minus its offset from addr. Nothing is
-    commented if the branch doesn't go back to the loop's start, if the
-    loop never ends (end_count is zero), or if the bytes aren't one run (a
-    start_count of zero wraps round to 255, so the loop copies at 0 and then
-    from 255 down)."""
-
-    # Make sure the branch instruction's operand jumps to the definition of the label
-    if not p.check_branch_matches('loop'):
-        return
-
-    # Get loop initial value, look at known register state
-    comment_loc         = p.get_start_loc()
-    is_load_indirect    = p.get_memory('zp1')   # This is treated as a flag, being None if 'zp1' isn't found
-    is_store_indirect   = p.get_memory('zp2')   # This is treated as a flag, being None if 'zp2' isn't found
-    end_count           = p.get_memory('end_count')
-    source_label        = ""
-    dest_label          = ""
-    reg                 = 'x' if p.get_memory('update') == OPCODE_DEX else 'y'
-    state               = p.get_state('comment')
-    start_count         = state.pessimistic[reg].value if state and state.pessimistic[reg] else None
-    if start_count is None:
-        start_count = p.get_memory("start_count")
-
-    # 'cpx #0' always sets the carry, so with an end_count of zero the loop never
-    # ends. That's not a memory copy.
-    if end_count == 0:
-        return
-
-    # The lowest byte copied (offset), and how many: the loop goes on while
-    # the register is at least end_count (BCS, after CPX or CPY). (Without a
-    # known start_count, the lowest is taken to be end_count.)
-    offset = end_count
-    bytes_to_copy = None
-    if start_count is not None:
-        run = _loop_run(start_count, -1, lambda r: r >= end_count)
-        if run is None:
-            return
-        offset, bytes_to_copy = run
-
-    # Name the source by the lowest byte copied (addr+offset), with the
-    # load's operand written as that label minus the offset, unless it
-    # already has an expression, when the source is that expression plus the
-    # offset
-    if is_load_indirect is None:
-        source_label = p.get_expr('addr', label_offset=0, final_offset=offset)
-
-        if offset:
-            source_binary_addr = p.get_binary_address('load')+1
-            proposed_expression = p.make_subtract_wrapped(source_label,'addr',offset)
-            new_expression = classification.add_expression(source_binary_addr, proposed_expression, force=False)
-            if new_expression is not None and new_expression != proposed_expression:
-                source_label = make_add(new_expression, offset)
-        source_label = utils.LazyString(" from %s", source_label)
-
-    # The same for the destination
-    if is_store_indirect is None:
-        dest_label = p.get_expr('other', label_offset=0, final_offset=offset)
-
-        if offset:
-            dest_binary_addr = p.get_binary_address('store')+1
-            proposed_expression = p.make_subtract_wrapped(dest_label, 'other', offset)
-            new_expression = classification.add_expression(dest_binary_addr, proposed_expression, force=False)
-            if new_expression is not None and new_expression != proposed_expression:
-                dest_label = make_add(new_expression, offset)
-        dest_label = utils.LazyString(" to %s", dest_label)
-
-    # If start_count isn't known, the number of bytes is the initial value of
-    # the register minus (end_count - 1)
-    offset_string = "" if end_count == 1 else "-%d" % (end_count - 1)
-
-    if bytes_to_copy is not None:
-        bytes_to_copy_string = " " + utils.count_with_units(bytes_to_copy, "byte of memory", "bytes of memory")
-    else:
-        bytes_to_copy_string = " " + reg.upper() + offset_string + " bytes of memory"
-
-    # (The labels aren't named yet, so the text is a LazyString)
-    text = utils.LazyString("Copy%s%s%s", bytes_to_copy_string, source_label, dest_label)
-    _comment_loop(comment_loc, text)
-
-
 # ************************************************************************************************
-def comment_memory_copy_increment(p):
-    """Post-trace function for a loop that copies memory, counting X or Y
-    up to a limit ('inx : cpx #end_count : bne loop', or BCC): comment it
-    as comment_memory_copy_loop() does, e.g. 'Copy 8 bytes of memory from
-    source to dest'. The loop copies end_count - start_count bytes from
-    addr+start_count (or with BCC, just the one at start_count if that's
-    at least end_count), so the source and destination are named by the
-    label for that address, and the operands are written as that minus
-    start_count. Nothing is commented if the branch doesn't go back to the
-    loop's start, if start_count isn't known, or if the bytes aren't one
-    run (the register wraps round from 255 to 0, e.g. 'ldx #$f0 ... cpx
-    #$10 : bne loop')."""
-
-    # Make sure the branch instruction's operand jumps to the definition of the label as expected
-    if not p.check_branch_matches('loop'):
-        return
-
-    # Get loop initial value, look at known register state
-    comment_loc         = p.get_start_loc()
-    is_load_indirect    = p.get_memory('zp1')   # This is treated as a flag, being None if 'zp1' isn't found
-    is_store_indirect   = p.get_memory('zp2')   # This is treated as a flag, being None if 'zp2' isn't found
-    end_count           = p.get_memory('end_count')
-    source_label        = ""
-    dest_label          = ""
-    reg                 = 'x' if p.get_memory('update') == OPCODE_INX else 'y'
-    is_bcc              = p.get_memory('branch') == OPCODE_BCC      # BCC or BNE
-    state               = p.get_state('comment')
-    start_count         = state.pessimistic[reg].value if state and state.pessimistic[reg] else None
-    if start_count is None:
-        start_count = p.get_memory("start_count")
-        if start_count is None:
-            return
-
-    # The first byte copied, and how many: the loop goes on while the
-    # register is below end_count (BCC, after CPX or CPY), or isn't
-    # end_count (BNE)
-    run = _loop_run(start_count, 1, (lambda r: r < end_count) if is_bcc else (lambda r: r != end_count))
-    if run is None:
-        return
-    start_count, bytes_to_copy = run
-
-    # Name the source by the first byte copied (addr+start_count), with the
-    # load's operand written as that label minus start_count, unless it
-    # already has an expression, when the source is that expression plus
-    # start_count
-    if is_load_indirect is None:
-        source_label = p.get_expr('addr', label_offset=0, final_offset=start_count)
-
-        source_binary_addr = p.get_binary_address('load')+1
-        proposed_expression = p.make_subtract_wrapped(source_label, 'addr', start_count)
-        new_expression = classification.add_expression(source_binary_addr, proposed_expression, force=False)
-        if new_expression is not None and new_expression != proposed_expression:
-            source_label = make_add(new_expression, start_count)
-        source_label = utils.LazyString(" from %s", source_label)
-
-    # The same for the destination
-    if is_store_indirect is None:
-        dest_label = p.get_expr('other', label_offset=0, final_offset=start_count)
-
-        dest_binary_addr = p.get_binary_address('store')+1
-        proposed_expression = p.make_subtract_wrapped(dest_label, 'other', start_count)
-        new_expression = classification.add_expression(dest_binary_addr, proposed_expression, force=False)
-        if new_expression is not None and new_expression != proposed_expression:
-            dest_label = make_add(new_expression, start_count)
-        dest_label = utils.LazyString(" to %s", dest_label)
-
-    bytes_to_copy_string = " " + utils.count_with_units(bytes_to_copy, "byte of memory", "bytes of memory")
-
-    # (The labels aren't named yet, so the text is a LazyString)
-    text = utils.LazyString("Copy%s%s%s", bytes_to_copy_string, source_label, dest_label)
-    _comment_loop(comment_loc, text)
-
 # ************************************************************************************************
 def comment_add_to_y(p):
     """Post-trace function for 'tya : clc : adc #nn : tay': comment it 'add
@@ -476,99 +231,8 @@ def comment_add_to_x(p):
     disassembly.comment_binary(p.get_start_loc(), "add {0} to X".format(p.get_memory("nn")), indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
 # ************************************************************************************************
-def comment_set_memory_r_loop(p, reg, other_reg):
-    """Comment a loop that stores A in a run of bytes, counting 'reg' down
-    to zero (BNE) or past it (BPL) and stepping 'other_reg' up as the index:
-    e.g. 'Set 18 bytes of memory at l20e1+Y to 255', or 'Clear 18 bytes of
-    memory at l20e1+Y' if A is 0.
-
-    The count and A's value are what they are on entering the loop: from
-    the CPU state after the last of the (up to three, optional) loads just
-    before it, or, if none of those matched, py8dis's guess at the state at
-    the loop's start (the 'optimistic' state, which, unlike the
-    'pessimistic' one, isn't cleared at a label). They're only used if the
-    loop's start has just one reference (the branch back to it). With BNE,
-    a count of 0 sets 256 bytes; with BPL, a count of N sets N+1, or just
-    one for a count of 129 or more. With an indirect store ('(zp),y'), the
-    address isn't named. Nothing is commented if the branch doesn't go back
-    to the loop's start."""
-
-    # Make sure the branch instruction's operand jumps to the definition of the label as expected
-    if not p.check_branch_matches('loop'):
-        return
-
-    comment_loc             = p.get_start_loc()
-    is_stop_at_zero         = p.get_memory('branch') == OPCODE_BNE      # BNE or BPL
-
-    loop_addr               = p.get_binary_address('loop')
-
-    # Find instruction just before 'loop': the last of the optional loads
-    # that matched (one that didn't is an empty match, at the loop's start)
-    load_addr               = p.get_binary_address('load3')
-    if load_addr == loop_addr:
-        load_addr           = p.get_binary_address('load2')
-        if load_addr == loop_addr:
-            load_addr       = p.get_binary_address('load1')
-            if load_addr == loop_addr:
-                load_addr   = None
-
-    loop_has_one_reference  = p.num_references('loop') == 1
-    if load_addr is None:
-        state               = p.get_state('loop')
-        # if we don't have any load instruction directly before the loop, use optimistic
-        # state to guess the loop counter and value to store and hope for the best
-        loop_counter        = state.optimistic[reg].value if state and state.optimistic[reg] and loop_has_one_reference else None
-        to_value            = state.optimistic['a'].value if state and state.optimistic['a'] and loop_has_one_reference else None
-    else:
-        state               = p.get_state(load_addr)
-        # we have at least one load instruction before the loop, use that to get the state
-        loop_counter        = state.pessimistic[reg].value if state and state.pessimistic[reg] and loop_has_one_reference else None
-        to_value            = state.pessimistic['a'].value if state and state.pessimistic['a'] and loop_has_one_reference else None
-    is_store_indirect       = p.get_memory('zp')   # This is treated as a flag, being None if 'zp' isn't found
-    dest_label              = ""
-    to_value_string         = ""
-
-    # How many bytes: the loop goes on while the counter isn't zero (BNE), or
-    # isn't negative (BPL)
-    bytes_to_set = None
-    if loop_counter is not None:
-        bytes_to_set = len(_loop_indices(loop_counter, -1, (lambda r: r != 0) if is_stop_at_zero else (lambda r: r < 0x80)))
-    plus_reg = "+"+other_reg.upper()
-
-    if to_value is not None:
-        to_value_string = " to {0}".format(to_value)
-
-    if is_store_indirect is None:
-        dest_label = p.get_expr('addr', label_offset=0, final_offset=0)
-        dest_label = utils.LazyString(" at %s%s", dest_label, plus_reg)
-
-    if bytes_to_set is not None:
-        bytes_to_set_string = " " + utils.count_with_units(bytes_to_set, "byte of memory", "bytes of memory")
-    else:
-        bytes_to_set_string = " {0} bytes of memory".format(reg.upper())
-
-    # (The labels aren't named yet, so the text is a LazyString)
-    if to_value == 0:
-        # "This loop clears 18 bytes of memory at l20e1+Y"
-        text = utils.LazyString("Clear%s%s", bytes_to_set_string, dest_label)
-    else:
-        # "This loop sets 18 bytes of memory at l20e1+Y to 0"
-        text = utils.LazyString("Set%s%s%s", bytes_to_set_string, dest_label, to_value_string)
-    _comment_loop(comment_loc, text)
-
 # ************************************************************************************************
-def comment_set_memory_x_loop(p):
-    """Post-trace function for a loop that counts X down and Y up, e.g.
-    'sta addr,y : iny : dex : bne loop' (see comment_set_memory_r_loop())."""
-    comment_set_memory_r_loop(p, 'x', 'y')
-
 # ************************************************************************************************
-def comment_set_memory_y_loop(p):
-    """Post-trace function for a loop that counts Y down and X up, e.g.
-    'sta addr,x : inx : dey : bne loop' (see comment_set_memory_r_loop())."""
-    comment_set_memory_r_loop(p, 'y', 'x')
-
-
 # ************************************************************************************************
 OPCODE_INY                      = 0xc8      # iny
 OPCODE_DEY                      = 0x88      # dey
@@ -793,131 +457,6 @@ def _from_register_to(p, state, name, kind, register, limit, with_from=True):
         first, last = p.get_expr(name), make_add(p.get_expr(name), limit - 1)
     return utils.LazyString("%s%s+%s to %s", "from " if with_from else "", first, register, last)
 
-def comment_set_memory_one_register_loop(p, reg, zero=False):
-    """Comment a loop that stores A (or with 'zero', zero: the 65C02's STZ)
-    in one or more runs of bytes (up to four stores each time round), with
-    one register ('reg') as both the index and the count, e.g. 'sta table,y
-    : iny : cpy #16 : bne loop' or 'sta table,x : sta table+256,x : dex :
-    bne loop': e.g. 'Clear 16 bytes of memory from table onwards', 'Clear
-    512 bytes of memory from table onwards' (runs that join up are given as
-    one), or 'Set 8 bytes of memory from table+1 onwards to 255'. The
-    comment goes before the loop's label.
-
-    The register's first value and A's value are what's known for certain
-    on coming into the loop from the instruction before it (see
-    join_states_at_labels(), which knows what's known across labels), and
-    the loop's start must have just one reference (the branch back to it),
-    so that it's the only way in. The bytes are worked out by stepping the
-    register through the loop (see _loop_run()). If the register's first
-    value isn't known, the loop is described in terms of it where the end
-    is known: counting up to a limit ('Set memory from table+X to table+63
-    to 32', taking X to be below the limit), or counting down to zero
-    ('Set X bytes of memory from table+1 onwards') or past it ('Set X+1
-    bytes of memory from table onwards', taking X to be below $80). Nothing
-    is commented if the loop doesn't end, if the bytes aren't one run, or if
-    the branch doesn't go back to the loop's start. The first byte is named
-    by its label, and if it isn't the operand's address, the operand is
-    written as that label minus the difference. With an indirect store
-    ('(ptr),y'), the first byte is given as the label of where the pointer
-    points, if what's known coming into the loop says (e.g. after 'lda
-    #<buf : sta ptr : lda #>buf : sta ptr+1', whose loads are then written
-    that way: see Cpu6502.name_pointer_loads()), otherwise as e.g.
-    '(ptr)+2'."""
-    cpu = session.current().cpu
-    if not _is_traced(p, ('loop', 'update', 'branch')):
-        return
-    if not p.check_branch_matches('loop') or p.num_references('loop') != 1:
-        return
-    state = _state_entering(p, 'loop')
-    if state is None:
-        return
-    to_value = 0 if zero else state['a'].value
-    rng = _loop_range(p, state, reg)
-    if rng is None:
-        return
-
-    # The stores, each as (the name of its operand, and the kind: 'abs',
-    # 'zp' or 'indirect')
-    stores = []
-    for n in range(1, 5):
-        for name, kind in (("addr%d" % n, "abs"), ("zpaddr%d" % n, "zp"), ("zpptr%d" % n, "indirect")):
-            if _matched(p, name):
-                stores.append((name, kind))
-    if not stores:
-        return
-    if zero:
-        # (Only the 65C02's STZ: the same opcodes are other instructions on
-        # the 6510)
-        for name, _ in stores:
-            c = classification.get_classification(p.get_binary_address(name) - 1)
-            if not (isinstance(c, cpu.Opcode) and c.mnemonic.upper() == "STZ"):
-                return
-
-    if to_value == 0:
-        verb, to_text = "Clear", ""
-    else:
-        verb, to_text = "Set", "" if to_value is None else " to {0}".format(to_value)
-    register = reg.upper()
-
-    if rng[0] == 'known':
-        _, lowest, count = rng
-        # Each store's bytes, as (first address, count, store), with those
-        # that join up (absolute stores, one after another) made one
-        runs = []
-        for name, kind in stores:
-            address = p.get_memory(name) + lowest if kind == "abs" else None
-            if runs and address is not None and runs[-1][0] is not None and runs[-1][0] + runs[-1][1] == address:
-                runs[-1] = (runs[-1][0], runs[-1][1] + count, runs[-1][2])
-            else:
-                runs.append((address, count, (name, kind)))
-        parts = []
-        for i, (address, n, (name, kind)) in enumerate(runs):
-            units = ("byte of memory", "bytes of memory") if i == 0 else ("byte", "bytes")
-            first = _first_byte(p, state, name, kind, lowest)
-            if first is None:
-                return
-            parts.append(utils.LazyString("%s from %s onwards", utils.count_with_units(n, *units), first))
-    elif rng[0] == 'up_to':
-        # Counting up to the limit, from the register's value: the last
-        # byte is at limit-1
-        parts = [_from_register_to(p, state, name, kind, register, rng[1]) for name, kind in stores]
-        if None in parts:
-            return
-        parts[0] = utils.LazyString("memory %s", parts[0])
-    else:
-        # Counting down to zero (the register's value down to 1) or past it
-        # (down to 0)
-        _, count, lowest = rng
-        parts = []
-        for i, (name, kind) in enumerate(stores):
-            units = "bytes of memory" if i == 0 else "bytes"
-            first = _first_byte(p, state, name, kind, lowest)
-            if first is None:
-                return
-            parts.append(utils.LazyString("%s %s from %s onwards", count, units, first))
-
-    # e.g. "Clear 256 bytes of memory from table onwards, and 256 bytes from
-    # table+512 onwards"
-    text = utils.LazyString("%s %s%s", verb, utils.LazyString(", and ".join(["%s"] * len(parts)), *parts), to_text)
-    _comment_loop(p.get_start_loc(), text)
-    # (And the loads that set a pointer whose value is known, before the
-    # loop, as its label's low and high bytes, e.g. 'lda #<buffer')
-    for name, kind in stores:
-        if kind == "indirect":
-            pointer = state.pointer(p.get_memory(name))
-            if pointer is not None:
-                cpu.name_pointer_loads(p.get_binary_address('loop'), p.get_memory(name), pointer)
-
-def comment_set_memory_y_index_loop(p):
-    """Post-trace function for a loop that stores A with Y as both the
-    index and the count (see comment_set_memory_one_register_loop())."""
-    comment_set_memory_one_register_loop(p, 'y')
-
-def comment_set_memory_x_index_loop(p):
-    """Post-trace function for a loop that stores A with X as both the
-    index and the count (see comment_set_memory_one_register_loop())."""
-    comment_set_memory_one_register_loop(p, 'x')
-
 OPCODE_BEQ                      = 0xf0      # beq found
 # (LDA with an operand, for comment_search_loop())
 OPCODES_LDA                     = {0xbd, 0xb5, 0xb9, 0xb1}
@@ -981,10 +520,9 @@ def comment_search_loop(p, reg):
     (LDA), or the CMP's value; with BNE rather than BEQ, it's a byte other
     than that. The comment goes before the loop's label.
 
-    The bytes are worked out as for comment_set_memory_one_register_loop()
-    (which see), from the registers' first values, or, if the count's isn't
-    known, in terms of it: e.g. 'Search X+1 bytes from table for A' for
-    'dex : bpl loop' (see _loop_range())."""
+    The bytes are worked out from the registers' first values (see
+    _loop_range()), or, if the count's isn't known, in terms of it: e.g.
+    'Search X+1 bytes from table for A' for 'dex : bpl loop'."""
     state = _loop_start(p, ('loop', 'found_branch', 'update', 'branch'))
     if state is None:
         return
@@ -1161,13 +699,6 @@ def comment_compare_y_index_loop(p):
     indexing them with Y (see comment_compare_loop())."""
     comment_compare_loop(p, 'y')
 
-def comment_clear_memory_x_index_loop(p):
-    """Post-trace function for a loop that stores zero (the 65C02's STZ)
-    with X as both the index and the count (see
-    comment_set_memory_one_register_loop())."""
-    comment_set_memory_one_register_loop(p, 'x', zero=True)
-
-
 # ************************************************************************************************
 # More opcodes, for the push and pull snippets
 OPCODE_PHP                      = 0x08      # php
@@ -1226,10 +757,11 @@ def comment_pull(p):
 # The built in snippets
 
 # Memory copy loops counting X or Y down to zero (BNE) or past it (BPL), e.g.
-# 'ldx #7 : loop lda source,x : sta dest,x : dex : bpl loop'. Traced as code,
-# and commented e.g. 'Copy 8 bytes of memory from source to dest' (see
-# comment_memory_copy_loop()).
-register_code_snippet(comment_memory_copy_loop, """
+# 'ldx #7 : loop lda source,x : sta dest,x : dex : bpl loop'. Traced as code.
+# (Loops that copy or fill are commented by combineloops6502.py, e.g. 'Copy 8
+# bytes of memory from source to dest', once the code is traced: these and
+# the copy and fill patterns below only say where code is.)
+register_code_snippet(None, """
 ; memory copy, using X as the loop counter
 
 comment
@@ -1245,7 +777,7 @@ branch
     bpl loop | bne loop
 """)
 
-register_code_snippet(comment_memory_copy_loop, """
+register_code_snippet(None, """
 ; memory copy, using Y as the loop counter
 
 comment
@@ -1262,9 +794,8 @@ branch
 """)
 
 # Memory copy loops counting X or Y down to a limit, e.g. 'ldy #9 : loop lda
-# source,y : sta dest,y : dey : cpy #2 : bcs loop'. Traced as code, and
-# commented as above (see comment_memory_copy_with_limited_end_loop()).
-register_code_snippet(comment_memory_copy_with_limited_end_loop, """
+# source,y : sta dest,y : dey : cpy #2 : bcs loop'. Traced as code.
+register_code_snippet(None, """
 ; memory copy with final counter check, using Y as the loop counter
 
 comment
@@ -1282,7 +813,7 @@ branch
 """)
 
 
-register_code_snippet(comment_memory_copy_with_limited_end_loop, """
+register_code_snippet(None, """
 ; memory copy with final counter check, using X as the loop counter
 
 comment
@@ -1300,9 +831,8 @@ branch
 """)
 
 # Memory copy loops counting X or Y up to a limit, e.g. 'ldx #0 : loop lda
-# source,x : sta dest,x : inx : cpx #8 : bne loop'. Traced as code, and
-# commented as above (see comment_memory_copy_increment()).
-register_code_snippet(comment_memory_copy_increment, """
+# source,x : sta dest,x : inx : cpx #8 : bne loop'. Traced as code.
+register_code_snippet(None, """
 ; memory copy increasing loop counter, using X as the loop counter
 comment
 ?    ldx #start_count
@@ -1318,7 +848,7 @@ branch
     bne loop | bcc loop
 """)
 
-register_code_snippet(comment_memory_copy_increment, """
+register_code_snippet(None, """
 ; memory copy increasing loop counter, using Y as the loop counter
 comment
 ?    ldy #start_count
@@ -1371,10 +901,8 @@ register_code_snippet(comment_add_to_x, """
 # Loops that store A in a run of bytes, counting one index register down and
 # stepping the other up, after up to three loads that set them up, e.g. 'lda
 # #0 : ldy #0 : ldx #18 : loop sta table,y : iny : dex : bne loop'. Traced as
-# code, and commented e.g. 'Clear 18 bytes of memory at table+Y' (see
-# comment_set_memory_r_loop()). The loads' operands have names of their own
-# (load_addr, zp_load), so that 'addr' and 'zp' are the store's.
-register_code_snippet(comment_set_memory_x_loop, """
+# code.
+register_code_snippet(None, """
 comment
 load1
 ?   lda #nn1 | ldx #nn2 | ldy #nn3 | lda load_addr | lda load_addr,x | lda load_addr,y | lda zp_load | lda zp_load,x | lda zp_load,y | ldx zp_load | ldx load_addr | ldx zp_load,y | ldy zp_load | ldy zp_load,x | ldy load_addr | ldy load_addr,x
@@ -1390,59 +918,13 @@ branch
     bne loop | bpl loop
 """)
 
-# (These two only comment code that's traced: their matches aren't traced
-# as code, since their bytes are common in data)
-register_snippet(None, comment_set_memory_y_index_loop, """
-loop
-    sta addr1,y | sta (zpptr1),y
-?   sta addr2,y | sta (zpptr2),y
-?   sta addr3,y | sta (zpptr3),y
-?   sta addr4,y | sta (zpptr4),y
-update
-    iny | dey
-compare
-?   cpy #nn
-branch
-    bne loop | bpl loop | bcc loop
-""")
-
-register_snippet(None, comment_set_memory_x_index_loop, """
-loop
-    sta addr1,x | sta zpaddr1,x
-?   sta addr2,x | sta zpaddr2,x
-?   sta addr3,x | sta zpaddr3,x
-?   sta addr4,x | sta zpaddr4,x
-update
-    inx | dex
-compare
-?   cpx #nn
-branch
-    bne loop | bpl loop | bcc loop
-""")
-
-# The 65C02's STZ in such a loop, which clears the bytes, e.g. 'ldx #15 :
-# loop stz table,x : dex : bpl loop' ('Clear 16 bytes of memory from table
-# onwards'). (Not traced, as above: only the 65C02's code has STZ.)
-register_snippet(None, comment_clear_memory_x_index_loop, """
-loop
-    stz addr1,x | stz zpaddr1,x
-?   stz addr2,x | stz zpaddr2,x
-?   stz addr3,x | stz zpaddr3,x
-?   stz addr4,x | stz zpaddr4,x
-update
-    inx | dex
-compare
-?   cpx #nn
-branch
-    bne loop | bpl loop | bcc loop
-""")
-
 # Loops that compare two runs of bytes, indexing both with one register (and
 # counting with it or with the other), and leaving the loop at the first
 # difference ('lda a,x : cmp b,x : bne differ', or 'eor b,x'). Commented e.g.
-# 'Compare 4 bytes from a with b' (see comment_compare_loop()). (Not traced,
-# as above. Before the searches, since a match is skipped if it overlaps an
-# earlier one, and a search would match from the CMP.)
+# 'Compare 4 bytes from a with b' (see comment_compare_loop()). (Not traced
+# as code, since their bytes are common in data: these only comment code
+# that's traced. Before the searches, since a match is skipped if it
+# overlaps an earlier one, and a search would match from the CMP.)
 register_snippet(None, comment_compare_x_index_loop, """
 loop
     lda addr1,x : cmp addr2,x | lda addr1,x : cmp zpaddr2,x | lda zpaddr1,x : cmp addr2,x | lda zpaddr1,x : cmp zpaddr2,x | lda addr1,x : eor addr2,x | lda addr1,x : eor zpaddr2,x | lda zpaddr1,x : eor addr2,x | lda zpaddr1,x : eor zpaddr2,x
@@ -1519,7 +1001,7 @@ branch
     bne loop | bpl loop | bcc loop
 """)
 
-register_code_snippet(comment_set_memory_y_loop, """
+register_code_snippet(None, """
 comment
 load1
 ?   lda #nn1 | ldx #nn2 | ldy #nn3 | lda load_addr | lda load_addr,x | lda load_addr,y | lda zp_load | lda zp_load,x | lda zp_load,y | ldx zp_load | ldx load_addr | ldx zp_load,y | ldy zp_load | ldy zp_load,x | ldy load_addr | ldy load_addr,x

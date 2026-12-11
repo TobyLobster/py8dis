@@ -4,7 +4,10 @@
 ; pointers, two copies in one loop, two index registers, a register not
 ; known coming in counting up, a count to a byte in memory, copying until a
 ; byte is a value (included or not), fills with a byte from memory, two
-; pages in one loop (one run), and bytes swapped.
+; pages in one loop (one run), bytes swapped, pages cleared in one loop
+; that overlap (as few runs as they make), bytes from part way into a run
+; (the operand written as the first byte less the difference), and bytes
+; below an index not known coming in.
 ; Loops the snippets or the page copy idiom comment keep their comments, as
 ; does a subroutine recognised as a whole (a string copy), and one loop with
 ; too much not known isn't commented. Assemble with:
@@ -38,6 +41,7 @@ start
     jsr until_nine
     jsr two_pages
     jsr swap
+    jsr clear_pages
     rts
 
     ; 1. To zero page (the snippets want absolute operands)
@@ -224,6 +228,46 @@ loop16
     sta buffer,x
     dex
     bpl loop16
+    rts
+
+    ; 17. Pages cleared, one overlapping another, and two apart: two runs
+    ; (more stores than the clear snippet takes)
+clear_pages
+    lda #0
+    tay
+loop17
+    sta $3000,y
+    sta $3100,y
+    sta $3180,y
+    sta $3400,y
+    sta $3500,y
+    iny
+    bne loop17
+    rts
+
+    ; 18. Starting part way into the bytes: the operand written as the
+    ; first byte less 12 ('sta buffer+4 - 12,y'), and the comment before
+    ; the 'ldy #12' that starts it (entered from the control file)
+part_way
+    ldy #12
+loop18
+    lda (src),y
+    sta buffer+4-12,y
+    iny
+    cpy #16
+    bcc loop18
+    rts
+
+    ; 19. The bytes below an index not known coming in ('dex' first):
+    ; 'l3006+X', not 'l3106+X' (entered from the control file)
+below_x
+    lda #9
+    ldy #9
+loop19
+    dex
+    sta $3010,x
+    dey
+    bpl loop19
     rts
 
 table1

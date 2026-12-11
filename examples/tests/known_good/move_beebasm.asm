@@ -63,8 +63,6 @@ lffe3   = &ffe3
 
 .pydis_end
 
-    assert &201e == c201e
-    assert &0900 == print_and_inc_zp
 
 save pydis_start, pydis_end
 

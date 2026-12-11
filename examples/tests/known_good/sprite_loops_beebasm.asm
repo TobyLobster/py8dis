@@ -33,8 +33,8 @@ lffff   = &ffff
 .sub_c2023
     ; On Entry:
     ;     l0071 and screen are inputs
-    ldx #0                                                            ; 2023: a2 00       ..
     ; Exclusive-OR 24 bytes from l20df onto (screen), a row at a time down the screen (640 bytes a character row)
+    ldx #0                                                            ; 2023: a2 00       ..
 .c2025
     ldy #0                                                            ; 2025: a0 00       ..
     lda l20df,x                                                       ; 2027: bd df 20    ..
@@ -61,8 +61,8 @@ lffff   = &ffff
 .sub_c2049
     ; On Entry:
     ;     l0071 and screen are inputs
-    ldx #0                                                            ; 2049: a2 00       ..
     ; Exclusive-OR 32 bytes from l20f7 onto (screen), 2 bytes across by 16 rows down the screen (640 bytes a character row)
+    ldx #0                                                            ; 2049: a2 00       ..
 .c204b
     ldy #0                                                            ; 204b: a0 00       ..
     lda l20f7,x                                                       ; 204d: bd f7 20    ..
@@ -94,8 +94,8 @@ lffff   = &ffff
 .sub_c2079
     ; On Entry:
     ;     l0071 and screen are inputs
-    ldx #0                                                            ; 2079: a2 00       ..
     ; OR 10 bytes from l2117 onto (screen) (every 8th byte)
+    ldx #0                                                            ; 2079: a2 00       ..
 .loop_c207b
     ldy #0                                                            ; 207b: a0 00       ..
     lda l2117,x                                                       ; 207d: bd 17 21    ..!
@@ -117,8 +117,8 @@ lffff   = &ffff
 .sub_c2095
     ; On Entry:
     ;     dst and dst+1 are inputs
-    ldy #&0f                                                          ; 2095: a0 0f       ..
     ; Exclusive-OR 16 bytes from (l2098) onto (dst)
+    ldy #&0f                                                          ; 2095: a0 0f       ..
 .loop_c2097
 l2098 = loop_c2097+1
 l2099 = loop_c2097+2
@@ -132,8 +132,8 @@ l2099 = loop_c2097+2
 .sub_c20a2
     ; On Entry:
     ;     dst, dst+1, src and src+1 are inputs
-    ldy #7                                                            ; 20a2: a0 07       ..
     ; Exclusive-OR 8 bytes from (src), shifted right 4 bits, onto (dst)
+    ldy #7                                                            ; 20a2: a0 07       ..
 .loop_c20a4
     lda (src),y                                                       ; 20a4: b1 72       .r
     lsr a                                                             ; 20a6: 4a          J
@@ -149,9 +149,9 @@ l2099 = loop_c2097+2
 .sub_c20b2
     ; On Entry:
     ;     dst and dst+1 are inputs
+    ; Exclusive-OR 8 bytes from l2131 (last byte first) onto (dst)
     ldx #0                                                            ; 20b2: a2 00       ..
     ldy #7                                                            ; 20b4: a0 07       ..
-    ; Exclusive-OR 8 bytes from l2131 (last byte first) onto (dst)
 .loop_c20b6
     lda l2131,x                                                       ; 20b6: bd 31 21    .1!
     eor (dst),y                                                       ; 20b9: 51 74       Qt
@@ -164,8 +164,8 @@ l2099 = loop_c2097+2
 .sub_c20c2
     ; On Entry:
     ;     dst, dst+1, src and src+1 are inputs
-    ldy #7                                                            ; 20c2: a0 07       ..
     ; Exclusive-OR 8 bytes from (src) onto (dst)
+    ldy #7                                                            ; 20c2: a0 07       ..
 .loop_c20c4
     lda (src),y                                                       ; 20c4: b1 72       .r
     beq c20cc                                                         ; 20c6: f0 04       ..
@@ -177,8 +177,8 @@ l2099 = loop_c2097+2
     rts                                                               ; 20cf: 60          `
 
 .sub_c20d0
-    ldx #&0f                                                          ; 20d0: a2 0f       ..
     ; Exclusive-OR 16 bytes from l2139 with l2121 into buffer
+    ldx #&0f                                                          ; 20d0: a2 0f       ..
 .loop_c20d2
     lda l2139,x                                                       ; 20d2: bd 39 21    .9!
     eor l2121,x                                                       ; 20d5: 5d 21 21    ]!!

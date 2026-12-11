@@ -2567,16 +2567,16 @@ unused28
     dfb $ea, $ea, $ea, $ea                                            ; 2e8a: ea ea ea... ... :1d8a[1]
 
 plot_starship
-    ldx #$0f                                                          ; 2e8e: a2 0f       ..  :1d8e[1]
     ; Exclusive-OR 16 bytes from user_defined_characters onto starship_top_screen_address
+    ldx #$0f                                                          ; 2e8e: a2 0f       ..  :1d8e[1]
 plot_starship_top_loop
     lda user_defined_characters,x                                     ; 2e90: bd 00 0c    ... :1d90[1]
     eor starship_top_screen_address,x                                 ; 2e93: 5d 38 6b    ]8k :1d93[1]
     sta starship_top_screen_address,x                                 ; 2e96: 9d 38 6b    .8k :1d96[1]
     dex                                                               ; 2e99: ca          .   :1d99[1]
     bpl plot_starship_top_loop                                        ; 2e9a: 10 f4       ..  :1d9a[1]
-    ldx #$0f                                                          ; 2e9c: a2 0f       ..  :1d9c[1]
     ; Exclusive-OR 16 bytes from user_defined_characters + 16 onto starship_bottom_screen_address
+    ldx #$0f                                                          ; 2e9c: a2 0f       ..  :1d9c[1]
 plot_starship_bottom_loop
     lda user_defined_characters + 16,x                                ; 2e9e: bd 10 0c    ... :1d9e[1]
     eor starship_bottom_screen_address,x                              ; 2ea1: 5d 78 6c    ]xl :1da1[1]
@@ -3892,8 +3892,8 @@ return20
     rts                                                               ; 3728: 60          `   :2628[1]
 
 invert_energy_text
-    ldy #$2f                                                          ; 3729: a0 2f       ./  :2629[1]
     ; Invert 48 bytes at energy_screen_address
+    ldy #$2f                                                          ; 3729: a0 2f       ./  :2629[1]
 invert_energy_text_loop
     lda energy_screen_address,y                                       ; 372b: b9 48 6e    .Hn :262b[1]
     eor #$ff                                                          ; 372e: 49 ff       I.  :262e[1]
@@ -5756,8 +5756,8 @@ skip_unplotting_scanners
     sta temp6                                                         ; 429f: 85 87       ..  :319f[1]
     lda #$59                                                          ; 42a1: a9 59       .Y  :31a1[1]
     sta temp0_high                                                    ; 42a3: 85 81       ..  :31a3[1]
+    ; Copy 512 bytes of memory from (temp5), 8 bytes across by 64 rows down the screen (320 bytes a character row) to (temp0_low), 8 bytes across by 64 rows down the screen (320 bytes a character row)
     ldx #8                                                            ; 42a5: a2 08       ..  :31a5[1]
-    ; Copy 64 bytes of memory
 plot_static_row_loop
     ldy #$3f                                                          ; 42a7: a0 3f       .?  :31a7[1]
 plot_static_column_loop
@@ -5826,11 +5826,11 @@ clear_long_range_scanner
     sta temp0_low                                                     ; 4307: 85 80       ..  :3207[1]
     lda #$59                                                          ; 4309: a9 59       .Y  :3209[1]
     sta temp0_high                                                    ; 430b: 85 81       ..  :320b[1]
+    ; Clear 512 bytes of memory at (temp0_low), 8 bytes across by 64 rows down the screen (320 bytes a character row)
     ldx #8                                                            ; 430d: a2 08       ..  :320d[1]
 clear_long_range_scanner_row_loop
     ldy #$3f                                                          ; 430f: a0 3f       .?  :320f[1]
     lda #0                                                            ; 4311: a9 00       ..  :3211[1]
-    ; Clear 64 bytes of memory from (temp0_low) onwards
 clear_long_range_scanner_column_loop
     sta (temp0_low),y                                                 ; 4313: 91 80       ..  :3213[1]   ; A=0
     dey                                                               ; 4315: 88          .   :3215[1]
@@ -6300,8 +6300,8 @@ initialise_starship_sprite
     asl                                                               ; 467e: 0a          .   :357e[1]
     asl                                                               ; 467f: 0a          .   :357f[1]
     tay                                                               ; 4680: a8          .   :3580[1]
-    ldx #0                                                            ; 4681: a2 00       ..  :3581[1]
     ; Copy 32 bytes of memory from starship_sprite_1+Y to user_defined_characters
+    ldx #0                                                            ; 4681: a2 00       ..  :3581[1]
 initialise_starship_sprite_loop
     lda starship_sprite_1,y                                           ; 4683: b9 60 2c    .`, :3583[1]
     sta user_defined_characters,x                                     ; 4686: 9d 00 0c    ... :3586[1]
@@ -7740,8 +7740,8 @@ score_is_zero
 
 higher_score
     stx temp7                                                         ; 5629: 86 88       ..  :4529[1]
-    ldx #$70                                                          ; 562b: a2 70       .p  :452b[1]
     ; Copy 112-N bytes of memory from high_score_table+N to high_score_table + 16+N, last byte first, N being temp7
+    ldx #$70                                                          ; 562b: a2 70       .p  :452b[1]
 move_records_down_a_slot_loop
     cpx temp7                                                         ; 562d: e4 88       ..  :452d[1]
     beq finished_moving_records                                       ; 562f: f0 0a       ..  :452f[1]
@@ -7787,8 +7787,8 @@ escape_not_pressed
     sta high_score_table + 1,x                                        ; 5673: 9d 36 43    .6C :4573[1]
     lda score_as_bcd + 2                                              ; 5676: ad 67 2d    .g- :4576[1]
     sta high_score_table,x                                            ; 5679: 9d 35 43    .5C :4579[1]
-    ldy #0                                                            ; 567c: a0 00       ..  :457c[1]
     ; Copy N bytes of memory from input_buffer to high_score_table + 3+X, N being y_pixels
+    ldy #0                                                            ; 567c: a0 00       ..  :457c[1]
 copy_name_loop
     cpy y_pixels                                                      ; 567e: c4 7b       .{  :457e[1]
     beq pad_name_loop                                                 ; 5680: f0 0a       ..  :4580[1]
@@ -7945,10 +7945,10 @@ start
     sta temp0_low                                                     ; 58b4: 85 80       ..  :47b4[1]
     lda star_table_address_high                                       ; 58b6: ad 4a 0e    .J. :47b6[1]
     sta temp0_high                                                    ; 58b9: 85 81       ..  :47b9[1]
-    ldy #0                                                            ; 58bb: a0 00       ..  :47bb[1]
-    ldx #0                                                            ; 58bd: a2 00       ..  :47bd[1]
     ; Set 256 bytes of memory at (temp0_low) (every 2nd byte) to 128
     ; Copy 256 bytes of memory from initial_star_positions to (temp0_low)+1 (every 2nd byte)
+    ldy #0                                                            ; 58bb: a0 00       ..  :47bb[1]
+    ldx #0                                                            ; 58bd: a2 00       ..  :47bd[1]
 initialise_stars_loop
     lda #$80                                                          ; 58bf: a9 80       ..  :47bf[1]
     sta (temp0_low),y                                                 ; 58c1: 91 80       ..  :47c1[1]

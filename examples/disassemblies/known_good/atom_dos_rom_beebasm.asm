@@ -98,6 +98,7 @@ l200e               = &200e
 l200f               = &200f
 l2010               = &2010
 l20f8               = &20f8
+l2100               = &2100
 l2101               = &2101
 l2102               = &2102
 l2103               = &2103
@@ -274,8 +275,8 @@ OSWRCH  = &fff4
     ; On Entry:
     ;     l009a and l009a+1 are inputs
     lda #&20 ; ' '                                                    ; e075: a9 20       .
+    ; Set 7 bytes of memory at l00a5 to 32
     ldy #6                                                            ; e077: a0 06       ..
-    ; Set 7 bytes of memory from l00a5 onwards to 32
 ; &e079 referenced 1 time by &e07d
 .loop_ce079
     sta l00a5,y                                                       ; e079: 99 a5 00    ...            ; A=&20
@@ -1412,8 +1413,8 @@ OSWRCH  = &fff4
     bcs loop_ce66c                                                    ; e67d: b0 ed       ..
 ; &e67f referenced 2 times by &e643, &e66e
 .ce67f
-    ldx #0                                                            ; e67f: a2 00       ..
     ; Copy 8 bytes of memory from l00a5 to l2008+Y
+    ldx #0                                                            ; e67f: a2 00       ..
 ; &e681 referenced 1 time by &e68a
 .loop_ce681
     lda l00a5,x                                                       ; e681: b5 a5       ..
@@ -1422,7 +1423,7 @@ OSWRCH  = &fff4
     inx                                                               ; e687: e8          .
     cpx #8                                                            ; e688: e0 08       ..
     bne loop_ce681                                                    ; e68a: d0 f5       ..
-    ; Copy 8 bytes of memory from l009c to l2200+Y
+    ; Copy 8 bytes of memory from l009c to l2100+Y
 ; &e68c referenced 1 time by &e693
 .loop_ce68c
     lda l009b,x                                                       ; e68c: b5 9b       ..
@@ -1625,6 +1626,7 @@ le6fa = le6f9+1
     ldy #&12                                                          ; e796: a0 12       ..
 ; &e798 referenced 1 time by &e794
 .ce798
+    ; Copy 11 bytes of memory from return_15+Y to nmi_transfer_byte
     ldx #&0b                                                          ; e798: a2 0b       ..
 ; &e79a referenced 1 time by &e7a1
 .loop_ce79a
@@ -1786,6 +1788,7 @@ le6fa = le6f9+1
     lda l00f7                                                         ; e83f: a5 f7       ..
     sta l00ca                                                         ; e841: 85 ca       ..
     inc l00ec                                                         ; e843: e6 ec       ..
+.return_15
     rts                                                               ; e845: 60          `
 
 ; &e846 referenced 1 time by &e4b2
@@ -1989,6 +1992,7 @@ le6fa = le6f9+1
     ; On Entry:
     ;     Y is an input
     ldx #7                                                            ; e915: a2 07       ..
+    ; Copy 7 bytes of memory from l2200+Y (every 2nd byte) to l00a5
 ; &e917 referenced 1 time by &e91f
 .loop_ce917
     lda l220c,y                                                       ; e917: b9 0c 22    .."
@@ -2054,9 +2058,9 @@ le95a = ce959+1
 
 ; &e971 referenced 1 time by &e96a
 .ce971
+    ; Clear 8 bytes of memory at l009c
     lda #0                                                            ; e971: a9 00       ..
     ldx #8                                                            ; e973: a2 08       ..
-    ; Clear 8 bytes of memory from l009c onwards
 ; &e975 referenced 1 time by &e978
 .loop_ce975
     sta l009b,x                                                       ; e975: 95 9b       ..             ; A=0
@@ -2137,7 +2141,7 @@ le98b = ce98a+1
 ; &e9dc referenced 1 time by &e9ed
 .loop_ce9dc
     lda l2008,x                                                       ; e9dc: bd 08 20    ..
-    sta l2200,y                                                       ; e9df: 99 00 22    .."
+    sta l2201 - 1,y                                                   ; e9df: 99 00 22    .."
     iny                                                               ; e9e2: c8          .
     lda l2108,x                                                       ; e9e3: bd 08 21    ..!
     sta l2200,y                                                       ; e9e6: 99 00 22    .."
@@ -3057,9 +3061,9 @@ le98b = ce98a+1
 
 ; &eeaa referenced 1 time by &ee6d
 .ceeaa
+    ; Set 1024 bytes of memory at l0400 to 32
     lda #&20 ; ' '                                                    ; eeaa: a9 20       .
     ldy #0                                                            ; eeac: a0 00       ..
-    ; Set 1024 bytes of memory from l0400 onwards to 32
 ; &eeae referenced 1 time by &eebb
 .loop_ceeae
     sta l0400,y                                                       ; eeae: 99 00 04    ...            ; A=&20
@@ -3275,6 +3279,7 @@ le98b = ce98a+1
     assert &eca0 == dos_star
     assert &fe94 == kernel_rdch
     assert &fe52 == kernel_wrch
+    assert &2200 == l2201 - 1
     assert &0200 == lodvec - 12
     assert &f2 == nmi_transfer_byte
     assert &ed22 == vdu_rdch
@@ -3917,6 +3922,7 @@ save pydis_start, pydis_end
 ;     l200f
 ;     l2010
 ;     l20f8
+;     l2100
 ;     l2101
 ;     l2102
 ;     l2103
@@ -4024,6 +4030,7 @@ save pydis_start, pydis_end
 ;     return_12
 ;     return_13
 ;     return_14
+;     return_15
 ;     return_2
 ;     return_3
 ;     return_4

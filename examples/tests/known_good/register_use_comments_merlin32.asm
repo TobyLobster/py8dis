@@ -46,7 +46,7 @@ sub_c2013
 sub_c2025
     ldy #0                                                            ; 2025: a0 00       ..
     tya                                                               ; 2027: 98          .   ; A=0
-    ; Clear 16 bytes of memory from table1 onwards
+    ; Clear 16 bytes of memory at table1
 ; $2028 referenced 1 time by $202e
 loop_c2028
     sta table1,y                                                      ; 2028: 99 59 20    .Y  ; A=0
@@ -57,9 +57,9 @@ loop_c2028
 
 ; $2031 referenced 1 time by $2006
 sub_c2031
+    ; Set 8 bytes of memory at table2 to 255
     lda #$ff                                                          ; 2031: a9 ff       ..
     ldx #7                                                            ; 2033: a2 07       ..
-    ; Set 8 bytes of memory from table2 onwards to 255
 ; $2035 referenced 1 time by $2039
 loop_c2035
     sta table2,x                                                      ; 2035: 9d 69 20    .i  ; A=$ff
@@ -69,9 +69,9 @@ loop_c2035
 
 ; $203c referenced 1 time by $2009
 sub_c203c
+    ; Clear 4 bytes of memory at table3 + 1
     lda #0                                                            ; 203c: a9 00       ..
     ldy #4                                                            ; 203e: a0 04       ..
-    ; Clear 4 bytes of memory from table3 + 1 onwards
 ; $2040 referenced 1 time by $2044
 loop_c2040
     sta table3,y                                                      ; 2040: 99 71 20    .q  ; A=0
@@ -85,7 +85,7 @@ sub_c2047
     ;     l0074 and l0074+1 are inputs
     lda #0                                                            ; 2047: a9 00       ..
     tay                                                               ; 2049: a8          .   ; Y=0 ; Technically not needed, given the existing callers
-    ; Clear 256 bytes of memory from (l0074) onwards
+    ; Clear 256 bytes of memory at (l0074)
 ; $204a referenced 1 time by $204d
 loop_c204a
     sta (l0074),y                                                     ; 204a: 91 74       .t  ; A=0

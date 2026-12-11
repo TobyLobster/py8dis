@@ -736,8 +736,8 @@ OSCLI   = &fff7
     sta int_workspace_stack_low-1                                     ; c2fb: 85 15       ..
     sta l0013                                                         ; c2fd: 85 13       ..
     sta int_workspace_stack_low-2                                     ; c2ff: 85 14       ..  ; A=0
+    ; Clear 52 bytes of memory at l038d
     ldx #&34 ; '4'                                                    ; c301: a2 34       .4
-    ; Clear 52 bytes of memory from l038d onwards
 ; &c303 referenced 1 time by &c307
 .loop_cc303
     sta l038d - 1,x                                                   ; c303: 9d 8c 03    ... ; A=0
@@ -933,8 +933,8 @@ OSCLI   = &fff7
     jmp next_statement_no_check                                       ; c40c: 4c 5b c5    L[.
 
 .statement_os_command
-    ldx #0                                                            ; c40f: a2 00       ..
     ; Copy bytes of memory from (parsing_ptr_low)+Y to input_buffer, up to and including the first &0d
+    ldx #0                                                            ; c40f: a2 00       ..
 ; &c411 referenced 1 time by &c41c
 .loop_cc411
     lda (parsing_ptr_low),y                                           ; c411: b1 05       ..
@@ -2684,8 +2684,8 @@ lcd10 = sub_ccd0f+1
     jsr sub_cceae                                                     ; cd5f: 20 ae ce     ..
     ldy #&54 ; 'T'                                                    ; cd62: a0 54       .T
     jsr sub_cc3cd                                                     ; cd64: 20 cd c3     ..
-    ldy #&ff                                                          ; cd67: a0 ff       ..
     ; Copy bytes of memory from (l0052) to (l0054), up to and including the first &0d
+    ldy #&ff                                                          ; cd67: a0 ff       ..
 ; &cd69 referenced 1 time by &cd70
 .loop_ccd69
     iny                                                               ; cd69: c8          .
@@ -2894,8 +2894,8 @@ lcdf6 = ccdf5+1
     sta (l0058),y                                                     ; ce6f: 91 58       .X
     sec                                                               ; ce71: 38          8
     jsr sub_ccea2                                                     ; ce72: 20 a2 ce     ..
-    ldy #&ff                                                          ; ce75: a0 ff       ..
     ; Copy bytes of memory from (l0056) to (l0058), up to and including the first &0d
+    ldy #&ff                                                          ; ce75: a0 ff       ..
 ; &ce77 referenced 1 time by &ce7e
 .loop_cce77
     iny                                                               ; ce77: c8          .

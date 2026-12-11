@@ -233,9 +233,9 @@ section pydis, org = &8000, filename = "lisp406_baron"
     sta LSBUFF                                     ; 8086: 85 8c       ..  ; Fudge first reads
     lda #&0d                                       ; 8088: a9 0d       ..
     sta LSCHAR                                     ; 808a: 8d 30 04    .0.
+    ; Set 4 bytes of memory at GENCNT to 48
     ldx #3                                         ; 808d: a2 03       ..
     lda #'0'                                       ; 808f: a9 30       .0
-    ; Set 4 bytes of memory from GENCNT onwards to 48
 .LOOP5
     sta GENCNT,x                                   ; 8091: 9d 34 04    .4. ; A=&30
     dex                                            ; 8094: ca          .
@@ -688,10 +688,10 @@ section pydis, org = &8000, filename = "lisp406_baron"
     lda (SP),y                                     ; 8374: b1 7e       .~
     pha                                            ; 8376: 48          H
     dey                                            ; 8377: 88          .
-    ; Copy Y bytes of memory to TVSEXT
+    ; Copy Y bytes of memory from (SP)+1 to TVSEXT
 .MORSP
     lda (SP),y                                     ; 8378: b1 7e       .~  ; Copy back TVS
-    sta TVSEXT - 1,y                               ; 837a: 99 32 00    .2. ; WSA, WSB and WSC
+    sta BINDER,y                                   ; 837a: 99 32 00    .2. ; WSA, WSB and WSC
     dey                                            ; 837d: 88          .
     bne MORSP                                      ; 837e: d0 f8       ..
     sec                                            ; 8380: 38          8   ; Add TVSEXT + 2 to stack
@@ -767,7 +767,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     sta (SP),y                                     ; 83d8: 91 7e       .~
     dey                                            ; 83da: 88          .
     dey                                            ; 83db: 88          .
-    ; Copy Y+1 bytes of memory from BINDER
+    ; Copy Y+1 bytes of memory from BINDER to (SP)
 .PILE
     lda BINDER,y                                   ; 83dc: b9 32 00    .2.
     sta (SP),y                                     ; 83df: 91 7e       .~
@@ -958,6 +958,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     stx GCNO+1                                     ; 84d0: 86 01       ..
     stx ERRCNT                                     ; 84d2: 86 0d       ..  ; Zero error count
     stx ERRCNT+1                                   ; 84d4: 86 0e       ..  ; X=0
+    ; Clear 17 bytes of memory at TVS
     ldy #&10                                       ; 84d6: a0 10       ..  ; Clear TVS etc.
 .ZLP
     stx TVS,y                                      ; 84d8: 96 30       .0  ; X=0
@@ -1493,10 +1494,10 @@ section pydis, org = &8000, filename = "lisp406_baron"
     sta ARG                                        ; 8810: 85 30       .0
     lda POINT+1                                    ; 8812: a5 7b       .{
     sta ARG+1                                      ; 8814: 85 31       .1
-    ; Copy 4 bytes of memory from WSA
+    ; Copy 4 bytes of memory from WSA to (ARG)+1
     ldy #4                                         ; 8816: a0 04       ..
 .MORODD
-    lda WSA - 1,y                                  ; 8818: b9 33 00    .3.
+    lda TVSEXT,y                                   ; 8818: b9 33 00    .3.
     sta (ARG),y                                    ; 881b: 91 30       .0
     dey                                            ; 881d: 88          .
     bne MORODD                                     ; 881e: d0 f8       ..
@@ -2274,8 +2275,8 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; On Entry:
     ;     ACL, ACL+1, HANDLE and NIND are inputs
     ldx #5                                         ; 8c57: a2 05       ..
+    ; Clear 6 bytes of memory at NBUFF
     lda #0                                         ; 8c59: a9 00       ..
-    ; Clear 6 bytes of memory from NBUFF onwards
 .CLDIV
     sta NBUFF,x                                    ; 8c5b: 95 14       ..  ; A=0
     dex                                            ; 8c5d: ca          .
@@ -2606,7 +2607,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; **** CONS
 .CONS
     jsr ALPAIR                                     ; 8e1e: 20 53 84     S.
-    ; Copy 4 bytes of memory from ARGA
+    ; Copy 4 bytes of memory from ARGA to (POINT)+1
     ldy #4                                         ; 8e21: a0 04       ..
 .CONSLP
     lda ARGA - 1,y                                 ; 8e23: b9 39 00    .9.
@@ -4409,8 +4410,8 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; **** Zero GC time
 .GCTIMZ
     lda #0                                         ; 98d6: a9 00       ..
+    ; Clear 5 bytes of memory at GCTIME
     ldx #4                                         ; 98d8: a2 04       ..
-    ; Clear 5 bytes of memory from GCTIME onwards
 .MGCTIM
     sta GCTIME,x                                   ; 98da: 9d 20 04    . . ; A=0
     dex                                            ; 98dd: ca          .
@@ -4462,11 +4463,11 @@ section pydis, org = &8000, filename = "lisp406_baron"
     ; **** CLOCK
 .CLOCK
     jsr TIMER                                      ; 9911: 20 e0 98     .. ; Time in TIMEW
-    ldx #5                                         ; 9914: a2 05       ..
-    ldy #0                                         ; 9916: a0 00       ..
     ; Clear 6 bytes of memory at REM40
     ; Clear 6 bytes of memory at AUX40
     ; Copy 6 bytes of memory from TIMEW to ACL40
+    ldx #5                                         ; 9914: a2 05       ..
+    ldy #0                                         ; 9916: a0 00       ..
 .MCLK1
     tya                                            ; 9918: 98          .   ; A=0
     sta REM40,x                                    ; 9919: 9d 07 04    ... ; Zero remainder
@@ -5545,10 +5546,10 @@ DWARF=NERRC-1
     jmp POP                                        ; 9f92: 4c 3a 83    L:. ; And back to NERRC
 
 .ERCN
-    ldy #0                                         ; 9f95: a0 00       ..
-    ldx #1                                         ; 9f97: a2 01       ..
     ; Copy 2 bytes of memory from ERRCNT to ACL
     ; Clear 2 bytes of memory at ERRCNT
+    ldy #0                                         ; 9f95: a0 00       ..
+    ldx #1                                         ; 9f97: a2 01       ..
 .ERCND
     lda ERRCNT,x                                   ; 9f99: b5 0d       ..
     sta ACL,x                                      ; 9f9b: 95 72       .r
@@ -8814,10 +8815,8 @@ MOVE_OFFSET = HILISP-LISVAL
     assert (TVS+1) = &31
     assert (TVS+10) = &3a
     assert (TVS-1) = &2f
-    assert (TVSEXT - 1) = &32
     assert (VALOFF) = &0d
     assert (WRMOFF) = &72
-    assert (WSA - 1) = &33
     assert (XTNDL) = &74
 
 endsection

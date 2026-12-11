@@ -125,7 +125,6 @@ plot_vector equ $03fe
 
 ; User memory ($2800-$7fff)
 l2901   equ $2901
-l7fe0   equ $7fe0
 
 ; Screen memory ($8000-$97ff)
 l8000   equ $8000
@@ -958,8 +957,8 @@ cf554
     sta l005b                                                         ; f56e: 85 5b       .[
     ldx #0                                                            ; f570: a2 00       ..
     stx workspace_stack_pointer                                       ; f572: 86 04       ..
-    ldx #3                                                            ; f574: a2 03       ..
     ; Copy 4 bytes of memory from l03c1 to l0052
+    ldx #3                                                            ; f574: a2 03       ..
 ; $f576 referenced 1 time by $f57c
 loop_cf576
     lda l03c1,x                                                       ; f576: bd c1 03    ...
@@ -985,8 +984,8 @@ loop_cf586
     bpl loop_cf586                                                    ; f595: 10 ef       ..
 ; $f597 referenced 1 time by $f582
 cf597
-    ldx #3                                                            ; f597: a2 03       ..
     ; Copy 4 bytes of memory from l005a to l03c1
+    ldx #3                                                            ; f597: a2 03       ..
 ; $f599 referenced 1 time by $f59f
 loop_cf599
     lda l005a,x                                                       ; f599: b5 5a       .Z
@@ -1201,8 +1200,9 @@ cf6ab
 
 ; $f6c2 referenced 1 time by $f682
 cf6c2
+    ; Set Y bytes of memory at l8001 to 64
+    ; Set Y bytes of memory at l8101 to 64
     lda #$40 ; '@'                                                    ; f6c2: a9 40       .@
-    ; Set Y bytes of memory from l8001 onwards, and Y bytes from l8101 onwards to 64
 ; $f6c4 referenced 1 time by $f6cb
 loop_cf6c4
     sta l8001 - 1,y                                                   ; f6c4: 99 00 80    ... ; A=$40
@@ -2101,8 +2101,8 @@ kernel_save
     jsr sub_cfb7a                                                     ; faf2: 20 7a fb     z.
     plp                                                               ; faf5: 28          (
     beq cfa86                                                         ; faf6: f0 8e       ..
-    ldx #4                                                            ; faf8: a2 04       ..
     ; Copy 4 bytes of memory from l00cf to l00d3
+    ldx #4                                                            ; faf8: a2 04       ..
 ; $fafa referenced 1 time by $faff
 loop_cfafa
     lda l00ce,x                                                       ; fafa: b5 ce       ..
@@ -2660,8 +2660,8 @@ wrch_clear_screen
     sty cursor_mask                                                   ; fd6b: 84 e1       ..
     ldy #0                                                            ; fd6d: a0 00       ..
     sty ppi_port_a                                                    ; fd6f: 8c 00 b0    ... ; Select text mode
+    ; Set 512 bytes of memory at l8000 to 32
     lda #$20 ; ' '                                                    ; fd72: a9 20       .
-    ; Set 512 bytes of memory from l8000 onwards to 32
 ; $fd74 referenced 1 time by $fd7b
 loop_cfd74
     sta l8000,y                                                       ; fd74: 99 00 80    ... ; A=$20
@@ -2780,8 +2780,8 @@ cfe08
     ; Copy 224 bytes of memory from l8020 to l8000
 ; $fe0d referenced 1 time by $fe14
 loop_cfe0d
-    lda l8000,y                                                       ; fe0d: b9 00 80    ...
-    sta l7fe0,y                                                       ; fe10: 99 e0 7f    ...
+    lda l8020 - 32,y                                                  ; fe0d: b9 00 80    ...
+    sta l8000 - 32,y                                                  ; fe10: 99 e0 7f    ...
     iny                                                               ; fe13: c8          .
     bne loop_cfe0d                                                    ; fe14: d0 f7       ..
     jsr wait_for_flyback_or_now                                       ; fe16: 20 6b fe     k. ; Wait for the field flyback, unless it's under way
@@ -2792,9 +2792,9 @@ loop_cfe19
     sta l80e0,y                                                       ; fe1c: 99 e0 80    ...
     iny                                                               ; fe1f: c8          .
     bne loop_cfe19                                                    ; fe20: d0 f7       ..
+    ; Set 32 bytes of memory at (screen_line_address) to 32
     ldy #$1f                                                          ; fe22: a0 1f       ..
     lda #$20 ; ' '                                                    ; fe24: a9 20       .
-    ; Set 32 bytes of memory from (screen_line_address) onwards to 32
 ; $fe26 referenced 1 time by $fe29
 loop_cfe26
     sta (screen_line_address),y                                       ; fe26: 91 de       ..  ; A=$20
@@ -3082,8 +3082,8 @@ loop_cff41
     stx nomon_flag                                                    ; ff4d: 86 ea       ..
     stx cursor_mask                                                   ; ff4f: 86 e1       ..
     stx lock_flag                                                     ; ff51: 86 e7       ..
+    ; Set 52 bytes of memory at l02eb to 255
     ldx #$33 ; '3'                                                    ; ff53: a2 33       .3
-    ; Set 52 bytes of memory from l02eb onwards to 255
 ; $ff55 referenced 1 time by $ff59
 loop_cff55
     sta l02eb,x                                                       ; ff55: 9d eb 02    ... ; A=$ff
@@ -3318,7 +3318,9 @@ pydis_end
     err kernel_save - $fae5
     err kernel_wrch - $fe52
     err l00d4 - 1 - $d3
+    err l8000 - 32 - $7fe0
     err l8001 - 1 - $8000
+    err l8020 - 32 - $8000
     err l8101 - 1 - $8100
     err la000 - $a000
     err lc278 - $c278
@@ -3640,7 +3642,6 @@ pydis_end
 ;     l03c2:                        1
 ;     l03c3:                        1
 ;     l03c4:                        1
-;     l7fe0:                        1
 ;     l80e0:                        1
 ;     lc2b2:                        1
 ;     lc2b6:                        1
@@ -3988,7 +3989,6 @@ pydis_end
 ;     l03c3
 ;     l03c4
 ;     l2901
-;     l7fe0
 ;     l8000
 ;     l8001
 ;     l8020

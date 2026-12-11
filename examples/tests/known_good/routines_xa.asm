@@ -296,7 +296,6 @@ fill_bytes
     //     X: $10
     //     dst and dst+1 are inputs
     // Set X bytes at the address in dst to A
-    // Set 16 bytes of memory to 32
     ldy #0                                                            // 212f: a0 00       ..
 loop_c2131
     sta (dst),y                                                       // 2131: 91 8a       ..  // A=$20
