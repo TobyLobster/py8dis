@@ -7277,17 +7277,18 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         address of the data it points to (see data_ptr()), with a comment
         before the table, and the loads get a comment, e.g. 'Set ptr to the
         address at table+X' (as do loads from tables _find_pointer_tables()
-        marked)."""
+        marked, from tables not marked, e.g. in memory the program fills,
+        and into addresses the code jumps to: 'jmp (vector)', or the operand
+        of a JMP or JSR the code changes)."""
         import commands
         memory_binary = session.current().memory.binary
         hex = config.get_assembler().hex
-        pointers = self._pointer_places()
-        if not pointers:
-            return
+        pointers, addresses = self._pointer_places()
         for run in self.straight_runs():
+            paired = set()
             for i, binary_addr in enumerate(run):
                 store = self._plain_store(binary_addr)
-                if store is None or store[0] not in pointers:
+                if store is None or binary_addr in paired:
                     continue
                 low, low_reg = store
                 k = self._paired_store(run, i, (low + 1) & 0xffff)
@@ -7299,9 +7300,24 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                     continue
                 lo_table, hi_table, reg, values = loads
                 first_load = min(self._last_change(run, i, low_reg), self._last_change(run, k, high_reg))
-                if (lo_table, hi_table) in self.pointer_tables_marked:
-                    # (Another load from a table that's marked already)
-                    self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg)
+                paired.update((binary_addr, run[k]))
+                if self._copies_more(run, i, low, lo_table, hi_table, reg):
+                    # (Part of a copy of more bytes, e.g. two vectors
+                    # one after another, or a number of 24 bits: not one
+                    # address)
+                    continue
+                if low not in pointers and low not in addresses:
+                    # (Not a pointer the code uses, as far as it shows: a
+                    # word from a table of words is still one, 'Set l0082 to
+                    # the 16-bit value at l0979+Y')
+                    if hi_table == (lo_table + 1) & 0xffff:
+                        self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg, "16-bit value", run[k])
+                    continue
+                if (lo_table, hi_table) in self.pointer_tables_marked or low not in pointers:
+                    # (Another load from a table that's marked already; or
+                    # into an address the code jumps to, whose table isn't
+                    # marked here: see find_jump_tables())
+                    self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg, high_store=run[k])
                     continue
                 entries = None
                 if values is not None and len(values) <= self.MAX_JUMP_TABLE_ENTRIES:
@@ -7316,6 +7332,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                     possible = self.known_before(run, first_load)[reg].possible
                     inferred = self._inferred_pointer_entries(lo_table, hi_table, possible, (run[first_load], run[max(self._last_change(run, i, low_reg), self._last_change(run, k, high_reg))]))
                     if inferred is None:
+                        # (Not marked, e.g. a table in memory the program
+                        # fills: the load is still commented)
+                        self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg, high_store=run[k])
                         continue
                     entries, skipped = inferred
                 for (lo_runtime, _), (hi_runtime, _) in entries:
@@ -7331,7 +7350,24 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                 what = "a table of {0} {1} (loaded at {2}{3})".format(n, "pointer" if n == 1 else "pointers", where, how)
                 self._comment_address_table(entries, what, "table of pointers")
                 self.pointer_tables_marked.add((lo_table, hi_table))
-                self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg)
+                self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg, high_store=run[k])
+
+    def _copies_more(self, run, i, low, lo_table, hi_table, reg):
+        """Whether the store at run[i] of an entry of a table of words into
+        'low' (see _find_loaded_pointer_tables()) is part of a copy of more
+        bytes: the byte before or after the two also stored in the run, from
+        the byte before or after them in the table, indexed by the same
+        register."""
+        if hi_table != (lo_table + 1) & 0xffff:
+            return False
+        for address, table in (((low - 1) & 0xffff, (lo_table - 1) & 0xffff), ((low + 2) & 0xffff, (lo_table + 2) & 0xffff)):
+            k = self._paired_store(run, i, address)
+            if k is None:
+                continue
+            j = self._last_change(run, k, self._plain_store(run[k])[1])
+            if j is not None and self._table_load(run, j) == (table, reg):
+                return True
+        return False
 
     def _pointer_places(self):
         """The runtime addresses of the low bytes of the pointers the code
@@ -7339,10 +7375,13 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         (ptr),y', 'sta (ptr,x)', 'lda (ptr)'), and the operands of absolute
         instructions other than JMP and JSR, if the code changes them (see
         is_operand_modified()); but not those the code also jumps through
-        ('jmp (ptr)')."""
+        ('jmp (ptr)'); and as a second set, the addresses the code jumps to
+        ('jmp (vector)', and the operands of JMPs and JSRs the code
+        changes)."""
         memory_binary = session.current().memory.binary
         result = set()
         jumped_through = set()
+        jumps = set()
         indirect = (self.mode_indirect_indexed, self.mode_indexed_indirect, self.mode_indirect_zp)
         for run in self.straight_runs():
             for binary_addr in run:
@@ -7351,11 +7390,12 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                     result.add(memory_binary[binary_addr + 1])
                 elif c.mnemonic.lower() == "jmp" and c.operand_length == 2 and "(" in c.instruction_template:
                     jumped_through.add(memorymanager.get_u16_binary(binary_addr + 1))
-                elif c.operand_length == 2 and c.mnemonic.lower() not in ("jmp", "jsr") and self.is_operand_modified(binary_addr, 2):
-                    result.add((movemanager.b2r(BinaryAddr(binary_addr)) + 1) & 0xffff)
+                elif c.operand_length == 2 and self.is_operand_modified(binary_addr, 2):
+                    operand = (movemanager.b2r(BinaryAddr(binary_addr)) + 1) & 0xffff
+                    (jumps if c.mnemonic.lower() in ("jmp", "jsr") else result).add(operand)
         # (Not one the code also jumps through, which could hold the address
         # of code: see find_jump_tables())
-        return result - jumped_through
+        return result - jumped_through, jumped_through | jumps
 
     def _plain_store(self, binary_addr):
         """If the instruction at binary_addr stores A, X or Y at a zero page
@@ -7464,19 +7504,28 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                 return None
         return (entries, skipped) if len(entries) >= self.MIN_INFERRED_POINTERS else None
 
-    def _comment_pointer_load(self, first_load, store, lo_table, hi_table, reg):
+    def _comment_pointer_load(self, first_load, store, lo_table, hi_table, reg, what="address", high_store=None):
         """Comment the loads of an entry of a table of pointers into a pointer
         (see _find_loaded_pointer_tables()), before the first: 'Set ptr to
         the address at table+X' for a table of words, or 'Set ptr to the
-        address at lo+X (low byte) and hi+X (high byte)'."""
+        address at lo+X (low byte) and hi+X (high byte)' ('what' in place of
+        'address', e.g. '16-bit value')."""
         c = classification.get_classification(store)
         pointer = classification.get_address8(BinaryAddr(store + 1)) if c.operand_length == 1 else classification.get_address16(BinaryAddr(store + 1))
+        if high_store is not None:
+            # (Its two bytes named as one, e.g. 'ptr' for 'ptr_low' and
+            # 'ptr_high', see arith6502._name())
+            low_byte = self._byte(store, c)
+            high_byte = self._byte(high_store, classification.get_classification(high_store))
+            if low_byte is not None and high_byte is not None:
+                names, _ = arith6502._names([[low_byte, high_byte]], [low_byte, high_byte])
+                pointer = names[0]
         lo = disassembly.get_label(memorymanager.RuntimeAddr(lo_table), BinaryAddr(first_load), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
         if hi_table == (lo_table + 1) & 0xffff:
-            text = utils.LazyString("Set %s to the address at %s+%s", pointer, lo, reg.upper())
+            text = utils.LazyString("Set %s to the %s at %s+%s", pointer, what, lo, reg.upper())
         else:
             hi = disassembly.get_label(memorymanager.RuntimeAddr(hi_table), BinaryAddr(first_load), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-            text = utils.LazyString("Set %s to the address at %s+%s (low byte) and %s+%s (high byte)", pointer, lo, reg.upper(), hi, reg.upper())
+            text = utils.LazyString("Set %s to the %s at %s+%s (low byte) and %s+%s (high byte)", pointer, what, lo, reg.upper(), hi, reg.upper())
         disassembly.comment_binary(BinaryAddr(first_load), text, word_wrap=True, indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
     # How a data table is used, by mnemonic: those that write memory, and

@@ -1448,6 +1448,8 @@ sub_c17b5
     ; On Entry:
     ;     usr_address, usr_address+1 and usr_jmp are inputs
     ldx usr_jmp                                                       ; 17b5: a6 00       ..
+    ; Set basic_int_to_float_vector to the address at spriteimg1+X (low byte) and
+    ; spriteimg2+X (high byte)
     lda spriteimg1,x                                                  ; 17b7: bd ba 02    ...
     sta basic_int_to_float_vector                                     ; 17ba: 85 05       ..
     lda spriteimg2,x                                                  ; 17bc: bd c2 02    .B.
@@ -1675,6 +1677,7 @@ c18ea
     and #3                                                            ; 1901: 29 03       ).
     asl                                                               ; 1903: 0a          .
     tay                                                               ; 1904: a8          .
+    ; Set spritex to the 16-bit value at l1c5d+Y
     lda l1c5d,y                                                       ; 1905: b9 5d 1c    .].
     sta spritex                                                       ; 1908: 8d a2 02    ...
     lda l1c5e,y                                                       ; 190b: b9 5e 1c    ...

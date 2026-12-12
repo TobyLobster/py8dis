@@ -4162,6 +4162,7 @@ lc4ab = lc4aa+1
 ; &d21e referenced 1 time by &d21a
 .cd21e
     stx l00de                                                         ; d21e: 86 de       ..
+    ; Set l035d to the address at lc4aa+X
     lda lc4aa,x                                                       ; d220: bd aa c4    ...
     sta l035d                                                         ; d223: 8d 5d 03    .].
     lda lc4ab,x                                                       ; d226: bd ab c4    ...
@@ -4233,6 +4234,7 @@ lc4ab = lc4aa+1
     inx                                                               ; d28f: e8          .
 ; &d290 referenced 1 time by &d28d
 .cd290
+    ; Set l0332 to the address at lc4ae+X (low byte) and lc4b2+X (high byte)
     lda lc4ae,x                                                       ; d290: bd ae c4    ...
     sta l0332                                                         ; d293: 8d 32 03    .2.
     lda lc4b2,x                                                       ; d296: bd b2 c4    ...
@@ -7907,6 +7909,7 @@ lc4ab = lc4aa+1
     ;     Y: &e46f -> &e472 lda
     ;     Y: &e4cb -> &e4cf sta
     ;     V: &e46f -> &e474 bvs
+    ; Set l00fa to the address at le43e+X (low byte) and le435+X (high byte)
     lda le43e,x                                                       ; e450: bd 3e e4    .>.
     sta l00fa                                                         ; e453: 85 fa       ..
     lda le435,x                                                       ; e455: bd 35 e4    .5.
@@ -8576,6 +8579,7 @@ le5b4 = le5b3+1
     bvs ce7bc                                                         ; e7a0: 70 1a       p.
 ; &e7a2 referenced 1 time by &e799
 .ce7a2
+    ; Set l00fa to the address at le5b3+Y
     lda le5b4,y                                                       ; e7a2: b9 b4 e5    ...
     sta l00fb                                                         ; e7a5: 85 fb       ..
     lda le5b3,y                                                       ; e7a7: b9 b3 e5    ...

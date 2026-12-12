@@ -29,6 +29,7 @@ sub_c2010
     lda l0070                                                         ; 2010: a5 70       .p
     and #2                                                            ; 2012: 29 02       ).
     tax                                                               ; 2014: aa          .
+    ; Set l0400 to the address at l202d+X
     lda l202d,x                                                       ; 2015: bd 2d 20    .-
     sta l0400                                                         ; 2018: 8d 00 04    ...
     lda l202e,x                                                       ; 201b: bd 2e 20    ..
@@ -66,6 +67,7 @@ sub_c203b
     lda l0072                                                         ; 203b: a5 72       .r
     and #2                                                            ; 203d: 29 02       ).
     tax                                                               ; 203f: aa          .
+    ; Set l0080 to the address at l2055+X
     lda l2055,x                                                       ; 2040: bd 55 20    .U
     sta l0080                                                         ; 2043: 85 80       ..
     lda l2056,x                                                       ; 2045: bd 56 20    .V

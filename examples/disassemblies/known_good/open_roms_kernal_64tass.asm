@@ -2356,6 +2356,7 @@ ceff9
     bcs ceff3                                                         ; efff: b0 f2       ..
     ldy #0                                                            ; f001: a0 00       ..
     lda (tape_buffer_ptr),y                                           ; f003: b1 b2       ..
+    ; If A is 5 go to ce6b0, if 1 go to cf018, if 3 go on, otherwise go to cefe3
     cmp #5                                                            ; f005: c9 05       I.
     bne cf00c                                                         ; f007: d0 03       P.
     jmp ce6b0                                                         ; f009: 4c b0 e6    l..

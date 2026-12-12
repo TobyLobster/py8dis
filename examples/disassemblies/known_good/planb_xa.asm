@@ -10716,6 +10716,8 @@ decode_room_commands_loop
     rol                                                               // 4178: 2a          *
     and #7                                                            // 4179: 29 07       ).
     tax                                                               // 417b: aa          .
+    // Set routine_addr to the address at room_decoder_routine_table_low+X (low byte)
+    // and room_decoder_routine_table_high+X (high byte)
     lda room_decoder_routine_table_low,x                              // 417c: bd 18 41    ..A
     sta routine_addr_low                                              // 417f: 8d 8c 41    ..A
     lda room_decoder_routine_table_high,x                             // 4182: bd 20 41    . A
@@ -12233,6 +12235,7 @@ arrow_finished
     rts                                                               // 49fe: 60          `
 
 check_for_arrow_colliding_with_collectibles
+    // Set temp_addr to the address at arrow_slots + 1+Y
     ldx arrow_slots + 1,y                                             // 49ff: be 81 05    ...
     stx temp_addr_low                                                 // 4a02: 86 1d       ..
     ldx arrow_slots + 2,y                                             // 4a04: be 82 05    ...
@@ -12639,6 +12642,8 @@ get_teleport_destination
     // On Entry:
     //     X: 0 to $fe
     //     A is an input
+    // Set temp_addr to the address at room_definition_low+X (low byte) and
+    // room_definition_high+X (high byte)
     ldy room_definition_low,x                                         // 4c98: bc 4b 39    .K9
     sty temp_addr_low                                                 // 4c9b: 84 1d       ..
     ldy room_definition_high,x                                        // 4c9d: bc 82 39    ..9
@@ -12929,6 +12934,8 @@ reset_rooms
     ldx #0                                                            // 503b: a2 00       ..
     stx sprite_cell_height                                            // 503d: 86 03       ..
 reset_rooms_loop
+    // Set temp_addr to the address at room_definition_low+X (low byte) and
+    // room_definition_high+X (high byte)
     lda room_definition_low,x                                         // 503f: bd 4b 39    .K9
     sta temp_addr_low                                                 // 5042: 85 1d       ..
     lda room_definition_high,x                                        // 5044: bd 82 39    ..9

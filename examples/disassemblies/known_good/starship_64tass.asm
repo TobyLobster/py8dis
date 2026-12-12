@@ -547,6 +547,7 @@ multiply_enemy_position_by_starship_rotation_cosine
     ;     X is preserved
     lda starship_rotation_cosine                                      ; 21af: ad 04 0f    ... :10af[1]
     sta segment_angle                                                 ; 21b2: 85 78       .x  :10b2[1]
+    ; Set temp9 to the 16-bit value at enemy_ships_x_pixels+X
     lda enemy_ships_x_pixels,x                                        ; 21b4: bd 82 04    ... :10b4[1]
     sta temp9                                                         ; 21b7: 85 76       .v  :10b7[1]
     lda enemy_ships_x_screens,x                                       ; 21b9: bd 83 04    ... :10b9[1]
@@ -1516,6 +1517,8 @@ plot_enemy_ships_loop
     ldy enemy_ships_still_to_consider                                 ; 2805: ac 54 0e    .T. :1705[1]
     lda unused24,y                                                    ; 2808: b9 e1 1c    ... :1708[1]
     tay                                                               ; 280b: a8          .   :170b[1]
+    ; Set temp5 to the address at enemy_explosion_address_low_table - 1+Y (low byte)
+    ; and unused26+Y (high byte)
     lda enemy_explosion_address_low_table - 1,y                       ; 280c: b9 f6 1c    ... :170c[1]
     sta temp5                                                         ; 280f: 85 86       ..  :170f[1]
     lda unused26,y                                                    ; 2811: b9 07 1d    ... :1711[1]
@@ -2875,6 +2878,8 @@ too_many_explosions
     ldy enemy_ships_still_to_consider                                 ; 3083: ac 54 0e    .T. :1f83[1]
     sta unused24,y                                                    ; 3086: 99 e1 1c    ... :1f86[1]
     tay                                                               ; 3089: a8          .   :1f89[1]
+    ; Set temp5 to the address at enemy_explosion_address_low_table - 1+Y (low byte)
+    ; and unused26+Y (high byte)
     lda enemy_explosion_address_low_table - 1,y                       ; 308a: b9 f6 1c    ... :1f8a[1]
     sta temp5                                                         ; 308d: 85 86       ..  :1f8d[1]
     lda unused26,y                                                    ; 308f: b9 07 1d    ... :1f8f[1]
@@ -6497,6 +6502,8 @@ skip_enemy_regeneration
     lda enemy_ships_flags_or_explosion_timer,x                        ; 47bf: bd 09 04    ... :36bf[1]
     and #$0f                                                          ; 47c2: 29 0f       ).  :36c2[1]
     tay                                                               ; 47c4: a8          .   :36c4[1]
+    ; Set temp1 to the address at enemy_ship_behaviour_routine_low_table+Y (low byte)
+    ; and enemy_ship_behaviour_routine_high_table+Y (high byte)
     lda enemy_ship_behaviour_routine_low_table,y                      ; 47c5: b9 5f 2a    ._* :36c5[1]
     sta temp1_low                                                     ; 47c8: 85 82       ..  :36c8[1]
     lda enemy_ship_behaviour_routine_high_table,y                     ; 47ca: b9 70 2a    .p* :36ca[1]
@@ -7507,6 +7514,8 @@ not_f1
     cmp game_options - 1,y                                            ; 5388: d9 6f 40    .o@ :4288[1]
     beq check_next_key                                                ; 538b: f0 ce       ..  :428b[1]
     sta game_options - 1,y                                            ; 538d: 99 6f 40    .o@ :428d[1]
+    ; Set temp0 to the address at option_address_low_table - 1+Y (low byte) and
+    ; option_address_high_table - 1+Y (high byte)
     lda option_address_low_table - 1,y                                ; 5390: b9 7b 40    .{@ :4290[1]
     sta temp0_low                                                     ; 5393: 85 80       ..  :4293[1]
     lda option_address_high_table - 1,y                               ; 5395: b9 7f 40    ..@ :4295[1]

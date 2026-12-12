@@ -23,11 +23,40 @@ or tests whether it's one of a few values:
         bne c1d9b
     c1d88
 
+or, where the cases are too far for a BEQ, or their code is inline (a
+'ladder'):
+
+    ; If A is &30 go to c38f7, if &32 go to c396d, if &34 go to c39a7,
+    ; otherwise go to c38f3
+        cmp #&30
+        beq c38f7
+        cmp #&32
+        bne c38ec
+        jmp c396d
+    c38ec
+        cmp #&34
+        ...
+
+    ; If X is 1 go to c2028, if 2 go to c2031, otherwise go to c2036
+        cpx #1
+        bne c202d
+    c2028
+        lda #&15
+        jmp c2041
+    c202d
+        cpx #2
+        ...
+
 Chains6502, which cpu6502.Cpu6502 inherits, comments each run of at least
 MIN_CHAIN compares of one register with an immediate value (CMP, CPX or CPY),
 each followed at once by a BEQ (the last can be a BNE), with no label inside
 it (so that the code comes into it only at its start), on a line before its
-first instruction (see comment_compare_chains()). Values going to the same
+first instruction (see comment_compare_chains()). A compare can also be
+followed by a BNE past the code for its value, to the next compare (or what's
+done otherwise), with nothing else coming there: a JMP ('bne next : jmp
+there : next'), which goes where it goes, or the case's own code (at most
+MAX_CASE bytes, ending with a JMP, RTS, RTI or BRA), which a label is made
+for (see _case()). Values going to the same
 place are said together, in order, and places in the order they're first
 tested (but not where it goes otherwise, which is said last). Where the code
 goes after a BNE (or after the last BEQ, for 'otherwise'): if that's a JMP,
@@ -53,6 +82,10 @@ from memorymanager import BinaryAddr, RuntimeAddr
 
 # The fewest compares a chain has to have to be commented
 MIN_CHAIN = 3
+
+# The longest the code of a case of a chain inline (a 'ladder') can be, in
+# bytes
+MAX_CASE = 256
 
 # How far back (in instructions) the code that reads a character into the
 # register compared is looked for
@@ -109,15 +142,17 @@ class Chains6502:
                     continue
                 # (Not one in a loop that waits for input that's commented
                 # with what it waits for, which says it)
+                # (Past the chain's last compare; or for one with cases inline,
+                # past its first, to look in them for chains too)
+                past = chain[0][2] + 2 if any(link[4] in ("jmp", "case") for link in chain) else chain[-1][1] + 2
                 if any(start <= binary_addr <= end for start, end in getattr(self, "input_loops_commented", ())):
-                    binary_addr = chain[-1][1] + 2
+                    binary_addr = past
                     continue
                 text = self._chain_text(chain, memory_binary)
                 if text is not None:
                     disassembly.comment_binary(BinaryAddr(binary_addr), text, word_wrap=True, indent=1,
                                                align=Align.AFTER_LABEL, auto_generated=True)
-                # (Past the chain)
-                binary_addr = chain[-1][1] + 2
+                binary_addr = past
 
     def _compare_at(self, binary_addr):
         """If the instruction at binary_addr is a compare with an immediate
@@ -137,9 +172,13 @@ class Chains6502:
 
     def _chain_at(self, binary_addr, labels):
         """The chain of compares that starts at binary_addr, as [(register,
-        compare, branch, mnemonic)], if it has at least MIN_CHAIN; else
-        None. (Not one that starts part way through another: the
-        instruction before mustn't be a branch that's part of one.)"""
+        compare, branch, mnemonic, kind, where it goes for the value or None,
+        where the next compare is)], if it has at least MIN_CHAIN; else None.
+        (Not one that starts part way through another: the instruction
+        before mustn't be a branch that's part of one, nor the end of a
+        case of one, see _case().) The kinds of link are 'beq' (a BEQ to
+        where it goes), 'jmp' and 'case' (see _case()), and 'bne' (the last,
+        a BNE to where it goes otherwise, which isn't a case)."""
         first = self._compare_at(binary_addr)
         if first is None:
             return None
@@ -150,20 +189,71 @@ class Chains6502:
                 previous = self._before(before)
                 if previous is not None and self._compare_at(previous) is not None and self._compare_at(previous)[0] == first[0]:
                     return None
-        chain = [first]
-        while chain[-1][3] == "beq":
-            at = chain[-1][2] + 2
-            if movemanager.b2r(BinaryAddr(at)) in labels:
-                break
+        runtime = movemanager.b2r(BinaryAddr(binary_addr))
+        label = labels.get(runtime)
+        if label is not None:
+            # (Not the second compare of a chain whose first is a case)
+            for reference in label.references:
+                link = self._compare_at(self._before(reference.binary_addr) or 0)
+                if link is not None and link[2] == reference.binary_addr and link[0] == first[0] and self._case(link, labels) is not None:
+                    return None
+        chain = []
+        link = first
+        while True:
+            register, compare, branch, mnemonic = link
+            if mnemonic == "beq":
+                target = classification.get_classification(branch).target(BinaryAddr(branch))
+                chain.append((register, compare, branch, mnemonic, "beq", ("runtime", int(target)), branch + 2))
+                at = branch + 2
+                if movemanager.b2r(BinaryAddr(at)) in labels:
+                    break
+            else:
+                case = self._case(link, labels)
+                if case is None:
+                    chain.append((register, compare, branch, mnemonic, "bne", None, None))
+                    break
+                kind, place, at = case
+                chain.append((register, compare, branch, mnemonic, kind, place, at))
             following = self._compare_at(at)
             if following is None or following[0] != first[0] or movemanager.b2r(BinaryAddr(following[2])) in labels:
                 break
-            chain.append(following)
+            link = following
         if movemanager.b2r(BinaryAddr(first[2])) in labels:
             return None
         if len(chain) < MIN_CHAIN:
             return None
         return chain
+
+    def _case(self, link, labels):
+        """If the compare and BNE of 'link' (see _compare_at()) are a case
+        of a chain with the code for the value right after the BNE, and the
+        BNE goes past it to the next compare (or what's done otherwise):
+        ('jmp', where the JMP after the BNE goes, the binary address after
+        it) for 'cmp #n : bne next : jmp there : next', or ('case', the
+        binary address after the BNE, the BNE's target) for the code of a
+        case inline (a 'ladder'), which must end with a JMP, RTS or RTI
+        within MAX_CASE bytes, with no code but the BNE coming to its end;
+        else None."""
+        _, compare, branch, mnemonic = link
+        if mnemonic != "bne":
+            return None
+        target = classification.get_classification(branch).target(BinaryAddr(branch))
+        end, _ = movemanager.r2b(target)
+        if end is None or not branch + 2 < end <= branch + 2 + MAX_CASE:
+            return None
+        label = labels.get(target)
+        if label is None or any(reference.binary_addr != branch for reference in label.references):
+            return None
+        last = self._before(end)
+        if last is None or last < branch + 2 or self.cpu_states[last] is None:
+            return None
+        c = classification.get_classification(last)
+        mnemonic = c.mnemonic.lower()
+        if mnemonic not in ("jmp", "rts", "rti", "bra"):
+            return None
+        if last == branch + 2 and mnemonic == "jmp" and c.addr_mode == self.mode_addr:
+            return "jmp", ("runtime", memorymanager.get_u16_binary(last + 1), last), end
+        return "case", ("case", branch + 2), end
 
     def _chain_place(self, binary_addr, branch):
         """Where code that goes on to binary_addr goes, for a comment: the
@@ -189,7 +279,6 @@ class Chains6502:
         places = []
         seen = set()
         last = chain[-1]
-        after = last[2] + 2
 
         def add(place_key, place, value_text):
             for entry in places:
@@ -198,29 +287,40 @@ class Chains6502:
                     return
             places.append((place_key, place, [value_text]))
 
-        for _, compare, branch, mnemonic in chain:
+        for _, compare, branch, mnemonic, kind, where, at in chain:
             value = memory_binary[compare + 1]
             if value in seen:
                 continue
             seen.add(value)
             value_text = (value, describe(value) if character else _Constant8(compare + 1))
-            if mnemonic == "beq":
-                runtime = classification.get_classification(branch).target(BinaryAddr(branch))
-                place = disassembly.get_label(runtime, BinaryAddr(branch), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
-                add(("to", int(runtime)), place, value_text)
+            if kind == "beq":
+                runtime = where[1]
+                place = disassembly.get_label(RuntimeAddr(runtime), BinaryAddr(branch), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                add(("to", runtime), place, value_text)
+            elif kind == "jmp":
+                runtime = where[1]
+                place = disassembly.get_label(RuntimeAddr(runtime), BinaryAddr(where[2]), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                add(("to", runtime), place, value_text)
+            elif kind == "case":
+                runtime = int(movemanager.b2r(BinaryAddr(where[1])))
+                place = disassembly.get_label(RuntimeAddr(runtime), BinaryAddr(branch), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                add(("to", runtime), place, value_text)
             else:
+                after = branch + 2
                 place = self._chain_place(after, branch)
                 add(("on",) if place is None else ("to", self._place_key(after)), place, value_text)
-        if last[3] == "bne":
+        if last[4] == "bne":
             runtime = classification.get_classification(last[2]).target(BinaryAddr(last[2]))
             otherwise = disassembly.get_label(runtime, BinaryAddr(last[2]), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            key = ("to", int(runtime))
         else:
-            # (Going on isn't said)
+            # (Going on isn't said; after a case, where the BNE goes)
+            after = last[6]
             otherwise = self._chain_place(after, last[2])
+            key = ("to", self._place_key(after))
         # (The values that go where it goes otherwise needn't be said, nor
         # going on where nothing's said otherwise)
         if otherwise is not None:
-            key = ("to", int(classification.get_classification(last[2]).target(BinaryAddr(last[2])))) if last[3] == "bne" else ("to", self._place_key(after))
             places = [entry for entry in places if entry[0] != key]
         else:
             places = [entry for entry in places if entry[0] != ("on",)]

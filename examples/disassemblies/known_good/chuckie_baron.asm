@@ -5357,8 +5357,13 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jmp returninkey                                                   ; 310d: 4c af 0a    L.. :0a0d[1]
 
 .keywithspecialname
+    ; If A is 0 go to c0a14, if 1 go to c0a1f, if 2 go to c0a2a, if &1b go to c0a35, if
+    ; &20 go to c0a40, if &7f go to c0a4b, if &0d go to c0a56, if &8b go to c0a61, if
+    ; &8c go to c0a6c, if &8d go to c0a77, if &8e go to c0a82, if &8f go to c0a8d,
+    ; otherwise go to notuparrow
     cmp #0                                                            ; 3110: c9 00       ..  :0a10[1]
     bne nottab                                                        ; 3112: d0 07       ..  :0a12[1]
+.c0a14
     ldx #<string_tab                                                  ; 3114: a2 26       .&  :0a14[1]
     ldy #>string_tab                                                  ; 3116: a0 0b       ..  :0a16[1]
     jmp printstringandreturninkey                                     ; 3118: 4c ac 0a    L.. :0a18[1]
@@ -5366,6 +5371,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .nottab
     cmp #1                                                            ; 311b: c9 01       ..  :0a1b[1]
     bne notcapslock                                                   ; 311d: d0 07       ..  :0a1d[1]
+.c0a1f
     ldx #<string_capslock                                             ; 311f: a2 2a       .*  :0a1f[1]
     ldy #>string_capslock                                             ; 3121: a0 0b       ..  :0a21[1]
     jmp printstringandreturninkey                                     ; 3123: 4c ac 0a    L.. :0a23[1]
@@ -5373,6 +5379,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notcapslock
     cmp #2                                                            ; 3126: c9 02       ..  :0a26[1]
     bne notshiftlock                                                  ; 3128: d0 07       ..  :0a28[1]
+.c0a2a
     ldx #<string_shiftlock                                            ; 312a: a2 34       .4  :0a2a[1]
     ldy #>string_shiftlock                                            ; 312c: a0 0b       ..  :0a2c[1]
     jmp printstringandreturninkey                                     ; 312e: 4c ac 0a    L.. :0a2e[1]
@@ -5380,6 +5387,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notshiftlock
     cmp #&1b                                                          ; 3131: c9 1b       ..  :0a31[1]
     bne notescape                                                     ; 3133: d0 07       ..  :0a33[1]
+.c0a35
     ldx #<string_escape                                               ; 3135: a2 3f       .?  :0a35[1]
     ldy #>string_escape                                               ; 3137: a0 0b       ..  :0a37[1]
     jmp printstringandreturninkey                                     ; 3139: 4c ac 0a    L.. :0a39[1]
@@ -5387,6 +5395,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notescape
     cmp #&20                                                          ; 313c: c9 20       .   :0a3c[1]
     bne notspace                                                      ; 313e: d0 07       ..  :0a3e[1]
+.c0a40
     ldx #<string_space                                                ; 3140: a2 46       .F  :0a40[1]
     ldy #>string_space                                                ; 3142: a0 0b       ..  :0a42[1]
     jmp printstringandreturninkey                                     ; 3144: 4c ac 0a    L.. :0a44[1]
@@ -5394,6 +5403,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notspace
     cmp #&7f                                                          ; 3147: c9 7f       ..  :0a47[1]
     bne notdelete                                                     ; 3149: d0 07       ..  :0a49[1]
+.c0a4b
     ldx #<string_delete                                               ; 314b: a2 4c       .L  :0a4b[1]
     ldy #>string_delete                                               ; 314d: a0 0b       ..  :0a4d[1]
     jmp printstringandreturninkey                                     ; 314f: 4c ac 0a    L.. :0a4f[1]
@@ -5401,6 +5411,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notdelete
     cmp #&0d                                                          ; 3152: c9 0d       ..  :0a52[1]
     bne notreturn                                                     ; 3154: d0 07       ..  :0a54[1]
+.c0a56
     ldx #<string_return                                               ; 3156: a2 53       .S  :0a56[1]
     ldy #>string_return                                               ; 3158: a0 0b       ..  :0a58[1]
     jmp printstringandreturninkey                                     ; 315a: 4c ac 0a    L.. :0a5a[1]
@@ -5408,6 +5419,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notreturn
     cmp #&8b                                                          ; 315d: c9 8b       ..  :0a5d[1]
     bne notcopy                                                       ; 315f: d0 07       ..  :0a5f[1]
+.c0a61
     ldx #<string_copy                                                 ; 3161: a2 5a       .Z  :0a61[1]
     ldy #>string_copy                                                 ; 3163: a0 0b       ..  :0a63[1]
     jmp printstringandreturninkey                                     ; 3165: 4c ac 0a    L.. :0a65[1]
@@ -5415,6 +5427,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notcopy
     cmp #&8c                                                          ; 3168: c9 8c       ..  :0a68[1]
     bne notleftarrow                                                  ; 316a: d0 07       ..  :0a6a[1]
+.c0a6c
     ldx #<string_leftarrow                                            ; 316c: a2 5f       ._  :0a6c[1]
     ldy #>string_leftarrow                                            ; 316e: a0 0b       ..  :0a6e[1]
     jmp printstringandreturninkey                                     ; 3170: 4c ac 0a    L.. :0a70[1]
@@ -5422,6 +5435,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notleftarrow
     cmp #&8d                                                          ; 3173: c9 8d       ..  :0a73[1]
     bne notrightarrow                                                 ; 3175: d0 07       ..  :0a75[1]
+.c0a77
     ldx #<string_rightarrow                                           ; 3177: a2 6a       .j  :0a77[1]
     ldy #>string_rightarrow                                           ; 3179: a0 0b       ..  :0a79[1]
     jmp printstringandreturninkey                                     ; 317b: 4c ac 0a    L.. :0a7b[1]
@@ -5429,6 +5443,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notrightarrow
     cmp #&8e                                                          ; 317e: c9 8e       ..  :0a7e[1]
     bne notdownarrow                                                  ; 3180: d0 07       ..  :0a80[1]
+.c0a82
     ldx #<string_downarrow                                            ; 3182: a2 76       .v  :0a82[1]
     ldy #>string_downarrow                                            ; 3184: a0 0b       ..  :0a84[1]
     jmp printstringandreturninkey                                     ; 3186: 4c ac 0a    L.. :0a86[1]
@@ -5436,6 +5451,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notdownarrow
     cmp #&8f                                                          ; 3189: c9 8f       ..  :0a89[1]
     bne notuparrow                                                    ; 318b: d0 07       ..  :0a8b[1]
+.c0a8d
     ldx #<string_uparrow                                              ; 318d: a2 81       ..  :0a8d[1]
     ldy #>string_uparrow                                              ; 318f: a0 0b       ..  :0a8f[1]
     jmp printstringandreturninkey                                     ; 3191: 4c ac 0a    L.. :0a91[1]
@@ -5670,14 +5686,18 @@ section pydis, org = &1100, filename = "chuckie_baron"
     jmp playsoundblip                                                 ; 334c: 4c 8b 0c    L.. :0c4c[1]
 
 .notmovinghorizontally
+    ; If A is 1 go to c0c53, if 2 go to c0c5c, if 3 go to c0c7a, otherwise go to
+    ; notfallingsound
     cmp #1                                                            ; 334f: c9 01       ..  :0c4f[1]
     bne notmovingvertically                                           ; 3351: d0 05       ..  :0c51[1]
+.c0c53
     lda #&96                                                          ; 3353: a9 96       ..  :0c53[1]
     jmp playsoundblip                                                 ; 3355: 4c 8b 0c    L.. :0c55[1]
 
 .notmovingvertically
     cmp #2                                                            ; 3358: c9 02       ..  :0c58[1]
     bne notjumpingsound                                               ; 335a: d0 1a       ..  :0c5a[1]
+.c0c5c
     lda jumpfalldist                                                  ; 335c: a5 4a       .J  :0c5c[1]
     cmp #&0b                                                          ; 335e: c9 0b       ..  :0c5e[1]
     bcc jumpingupsound                                                ; 3360: 90 0a       ..  :0c60[1]
@@ -5697,6 +5717,7 @@ section pydis, org = &1100, filename = "chuckie_baron"
 .notjumpingsound
     cmp #3                                                            ; 3376: c9 03       ..  :0c76[1]
     bne notfallingsound                                               ; 3378: d0 0a       ..  :0c78[1]
+.c0c7a
     lda #&6e                                                          ; 337a: a9 6e       .n  :0c7a[1]
     sec                                                               ; 337c: 38          8   :0c7c[1]   ; Redundant instruction?
     sbc jumpfalldist                                                  ; 337d: e5 4a       .J  :0c7d[1]

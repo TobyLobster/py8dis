@@ -3951,6 +3951,7 @@ nmi_XXX5 = c0d1f+1
     ldx #0                                                            ; 92e1: a2 00       ..
 ; &92e3 referenced 1 time by &92df
 .c92e3
+    ; Set l00b6 to the address at l9145+X
     lda l9145,x                                                       ; 92e3: bd 45 91    .E.
     sta l00b6                                                         ; 92e6: 85 b6       ..
     lda l9146,x                                                       ; 92e8: bd 46 91    .F.
@@ -4658,8 +4659,12 @@ nmi_XXX5 = c0d1f+1
 ; &96c3 referenced 1 time by &9685
 .c96c3
     jsr sub_c83e3                                                     ; 96c3: 20 e3 83     ..
+    ; If A is service_boot go to c96ca, if service_unrecognised_command go to c96f0, if
+    ; service_select_filing_system go to c96f9, if service_help go to c9704, otherwise
+    ; go to c9714
     cmp #service_boot                                                 ; 96c6: c9 03       ..
     bne c96ec                                                         ; 96c8: d0 22       ."
+.c96ca
     sty l00b3                                                         ; 96ca: 84 b3       ..
     lda #0                                                            ; 96cc: a9 00       ..
     sta l10de                                                         ; 96ce: 8d de 10    ...
@@ -4684,6 +4689,7 @@ nmi_XXX5 = c0d1f+1
 .c96ec
     cmp #service_unrecognised_command                                 ; 96ec: c9 04       ..
     bne c96f5                                                         ; 96ee: d0 05       ..
+.c96f0
     ldx #&9b                                                          ; 96f0: a2 9b       ..
 ; &96f2 referenced 1 time by &970a
 .loop_c96f2
@@ -4693,6 +4699,7 @@ nmi_XXX5 = c0d1f+1
 .c96f5
     cmp #service_select_filing_system                                 ; 96f5: c9 12       ..
     bne c9700                                                         ; 96f7: d0 07       ..
+.c96f9
     cpy #4                                                            ; 96f9: c0 04       ..
     bne return_30                                                     ; 96fb: d0 3f       .?
     jmp c956d                                                         ; 96fd: 4c 6d 95    Lm.
@@ -4701,6 +4708,7 @@ nmi_XXX5 = c0d1f+1
 .c9700
     cmp #service_help                                                 ; 9700: c9 09       ..
     bne c9714                                                         ; 9702: d0 10       ..
+.c9704
     lda (os_text_ptr),y                                               ; 9704: b1 f2       ..
     ldx #&cf                                                          ; 9706: a2 cf       ..
     cmp #&0d                                                          ; 9708: c9 0d       ..
@@ -4853,6 +4861,7 @@ nmi_XXX5 = c0d1f+1
 .sub_c97e8
     ; On Entry:
     ;     Y is an input
+    ; Set l10d7 to the address at l9b31+Y (low byte) and l9b3a+Y (high byte)
     lda l9b31,y                                                       ; 97e8: b9 31 9b    .1.
     sta l10d7                                                         ; 97eb: 8d d7 10    ...
     lda l9b3a,y                                                       ; 97ee: b9 3a 9b    .:.
@@ -6113,6 +6122,7 @@ l9afb = l9afa+1
     jsr sub_c9f26                                                     ; 9ebf: 20 26 9f     &.
 ; &9ec2 referenced 1 time by &9eb6
 .c9ec2
+    ; Set l00ba to the address at l1110+Y (low byte) and l1113+Y (high byte)
     lda l1110,y                                                       ; 9ec2: b9 10 11    ...
     sta l00ba                                                         ; 9ec5: 85 ba       ..
     lda l1113,y                                                       ; 9ec7: b9 13 11    ...
@@ -6338,6 +6348,7 @@ l9afb = l9afa+1
     jsr sub_c9f26                                                     ; a01e: 20 26 9f     &.
 ; &a021 referenced 2 times by &a008, &a01b
 .ca021
+    ; Set l00ba to the address at l1110+Y (low byte) and l1113+Y (high byte)
     lda l1110,y                                                       ; a021: b9 10 11    ...
     sta l00ba                                                         ; a024: 85 ba       ..
     lda l1113,y                                                       ; a026: b9 13 11    ...
@@ -9085,6 +9096,7 @@ jump_address_low = c0050+1
     inx                                                               ; b05a: e8          .   :04e1[1]
     lda rom_header,x                                                  ; b05b: bd 00 80    ... :04e2[1]
     bne loop_c04e1                                                    ; b05e: d0 fa       ..  :04e5[1]
+    ; Set l0053 to the 16-bit value at l8001+X
     lda l8001,x                                                       ; b060: bd 01 80    ... :04e7[1]
     sta l0053                                                         ; b063: 85 53       .S  :04ea[1]
     lda l8002,x                                                       ; b065: bd 02 80    ... :04ec[1]
@@ -9133,8 +9145,11 @@ jump_address_low = c0050+1
     jsr cb82b                                                         ; b1c1: 20 2b b8     +.
     bit l00b9                                                         ; b1c4: 24 b9       $.
     bmi cb203                                                         ; b1c6: 30 3b       0;
+    ; If A is 8 go to cb1cc, if 2 go to cb200, if 6 go to cb213, if 4 go to cb225, if 7
+    ; go on, otherwise go to cb268
     cmp #8                                                            ; b1c8: c9 08       ..
     bne cb1fc                                                         ; b1ca: d0 30       .0
+.cb1cc
     lda l00ef                                                         ; b1cc: a5 ef       ..
     cmp #&43 ; 'C'                                                    ; b1ce: c9 43       .C
     bne cb1dd                                                         ; b1d0: d0 0b       ..
@@ -9174,6 +9189,7 @@ jump_address_low = c0050+1
 .cb1fc
     cmp #2                                                            ; b1fc: c9 02       ..
     bne cb20f                                                         ; b1fe: d0 0f       ..
+.cb200
     jsr sub_cb882                                                     ; b200: 20 82 b8     ..
 ; &b203 referenced 10 times by &b1c6, &b1db, &b1df, &b219, &b21e, &b228, &b22c, &b262, &b26a, &b280
 .cb203
@@ -9193,6 +9209,7 @@ jump_address_low = c0050+1
 .cb20f
     cmp #6                                                            ; b20f: c9 06       ..
     bne cb221                                                         ; b211: d0 0e       ..
+.cb213
     ldy #&ff                                                          ; b213: a0 ff       ..
     lda (l00b8),y                                                     ; b215: b1 b8       ..
     cmp #&4e ; 'N'                                                    ; b217: c9 4e       .N
@@ -9204,6 +9221,7 @@ jump_address_low = c0050+1
 .cb221
     cmp #4                                                            ; b221: c9 04       ..
     bne cb23d                                                         ; b223: d0 18       ..
+.cb225
     jsr sub_cb9f5                                                     ; b225: 20 f5 b9     ..
     bcs cb203                                                         ; b228: b0 d9       ..
     cpx #4                                                            ; b22a: e0 04       ..
@@ -9561,6 +9579,7 @@ jump_address_low = c0050+1
     jsr OSFILE                                                        ; b426: 20 dd ff     ..            ; Read catalogue information (A=5)
     jsr cb82b                                                         ; b429: 20 2b b8     +.
     tsx                                                               ; b42c: ba          .
+    ; Set l00ba to the address at l010b+X
     lda l010b,x                                                       ; b42d: bd 0b 01    ...
     ldy #&f4                                                          ; b430: a0 f4       ..
     sta (l00b8),y                                                     ; b432: 91 b8       ..
@@ -13628,11 +13647,15 @@ endsection
 ;     c969e
 ;     c96b7
 ;     c96c3
+;     c96ca
 ;     c96e4
 ;     c96e9
 ;     c96ec
+;     c96f0
 ;     c96f5
+;     c96f9
 ;     c9700
+;     c9704
 ;     c9714
 ;     c9736
 ;     c9738
@@ -13813,12 +13836,16 @@ endsection
 ;     cacc7
 ;     caed3
 ;     caed7
+;     cb1cc
 ;     cb1d5
 ;     cb1dd
 ;     cb1fc
+;     cb200
 ;     cb203
 ;     cb20f
+;     cb213
 ;     cb221
+;     cb225
 ;     cb23d
 ;     cb260
 ;     cb268

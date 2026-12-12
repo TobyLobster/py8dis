@@ -2365,6 +2365,7 @@ ceb14:
     jsr sub_ce500                                                     ; eb26: 20 00 e5     ..
 ; $eb29 referenced 1 time by $eb17
 ceb29:
+    ; Set l009a to the address at l2210+Y (low byte) and l2213+Y (high byte)
     lda l2210,y                                                       ; eb29: b9 10 22    .."
     sta l009a                                                         ; eb2c: 85 9a       ..
     lda l2213,y                                                       ; eb2e: b9 13 22    .."
@@ -2590,6 +2591,7 @@ cec43:
     jsr sub_ceb7e                                                     ; ec44: 20 7e eb     ~.
 ; $ec47 referenced 2 times by $ec2e, $ec41
 cec47:
+    ; Set l009a to the address at l2210+Y (low byte) and l2213+Y (high byte)
     lda l2210,y                                                       ; ec47: b9 10 22    .."
     sta l009a                                                         ; ec4a: 85 9a       ..
     lda l2213,y                                                       ; ec4c: b9 13 22    .."

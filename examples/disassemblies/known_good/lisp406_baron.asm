@@ -1463,7 +1463,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
 .NXCHAR
     jsr GTCHAR                                     ; 87d6: 20 6c 87     l.
 .RPT
-    ; If A is &0a, &0d or ' ' go to NXCHAR, if &27 go on, otherwise go to PARQU
+    ; If A is &0a, &0d or ' ' go to NXCHAR, if &27 go to c87e9, if '(' go to RDLJMP
     cmp #&0d                                       ; 87d9: c9 0d       ..
     beq NXCHAR                                     ; 87db: f0 f9       ..
     cmp #&0a                                       ; 87dd: c9 0a       ..
@@ -1472,6 +1472,7 @@ section pydis, org = &8000, filename = "lisp406_baron"
     beq NXCHAR                                     ; 87e3: f0 f1       ..
     cmp #&27                                       ; 87e5: c9 27       .'
     bne PARQU                                      ; 87e7: d0 3d       .=
+.c87e9
     lda #<QUOTE                                    ; 87e9: a9 2d       .-  ; It's a quote
     sta WSA                                        ; 87eb: 85 34       .4
     lda IMBOT                                      ; 87ed: ad 2c 04    .,.

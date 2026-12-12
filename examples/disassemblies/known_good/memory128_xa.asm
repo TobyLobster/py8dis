@@ -300,6 +300,7 @@ found_key
     txa                                                               // 212a: 8a          .
     asl                                                               // 212b: 0a          .
     tax                                                               // 212c: aa          .
+    // Set jump_addr to the address at handler_table+X
     lda handler_table,x                                               // 212d: bd 4f 21    .o!
     sta jump_addr                                                     // 2130: 8d 12 20    ..
     lda handler_table+1,x                                             // 2133: bd 50 21    .p!

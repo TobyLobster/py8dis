@@ -56,6 +56,7 @@ sub_c2024
     lda l0071                                                         ; 2024: a5 71       .q
     and #3                                                            ; 2026: 29 03       ).
     tay                                                               ; 2028: a8          .
+    ; Set l0080 to the address at l2083+Y (low byte) and l2087+Y (high byte)
     lda l2083,y                                                       ; 2029: b9 83 20    ..
     sta l0080                                                         ; 202c: 85 80       ..
     lda l2087,y                                                       ; 202e: b9 87 20    ..
@@ -69,6 +70,7 @@ sub_c2036
     ldx l0072                                                         ; 2036: a6 72       .r
     cpx #2                                                            ; 2038: e0 02       ..
     bcs return_1                                                      ; 203a: b0 0f       ..
+    ; Set l2049 to the address at l208b+X (low byte) and l208d+X (high byte)
     lda l208b,x                                                       ; 203c: bd 8b 20    ..
     sta l2049                                                         ; 203f: 8d 49 20    .I
     lda l208d,x                                                       ; 2042: bd 8d 20    ..

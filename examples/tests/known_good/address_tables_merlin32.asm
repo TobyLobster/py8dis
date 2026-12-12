@@ -84,6 +84,7 @@ l2048 equ loop_c2046+2
     lda which                                                         ; 205e: a5 74       .t
     asl                                                               ; 2060: 0a          .
     tax                                                               ; 2061: aa          .
+    ; Set ptr to the address at rows+X
     lda rows,x                                                        ; 2062: bd a5 20    ..
     sta ptr                                                           ; 2065: 85 70       .p
     lda l20a6,x                                                       ; 2067: bd a6 20    ..

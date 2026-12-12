@@ -2093,8 +2093,8 @@ cadb1
 ; $adb9 referenced 1 time by $adb4
 cadb9
     jsr sub_ca14f                                                     ; adb9: 20 4f a1     o.
-    ; If A is $22 go to cae16, if $28 go to cadf6, if $ab go to cadf1, otherwise go to
-    ; cadcb
+    ; If A is $22 go to cae16, if $28 go to cadf6, if $ab go to cadf1, if $a8 go to
+    ; cadee, if $ff go to cae03, otherwise go to cadd9
     cmp #$22 ; '"'                                                    ; adbc: c9 22       I"
     beq cae16                                                         ; adbe: f0 56       .v
     cmp #$28 ; '('                                                    ; adc0: c9 28       I(

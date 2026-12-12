@@ -2307,6 +2307,7 @@ ccb43
     bcs ccb52                                                         ; cb43: b0 0d       ..
 ; $cb45 referenced 2 times by $cb34, $cb3f
 ccb45
+    ; Set parsing_ptr to the address at l02a2+Y (low byte) and l02ad+Y (high byte)
     lda l02a2,y                                                       ; cb45: b9 a2 02    ...
     sta parsing_ptr_low                                               ; cb48: 85 05       ..
     lda l02ad,y                                                       ; cb4a: b9 ad 02    ...

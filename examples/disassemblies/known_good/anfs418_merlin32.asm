@@ -3684,6 +3684,7 @@ sub_c93dd
     bne c9462                                                         ; 93e1: d0 7f       ..
     iny                                                               ; 93e3: c8          .
     lda (l00be),y                                                     ; 93e4: b1 be       ..
+    ; If A is $0d or $20 go to c93ee, if $2e go to c940c, otherwise go to c92fa
     cmp #$0d                                                          ; 93e6: c9 0d       ..
     beq c93ee                                                         ; 93e8: f0 04       ..
     cmp #$20 ; ' '                                                    ; 93ea: c9 20       .
@@ -11561,6 +11562,7 @@ loop_cbfe5
     inx                                                               ; bfe5: e8          .
     lda rom_header,x                                                  ; bfe6: bd 00 80    ...
     bne loop_cbfe5                                                    ; bfe9: d0 fa       ..
+    ; Set l0053 to the 16-bit value at l8001+X
     lda l8001,x                                                       ; bfeb: bd 01 80    ...
     sta l0053                                                         ; bfee: 85 53       .S
     lda l8002,x                                                       ; bff0: bd 02 80    ...

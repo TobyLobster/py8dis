@@ -2468,8 +2468,10 @@ l5fac = logo_picture+8108
 
 ; &663e referenced 1 time by &6639
 .c663e
+    ; If X is 3 go to c6642, if 4 go to c664c, if 5 go to c6658, otherwise go to c666f
     cpx #3                                                            ; 663e: e0 03       `.
     bne c6648                                                         ; 6640: d0 06       P.
+.c6642
     jsr editLoop                                                      ; 6642: 20 f0 6d    .p.
     jmp uiMainMenu                                                    ; 6645: 4c 21 65    ...
 
@@ -2477,6 +2479,7 @@ l5fac = logo_picture+8108
 .c6648
     cpx #4                                                            ; 6648: e0 04       `.
     bne c6654                                                         ; 664a: d0 08       P.
+.c664c
     lda #1                                                            ; 664c: a9 01       ).
     jsr uiFileLoadSave                                                ; 664e: 20 0d 6c    ...
     jmp uiMainMenu                                                    ; 6651: 4c 21 65    ...
@@ -2485,6 +2488,7 @@ l5fac = logo_picture+8108
 .c6654
     cpx #5                                                            ; 6654: e0 05       `.
     bne c666f                                                         ; 6656: d0 17       P.
+.c6658
     lda audioMask                                                     ; 6658: a5 96       %.
     beq c6668                                                         ; 665a: f0 0c       p.
     bit Bit8432Mask                                                   ; 665c: 24 77       ..
@@ -3686,8 +3690,11 @@ l6721 = loop_c671f+2
 
 ; &6e42 referenced 2 times by &6e23, &6e27
 .c6e42
+    ; If A is &1b go to c6e46, if &43 or &63 go to c6e5a, if &53 or &73 go to c6e6c, if
+    ; &4c or &6c go to c6e83, otherwise go to c6e92
     cmp #&1b                                                          ; 6e42: c9 1b       I.
     bne c6e52                                                         ; 6e44: d0 0c       P.
+.c6e46
     lda #1                                                            ; 6e46: a9 01       ).
     sta audioFrame                                                    ; 6e48: 85 97       ..
     jsr serviceAudio                                                  ; 6e4a: 20 03 60    ...
@@ -6613,6 +6620,7 @@ l7fa5 = c7fa3+2
     txa                                                               ; 80b9: 8a          .
     and #3                                                            ; 80ba: 29 03       ..
     tax                                                               ; 80bc: aa          *
+    ; Set tempBlock+7 to the address at lad49+X (low byte) and lad4d+X (high byte)
     lda lad49,x                                                       ; 80bd: bd 49 ad    =.-
     sta tempBlock+7                                                   ; 80c0: 85 5d       ..
     lda lad4d,x                                                       ; 80c2: bd 4d ad    =.-
@@ -6665,6 +6673,7 @@ l7fa5 = c7fa3+2
 ; &8106 referenced 1 time by &8102
 .c8106
     sta tempBlock+3                                                   ; 8106: 85 59       ..
+    ; Set l7f9c to the address at lad5d+X (low byte) and lad5f+X (high byte)
     lda lad5d,x                                                       ; 8108: bd 5d ad    =.-
     sta l7f9c                                                         ; 810b: 8d 9c 7f    ...
     lda lad5f,x                                                       ; 810e: bd 5f ad    =.-
@@ -6724,6 +6733,7 @@ l7fa5 = c7fa3+2
 ; &815e referenced 1 time by &815a
 .c815e
     sta tempBlock+3                                                   ; 815e: 85 59       ..
+    ; Set l7f9c to the address at lad7f+X
     lda lad7f,x                                                       ; 8160: bd 7f ad    =.-
     sta l7f9c                                                         ; 8163: 8d 9c 7f    ...
     lda lad80,x                                                       ; 8166: bd 80 ad    =.-
@@ -10599,8 +10609,11 @@ save pydis_start - 58, pydis_end
 ;     c6630
 ;     c6639
 ;     c663e
+;     c6642
 ;     c6648
+;     c664c
 ;     c6654
+;     c6658
 ;     c6664
 ;     c6668
 ;     c666a
@@ -10647,6 +10660,7 @@ save pydis_start - 58, pydis_end
 ;     c6e0a
 ;     c6e1b
 ;     c6e42
+;     c6e46
 ;     c6e52
 ;     c6e5a
 ;     c6e64

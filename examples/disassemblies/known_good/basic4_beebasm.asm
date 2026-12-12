@@ -2410,6 +2410,8 @@ l8909 = l8826+227
     bcc c8e7d                                                         ; 8e8b: 90 f0       ..
 ; &8e8d referenced 1 time by &8e7b
 .c8e8d
+    ; If A is &22 go to loop_c8e91, if &3a go to c8ea1, if &2c go to c8e6c, if &2a go
+    ; to c8eb2, if &2e go to c8ed0
     cmp #&22 ; '"'                                                    ; 8e8d: c9 22       ."
     bne c8e9d                                                         ; 8e8f: d0 0c       ..
 ; &8e91 referenced 1 time by &8e9a
@@ -2427,6 +2429,7 @@ l8909 = l8826+227
 .c8e9d
     cmp #&3a ; ':'                                                    ; 8e9d: c9 3a       .:
     bne c8eaa                                                         ; 8e9f: d0 09       ..
+.c8ea1
     jsr sub_c8e5f                                                     ; 8ea1: 20 5f 8e     _.
 ; &8ea4 referenced 1 time by &9561
 .sub_c8ea4
@@ -2444,6 +2447,7 @@ l8909 = l8826+227
     beq c8e6c                                                         ; 8eac: f0 be       ..
     cmp #&2a ; '*'                                                    ; 8eae: c9 2a       .*
     bne c8ebe                                                         ; 8eb0: d0 0c       ..
+.c8eb2
     lda l003b                                                         ; 8eb2: a5 3b       .;
     beq return_8                                                      ; 8eb4: f0 e6       ..
 ; &8eb6 referenced 2 times by &8ee5, &8ef5
@@ -10134,6 +10138,7 @@ l8909 = l8826+227
 
 ; &b56a referenced 2 times by &b52b, &b549
 .cb56a
+    ; Set l002a to the address at l0519+X
     lda l0519,x                                                       ; b56a: bd 19 05    ...
     sta l002a                                                         ; b56d: 85 2a       .*
     lda l051a,x                                                       ; b56f: bd 1a 05    ...
@@ -10186,6 +10191,7 @@ l8909 = l8826+227
     bcs cb5df                                                         ; b5cd: b0 10       ..
 ; &b5cf referenced 5 times by &b5be, &b5c9, &b617, &b61e, &b622
 .cb5cf
+    ; Set l000b to the address at l0526+X
     ldy l0526,x                                                       ; b5cf: bc 26 05    .&.
     lda l0527,x                                                       ; b5d2: bd 27 05    .'.
     sty l000b                                                         ; b5d5: 84 0b       ..
@@ -10389,6 +10395,7 @@ l8909 = l8826+227
     ldx l0025                                                         ; b73a: a6 25       .%
     beq loop_cb730                                                    ; b73c: f0 f2       ..
     dec l0025                                                         ; b73e: c6 25       .%
+    ; Set l000b to the address at l05cb+X (low byte) and l05e5+X (high byte)
     ldy l05cb,x                                                       ; b740: bc cb 05    ...
     lda l05e5,x                                                       ; b743: bd e5 05    ...
     sty l000b                                                         ; b746: 84 0b       ..
@@ -13791,8 +13798,10 @@ save pydis_start, pydis_end
 ;     c8e7d
 ;     c8e8d
 ;     c8e9d
+;     c8ea1
 ;     c8ea6
 ;     c8eaa
+;     c8eb2
 ;     c8eb6
 ;     c8ebe
 ;     c8ed0
