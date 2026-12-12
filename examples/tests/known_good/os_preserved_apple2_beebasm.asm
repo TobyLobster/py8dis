@@ -15,6 +15,7 @@ SETINV  = &fe80
 
 .pydis_start
 .start
+    ; Call COUT1 5 times, with A from the 5 bytes at l203a
     ldx #0                                                            ; 2000: a2 00       ".  A:-- X:00 Y:-- n---Z-
 ; &2002 referenced 1 time by &200b
 .loop_c2002

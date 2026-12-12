@@ -2324,6 +2324,7 @@ loop_c8bc0
     dey                                                               ; 8bc4: 88          .
     lda la3f0,x                                                       ; 8bc5: bd f0 a3    ...
     bpl loop_c8bc0                                                    ; 8bc8: 10 f6       ..
+    ; Print Y+1 spaces
 ; $8bca referenced 1 time by $8bd0
 loop_c8bca
     lda #$20 ; ' '                                                    ; 8bca: a9 20       .
@@ -3154,6 +3155,7 @@ c9140
 
 ; $9145 referenced 35 times by $8bb6, $8bf8, $8c9f, $8ff1, $9011, $953a, $adc0, $adca, $add8, $ade3, $adff, $ae14, $ae27, $ae36, $af53, $b0a2, $b0ae, $b0c5, $b0cf, $b0da, $b1aa, $b24c, $b261, $b284, $b291, $b2a0, $b2b0, $b2bf, $b3c4, $b3e4, $b431, $ba86, $ba9f, $baac, $bae0
 print_inline_top_bit_clear
+    ; Pull l00b9 and l00b8 from the stack
     pla                                                               ; 9145: 68          h
     sta l00b8                                                         ; 9146: 85 b8       ..
     pla                                                               ; 9148: 68          h
@@ -3169,12 +3171,14 @@ loop_c914d
 c9153
     lda (l00b8),y                                                     ; 9153: b1 b8       ..             ; Offset Y=0
     bmi c916b                                                         ; 9155: 30 14       0.
+    ; Push l00b8 and l00b9 onto the stack
     lda l00b8                                                         ; 9157: a5 b8       ..
     pha                                                               ; 9159: 48          H
     lda l00b9                                                         ; 915a: a5 b9       ..
     pha                                                               ; 915c: 48          H
     lda (l00b8),y                                                     ; 915d: b1 b8       ..
     jsr OSASCI                                                        ; 915f: 20 e3 ff     ..            ; Write character A
+    ; Pull l00b8 and l00b9 from the stack
     pla                                                               ; 9162: 68          h
     sta l00b9                                                         ; 9163: 85 b9       ..
     pla                                                               ; 9165: 68          h
@@ -4034,6 +4038,7 @@ sub_c95ce
 c95dd
     ; On Entry:
     ;     l009a, l009b, l009c and l009c+1 are inputs
+    ; Push l0d6e and l0d61 onto the stack
     lda l0d6e                                                         ; 95dd: ad 6e 0d    .n.
     pha                                                               ; 95e0: 48          H
     lda l0d61                                                         ; 95e1: ad 61 0d    .a.
@@ -4204,6 +4209,7 @@ generate_error_inline
     ;     l009c and l009c+1 are inputs
     jsr sta_e09_if_d6c_b7_set                                         ; 96b8: 20 11 96     ..
     tay                                                               ; 96bb: a8          .
+    ; Pull l00b1 and l00b0 from the stack
     pla                                                               ; 96bc: 68          h
     sta l00b0                                                         ; 96bd: 85 b0       ..
     pla                                                               ; 96bf: 68          h
@@ -4231,6 +4237,7 @@ generate_error_inline2
     ;     A is an input
     ;     l009c and l009c+1 are inputs
     tay                                                               ; 96d4: a8          .
+    ; Pull l00b1 and l00b0 from the stack
     pla                                                               ; 96d5: 68          h
     sta l00b0                                                         ; 96d6: 85 b0       ..
     pla                                                               ; 96d8: 68          h
@@ -4839,6 +4846,7 @@ c9a32
     bne loop_c9a2f                                                    ; 9a37: d0 f6       ..
     ldy l0e06                                                         ; 9a39: ac 06 0e    ...
     beq return_19                                                     ; 9a3c: f0 45       .E
+    ; Print the 12 characters at l10f3
     ldy #$f4                                                          ; 9a3e: a0 f4       ..
 ; $9a40 referenced 1 time by $9a47
 loop_c9a40
@@ -7628,6 +7636,7 @@ sub_ca9be
     lda #$80                                                          ; a9c2: a9 80       ..
     ldy #$0c                                                          ; a9c4: a0 0c       ..
     sta (l009e),y                                                     ; a9c6: 91 9e       ..
+    ; Push l009a and l009b onto the stack
     lda l009a                                                         ; a9c8: a5 9a       ..
     pha                                                               ; a9ca: 48          H
     lda l009b                                                         ; a9cb: a5 9b       ..
@@ -7638,6 +7647,7 @@ sub_ca9be
     jsr c983f                                                         ; a9d4: 20 3f 98     ?.
     lda #$3f ; '?'                                                    ; a9d7: a9 3f       .?
     sta (l009a,x)                                                     ; a9d9: 81 9a       ..
+    ; Pull l009a and l009b from the stack
     pla                                                               ; a9db: 68          h
     sta l009b                                                         ; a9dc: 85 9b       ..
     pla                                                               ; a9de: 68          h
@@ -8923,6 +8933,7 @@ sub_cb0ea
 sub_cb0f6
     ; On Entry:
     ;     l009e and l009e+1 are inputs
+    ; Pull l00ab and l00aa from the stack
     pla                                                               ; b0f6: 68          h
     sta l00aa                                                         ; b0f7: 85 aa       ..
     pla                                                               ; b0f9: 68          h
@@ -8980,6 +8991,7 @@ lb13f = cb13e+1
 ; $b144 referenced 2 times by $b10b, $b112
 cb144
     asl l0d61                                                         ; b144: 0e 61 0d    .a.
+    ; Push l00ab and l00aa onto the stack
     lda l00ab                                                         ; b147: a5 ab       ..
     pha                                                               ; b149: 48          H
     lda l00aa                                                         ; b14a: a5 aa       ..
@@ -9436,6 +9448,7 @@ loop_cb3b5
     ; Move the cursor to the start of the line
     lda #$0d                                                          ; b3d2: a9 0d       ..
     jsr OSWRCH                                                        ; b3d4: 20 ee ff     ..            ; Write character 13
+    ; Print the 60 characters at l0f07
     ldx #2                                                            ; b3d7: a2 02       ..
 ; $b3d9 referenced 1 time by $b3e2
 loop_cb3d9
@@ -9852,6 +9865,7 @@ sub_cb5fb
     lda l10b8,x                                                       ; b601: bd b8 10    ...
     ror                                                               ; b604: 6a          j
     bcc cb661                                                         ; b605: 90 5a       .Z
+    ; Push l10d4 and l10d5 onto the stack
     lda l10d4                                                         ; b607: ad d4 10    ...
     pha                                                               ; b60a: 48          H
     lda l10d5                                                         ; b60b: ad d5 10    ...
@@ -9889,6 +9903,7 @@ cb63b
     ldx l10c8                                                         ; b652: ae c8 10    ...
     pla                                                               ; b655: 68          h
     jsr sub_cb98f                                                     ; b656: 20 8f b9     ..
+    ; Pull l10d4 and l10d5 from the stack
     pla                                                               ; b659: 68          h
     sta l10d5                                                         ; b65a: 8d d5 10    ...
     pla                                                               ; b65d: 68          h
@@ -10529,6 +10544,7 @@ cba5a
     jsr sub_cbadd                                                     ; ba62: 20 dd ba     ..
 ; $ba65 referenced 1 time by $ba60
 cba65
+    ; Call print_a_in_hex 4 times, with A from the 4 bytes at (l00ae)+16 (last first)
     ldy #$13                                                          ; ba65: a0 13       ..
 ; $ba67 referenced 1 time by $ba71
 loop_cba67
@@ -10928,6 +10944,7 @@ sub_cbc44
 
 ; $bc6a referenced 1 time by $bc59
 cbc6a
+    ; Pull os_text_ptr and l00f3 from the stack
     pla                                                               ; bc6a: 68          h
     sta l00f3                                                         ; bc6b: 85 f3       ..
     pla                                                               ; bc6d: 68          h

@@ -390,6 +390,7 @@ l8004 = service_entry+1
     ; On Entry:
     ;     A and X are inputs
     sta l00b3                                                         ; 804f: 85 b3       ..
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; 8051: 68          h
     sta l00ae                                                         ; 8052: 85 ae       ..
     pla                                                               ; 8054: 68          h
@@ -420,6 +421,7 @@ l8004 = service_entry+1
     ; On Entry:
     ;     A and Y are inputs
     sta l00b3                                                         ; 8077: 85 b3       ..
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; 8079: 68          h
     sta l00ae                                                         ; 807a: 85 ae       ..
     pla                                                               ; 807c: 68          h
@@ -2114,6 +2116,7 @@ l8004 = service_entry+1
 ; &8951 referenced 2 times by &96b4, &9729
 .sub_c8951
     jsr sub_c83e3                                                     ; 8951: 20 e3 83     ..
+    ; Push l00b0 and l00b1 onto the stack
     lda l00b0                                                         ; 8954: a5 b0       ..
     pha                                                               ; 8956: 48          H
     lda l00b1                                                         ; 8957: a5 b1       ..
@@ -2136,6 +2139,7 @@ l8004 = service_entry+1
     iny                                                               ; 896d: c8          .
     cpy #&ee                                                          ; 896e: c0 ee       ..
     bne loop_c895f                                                    ; 8970: d0 ed       ..
+    ; Pull l00b0 and l00b1 from the stack
     pla                                                               ; 8972: 68          h
     sta l00b1                                                         ; 8973: 85 b1       ..
     pla                                                               ; 8975: 68          h
@@ -2187,6 +2191,7 @@ l8004 = service_entry+1
     jsr sub_ca14a                                                     ; 89b7: 20 4a a1     J.
     jsr sub_c8b7b                                                     ; 89ba: 20 7b 8b     {.
     jsr sub_c8380                                                     ; 89bd: 20 80 83     ..
+    ; Call sub_c89da 12 times, with X from &0b down to 0 and A = 0
     ldx #&0b                                                          ; 89c0: a2 0b       ..
     lda #0                                                            ; 89c2: a9 00       ..
 ; &89c4 referenced 1 time by &89c8
@@ -2319,6 +2324,7 @@ l8004 = service_entry+1
     jsr sub_c830a                                                     ; 8a7f: 20 0a 83     ..
 ; &8a82 referenced 1 time by &8a7d
 .c8a82
+    ; Push l00c0 and l00c1 onto the stack
     lda l00c0                                                         ; 8a82: a5 c0       ..
     pha                                                               ; 8a84: 48          H
     lda l00c1                                                         ; 8a85: a5 c1       ..
@@ -2339,6 +2345,7 @@ l8004 = service_entry+1
     sta l1075                                                         ; 8aa3: 8d 75 10    .u.
     lda l1078                                                         ; 8aa6: ad 78 10    .x.
     sta l1074                                                         ; 8aa9: 8d 74 10    .t.
+    ; Pull l00bc and l00bd from the stack
     pla                                                               ; 8aac: 68          h
     sta l00bd                                                         ; 8aad: 85 bd       ..
     pla                                                               ; 8aaf: 68          h
@@ -6389,6 +6396,7 @@ l9afb = l9afa+1
     lda l1116,y                                                       ; a086: b9 16 11    ...
     sta l1112,y                                                       ; a089: 99 12 11    ...
     jsr sub_ca0b8                                                     ; a08c: 20 b8 a0     ..
+    ; Push l00b6 to l00b8 onto the stack
     lda l00b6                                                         ; a08f: a5 b6       ..
     pha                                                               ; a091: 48          H
     lda l00b7                                                         ; a092: a5 b7       ..
@@ -6397,6 +6405,7 @@ l9afb = l9afa+1
     pha                                                               ; a097: 48          H
     lda #0                                                            ; a098: a9 00       ..
     jsr sub_c9f7c                                                     ; a09a: 20 7c 9f     |.
+    ; Pull l00b6 to l00b8 from the stack
     pla                                                               ; a09d: 68          h
     sta l00b8                                                         ; a09e: 85 b8       ..
     pla                                                               ; a0a0: 68          h
@@ -7008,6 +7017,7 @@ l9afb = l9afa+1
     lda l00c3                                                         ; a512: a5 c3       ..
     pha                                                               ; a514: 48          H
     jsr sub_ca51f                                                     ; a515: 20 1f a5     ..
+    ; Pull l00c9 and l00c8 from the stack
     pla                                                               ; a518: 68          h
     sta l00c8                                                         ; a519: 85 c8       ..
     pla                                                               ; a51b: 68          h
@@ -7740,6 +7750,7 @@ l9afb = l9afa+1
     ; On Entry:
     ;     A is an input
     sta l00b3                                                         ; a99c: 85 b3       ..
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; a99e: 68          h
     sta l00ae                                                         ; a99f: 85 ae       ..
     pla                                                               ; a9a1: 68          h
@@ -8451,6 +8462,7 @@ l9afb = l9afa+1
     jsr read_tube_r2_data                                             ; ad47: 20 c5 06     .. :056c[2]
     jsr OSARGS                                                        ; ad4a: 20 da ff     .. :056f[2]   ; Read or write a file's attributes
     jsr write_tube_r2_data                                            ; ad4d: 20 95 06     .. :0572[2]
+    ; Call write_tube_r2_data 4 times, with A from the 4 bytes at l0000 (last first)
     ldx #3                                                            ; ad50: a2 03       ..  :0575[2]
 ; &ad52 referenced 1 time by &057d[2]
 .loop_c0577
@@ -8511,6 +8523,7 @@ l9afb = l9afa+1
     jsr read_tube_r2_data                                             ; ad97: 20 c5 06     .. :05bc[2]
     jsr OSFILE                                                        ; ad9a: 20 dd ff     .. :05bf[2]
     jsr write_tube_r2_data                                            ; ad9d: 20 95 06     .. :05c2[2]
+    ; Call write_tube_r2_data 16 times, with A from the 16 bytes at l0002 (last first)
     ldx #&10                                                          ; ada0: a2 10       ..  :05c5[2]
 ; &ada2 referenced 1 time by &05cd[2]
 .loop_c05c7
@@ -8532,6 +8545,7 @@ l9afb = l9afa+1
     ldy #0                                                            ; adb9: a0 00       ..  :05de[2]
     jsr OSGBPB                                                        ; adbb: 20 d1 ff     .. :05e0[2]   ; Read or write multiple bytes to an open file
     pha                                                               ; adbe: 48          H   :05e3[2]
+    ; Call write_tube_r2_data 13 times, with A from the 13 bytes at l0000 (last first)
     ldx #&0c                                                          ; adbf: a2 0c       ..  :05e4[2]
 ; &adc1 referenced 1 time by &05ec[2]
 .loop_c05e6
@@ -8954,6 +8968,7 @@ jump_address_low = c0050+1
     ldy #3                                                            ; afb8: a0 03       ..  :043f[1]
     lda l0015                                                         ; afba: a5 15       ..  :0441[1]
     jsr write_tube_r4_data                                            ; afbc: 20 9e 06     .. :0443[1]
+    ; Call write_tube_r4_data 4 times, with A from the 4 bytes at (l0012) (last first)
 ; &afbf referenced 1 time by &044c[1]
 .loop_c0446
     lda (l0012),y                                                     ; afbf: b1 12       ..  :0446[1]
@@ -9105,6 +9120,7 @@ jump_address_low = c0050+1
     jsr sub_c965d                                                     ; b1b1: 20 5d 96     ].
     pha                                                               ; b1b4: 48          H
     tax                                                               ; b1b5: aa          .
+    ; Push l00b8 and l00b9 onto the stack
     lda l00b8                                                         ; b1b6: a5 b8       ..
     pha                                                               ; b1b8: 48          H
     lda l00b9                                                         ; b1b9: a5 b9       ..
@@ -9164,6 +9180,7 @@ jump_address_low = c0050+1
     ; pull A,Y from the stack
     pla                                                               ; b203: 68          h
     tay                                                               ; b204: a8          .
+    ; Pull l00b8 and l00b9 from the stack
     pla                                                               ; b205: 68          h
     sta l00b9                                                         ; b206: 85 b9       ..
     pla                                                               ; b208: 68          h
@@ -9732,6 +9749,7 @@ jump_address_low = c0050+1
     lda #&ff                                                          ; b550: a9 ff       ..
     pha                                                               ; b552: 48          H
     pha                                                               ; b553: 48          H
+    ; Push l00bb and l00ba onto the stack
     lda l00bb                                                         ; b554: a5 bb       ..
     pha                                                               ; b556: 48          H
     lda l00ba                                                         ; b557: a5 ba       ..
@@ -11288,6 +11306,7 @@ lb6ce = cb6cd+1
     and l00b4                                                         ; bd1d: 25 b4       %.
     cmp #&ff                                                          ; bd1f: c9 ff       ..
     beq cbcf9                                                         ; bd21: f0 d6       ..
+    ; Push l00bc and l00bd onto the stack
     lda l00bc                                                         ; bd23: a5 bc       ..
     pha                                                               ; bd25: 48          H
     lda l00bd                                                         ; bd26: a5 bd       ..
@@ -11309,6 +11328,7 @@ lb6ce = cb6cd+1
 
 ; &bd40 referenced 1 time by &bd3b
 .cbd40
+    ; Pull l00b3 and l00b4 from the stack
     pla                                                               ; bd40: 68          h
     sta l00b4                                                         ; bd41: 85 b4       ..
     pla                                                               ; bd43: 68          h
@@ -11384,6 +11404,7 @@ lb6ce = cb6cd+1
 
 ; &bdba referenced 1 time by &bd3d
 .cbdba
+    ; Pull l00b1 and l00b2 from the stack
     pla                                                               ; bdba: 68          h
     sta l00b2                                                         ; bdbb: 85 b2       ..
     pla                                                               ; bdbd: 68          h

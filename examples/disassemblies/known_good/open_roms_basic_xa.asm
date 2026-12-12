@@ -1019,6 +1019,7 @@ basic_command_wait
 
 // $a662 referenced 1 time by $a65d
 ca662
+    // Push basic_line_number and basic_line_number+1 onto the stack
     lda basic_line_number                                             // a662: a5 14       ..
     pha                                                               // a664: 48          h
     lda basic_line_number+1                                           // a665: a5 15       ..
@@ -1036,6 +1037,7 @@ ca670
 // $a678 referenced 1 time by $a674
 ca678
     sta basic_index2+1                                                // a678: 85 25       .%
+    // Pull basic_index1 to basic_index2 from the stack
     pla                                                               // a67a: 68          .
     sta basic_index2                                                  // a67b: 85 24       .$
     pla                                                               // a67d: 68          .
@@ -1913,6 +1915,8 @@ sub_cacb6
     // On Entry:
     //     basic_memory_top, basic_memory_top+1, basic_strings_bottom,
     //     basic_strings_bottom+1 and basic_text_ptr are inputs
+    // Push basic_text_ptr, basic_text_ptr+1, basic_statement_ptr and
+    // basic_statement_ptr+1 onto the stack
     lda basic_text_ptr                                                // acb6: a5 7a       ..
     pha                                                               // acb8: 48          h
     lda basic_text_ptr+1                                              // acb9: a5 7b       ..
@@ -1944,6 +1948,8 @@ cacd0
     lda basic_index1+1                                                // ace3: a5 23       .#
     adc basic_strings_bottom+1                                        // ace5: 65 34       .4
     sta basic_strings_bottom+1                                        // ace7: 85 34       .4
+    // Pull basic_text_ptr, basic_text_ptr+1, basic_statement_ptr and
+    // basic_statement_ptr+1 from the stack
     pla                                                               // ace9: 68          .
     sta basic_statement_ptr+1                                         // acea: 85 3e       .>
     pla                                                               // acec: 68          .
@@ -2207,6 +2213,7 @@ cae5b
     bmi cae5f                                                         // ae5d: 30 00       0.
 // $ae5f referenced 1 time by $ae5d
 cae5f
+    // Push fac1_exponent to fac1_mantissa+1 onto the stack
     lda fac1_exponent                                                 // ae5f: a5 61       ..
     pha                                                               // ae61: 48          h
     lda fac1_mantissa                                                 // ae62: a5 62       ..
@@ -2271,6 +2278,8 @@ caec0
 
 // $aec8 referenced 1 time by $aec3
 caec8
+    // Push basic_variable_name+1, basic_variable_name and basic_garbage_step onto the
+    // stack
     lda basic_variable_name+1                                         // aec8: a5 46       .f
     pha                                                               // aeca: 48          h
     lda basic_variable_name                                           // aecb: a5 45       .e
@@ -2304,6 +2313,7 @@ caeeb
 
 // $aef0 referenced 1 time by $aeeb
 caef0
+    // Push basic_line_number and basic_line_number+1 onto the stack
     lda basic_line_number                                             // aef0: a5 14       ..
     pha                                                               // aef2: 48          h
     lda basic_line_number+1                                           // aef3: a5 15       ..
@@ -3576,6 +3586,7 @@ cba3d
     pha                                                               // ba45: 48          h
     jsr sub_cba7f                                                     // ba46: 20 7f ba     ..
     bcs cba86                                                         // ba49: b0 3b       .;
+    // Push basic_line_number+1 and basic_line_number onto the stack
     lda basic_line_number+1                                           // ba4b: a5 15       ..
     pha                                                               // ba4d: 48          h
     lda basic_line_number                                             // ba4e: a5 14       ..
@@ -4066,6 +4077,7 @@ cbd09
 loop_cbd0e
     inx                                                               // bd0e: e8          .
     jsr sub_ca290                                                     // bd0f: 20 90 a2     ..
+    // Push basic_line_number+1 and basic_line_number onto the stack
     lda basic_line_number+1                                           // bd12: a5 15       ..
     pha                                                               // bd14: 48          h
     lda basic_line_number                                             // bd15: a5 14       ..
@@ -4294,6 +4306,7 @@ cbdfb
 loop_cbe0a
     inx                                                               // be0a: e8          .
     jsr sub_ca290                                                     // be0b: 20 90 a2     ..
+    // Push basic_line_number+1 and basic_line_number onto the stack
     lda basic_line_number+1                                           // be0e: a5 15       ..
     pha                                                               // be10: 48          h
     lda basic_line_number                                             // be11: a5 14       ..
@@ -4331,11 +4344,14 @@ cbe3d
 // $be3f referenced 1 time by $be1f
 cbe3f
     pha                                                               // be3f: 48          h
+    // Push basic_variable_name and basic_variable_name+1 onto the stack
     lda basic_variable_name                                           // be40: a5 45       .e
     pha                                                               // be42: 48          h
     lda basic_variable_name+1                                         // be43: a5 46       .f
     pha                                                               // be45: 48          h
     jsr sub_cadae                                                     // be46: 20 ae ad     ..
+    // Pull basic_dim_flag, basic_variable_name and basic_variable_name+1 from the
+    // stack
     pla                                                               // be49: 68          .
     sta basic_variable_name+1                                         // be4a: 85 46       .f
     pla                                                               // be4c: 68          .

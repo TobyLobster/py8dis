@@ -746,7 +746,7 @@ class CombineLoops6502:
             where, runs_on = self._comment_place(start, self._instructions(start, end), runs_on)
             disassembly.comment_loop(where, text, runs_on)
 
-    def _comment_place(self, start, instructions, runs_on):
+    def _comment_place(self, start, instructions, runs_on, also_read=()):
         """Where the comment for the loop from start (its instructions
         'instructions') goes, as (binary address, whether it goes before the
         label there, as the code before runs on into it: see
@@ -756,7 +756,9 @@ class CombineLoops6502:
         #16 : bne', as the comment describes what they set up ('Copy 4
         bytes of memory from (src)+12 to dest'); if nothing else comes in
         between them (nor into the loop, but from itself), and they have no
-        comment of their own. Otherwise at start. (Not loads of values not
+        comment of their own; and those that set 'also_read' (e.g. 'a' for
+        A that a subroutine the loop calls reads). Otherwise at start. (Not
+        loads of values not
         known, e.g. 'ldx count', as the comment names what they load by the
         register: 'Copy N bytes from table+X ...')"""
         if not runs_on:
@@ -773,7 +775,7 @@ class CombineLoops6502:
             label = labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
             return any(reference.binary_addr not in allowed for reference in getattr(label, "references", []))
 
-        needed = _registers_read(instructions)
+        needed = _registers_read(instructions) | set(also_read)
         first = start
         for _ in range(MAX_SET_UP_LOADS):
             if entered(first, inside if first == start else ()):

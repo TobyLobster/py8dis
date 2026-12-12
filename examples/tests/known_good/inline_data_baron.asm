@@ -39,6 +39,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
 .sub_c2026
     ; Uses the data after each JSR to it (found by following its code), and returns
     ; after it
+    ; Pull l0071 and l0070 from the stack
     pla                                                               ; 2026: 68          h
     sta l0070                                                         ; 2027: 85 70       .p
     pla                                                               ; 2029: 68          h
@@ -66,6 +67,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
 .sub_c2047
     ; Uses the data after each JSR to it (found by following its code), and returns
     ; after it
+    ; Pull l0071 and l0070 from the stack
     pla                                                               ; 2047: 68          h
     sta l0070                                                         ; 2048: 85 70       .p
     pla                                                               ; 204a: 68          h
@@ -121,6 +123,7 @@ section pydis, org = &2000, filename = "inline_data_baron"
 .sub_c2083
     ; Uses the data after each JSR to it (found by following its code), and doesn't
     ; return
+    ; Pull l0071 and l0070 from the stack
     pla                                                               ; 2083: 68          h
     sta l0070                                                         ; 2084: 85 70       .p
     pla                                                               ; 2086: 68          h

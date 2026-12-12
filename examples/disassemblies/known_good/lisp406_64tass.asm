@@ -3571,6 +3571,7 @@ ASSOC
     sta ARGB+1                                     ; 93ba: 85 3d       .=
     jsr SOCKA                                      ; 93bc: 20 60 93     `.
     cmp #1                                         ; 93bf: c9 01       ..  ; Save ret code as carry
+    ; Pull ARGB and ARGB+1 from the stack
     pla                                            ; 93c1: 68          h
     sta ARGB+1                                     ; 93c2: 85 3d       .=
     pla                                            ; 93c4: 68          h
@@ -4822,6 +4823,7 @@ LINJ
     inc l0009                                      ; 9b28: e6 09       ..
     beq BOT                                        ; 9b2a: f0 c5       ..  ; Always taken
 STOCK
+    ; Push GCA+1 and GCA onto the stack
     lda GCA+1                                      ; 9b2c: a5 05       ..
     pha                                            ; 9b2e: 48          H
     lda GCA                                        ; 9b2f: a5 04       ..
@@ -4831,6 +4833,7 @@ STOCK
     sta GCA                                        ; 9b36: 85 04       ..
     jsr REGIST                                     ; 9b38: 20 0c 9b     ..
     inc l0009                                      ; 9b3b: e6 09       ..
+    ; Pull GCA+1 and GCA from the stack
     pla                                            ; 9b3d: 68          h
     sta GCA                                        ; 9b3e: 85 04       ..
     pla                                            ; 9b40: 68          h

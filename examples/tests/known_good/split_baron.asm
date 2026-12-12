@@ -41,6 +41,7 @@ section pydis, org = &0900, filename = "split_baron"
     lda #&61 ; 'a'                                                    ; 2000: a9 61       .a
     ldx #&0a                                                          ; 2002: a2 0a       ..
     sta l0070                                                         ; 2004: 85 70       .p
+    ; Call print_and_inc_zp 10 times
 ; &2006 referenced 1 time by &200a
 .loop_c2006
     jsr print_and_inc_zp                                              ; 2006: 20 00 09     ..

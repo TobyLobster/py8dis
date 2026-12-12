@@ -97,6 +97,7 @@ import waitloops6502
 import random6502
 import chains6502
 import combineloops6502
+import countloops6502
 import heapq
 import config
 import disassembly
@@ -1262,7 +1263,7 @@ def branch_operand(mnemonic, binary_addr, target):
         label = operand
     return output.Instruction(mnemonic, label)
 
-class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, combineloops6502.CombineLoops6502, random6502.Random6502, chains6502.Chains6502, cpu.Cpu):
+class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, combineloops6502.CombineLoops6502, countloops6502.CountLoops6502, random6502.Random6502, chains6502.Chains6502, cpu.Cpu):
     """Class representing a 6502 CPU (see the module's description).
 
     'opcodes' maps each documented opcode to an instance of one of the
@@ -5062,7 +5063,15 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         and expressions). As before tracing, bytes one match covers aren't
         matched again. Then the same for the effect patterns
         (post_trace_effects()). Then comment the loops that copy or fill
-        that nothing else has (comment_copy_loops())."""
+        that nothing else has (comment_copy_loops()). (Before the snippets,
+        the small counted loops, pushes of memory and loops forever, see
+        comment_count_loops().)"""
+        # First, loops that call subroutines or shift a number a number of
+        # times, pushes and pulls of memory, and loops forever, that the
+        # code analyses haven't commented (see countloops6502.py), before a
+        # snippet says less (e.g. acornhelpers.py's 'print message')
+        self.comment_count_loops()
+
         # Make a byte array of memory
         memory_binary = session.current().memory.binary
         bytes_array = bytes([0 if x is None else x for x in memory_binary])
@@ -7204,6 +7213,7 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         if not config.get_find_data_tables():
             return
         self._find_pointer_tables()
+        self._find_loaded_pointer_tables()
         self._size_data_tables()
 
     def _find_pointer_tables(self):
@@ -7223,6 +7233,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         memory_binary = session.current().memory.binary
         hex = config.get_assembler().hex
         uses = (self.mode_indirect_indexed, self.mode_indirect_zp)
+        # (The tables marked, as (low table, high table), for
+        # _find_loaded_pointer_tables() to comment each load from them)
+        self.pointer_tables_marked = set()
         for run in self.straight_runs():
             for i, binary_addr in enumerate(run):
                 c = classification.get_classification(binary_addr)
@@ -7239,9 +7252,232 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
                     continue
                 for (lo_runtime, lo_binary), (hi_runtime, hi_binary) in entries:
                     commands.data_ptr(lo_runtime, hi_runtime)
+                self.pointer_tables_marked.add((lo_table, hi_table))
                 n = len(entries)
                 user = "{0} at {1}".format(c.mnemonic.upper(), hex(movemanager.b2r(BinaryAddr(binary_addr))))
                 self._comment_address_table(entries, "a table of {0} {1} (for the {2})".format(n, "pointer" if n == 1 else "pointers", user), "table of pointers")
+
+    # The fewest and most entries of a table of pointers whose size is found
+    # from what's in it (see _find_loaded_pointer_tables())
+    MIN_INFERRED_POINTERS = 3
+    MAX_INFERRED_POINTERS = 128
+
+    def _find_loaded_pointer_tables(self):
+        """Mark the tables of pointers that the code copies an entry of into
+        a pointer used somewhere in the code (two bytes of zero page that an
+        instruction uses as a pointer, e.g. 'lda (ptr),y', or the operand of
+        an instruction that isn't a JMP or JSR, which the code changes), e.g.
+        'lda lo,x : sta ptr : lda hi,x : sta ptr+1', where it isn't used
+        straight after, or the index's possible values aren't known (see
+        _find_pointer_tables()). The two stores (in either order) must be in
+        one straight run with no JSR between them. With the index's
+        possible values known (at most MAX_JUMP_TABLE_ENTRIES), the table's
+        entries are those; otherwise its size is found from what's in it
+        (see _inferred_pointer_entries()). Each entry is marked as the
+        address of the data it points to (see data_ptr()), with a comment
+        before the table, and the loads get a comment, e.g. 'Set ptr to the
+        address at table+X' (as do loads from tables _find_pointer_tables()
+        marked)."""
+        import commands
+        memory_binary = session.current().memory.binary
+        hex = config.get_assembler().hex
+        pointers = self._pointer_places()
+        if not pointers:
+            return
+        for run in self.straight_runs():
+            for i, binary_addr in enumerate(run):
+                store = self._plain_store(binary_addr)
+                if store is None or store[0] not in pointers:
+                    continue
+                low, low_reg = store
+                k = self._paired_store(run, i, (low + 1) & 0xffff)
+                if k is None:
+                    continue
+                high_reg = self._plain_store(run[k])[1]
+                loads = self._two_loads(run, self._last_change(run, i, low_reg), self._last_change(run, k, high_reg))
+                if loads is None:
+                    continue
+                lo_table, hi_table, reg, values = loads
+                first_load = min(self._last_change(run, i, low_reg), self._last_change(run, k, high_reg))
+                if (lo_table, hi_table) in self.pointer_tables_marked:
+                    # (Another load from a table that's marked already)
+                    self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg)
+                    continue
+                entries = None
+                if values is not None and len(values) <= self.MAX_JUMP_TABLE_ENTRIES:
+                    entries = self._table_entries(lo_table, hi_table, values)
+                    if isinstance(entries, str) or not self._pointers_plausible(entries):
+                        entries = None
+                    inferred = False
+                if entries is None:
+                    # (The size from what's in the table: also if the
+                    # values the index could have make it run past it, e.g.
+                    # multiples of 4 up to 252 after 'asl a : asl a : tax')
+                    possible = self.known_before(run, first_load)[reg].possible
+                    inferred = self._inferred_pointer_entries(lo_table, hi_table, possible, (run[first_load], run[max(self._last_change(run, i, low_reg), self._last_change(run, k, high_reg))]))
+                    if inferred is None:
+                        continue
+                    entries, skipped = inferred
+                for (lo_runtime, _), (hi_runtime, _) in entries:
+                    commands.data_ptr(lo_runtime, hi_runtime)
+                n = len(entries)
+                where = hex(movemanager.b2r(BinaryAddr(run[first_load])))
+                if not inferred:
+                    how = ""
+                elif skipped:
+                    how = ", after an entry that isn't one; as many as point into the program"
+                else:
+                    how = "; as many as point into the program"
+                what = "a table of {0} {1} (loaded at {2}{3})".format(n, "pointer" if n == 1 else "pointers", where, how)
+                self._comment_address_table(entries, what, "table of pointers")
+                self.pointer_tables_marked.add((lo_table, hi_table))
+                self._comment_pointer_load(run[first_load], binary_addr, lo_table, hi_table, reg)
+
+    def _pointer_places(self):
+        """The runtime addresses of the low bytes of the pointers the code
+        uses: zero page addresses an instruction uses as a pointer ('lda
+        (ptr),y', 'sta (ptr,x)', 'lda (ptr)'), and the operands of absolute
+        instructions other than JMP and JSR, if the code changes them (see
+        is_operand_modified()); but not those the code also jumps through
+        ('jmp (ptr)')."""
+        memory_binary = session.current().memory.binary
+        result = set()
+        jumped_through = set()
+        indirect = (self.mode_indirect_indexed, self.mode_indexed_indirect, self.mode_indirect_zp)
+        for run in self.straight_runs():
+            for binary_addr in run:
+                c = classification.get_classification(binary_addr)
+                if c.addr_mode in indirect:
+                    result.add(memory_binary[binary_addr + 1])
+                elif c.mnemonic.lower() == "jmp" and c.operand_length == 2 and "(" in c.instruction_template:
+                    jumped_through.add(memorymanager.get_u16_binary(binary_addr + 1))
+                elif c.operand_length == 2 and c.mnemonic.lower() not in ("jmp", "jsr") and self.is_operand_modified(binary_addr, 2):
+                    result.add((movemanager.b2r(BinaryAddr(binary_addr)) + 1) & 0xffff)
+        # (Not one the code also jumps through, which could hold the address
+        # of code: see find_jump_tables())
+        return result - jumped_through
+
+    def _plain_store(self, binary_addr):
+        """If the instruction at binary_addr stores A, X or Y at a zero page
+        or absolute address (not indexed), (the address, the register),
+        otherwise None."""
+        c = classification.get_classification(binary_addr)
+        mnemonic = c.mnemonic.lower()
+        if mnemonic not in ("sta", "stx", "sty"):
+            return None
+        if c.addr_mode == self.mode_zp:
+            return session.current().memory.binary[binary_addr + 1], mnemonic[2]
+        if c.addr_mode == self.mode_addr:
+            return memorymanager.get_u16_binary(binary_addr + 1), mnemonic[2]
+        return None
+
+    def _paired_store(self, run, i, address):
+        """The index in the run of the nearest store at 'address' (see
+        _plain_store()) after or before run[i], with no JSR between them, or
+        None."""
+        for direction in (1, -1):
+            k = i + direction
+            while 0 <= k < len(run):
+                c = classification.get_classification(run[k])
+                if c.mnemonic.lower() == "jsr":
+                    break
+                store = self._plain_store(run[k])
+                if store is not None and store[0] == address:
+                    return k
+                k += direction
+        return None
+
+    def _pointers_plausible(self, entries):
+        """Whether each entry of a table (see _table_entries()) points into
+        the program: at loaded memory, not into the table itself, nor inside
+        an instruction."""
+        memory_binary = session.current().memory.binary
+        table_bytes = {binary_addr for entry in entries for _, binary_addr in entry}
+        for (_, lo_binary), (_, hi_binary) in entries:
+            if not self._plausible_pointer((memory_binary[hi_binary] << 8) | memory_binary[lo_binary], table_bytes):
+                return False
+        return True
+
+    def _plausible_pointer(self, pointer, table_bytes):
+        """Whether 'pointer' (a runtime address) points into the program (see
+        _pointers_plausible())."""
+        target, _ = movemanager.r2b(memorymanager.RuntimeAddr(pointer))
+        if target is None or not memorymanager.is_data_loaded_at_binary_addr(target) or target in table_bytes:
+            return False
+        return classification.get_classification(target) is not classification.INSIDE_A_CLASSIFICATION
+
+    def _inferred_pointer_entries(self, lo_table, hi_table, possible, loads):
+        """The entries of a table of pointers whose size isn't known from
+        its index (see _find_loaded_pointer_tables()), as _table_entries()
+        gives them: from the least value the index could have ('possible',
+        a value set), each value it could have in turn (every other one, for
+        a table of words, if it could be any), up to the first entry that
+        isn't loaded, is classified or has an expression, or overlaps
+        another, or has a label that code other than the 'loads' (binary
+        addresses) refers to (another table, after the first entry), or
+        for low and high bytes in tables of their own, runs into the other
+        table, or that doesn't point into the program (see
+        _plausible_pointer()), but for the first entry, which may be a
+        placeholder that doesn't point anywhere (for a value the index never
+        has), as (the entries, whether the first was left out); or None if
+        there are fewer than MIN_INFERRED_POINTERS."""
+        memory_binary = session.current().memory.binary
+        expressions = session.current().classifications.expressions
+        labels = session.current().labels.labels
+        candidates = list(valuesets.values(possible))
+        words = hi_table == (lo_table + 1) & 0xffff
+        if words and any(v + 1 in candidates for v in candidates):
+            candidates = [v for v in candidates if (v - candidates[0]) % 2 == 0]
+        entries = []
+        table_bytes = set()
+        skipped = False
+        for v in candidates[:self.MAX_INFERRED_POINTERS]:
+            entry = []
+            for table, other in ((lo_table, hi_table), (hi_table, lo_table)):
+                runtime_addr = table + v
+                if runtime_addr > 0xffff or (not words and table < other <= runtime_addr):
+                    break
+                binary_addr, _ = movemanager.r2b(memorymanager.RuntimeAddr(runtime_addr))
+                if (binary_addr is None or not memorymanager.is_data_loaded_at_binary_addr(binary_addr)
+                        or classification.is_classified(binary_addr) or binary_addr in expressions or binary_addr in table_bytes):
+                    break
+                label = labels.get(runtime_addr)
+                if v != candidates[0] and label is not None and any(reference.binary_addr not in loads for reference in label.references):
+                    break
+                entry.append((runtime_addr, binary_addr))
+            if len(entry) != 2:
+                break
+            pointer = (memory_binary[entry[1][1]] << 8) | memory_binary[entry[0][1]]
+            if not self._plausible_pointer(pointer, table_bytes | {entry[0][1], entry[1][1]}):
+                if v == candidates[0]:
+                    # (The first entry may be a placeholder for a value the
+                    # index never has, e.g. 0 for 'no sprite')
+                    skipped = True
+                    continue
+                break
+            table_bytes.update((entry[0][1], entry[1][1]))
+            entries.append(entry)
+        # (Nor if one points into the table, as it turns out)
+        for (_, lo_binary), (_, hi_binary) in entries:
+            target, _ = movemanager.r2b(memorymanager.RuntimeAddr((memory_binary[hi_binary] << 8) | memory_binary[lo_binary]))
+            if target in table_bytes:
+                return None
+        return (entries, skipped) if len(entries) >= self.MIN_INFERRED_POINTERS else None
+
+    def _comment_pointer_load(self, first_load, store, lo_table, hi_table, reg):
+        """Comment the loads of an entry of a table of pointers into a pointer
+        (see _find_loaded_pointer_tables()), before the first: 'Set ptr to
+        the address at table+X' for a table of words, or 'Set ptr to the
+        address at lo+X (low byte) and hi+X (high byte)'."""
+        c = classification.get_classification(store)
+        pointer = classification.get_address8(BinaryAddr(store + 1)) if c.operand_length == 1 else classification.get_address16(BinaryAddr(store + 1))
+        lo = disassembly.get_label(memorymanager.RuntimeAddr(lo_table), BinaryAddr(first_load), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        if hi_table == (lo_table + 1) & 0xffff:
+            text = utils.LazyString("Set %s to the address at %s+%s", pointer, lo, reg.upper())
+        else:
+            hi = disassembly.get_label(memorymanager.RuntimeAddr(hi_table), BinaryAddr(first_load), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            text = utils.LazyString("Set %s to the address at %s+%s (low byte) and %s+%s (high byte)", pointer, lo, reg.upper(), hi, reg.upper())
+        disassembly.comment_binary(BinaryAddr(first_load), text, word_wrap=True, indent=1, align=Align.AFTER_LABEL, auto_generated=True)
 
     # How a data table is used, by mnemonic: those that write memory, and
     # those that change it (read it and write it back)

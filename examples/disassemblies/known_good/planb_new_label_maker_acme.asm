@@ -10212,6 +10212,7 @@ delta_y_table
 
 ; ***************************************************************************************
 print_following_string
+    ; Pull print_addr from the stack
     pla                                                               ; 3e4e: 68          h
     sta print_addr_low                                                ; 3e4f: 85 2f       ./
     pla                                                               ; 3e51: 68          h
@@ -10501,7 +10502,7 @@ print_score
     jsr OSWRCH                                                        ; 3fea: 20 ee ff     .. ; Write character 0
     lda #2                                                            ; 3fed: a9 02       ..
     jsr OSWRCH                                                        ; 3fef: 20 ee ff     .. ; Write character 2
-    ; print message
+    ; Print the 7 characters at score_digits_0, last first
     ldy #6                                                            ; 3ff2: a0 06       ..
 print_score_loop
     lda score_digits_0,y                                              ; 3ff4: b9 28 00    .(.
@@ -10920,8 +10921,8 @@ count_room_title_length
     sbc half_length_of_room_title                                     ; 4297: e5 45       .E
     sta half_length_of_room_title                                     ; 4299: 85 45       .E
     tax                                                               ; 429b: aa          .
+    ; Print X spaces (0 for 256)
 print_x_spaces_loop
-    ; print character 32 repeatedly
     lda #$20                                                          ; 429c: a9 20       .
     jsr OSWRCH                                                        ; 429e: 20 ee ff     .. ; Write character 32
     dex                                                               ; 42a1: ca          .

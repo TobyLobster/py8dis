@@ -1048,6 +1048,7 @@ cc477
     bcs cc4d3                                                         ; c481: b0 50       .P
     ldx l0053                                                         ; c483: a6 53       .S
     pha                                                               ; c485: 48          H
+    ; Push l0055 and l0054 onto the stack
     lda l0055                                                         ; c486: a5 55       .U
     pha                                                               ; c488: 48          H
     lda l0054                                                         ; c489: a5 54       .T
@@ -1289,6 +1290,7 @@ cc599
     bcc cc5c1                                                         ; c5b1: 90 0e       ..
     sta int_workspace_stack_high                                      ; c5b3: 85 43       .C
     sty int_workspace_stack_mid2                                      ; c5b5: 84 34       .4
+    ; Pull int_workspace_stack_low and int_workspace_stack_mid1 from the stack
     pla                                                               ; c5b7: 68          h
     sta int_workspace_stack_mid1                                      ; c5b8: 85 25       .%
     pla                                                               ; c5ba: 68          h
@@ -1482,6 +1484,7 @@ cc6a2
     bcc cc6d4                                                         ; c6c6: 90 0c       ..
     sta l005e                                                         ; c6c8: 85 5e       .^
     stx l005d                                                         ; c6ca: 86 5d       .]
+    ; Pull l005b and l005c from the stack
     pla                                                               ; c6cc: 68          h
     sta l005c                                                         ; c6cd: 85 5c       .\
     pla                                                               ; c6cf: 68          h
@@ -1939,6 +1942,7 @@ cc92a
     asl                                                               ; c92b: 0a          .
     asl                                                               ; c92c: 0a          .
     asl                                                               ; c92d: 0a          .
+    ; Shift l0055:l0054:l0053:l0052:A (40 bits) left 4 places
     ldx #3                                                            ; c92e: a2 03       ..
 ; $c930 referenced 1 time by $c93a
 loop_cc930
@@ -2530,6 +2534,7 @@ statement_input
 ; $cc8e referenced 1 time by $cc87
 ccc8e
     jsr sub_ccd09                                                     ; cc8e: 20 09 cd     ..
+    ; Push parsing_ptr and parsing_ptr_offset onto the stack
     lda parsing_ptr_low                                               ; cc91: a5 05       ..
     pha                                                               ; cc93: 48          H
     lda parsing_ptr_high                                              ; cc94: a5 06       ..
@@ -2547,6 +2552,7 @@ lcc9b equ ccc9a+1
     ldy #$40 ; '@'                                                    ; cca1: a0 40       .@
     sty parsing_ptr_low                                               ; cca3: 84 05       ..
     jsr sub_cca2c                                                     ; cca5: 20 2c ca     ,.
+    ; Pull parsing_ptr and parsing_ptr_offset from the stack
     pla                                                               ; cca8: 68          h
     sta parsing_ptr_offset                                            ; cca9: 85 03       ..
     pla                                                               ; ccab: 68          h
@@ -3120,6 +3126,7 @@ loop_ccf92
 
 statement_put
     jsr sub_ccf7b                                                     ; cf95: 20 7b cf     {.
+    ; Call OSBPUT 3 times, with A from the 3 bytes at l0053
     ldx #1                                                            ; cf98: a2 01       ..
 ; $cf9a referenced 1 time by $cfa2
 loop_ccf9a

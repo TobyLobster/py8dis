@@ -4176,6 +4176,7 @@ editLoadStage
     jsr gameFindStage                                                 ; 70bb: 20 ab 74    .+.
     lda #$42                                                          ; 70be: a9 42       ).
     sta tempBlock+1                                                   ; 70c0: 85 57       ..
+    ; Call gameWorldMove 67 times
 ; $70c2 referenced 1 time by $70c7
 loop_c70c2
     jsr gameWorldMove                                                 ; 70c2: 20 38 74    ...
@@ -6557,6 +6558,7 @@ c804e
     sta tempBlock+8                                                   ; 8058: 85 5e       ..
     lda #3                                                            ; 805a: a9 03       ).
     sta tempBlock+3                                                   ; 805c: 85 59       ..
+    ; Set l7f9c to the address at lad83+X (low byte) and lad87+X (high byte)
     lda lad83,x                                                       ; 805e: bd 83 ad    =.-
     sta l7f9c                                                         ; 8061: 8d 9c 7f    ...
     lda lad87,x                                                       ; 8064: bd 87 ad    =.-
@@ -6595,6 +6597,7 @@ c8092
     lsr a                                                             ; 8096: 4a          .
     lsr a                                                             ; 8097: 4a          .
     tax                                                               ; 8098: aa          *
+    ; Set l7f9c to the address at lad39+X (low byte) and lad41+X (high byte)
     lda lad39,x                                                       ; 8099: bd 39 ad    =.-
     sta l7f9c                                                         ; 809c: 8d 9c 7f    ...
     lda lad41,x                                                       ; 809f: bd 41 ad    =.-
@@ -6606,6 +6609,7 @@ c8092
 ; $80ab referenced 1 time by $8080
 c80ab
     ldx tempBlock+6                                                   ; 80ab: a6 5c       &.
+    ; Set l7f9c to the address at lacf9+X (low byte) and lad19+X (high byte)
     lda lacf9,x                                                       ; 80ad: bd f9 ac    =y,
     sta l7f9c                                                         ; 80b0: 8d 9c 7f    ...
     lda lad19,x                                                       ; 80b3: bd 19 ad    =.-
@@ -6675,6 +6679,7 @@ c8106
 
 ; $811a referenced 1 time by $80f4
 c811a
+    ; Set l7f9c to the address at lad55+X (low byte) and lad59+X (high byte)
     lda lad55,x                                                       ; 811a: bd 55 ad    =.-
     sta l7f9c                                                         ; 811d: 8d 9c 7f    ...
     lda lad59,x                                                       ; 8120: bd 59 ad    =.-
@@ -6737,6 +6742,7 @@ c8172
     sta tempBlock+8                                                   ; 8175: 85 5e       ..
     lda #0                                                            ; 8177: a9 00       ).
     sta tempBlock+3                                                   ; 8179: 85 59       ..
+    ; Set l7f9c to the address at lad7b+X (low byte) and lad7d+X (high byte)
     lda lad7b,x                                                       ; 817b: bd 7b ad    =.-
     sta l7f9c                                                         ; 817e: 8d 9c 7f    ...
     lda lad7d,x                                                       ; 8181: bd 7d ad    =.-
@@ -6792,6 +6798,7 @@ c81b4
 c81c6
     lda lad78,x                                                       ; 81c6: bd 78 ad    =.-
     sta tempBlock+3                                                   ; 81c9: 85 59       ..
+    ; Set l7f9c to the address at lad6f+X (low byte) and lad72+X (high byte)
     lda lad6f,x                                                       ; 81cb: bd 6f ad    =.-
     sta l7f9c                                                         ; 81ce: 8d 9c 7f    ...
     lda lad72,x                                                       ; 81d1: bd 72 ad    =.-
@@ -6837,6 +6844,7 @@ c81eb
     ldx #1                                                            ; 8206: a2 01       ".
 ; $8208 referenced 1 time by $8204
 c8208
+    ; Set l7f9c to the address at lad69+X (low byte) and lad6b+X (high byte)
     lda lad69,x                                                       ; 8208: bd 69 ad    =.-
     sta l7f9c                                                         ; 820b: 8d 9c 7f    ...
     lda lad6b,x                                                       ; 820e: bd 6b ad    =.-
@@ -6856,6 +6864,7 @@ c821b
     ldx #1                                                            ; 8229: a2 01       ".
 ; $822b referenced 1 time by $8227
 c822b
+    ; Set l7f9c to the address at lad65+X (low byte) and lad67+X (high byte)
     lda lad65,x                                                       ; 822b: bd 65 ad    =.-
     sta l7f9c                                                         ; 822e: 8d 9c 7f    ...
     lda lad67,x                                                       ; 8231: bd 67 ad    =.-
@@ -7123,6 +7132,7 @@ c8371
 c8397
     sta tempBlock+3                                                   ; 8397: 85 59       ..
     ldx tempBlock+6                                                   ; 8399: a6 5c       &.
+    ; Set l7f9c to the address at lad8b+X (low byte) and lad8f+X (high byte)
     lda lad8b,x                                                       ; 839b: bd 8b ad    =.-
     sta l7f9c                                                         ; 839e: 8d 9c 7f    ...
     lda lad8f,x                                                       ; 83a1: bd 8f ad    =.-
@@ -7133,6 +7143,7 @@ c83a9
     lda #2                                                            ; 83a9: a9 02       ).
     sta tempBlock+8                                                   ; 83ab: 85 5e       ..
     ldx tempBlock+6                                                   ; 83ad: a6 5c       &.
+    ; Set l7f9c to the address at lad83+X (low byte) and lad87+X (high byte)
     lda lad83,x                                                       ; 83af: bd 83 ad    =.-
     sta l7f9c                                                         ; 83b2: 8d 9c 7f    ...
     lda lad87,x                                                       ; 83b5: bd 87 ad    =.-
@@ -8555,26 +8566,98 @@ lacef
 ; $acf4 referenced 1 time by $63fc
 lacf4
     .byte $11, 9, $19, 8, $1a                                         ; acf4: 11 09 19... ...
-; A table of 32 bytes, indexed by X (0 to 31), read at $80ad
+; The low bytes of a table of 32 pointers (loaded at $80ad)
 ; $acf9 referenced 1 time by $80ad
 lacf9
-    .byte   4, $25,   5, $26, $54, $75, $55, $76, $a4, $c5, $a5, $c6  ; acf9: 04 25 05... ...
-    .byte $f4, $15, $f5, $16, $44, $65, $45, $66, $94, $b5, $95, $b6  ; ad05: f4 15 f5... t.u
-    .byte $e4,   5, $e5,   6, $34, $55, $35, $56                      ; ad11: e4 05 e5... d.e
-; A table of 32 bytes, indexed by X (0 to 31), read at $80b3
+    .byte <lae04                                                      ; acf9: 04          .
+    .byte <lae25                                                      ; acfa: 25          .
+    .byte <lae05                                                      ; acfb: 05          .
+    .byte <lae26                                                      ; acfc: 26          .
+    .byte <lae54                                                      ; acfd: 54          .
+    .byte <lae75                                                      ; acfe: 75          .
+    .byte <lae55                                                      ; acff: 55          .
+    .byte <lae76                                                      ; ad00: 76          .
+    .byte <laea4                                                      ; ad01: a4          $
+    .byte <laec5                                                      ; ad02: c5          E
+    .byte <laea5                                                      ; ad03: a5          %
+    .byte <laec6                                                      ; ad04: c6          F
+    .byte <laef4                                                      ; ad05: f4          t
+    .byte <laf15                                                      ; ad06: 15          .
+    .byte <laef5                                                      ; ad07: f5          u
+    .byte <laf16                                                      ; ad08: 16          .
+    .byte <laf44                                                      ; ad09: 44          .
+    .byte <laf65                                                      ; ad0a: 65          .
+    .byte <laf45                                                      ; ad0b: 45          .
+    .byte <laf66                                                      ; ad0c: 66          .
+    .byte <laf94                                                      ; ad0d: 94          .
+    .byte <lafb5                                                      ; ad0e: b5          5
+    .byte <laf95                                                      ; ad0f: 95          .
+    .byte <lafb6                                                      ; ad10: b6          6
+    .byte <lafe4                                                      ; ad11: e4          d
+    .byte <lb005                                                      ; ad12: 05          .
+    .byte <lafe5                                                      ; ad13: e5          e
+    .byte <lb006                                                      ; ad14: 06          .
+    .byte <lb034                                                      ; ad15: 34          .
+    .byte <lb055                                                      ; ad16: 55          .
+    .byte <lb035                                                      ; ad17: 35          .
+    .byte <lb056                                                      ; ad18: 56          .
+; The high bytes of the table of pointers
 ; $ad19 referenced 1 time by $80b3
 lad19
-    .byte $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae  ; ad19: ae ae ae... ...
-    .byte $ae, $af, $ae, $af, $af, $af, $af, $af, $af, $af, $af, $af  ; ad25: ae af ae... ./.
-    .byte $af, $b0, $af, $b0, $b0, $b0, $b0, $b0                      ; ad31: af b0 af... /0/
-; A table of 8 bytes, indexed by X (0 to 7), read at $8099
+    .byte >lae04                                                      ; ad19: ae          .
+    .byte >lae25                                                      ; ad1a: ae          .
+    .byte >lae05                                                      ; ad1b: ae          .
+    .byte >lae26                                                      ; ad1c: ae          .
+    .byte >lae54                                                      ; ad1d: ae          .
+    .byte >lae75                                                      ; ad1e: ae          .
+    .byte >lae55                                                      ; ad1f: ae          .
+    .byte >lae76                                                      ; ad20: ae          .
+    .byte >laea4                                                      ; ad21: ae          .
+    .byte >laec5                                                      ; ad22: ae          .
+    .byte >laea5                                                      ; ad23: ae          .
+    .byte >laec6                                                      ; ad24: ae          .
+    .byte >laef4                                                      ; ad25: ae          .
+    .byte >laf15                                                      ; ad26: af          /
+    .byte >laef5                                                      ; ad27: ae          .
+    .byte >laf16                                                      ; ad28: af          /
+    .byte >laf44                                                      ; ad29: af          /
+    .byte >laf65                                                      ; ad2a: af          /
+    .byte >laf45                                                      ; ad2b: af          /
+    .byte >laf66                                                      ; ad2c: af          /
+    .byte >laf94                                                      ; ad2d: af          /
+    .byte >lafb5                                                      ; ad2e: af          /
+    .byte >laf95                                                      ; ad2f: af          /
+    .byte >lafb6                                                      ; ad30: af          /
+    .byte >lafe4                                                      ; ad31: af          /
+    .byte >lb005                                                      ; ad32: b0          0
+    .byte >lafe5                                                      ; ad33: af          /
+    .byte >lb006                                                      ; ad34: b0          0
+    .byte >lb034                                                      ; ad35: b0          0
+    .byte >lb055                                                      ; ad36: b0          0
+    .byte >lb035                                                      ; ad37: b0          0
+    .byte >lb056                                                      ; ad38: b0          0
+; The low bytes of a table of 8 pointers (loaded at $8099)
 ; $ad39 referenced 1 time by $8099
 lad39
-    .byte $24, $74, $c4, $14, $64, $b4, 4, $54                        ; ad39: 24 74 c4... ..D
-; A table of 8 bytes, indexed by X (0 to 7), read at $809f
+    .byte <lae24                                                      ; ad39: 24          .
+    .byte <lae74                                                      ; ad3a: 74          .
+    .byte <laec4                                                      ; ad3b: c4          D
+    .byte <laf14                                                      ; ad3c: 14          .
+    .byte <laf64                                                      ; ad3d: 64          .
+    .byte <lafb4                                                      ; ad3e: b4          4
+    .byte <lb004                                                      ; ad3f: 04          .
+    .byte <lb054                                                      ; ad40: 54          .
+; The high bytes of the table of pointers
 ; $ad41 referenced 1 time by $809f
 lad41
-    .byte $ae, $ae, $ae, $af, $af, $af, $b0, $b0                      ; ad41: ae ae ae... ...
+    .byte >lae24                                                      ; ad41: ae          .
+    .byte >lae74                                                      ; ad42: ae          .
+    .byte >laec4                                                      ; ad43: ae          .
+    .byte >laf14                                                      ; ad44: af          /
+    .byte >laf64                                                      ; ad45: af          /
+    .byte >lafb4                                                      ; ad46: af          /
+    .byte >lb004                                                      ; ad47: b0          0
+    .byte >lb054                                                      ; ad48: b0          0
 ; A table of 4 bytes, indexed by X (0 to 3), read at $80bd
 ; $ad49 referenced 1 time by $80bd
 lad49
@@ -8587,14 +8670,20 @@ lad4d
 ; $ad51 referenced 1 time by $80c7
 lad51
     .byte 1, 1, 0, 0                                                  ; ad51: 01 01 00... ...
-; A table of 4 bytes, indexed by X (0 to 3), read at $811a
+; The low bytes of a table of 4 pointers (loaded at $811a)
 ; $ad55 referenced 1 time by $811a
 lad55
-    .byte $b0, $da, $bf, $e9                                          ; ad55: b0 da bf... 0Z?
-; A table of 4 bytes, indexed by X (0 to 3), read at $8120
+    .byte <ladb0                                                      ; ad55: b0          0
+    .byte <ladda                                                      ; ad56: da          Z
+    .byte <ladbf                                                      ; ad57: bf          ?
+    .byte <lade9                                                      ; ad58: e9          i
+; The high bytes of the table of pointers
 ; $ad59 referenced 1 time by $8120
 lad59
-    .byte $ad, $ad, $ad, $ad                                          ; ad59: ad ad ad... ---
+    .byte >ladb0                                                      ; ad59: ad          -
+    .byte >ladda                                                      ; ad5a: ad          -
+    .byte >ladbf                                                      ; ad5b: ad          -
+    .byte >lade9                                                      ; ad5c: ad          -
 ; A table of 4 bytes, indexed by X (0 to 3), read at $8108
 ; $ad5d referenced 1 time by $8108
 lad5d
@@ -8607,50 +8696,60 @@ lad5f
 ; $ad61 referenced 1 time by $812a
 lad61
     .byte 1, 1, 2, 2                                                  ; ad61: 01 01 02... ...
-; A table of 2 bytes, indexed by X (0 or 1), read at $822b
+; The low bytes of a table of 2 pointers (loaded at $822b)
 ; $ad65 referenced 1 time by $822b
 lad65
-    .byte $10, $22                                                    ; ad65: 10 22       ..
-; A table of 2 bytes, indexed by X (0 or 1), read at $8231
+    .byte <lb210                                                      ; ad65: 10          .
+    .byte <lb222                                                      ; ad66: 22          .
+; The high bytes of the table of pointers
 ; $ad67 referenced 1 time by $8231
 lad67
-    .byte $b2, $b2                                                    ; ad67: b2 b2       22
-; A table of 2 bytes, indexed by X (0 or 1), read at $8208
+    .byte >lb210                                                      ; ad67: b2          2
+    .byte >lb222                                                      ; ad68: b2          2
+; The low bytes of a table of 2 pointers (loaded at $8208)
 ; $ad69 referenced 1 time by $8208
 lad69
-    .byte $16, $27                                                    ; ad69: 16 27       ..
-; A table of 2 bytes, indexed by X (0 or 1), read at $820e
+    .byte <lb216                                                      ; ad69: 16          .
+    .byte <lb227                                                      ; ad6a: 27          .
+; The high bytes of the table of pointers
 ; $ad6b referenced 1 time by $820e
 lad6b
-    .byte $b2, $b2                                                    ; ad6b: b2 b2       22
+    .byte >lb216                                                      ; ad6b: b2          2
+    .byte >lb227                                                      ; ad6c: b2          2
 ; A table of 2 bytes, indexed by X (0 or 1), read at $8214 and $8237
 ; $ad6d referenced 2 times by $8214, $8237
 lad6d
     .byte 6, 5                                                        ; ad6d: 06 05       ..
-; A table of 4 bytes, indexed by X (0 to 3), read at $81cb
+; The low bytes of a table of 3 pointers (loaded at $81cb; as many as point into the program)
 ; $ad6f referenced 1 time by $81cb
 lad6f
-    .byte $c4, $df, $c5                                               ; ad6f: c4 df c5    D_E
-; A table of 4 bytes, indexed by X (0 to 3), read at $81d1
+    .byte <lb1c4                                                      ; ad6f: c4          D
+    .byte <lb1df                                                      ; ad70: df          _
+    .byte <lb1c5                                                      ; ad71: c5          E
+; The high bytes of the table of pointers
 ; $ad72 referenced 1 time by $81d1
 lad72
-    .byte $b1, $b1, $b1                                               ; ad72: b1 b1 b1    111
+    .byte >lb1c4                                                      ; ad72: b1          1
+    .byte >lb1df                                                      ; ad73: b1          1
+    .byte >lb1c5                                                      ; ad74: b1          1
 ; A table of 4 bytes, indexed by X (0 to 3), read at $81d7
 ; $ad75 referenced 1 time by $81d7
 lad75
     .byte 3, 2, 1                                                     ; ad75: 03 02 01    ...
-; A table of 4 bytes, indexed by X (0 to 3), read at $81c6
 ; $ad78 referenced 1 time by $81c6
 lad78
-    .byte 1, 0, 0                                                     ; ad78: 01 00 00    ...
-; A table of 2 bytes, indexed by X (0 or 1), read at $817b
+    .byte 1                                                           ; ad78: 01          .
+    .byte 0, 0                                                        ; ad79: 00 00       ..
+; The low bytes of a table of 2 pointers (loaded at $817b)
 ; $ad7b referenced 1 time by $817b
 lad7b
-    .byte $f8, 1                                                      ; ad7b: f8 01       x.
-; A table of 2 bytes, indexed by X (0 or 1), read at $8181
+    .byte <lb1f8                                                      ; ad7b: f8          x
+    .byte <lb201                                                      ; ad7c: 01          .
+; The high bytes of the table of pointers
 ; $ad7d referenced 1 time by $8181
 lad7d
-    .byte $b1, $b2                                                    ; ad7d: b1 b2       12
+    .byte >lb1f8                                                      ; ad7d: b1          1
+    .byte >lb201                                                      ; ad7e: b2          2
 ; A table of 2 bytes, indexed by X (0 or 1), read at $8160
 ; $ad7f referenced 1 time by $8160
 lad7f
@@ -8663,22 +8762,34 @@ lad80
 ; $ad81 referenced 1 time by $8172
 lad81
     .byte 1, 2                                                        ; ad81: 01 02       ..
-; A table of 4 bytes, indexed by X (0 to 3), read at $805e and $83af
+; The low bytes of a table of 4 pointers (loaded at $805e)
 ; $ad83 referenced 2 times by $805e, $83af
 lad83
-    .byte $84, $d4, $24, $74                                          ; ad83: 84 d4 24... .T.
-; A table of 4 bytes, indexed by X (0 to 3), read at $8064 and $83b5
+    .byte <lb084                                                      ; ad83: 84          .
+    .byte <lb0d4                                                      ; ad84: d4          T
+    .byte <lb124                                                      ; ad85: 24          .
+    .byte <lb174                                                      ; ad86: 74          .
+; The high bytes of the table of pointers
 ; $ad87 referenced 2 times by $8064, $83b5
 lad87
-    .byte $b0, $b0, $b1, $b1                                          ; ad87: b0 b0 b1... 001
-; A table of 4 bytes, indexed by X (0 to 3), read at $839b
+    .byte >lb084                                                      ; ad87: b0          0
+    .byte >lb0d4                                                      ; ad88: b0          0
+    .byte >lb124                                                      ; ad89: b1          1
+    .byte >lb174                                                      ; ad8a: b1          1
+; The low bytes of a table of 4 pointers (loaded at $839b)
 ; $ad8b referenced 1 time by $839b
 lad8b
-    .byte $a4, $f4, $44, $94                                          ; ad8b: a4 f4 44... $t.
-; A table of 4 bytes, indexed by X (0 to 3), read at $83a1
+    .byte <lb0a4                                                      ; ad8b: a4          $
+    .byte <lb0f4                                                      ; ad8c: f4          t
+    .byte <lb144                                                      ; ad8d: 44          .
+    .byte <lb194                                                      ; ad8e: 94          .
+; The high bytes of the table of pointers
 ; $ad8f referenced 1 time by $83a1
 lad8f
-    .byte $b0, $b0, $b1, $b1                                          ; ad8f: b0 b0 b1... 001
+    .byte >lb0a4                                                      ; ad8f: b0          0
+    .byte >lb0f4                                                      ; ad90: b0          0
+    .byte >lb144                                                      ; ad91: b1          1
+    .byte >lb194                                                      ; ad92: b1          1
     .byte 0, 0                                                        ; ad93: 00 00       ..
 ; $ad95 referenced 2 times by $6fac, $7f0b
 lad95
@@ -8693,110 +8804,203 @@ lad9f
     .byte 1, 2, 4, 8, $10, $20, $40, $80, 3, $0c, $60, $8e, $f0       ; ad9f: 01 02 04... ... ; bitmask
 ; $adac referenced 1 time by $6021
 ladac
-    .byte   4,   8,   6,   4, $41, $41, $41, $63, $63, $7f, $3e, $22  ; adac: 04 08 06... ...
-    .byte $3e, $1c, $1c,   8,   8,   8, $10,   8, $10,   8, $10,   8  ; adb8: 3e 1c 1c... ...
-    .byte $30, $0c, $30, $0c, $70, $0f, $60,   7, $20,   4, $60,   7  ; adc4: 30 0c 30... ...
-    .byte $40,   3, $40,   3,   0,   1,   0,   1,   0,   1, $55, $5d  ; add0: 40 03 40... ...
-    .byte $49, $6b, $63, $7f, $3e, $22, $3e, $1c, $1c,   8,   8,   8  ; addc: 49 6b 63... ...
-    .byte $50, $0a, $50, $0b, $10,   9, $30, $0d, $30, $0c, $70, $0f  ; ade8: 50 0a 50... ...
-    .byte $60,   7, $20,   4, $60,   7, $40,   3, $40,   3,   0,   1  ; adf4: 60 07 20... ...
-    .byte   0,   1,   0,   1, $7c, $1f, $7c, $1f, $70,   7, $70,   7  ; ae00: 00 01 00... ...
-    .byte $20,   2, $70,   7, $7c, $1f, $7e, $3f, $7f, $7f, $7f, $7f  ; ae0c: 20 02 70... ...
-    .byte $7f, $7f, $7e, $3f, $7c, $1f, $70,   7, $40,   1, $40,   1  ; ae18: 7f 7f 7e... ...
-    .byte $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0  ; ae24: 40 7f 03... ...
-    .byte   0, $24,   0,   0, $7e,   0, $40, $7f,   3, $60, $7f,   7  ; ae30: 00 24 00... ...
-    .byte $70, $7f, $0f, $70, $7f, $0f, $70, $7f, $0f, $60, $7f,   7  ; ae3c: 70 7f 0f... ...
-    .byte $40, $7f,   3,   0, $7e,   0,   0, $18,   0,   0, $18,   0  ; ae48: 40 7f 03... ...
-    .byte $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $78,   3  ; ae54: 7c 1f 7c... ...
-    .byte $7c,   1, $7c,   3, $7c,   7, $78, $0f, $70, $0f, $60, $0f  ; ae60: 7c 01 7c... ...
-    .byte $70, $0f, $58,   7,   8,   2,   0,   0, $40, $7f,   3, $40  ; ae6c: 70 0f 58... ...
-    .byte $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0  ; ae78: 7f 03 00... ...
-    .byte $3f,   0, $40, $1f,   0, $40, $3f,   0, $40, $7f,   0,   0  ; ae84: 3f 00 40... ...
-    .byte $7f,   1,   0, $7e,   1,   0, $7c,   1,   0, $7e,   1,   0  ; ae90: 7f 01 00... ...
-    .byte $7b,   0,   0, $21,   0,   0,   0,   0, $7c, $1f, $7c, $1f  ; ae9c: 7b 00 00... ...
-    .byte $70,   7, $70,   7, $20,   2, $70,   3, $78,   1, $7c,   3  ; aea8: 70 07 70... ...
-    .byte $60,   7, $40,   7, $40,   7, $60,   7, $30,   7, $18,   3  ; aeb4: 60 07 40... ...
-    .byte   0,   1,   0,   0, $40, $7f,   3, $40, $7f,   3,   0, $7e  ; aec0: 00 01 00... ...
-    .byte   0,   0, $7e,   0,   0, $24,   0,   0, $3e,   0,   0, $1f  ; aecc: 00 00 7e... ...
-    .byte   0, $40, $3f,   0,   0, $7c,   0,   0, $78,   0,   0, $78  ; aed8: 00 40 3f... ...
-    .byte   0,   0, $7c,   0,   0, $76,   0,   0, $33,   0,   0, $10  ; aee4: 00 00 7c... ...
-    .byte   0,   0,   0,   0, $7c, $1f, $7c, $1f, $70,   7, $70,   7  ; aef0: 00 00 00... ...
-    .byte $20,   2, $78,   3, $7c,   1, $44,   3,   4,   7, $64, $0e  ; aefc: 20 02 78... ...
-    .byte $68, $0c, $10,   8, $30,   8, $48,   4,   8,   3,   0,   0  ; af08: 68 0c 10... ...
-    .byte $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0  ; af14: 40 7f 03... ...
-    .byte   0, $24,   0,   0, $3f,   0, $40, $1f,   0, $40, $38,   0  ; af20: 00 24 00... ...
-    .byte $40, $70,   0, $40, $6c,   1,   0, $4d,   1,   0,   2,   1  ; af2c: 40 70 00... ...
-    .byte   0,   6,   1,   0, $49,   0,   0, $31,   0,   0,   0,   0  ; af38: 00 06 01... ...
-    .byte $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7  ; af44: 7c 1f 7c... ...
-    .byte $0c, $18,   2, $20,   1, $40, $41, $41, $41, $41, $42, $21  ; af50: 0c 18 02... ...
-    .byte $4c, $19, $70,   7, $40,   1, $40,   1, $40, $7f,   3, $40  ; af5c: 4c 19 70... ...
-    .byte $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0  ; af68: 7f 03 00... ...
-    .byte $7e,   0, $40,   1,   3, $20,   0,   4, $10,   0,   8, $10  ; af74: 7e 00 40... ...
-    .byte $18,   8, $10, $18,   8, $20, $18,   4, $40, $19,   3,   0  ; af80: 18 08 10... ...
-    .byte $7e,   0,   0, $18,   0,   0, $18,   0, $7c, $1f, $7c, $1f  ; af8c: 7e 00 00... ...
-    .byte $70,   7, $70,   7, $20,   2, $60, $0f, $40, $1f, $60, $11  ; af98: 70 07 70... ...
-    .byte $70, $10, $38, $13, $18, $0b,   8,   4,   8,   6, $10,   9  ; afa4: 70 10 38... ...
-    .byte $60,   8,   0,   0, $40, $7f,   3, $40, $7f,   3,   0, $7e  ; afb0: 60 08 00... ...
-    .byte   0,   0, $7e,   0,   0, $24,   0,   0, $7c,   1,   0, $78  ; afbc: 00 00 7e... ...
-    .byte   3,   0, $1c,   2,   0, $0e,   2,   0, $37,   2,   0, $33  ; afc8: 03 00 1c... ...
-    .byte   1,   0, $41,   0,   0, $61,   0,   0, $12,   1,   0, $0c  ; afd4: 01 00 41... ...
-    .byte   1,   0,   0,   0, $7c, $1f, $7c, $1f, $70,   7, $70,   7  ; afe0: 01 00 00... ...
-    .byte $20,   2, $60,   7, $40, $0f, $60, $1f, $70,   3, $70,   1  ; afec: 20 02 60... ...
-    .byte $70,   1, $70,   3, $70,   6, $60, $0c, $40,   0,   0,   0  ; aff8: 70 01 70... ...
-    .byte $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0  ; b004: 40 7f 03... ...
-    .byte   0, $24,   0,   0, $7c,   0,   0, $78,   1,   0, $7c,   3  ; b010: 00 24 00... ...
-    .byte   0, $3e,   0,   0, $1e,   0,   0, $1e,   0,   0, $3e,   0  ; b01c: 00 3e 00... ...
-    .byte   0, $6e,   0,   0, $4c,   1,   0,   8,   0,   0,   0,   0  ; b028: 00 6e 00... ...
-    .byte $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $60, $0f  ; b034: 7c 1f 7c... ...
-    .byte $40, $1f, $60, $1f, $70, $1f, $78, $0f, $78,   7, $78,   3  ; b040: 40 1f 60... ...
-    .byte $78,   7, $70, $0d, $20,   8,   0,   0, $40, $7f,   3, $40  ; b04c: 78 07 70... ...
-    .byte $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0  ; b058: 7f 03 00... ...
-    .byte $7c,   1,   0, $78,   3,   0, $7c,   3,   0, $7e,   3,   0  ; b064: 7c 01 00... ...
-    .byte $7f,   1,   0, $7f,   0,   0, $3f,   0,   0, $7f,   0,   0  ; b070: 7f 01 00... ...
-    .byte $5e,   1,   0,   4,   1,   0,   0,   0,   4,   0, $0c,   0  ; b07c: 5e 01 00... ...
-    .byte   0, $41,   0,   0,   0, $10, $49,   1, $60,   7, $60, $0f  ; b088: 00 41 00... ...
-    .byte $60, $2f, $60,   3,   8,   2,   0, $10, $30,   0, $31,   0  ; b094: 60 2f 60... ...
-    .byte   1, $62,   0,   0, $20,   0,   0, $60,   0,   0,   0,   8  ; b0a0: 01 62 00... ...
-    .byte   4,   0,   0,   0,   0,   0,   1, $48, $0c,   0,   0, $3e  ; b0ac: 04 00 00... ...
-    .byte   0,   0, $7e,   0,   0, $7e,   2,   0, $1e,   0, $40, $10  ; b0b8: 00 00 7e... ...
-    .byte   0,   0,   0,   1,   0,   3,   0,   8,   3,   0,   8, $10  ; b0c4: 00 00 00... ...
-    .byte   6,   0,   0,   0,   6,   0,   4, $42,   0,   0,   0, $20  ; b0d0: 06 00 00... ...
-    .byte $44,   1, $10, $0d, $50, $17, $60, $0a, $60, $0c, $68, $41  ; b0dc: 44 01 10... ...
-    .byte $18,   2,   0,   8,   0, $20, $30,   0, $14, $40,   0,   4  ; b0e8: 18 02 00... ...
-    .byte $30,   0,   0, $20, $10,   4,   0,   0,   0,   0,   0,   2  ; b0f4: 30 00 00... ...
-    .byte $20, $0c,   0,   0, $69,   0,   0, $3d,   1,   0, $56,   0  ; b100: 20 0c 00... ...
-    .byte   0, $66,   0, $40, $0e,   4, $40, $11,   0,   0, $40,   0  ; b10c: 00 66 00... ...
-    .byte   0,   0,   2,   0,   3,   0, $20,   1,   4,   0, $20,   0  ; b118: 00 00 02... ...
-    .byte   2,   4,   0,   0, $20, $40,   1, $21,   4,   9, $10,   0  ; b124: 02 04 00... ...
-    .byte $10, $14, $24, $20, $20,   8, $12,   0,   8,   2, $0a, $21  ; b130: 10 14 24... ...
-    .byte   0,   0, $10, $40,   4,   0,   9, $40, $10, $20,   0,   0  ; b13c: 00 00 10... ...
-    .byte   0,   0,   0,   2,   4,   8,   8,   2, $20, $48,   0,   0  ; b148: 00 00 00... ...
-    .byte   1,   0,   0, $21,   1, $20,   2,   2,   0, $42,   0, $10  ; b154: 01 00 00... ...
-    .byte   1,   0, $40, $10,   0, $50,   8,   2,   0,   0,   0,   0  ; b160: 01 00 40... ...
-    .byte   1,   4, $20,   0,   0, $48,   0,   4,   0,   0,   2, $10  ; b16c: 01 04 20... ...
-    .byte $20,   4,   1,   1,   0, $40,   4,   0,   8, $10, $41,   0  ; b178: 20 04 01... ...
-    .byte   0, $20,   1,   1, $10,   0,   0,   8,   2,   2,   4,   0  ; b184: 00 20 01... ...
-    .byte   0, $10,   1,   0,   0,   0,   0, $10,   0,   1,   0, $22  ; b190: 00 10 01... ...
-    .byte   0,   8,   8,   0,   0,   0,   4, $20,   0,   0, $40,   0  ; b19c: 00 08 08... ...
-    .byte   1,   8,   4,   0,   0,   0,   2,   8,   8,   0,   0,   1  ; b1a8: 01 08 04... ...
-    .byte   0,   0, $40,   0, $10, $10,   0, $20,   0,   0,   0,   0  ; b1b4: 00 00 40... ...
-    .byte   1,   8,   0,   0, $78,   0, $4c,   1, $7c,   1, $7e,   3  ; b1c0: 01 08 00... ...
-    .byte $37,   7, $33,   6, $33,   6, $7b,   6, $7f,   7, $7e,   3  ; b1cc: 37 07 33... ...
-    .byte $7f,   7, $7b,   6,   1,   4,   0, $0f, $40, $19, $40, $1f  ; b1d8: 7f 07 7b... ...
-    .byte $60, $3f, $70, $76, $30, $66, $30, $66, $30, $6f, $70, $7f  ; b1e4: 60 3f 70... ...
-    .byte $60, $3f, $70, $7f, $30, $6f, $10, $40, $3f, $12, $0c, $12  ; b1f0: 60 3f 70... ...
-    .byte $2d, $2d, $12, $0c, $70,   7, $20,   2, $40,   1, $20,   2  ; b1fc: 2d 2d 12... ...
-    .byte $50,   5, $50,   5, $20,   2, $40,   1,   4,   4, $0e, $1f  ; b208: 50 05 50... ...
-    .byte $15, $11, $40,   0, $40,   0, $60,   1, $70,   3, $50,   2  ; b214: 15 11 40... ...
-    .byte $10,   2,   7, $0c, $3e, $0c,   7, $70,   0, $40,   1, $60  ; b220: 10 02 07... ...
-    .byte   7, $40,   1, $70,   0, $7c, $7f,   3, $78,   3,   0, $70  ; b22c: 07 40 01... ...
-    .byte $1f,   0, $60, $7f, $0f, $60, $7f, $7f, $60, $63,   7, $60  ; b238: 1f 00 60... ...
-    .byte $31,   0, $70, $1f,   0, $78,   3,   0, $7c,   0,   0, $1e  ; b244: 31 00 70... ...
-    .byte   0,   0, $7f,   7,   0, $40, $7f, $3f,   0,   0, $3f,   0  ; b250: 00 00 7f... ...
-    .byte   0,   0, $7e,   7,   0,   0, $7c, $7f,   1,   0, $7c, $7f  ; b25c: 00 00 7e... ...
-    .byte $0f,   0, $3c, $78,   0,   0, $1c, $0c,   0,   0, $7e,   7  ; b268: 0f 00 3c... ...
-    .byte   0,   0, $3f,   0,   0, $40, $0f,   0,   0, $60,   3,   0  ; b274: 00 00 3f... ...
-    .byte   0, $70, $7f,   0,   0                                     ; b280: 00 70 7f... ...
+    .byte 4, 8, 6, 4                                                  ; adac: 04 08 06... ...
+ladb0
+    .byte $41, $41, $41, $63, $63, $7f, $3e, $22, $3e, $1c, $1c, 8, 8 ; adb0: 41 41 41... ...
+    .byte   8, $10                                                    ; adbd: 08 10       ..
+ladbf
+    .byte 8, $10, 8, $10, 8, $30, $0c, $30, $0c, $70, $0f, $60        ; adbf: 08 10 08... ...
+    .byte 7, $20, 4, $60, 7, $40,   3, $40,   3,   0,   1,   0        ; adcb: 07 20 04... ...
+    .byte 1,   0, 1                                                   ; add7: 01 00 01    ...
+ladda
+    .byte $55, $5d, $49, $6b, $63, $7f, $3e, $22, $3e, $1c, $1c, 8, 8 ; adda: 55 5d 49... ...
+    .byte   8, $50                                                    ; ade7: 08 50       ..
+lade9
+    .byte $0a, $50, $0b, $10, 9, $30, $0d, $30, $0c, $70, $0f, $60    ; ade9: 0a 50 0b... ...
+    .byte   7, $20,   4, $60, 7, $40,   3, $40,   3,   0,   1,   0    ; adf5: 07 20 04... ...
+    .byte   1,   0,   1                                               ; ae01: 01 00 01    ...
+lae04
+    .byte $7c                                                         ; ae04: 7c          .
+lae05
+    .byte $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7, $7c  ; ae05: 1f 7c 1f... ...
+    .byte $1f, $7e, $3f, $7f, $7f, $7f, $7f, $7f, $7f, $7e, $3f, $7c  ; ae11: 1f 7e 3f... ...
+    .byte $1f, $70,   7, $40,   1, $40,   1                           ; ae1d: 1f 70 07... ...
+lae24
+    .byte $40                                                         ; ae24: 40          .
+lae25
+    .byte $7f                                                         ; ae25: 7f          .
+lae26
+    .byte   3, $40, $7f,   3,   0, $7e,   0,   0, $7e, 0,   0, $24    ; ae26: 03 40 7f... ...
+    .byte   0,   0, $7e,   0, $40, $7f,   3, $60, $7f, 7, $70, $7f    ; ae32: 00 00 7e... ...
+    .byte $0f, $70, $7f, $0f, $70, $7f, $0f, $60, $7f, 7, $40, $7f    ; ae3e: 0f 70 7f... ...
+    .byte   3,   0, $7e,   0,   0, $18,   0,   0, $18, 0              ; ae4a: 03 00 7e... ...
+lae54
+    .byte $7c                                                         ; ae54: 7c          .
+lae55
+    .byte $1f, $7c, $1f, $70, 7, $70,   7, $20,   2, $78,   3, $7c    ; ae55: 1f 7c 1f... ...
+    .byte   1, $7c,   3, $7c, 7, $78, $0f, $70, $0f, $60, $0f, $70    ; ae61: 01 7c 03... ...
+    .byte $0f, $58,   7,   8, 2,   0,   0                             ; ae6d: 0f 58 07... ...
+lae74
+    .byte $40                                                         ; ae74: 40          .
+lae75
+    .byte $7f                                                         ; ae75: 7f          .
+lae76
+    .byte 3, $40, $7f, 3,   0, $7e, 0,   0, $7e, 0, 0, $24, 0, 0, $3f ; ae76: 03 40 7f... ...
+    .byte 0, $40, $1f, 0, $40, $3f, 0, $40, $7f, 0, 0, $7f, 1, 0, $7e ; ae85: 00 40 1f... ...
+    .byte 1,   0, $7c, 1,   0, $7e, 1,   0, $7b, 0, 0, $21, 0, 0,   0 ; ae94: 01 00 7c... ...
+    .byte 0                                                           ; aea3: 00          .
+laea4
+    .byte $7c                                                         ; aea4: 7c          .
+laea5
+    .byte $1f, $7c, $1f, $70, 7, $70, 7, $20, 2, $70, 3, $78, 1, $7c  ; aea5: 1f 7c 1f... ...
+    .byte   3, $60,   7, $40, 7, $40, 7, $60, 7, $30, 7, $18, 3,   0  ; aeb3: 03 60 07... ...
+    .byte   1,   0,   0                                               ; aec1: 01 00 00    ...
+laec4
+    .byte $40                                                         ; aec4: 40          .
+laec5
+    .byte $7f                                                         ; aec5: 7f          .
+laec6
+    .byte 3, $40, $7f, 3,   0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $3e   ; aec6: 03 40 7f... ...
+    .byte 0,   0, $1f, 0, $40, $3f, 0, 0, $7c, 0, 0, $78, 0, 0, $78   ; aed5: 00 00 1f... ...
+    .byte 0,   0, $7c, 0,   0, $76, 0, 0, $33, 0, 0, $10, 0, 0,   0   ; aee4: 00 00 7c... ...
+    .byte 0                                                           ; aef3: 00          .
+laef4
+    .byte $7c                                                         ; aef4: 7c          .
+laef5
+    .byte $1f, $7c, $1f, $70, 7, $70,   7, $20,   2, $78, 3, $7c      ; aef5: 1f 7c 1f... ...
+    .byte   1, $44,   3,   4, 7, $64, $0e, $68, $0c, $10, 8, $30      ; af01: 01 44 03... ...
+    .byte   8, $48,   4,   8, 3,   0,   0                             ; af0d: 08 48 04... ...
+laf14
+    .byte $40                                                         ; af14: 40          .
+laf15
+    .byte $7f                                                         ; af15: 7f          .
+laf16
+    .byte 3, $40, $7f, 3,   0, $7e, 0,   0, $7e, 0,   0, $24          ; af16: 03 40 7f... ...
+    .byte 0,   0, $3f, 0, $40, $1f, 0, $40, $38, 0, $40, $70          ; af22: 00 00 3f... ...
+    .byte 0, $40, $6c, 1,   0, $4d, 1,   0,   2, 1,   0,   6          ; af2e: 00 40 6c... ...
+    .byte 1,   0, $49, 0,   0, $31, 0,   0,   0, 0                    ; af3a: 01 00 49... ...
+laf44
+    .byte $7c                                                         ; af44: 7c          .
+laf45
+    .byte $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7, $0c  ; af45: 1f 7c 1f... ...
+    .byte $18,   2, $20,   1, $40, $41, $41, $41, $41, $42, $21, $4c  ; af51: 18 02 20... ...
+    .byte $19, $70,   7, $40,   1, $40,   1                           ; af5d: 19 70 07... ...
+laf64
+    .byte $40                                                         ; af64: 40          .
+laf65
+    .byte $7f                                                         ; af65: 7f          .
+laf66
+    .byte   3, $40, $7f,   3, 0, $7e,   0, 0, $7e,   0, 0, $24,   0   ; af66: 03 40 7f... ...
+    .byte   0, $7e,   0, $40, 1,   3, $20, 0,   4, $10, 0,   8, $10   ; af73: 00 7e 00... ...
+    .byte $18,   8, $10, $18, 8, $20, $18, 4, $40, $19, 3,   0, $7e   ; af80: 18 08 10... ...
+    .byte   0,   0, $18,   0, 0, $18,   0                             ; af8d: 00 00 18... ...
+laf94
+    .byte $7c                                                         ; af94: 7c          .
+laf95
+    .byte $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $60, $0f, $40  ; af95: 1f 7c 1f... ...
+    .byte $1f, $60, $11, $70, $10, $38, $13, $18, $0b,   8,   4,   8  ; afa1: 1f 60 11... ...
+    .byte   6, $10,   9, $60,   8,   0,   0                           ; afad: 06 10 09... ...
+lafb4
+    .byte $40                                                         ; afb4: 40          .
+lafb5
+    .byte $7f                                                         ; afb5: 7f          .
+lafb6
+    .byte 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c     ; afb6: 03 40 7f... ...
+    .byte 1,   0, $78, 3, 0, $1c, 2, 0, $0e, 2, 0, $37, 2, 0, $33     ; afc5: 01 00 78... ...
+    .byte 1,   0, $41, 0, 0, $61, 0, 0, $12, 1, 0, $0c, 1, 0,   0     ; afd4: 01 00 41... ...
+    .byte 0                                                           ; afe3: 00          .
+lafe4
+    .byte $7c                                                         ; afe4: 7c          .
+lafe5
+    .byte $1f, $7c, $1f, $70, 7, $70, 7, $20, 2, $60, 7, $40          ; afe5: 1f 7c 1f... ...
+    .byte $0f, $60, $1f, $70, 3, $70, 1, $70, 1, $70, 3, $70          ; aff1: 0f 60 1f... ...
+    .byte   6, $60, $0c, $40, 0,   0, 0                               ; affd: 06 60 0c... ...
+lb004
+    .byte $40                                                         ; b004: 40          .
+lb005
+    .byte $7f                                                         ; b005: 7f          .
+lb006
+    .byte 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c     ; b006: 03 40 7f... ...
+    .byte 0,   0, $78, 1, 0, $7c, 3, 0, $3e, 0, 0, $1e, 0, 0, $1e     ; b015: 00 00 78... ...
+    .byte 0,   0, $3e, 0, 0, $6e, 0, 0, $4c, 1, 0,   8, 0, 0,   0     ; b024: 00 00 3e... ...
+    .byte 0                                                           ; b033: 00          .
+lb034
+    .byte $7c                                                         ; b034: 7c          .
+lb035
+    .byte $1f, $7c, $1f, $70,   7, $70,   7, $20, 2, $60, $0f, $40    ; b035: 1f 7c 1f... ...
+    .byte $1f, $60, $1f, $70, $1f, $78, $0f, $78, 7, $78,   3, $78    ; b041: 1f 60 1f... ...
+    .byte   7, $70, $0d, $20,   8,   0,   0                           ; b04d: 07 70 0d... ...
+lb054
+    .byte $40                                                         ; b054: 40          .
+lb055
+    .byte $7f                                                         ; b055: 7f          .
+lb056
+    .byte 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c     ; b056: 03 40 7f... ...
+    .byte 1,   0, $78, 3, 0, $7c, 3, 0, $7e, 3, 0, $7f, 1, 0, $7f     ; b065: 01 00 78... ...
+    .byte 0,   0, $3f, 0, 0, $7f, 0, 0, $5e, 1, 0,   4, 1, 0,   0     ; b074: 00 00 3f... ...
+    .byte 0                                                           ; b083: 00          .
+lb084
+    .byte   4,   0, $0c,   0,   0, $41, 0, 0, 0, $10, $49, 1, $60, 7  ; b084: 04 00 0c... ...
+    .byte $60, $0f, $60, $2f, $60,   3, 8, 2, 0, $10, $30, 0, $31, 0  ; b092: 60 0f 60... ...
+    .byte   1, $62,   0,   0                                          ; b0a0: 01 62 00... ...
+lb0a4
+    .byte $20,   0, 0, $60,   0, 0, 0,   8, 4, 0,   0, 0, 0,   0, 1   ; b0a4: 20 00 00... ...
+    .byte $48, $0c, 0,   0, $3e, 0, 0, $7e, 0, 0, $7e, 2, 0, $1e, 0   ; b0b3: 48 0c 00... ...
+    .byte $40, $10, 0,   0,   0, 1, 0,   3, 0, 8,   3, 0, 8, $10, 6   ; b0c2: 40 10 00... ...
+    .byte   0,   0, 0                                                 ; b0d1: 00 00 00    ...
+lb0d4
+    .byte   6,   0,   4, $42,   0,   0,   0, $20, $44, 1, $10, $0d    ; b0d4: 06 00 04... ...
+    .byte $50, $17, $60, $0a, $60, $0c, $68, $41, $18, 2,   0,   8    ; b0e0: 50 17 60... ...
+    .byte   0, $20, $30,   0, $14, $40,   0,   4                      ; b0ec: 00 20 30... ...
+lb0f4
+    .byte $30,   0, 0, $20, $10, 4, 0,   0, 0, 0,   0, 2, $20, $0c, 0 ; b0f4: 30 00 00... ...
+    .byte   0, $69, 0,   0, $3d, 1, 0, $56, 0, 0, $66, 0, $40, $0e, 4 ; b103: 00 69 00... ...
+    .byte $40, $11, 0,   0, $40, 0, 0,   0, 2, 0,   3, 0, $20,   1, 4 ; b112: 40 11 00... ...
+    .byte   0, $20, 0                                                 ; b121: 00 20 00    ...
+lb124
+    .byte   2,   4,   0,   0, $20, $40, 1, $21, 4,   9, $10, 0, $10   ; b124: 02 04 00... ...
+    .byte $14, $24, $20, $20,   8, $12, 0,   8, 2, $0a, $21, 0,   0   ; b131: 14 24 20... ...
+    .byte $10, $40,   4,   0,   9, $40                                ; b13e: 10 40 04... ...
+lb144
+    .byte $10, $20, 0,   0,   0, 0,   0, 2, 4, 8,   8, 2, $20, $48, 0 ; b144: 10 20 00... ...
+    .byte   0,   1, 0,   0, $21, 1, $20, 2, 2, 0, $42, 0, $10,   1, 0 ; b153: 00 01 00... ...
+    .byte $40, $10, 0, $50,   8, 2,   0, 0, 0, 0,   1, 4, $20,   0, 0 ; b162: 40 10 00... ...
+    .byte $48,   0, 4                                                 ; b171: 48 00 04    ...
+lb174
+    .byte 0,   0, 2, $10, $20, 4, 1, 1, 0, $40, 4, 0, 8, $10, $41, 0  ; b174: 00 00 02... ...
+    .byte 0, $20, 1,   1, $10, 0, 0, 8, 2,   2, 4, 0, 0, $10,   1, 0  ; b184: 00 20 01... ...
+lb194
+    .byte 0, 0,   0, $10,   0,   1, 0, $22, 0, 8, 8, 0, 0, 0, 4, $20  ; b194: 00 00 00... ...
+    .byte 0, 0, $40,   0,   1,   8, 4,   0, 0, 0, 2, 8, 8, 0, 0,   1  ; b1a4: 00 00 40... ...
+    .byte 0, 0, $40,   0, $10, $10, 0, $20, 0, 0, 0, 0, 1, 8, 0,   0  ; b1b4: 00 00 40... ...
+lb1c4
+    .byte $78                                                         ; b1c4: 78          .
+lb1c5
+    .byte 0, $4c, 1, $7c, 1, $7e, 3, $37, 7, $33, 6, $33, 6, $7b      ; b1c5: 00 4c 01... ...
+    .byte 6, $7f, 7, $7e, 3, $7f, 7, $7b, 6,   1, 4,   0              ; b1d3: 06 7f 07... ...
+lb1df
+    .byte $0f, $40, $19, $40, $1f, $60, $3f, $70, $76, $30, $66, $30  ; b1df: 0f 40 19... ...
+    .byte $66, $30, $6f, $70, $7f, $60, $3f, $70, $7f, $30, $6f, $10  ; b1eb: 66 30 6f... ...
+    .byte $40                                                         ; b1f7: 40          .
+lb1f8
+    .byte $3f, $12, $0c, $12, $2d, $2d, $12, $0c, $70                 ; b1f8: 3f 12 0c... ...
+lb201
+    .byte 7, $20, 2, $40, 1, $20, 2, $50, 5, $50, 5, $20, 2, $40, 1   ; b201: 07 20 02... ...
+lb210
+    .byte 4, 4, $0e, $1f, $15, $11                                    ; b210: 04 04 0e... ...
+lb216
+    .byte $40, 0, $40, 0, $60, 1, $70, 3, $50, 2, $10, 2              ; b216: 40 00 40... ...
+lb222
+    .byte 7, $0c, $3e, $0c, 7                                         ; b222: 07 0c 3e... ...
+lb227
+    .byte $70,   0, $40,   1, $60,   7, $40,   1, $70,   0, $7c, $7f  ; b227: 70 00 40... ...
+    .byte   3, $78,   3,   0, $70, $1f,   0, $60, $7f, $0f, $60, $7f  ; b233: 03 78 03... ...
+    .byte $7f, $60, $63,   7, $60, $31,   0, $70, $1f,   0, $78,   3  ; b23f: 7f 60 63... ...
+    .byte   0, $7c,   0,   0, $1e,   0,   0, $7f,   7,   0, $40, $7f  ; b24b: 00 7c 00... ...
+    .byte $3f,   0,   0, $3f,   0,   0,   0, $7e,   7,   0,   0, $7c  ; b257: 3f 00 00... ...
+    .byte $7f,   1,   0, $7c, $7f, $0f,   0, $3c, $78,   0,   0, $1c  ; b263: 7f 01 00... ...
+    .byte $0c,   0,   0, $7e,   7,   0,   0, $3f,   0,   0, $40, $0f  ; b26f: 0c 00 00... ...
+    .byte   0,   0, $60,   3,   0,   0, $70, $7f,   0,   0            ; b27b: 00 00 60... ...
 create_params
     .byte 7                                                           ; b285: 07          .   ; Parameter count
     .word pathname                                                    ; b286: 80 02       ..  ; Pathname
@@ -9016,7 +9220,129 @@ lb822
     .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0              ; b912: 00 00 00... ...
 pydis_end
 
+.cerror (<ladb0) != $b0, "Assertion failed: <ladb0 == $b0"
+.cerror (<ladbf) != $bf, "Assertion failed: <ladbf == $bf"
+.cerror (<ladda) != $da, "Assertion failed: <ladda == $da"
+.cerror (<lade9) != $e9, "Assertion failed: <lade9 == $e9"
+.cerror (<lae04) != $04, "Assertion failed: <lae04 == $04"
+.cerror (<lae05) != $05, "Assertion failed: <lae05 == $05"
+.cerror (<lae24) != $24, "Assertion failed: <lae24 == $24"
+.cerror (<lae25) != $25, "Assertion failed: <lae25 == $25"
+.cerror (<lae26) != $26, "Assertion failed: <lae26 == $26"
+.cerror (<lae54) != $54, "Assertion failed: <lae54 == $54"
+.cerror (<lae55) != $55, "Assertion failed: <lae55 == $55"
+.cerror (<lae74) != $74, "Assertion failed: <lae74 == $74"
+.cerror (<lae75) != $75, "Assertion failed: <lae75 == $75"
+.cerror (<lae76) != $76, "Assertion failed: <lae76 == $76"
+.cerror (<laea4) != $a4, "Assertion failed: <laea4 == $a4"
+.cerror (<laea5) != $a5, "Assertion failed: <laea5 == $a5"
+.cerror (<laec4) != $c4, "Assertion failed: <laec4 == $c4"
+.cerror (<laec5) != $c5, "Assertion failed: <laec5 == $c5"
+.cerror (<laec6) != $c6, "Assertion failed: <laec6 == $c6"
+.cerror (<laef4) != $f4, "Assertion failed: <laef4 == $f4"
+.cerror (<laef5) != $f5, "Assertion failed: <laef5 == $f5"
+.cerror (<laf14) != $14, "Assertion failed: <laf14 == $14"
+.cerror (<laf15) != $15, "Assertion failed: <laf15 == $15"
+.cerror (<laf16) != $16, "Assertion failed: <laf16 == $16"
+.cerror (<laf44) != $44, "Assertion failed: <laf44 == $44"
+.cerror (<laf45) != $45, "Assertion failed: <laf45 == $45"
+.cerror (<laf64) != $64, "Assertion failed: <laf64 == $64"
+.cerror (<laf65) != $65, "Assertion failed: <laf65 == $65"
+.cerror (<laf66) != $66, "Assertion failed: <laf66 == $66"
+.cerror (<laf94) != $94, "Assertion failed: <laf94 == $94"
+.cerror (<laf95) != $95, "Assertion failed: <laf95 == $95"
+.cerror (<lafb4) != $b4, "Assertion failed: <lafb4 == $b4"
+.cerror (<lafb5) != $b5, "Assertion failed: <lafb5 == $b5"
+.cerror (<lafb6) != $b6, "Assertion failed: <lafb6 == $b6"
+.cerror (<lafe4) != $e4, "Assertion failed: <lafe4 == $e4"
+.cerror (<lafe5) != $e5, "Assertion failed: <lafe5 == $e5"
+.cerror (<lb004) != $04, "Assertion failed: <lb004 == $04"
+.cerror (<lb005) != $05, "Assertion failed: <lb005 == $05"
+.cerror (<lb006) != $06, "Assertion failed: <lb006 == $06"
+.cerror (<lb034) != $34, "Assertion failed: <lb034 == $34"
+.cerror (<lb035) != $35, "Assertion failed: <lb035 == $35"
+.cerror (<lb054) != $54, "Assertion failed: <lb054 == $54"
+.cerror (<lb055) != $55, "Assertion failed: <lb055 == $55"
+.cerror (<lb056) != $56, "Assertion failed: <lb056 == $56"
+.cerror (<lb084) != $84, "Assertion failed: <lb084 == $84"
+.cerror (<lb0a4) != $a4, "Assertion failed: <lb0a4 == $a4"
+.cerror (<lb0d4) != $d4, "Assertion failed: <lb0d4 == $d4"
+.cerror (<lb0f4) != $f4, "Assertion failed: <lb0f4 == $f4"
+.cerror (<lb124) != $24, "Assertion failed: <lb124 == $24"
+.cerror (<lb144) != $44, "Assertion failed: <lb144 == $44"
+.cerror (<lb174) != $74, "Assertion failed: <lb174 == $74"
+.cerror (<lb194) != $94, "Assertion failed: <lb194 == $94"
+.cerror (<lb1c4) != $c4, "Assertion failed: <lb1c4 == $c4"
+.cerror (<lb1c5) != $c5, "Assertion failed: <lb1c5 == $c5"
+.cerror (<lb1df) != $df, "Assertion failed: <lb1df == $df"
+.cerror (<lb1f8) != $f8, "Assertion failed: <lb1f8 == $f8"
+.cerror (<lb201) != $01, "Assertion failed: <lb201 == $01"
+.cerror (<lb210) != $10, "Assertion failed: <lb210 == $10"
+.cerror (<lb216) != $16, "Assertion failed: <lb216 == $16"
+.cerror (<lb222) != $22, "Assertion failed: <lb222 == $22"
+.cerror (<lb227) != $27, "Assertion failed: <lb227 == $27"
 .cerror (<lb30c) != $0c, "Assertion failed: <lb30c == $0c"
+.cerror (>ladb0) != $ad, "Assertion failed: >ladb0 == $ad"
+.cerror (>ladbf) != $ad, "Assertion failed: >ladbf == $ad"
+.cerror (>ladda) != $ad, "Assertion failed: >ladda == $ad"
+.cerror (>lade9) != $ad, "Assertion failed: >lade9 == $ad"
+.cerror (>lae04) != $ae, "Assertion failed: >lae04 == $ae"
+.cerror (>lae05) != $ae, "Assertion failed: >lae05 == $ae"
+.cerror (>lae24) != $ae, "Assertion failed: >lae24 == $ae"
+.cerror (>lae25) != $ae, "Assertion failed: >lae25 == $ae"
+.cerror (>lae26) != $ae, "Assertion failed: >lae26 == $ae"
+.cerror (>lae54) != $ae, "Assertion failed: >lae54 == $ae"
+.cerror (>lae55) != $ae, "Assertion failed: >lae55 == $ae"
+.cerror (>lae74) != $ae, "Assertion failed: >lae74 == $ae"
+.cerror (>lae75) != $ae, "Assertion failed: >lae75 == $ae"
+.cerror (>lae76) != $ae, "Assertion failed: >lae76 == $ae"
+.cerror (>laea4) != $ae, "Assertion failed: >laea4 == $ae"
+.cerror (>laea5) != $ae, "Assertion failed: >laea5 == $ae"
+.cerror (>laec4) != $ae, "Assertion failed: >laec4 == $ae"
+.cerror (>laec5) != $ae, "Assertion failed: >laec5 == $ae"
+.cerror (>laec6) != $ae, "Assertion failed: >laec6 == $ae"
+.cerror (>laef4) != $ae, "Assertion failed: >laef4 == $ae"
+.cerror (>laef5) != $ae, "Assertion failed: >laef5 == $ae"
+.cerror (>laf14) != $af, "Assertion failed: >laf14 == $af"
+.cerror (>laf15) != $af, "Assertion failed: >laf15 == $af"
+.cerror (>laf16) != $af, "Assertion failed: >laf16 == $af"
+.cerror (>laf44) != $af, "Assertion failed: >laf44 == $af"
+.cerror (>laf45) != $af, "Assertion failed: >laf45 == $af"
+.cerror (>laf64) != $af, "Assertion failed: >laf64 == $af"
+.cerror (>laf65) != $af, "Assertion failed: >laf65 == $af"
+.cerror (>laf66) != $af, "Assertion failed: >laf66 == $af"
+.cerror (>laf94) != $af, "Assertion failed: >laf94 == $af"
+.cerror (>laf95) != $af, "Assertion failed: >laf95 == $af"
+.cerror (>lafb4) != $af, "Assertion failed: >lafb4 == $af"
+.cerror (>lafb5) != $af, "Assertion failed: >lafb5 == $af"
+.cerror (>lafb6) != $af, "Assertion failed: >lafb6 == $af"
+.cerror (>lafe4) != $af, "Assertion failed: >lafe4 == $af"
+.cerror (>lafe5) != $af, "Assertion failed: >lafe5 == $af"
+.cerror (>lb004) != $b0, "Assertion failed: >lb004 == $b0"
+.cerror (>lb005) != $b0, "Assertion failed: >lb005 == $b0"
+.cerror (>lb006) != $b0, "Assertion failed: >lb006 == $b0"
+.cerror (>lb034) != $b0, "Assertion failed: >lb034 == $b0"
+.cerror (>lb035) != $b0, "Assertion failed: >lb035 == $b0"
+.cerror (>lb054) != $b0, "Assertion failed: >lb054 == $b0"
+.cerror (>lb055) != $b0, "Assertion failed: >lb055 == $b0"
+.cerror (>lb056) != $b0, "Assertion failed: >lb056 == $b0"
+.cerror (>lb084) != $b0, "Assertion failed: >lb084 == $b0"
+.cerror (>lb0a4) != $b0, "Assertion failed: >lb0a4 == $b0"
+.cerror (>lb0d4) != $b0, "Assertion failed: >lb0d4 == $b0"
+.cerror (>lb0f4) != $b0, "Assertion failed: >lb0f4 == $b0"
+.cerror (>lb124) != $b1, "Assertion failed: >lb124 == $b1"
+.cerror (>lb144) != $b1, "Assertion failed: >lb144 == $b1"
+.cerror (>lb174) != $b1, "Assertion failed: >lb174 == $b1"
+.cerror (>lb194) != $b1, "Assertion failed: >lb194 == $b1"
+.cerror (>lb1c4) != $b1, "Assertion failed: >lb1c4 == $b1"
+.cerror (>lb1c5) != $b1, "Assertion failed: >lb1c5 == $b1"
+.cerror (>lb1df) != $b1, "Assertion failed: >lb1df == $b1"
+.cerror (>lb1f8) != $b1, "Assertion failed: >lb1f8 == $b1"
+.cerror (>lb201) != $b2, "Assertion failed: >lb201 == $b2"
+.cerror (>lb210) != $b2, "Assertion failed: >lb210 == $b2"
+.cerror (>lb216) != $b2, "Assertion failed: >lb216 == $b2"
+.cerror (>lb222) != $b2, "Assertion failed: >lb222 == $b2"
+.cerror (>lb227) != $b2, "Assertion failed: >lb227 == $b2"
 .cerror (>lb30c) != $b3, "Assertion failed: >lb30c == $b3"
 .cerror (close_params) != $b2a7, "Assertion failed: close_params == $b2a7"
 .cerror (create_params) != $b285, "Assertion failed: create_params == $b285"
@@ -11082,6 +11408,67 @@ pydis_end
 ;     lad97
 ;     lad9f
 ;     ladac
+;     ladb0
+;     ladbf
+;     ladda
+;     lade9
+;     lae04
+;     lae05
+;     lae24
+;     lae25
+;     lae26
+;     lae54
+;     lae55
+;     lae74
+;     lae75
+;     lae76
+;     laea4
+;     laea5
+;     laec4
+;     laec5
+;     laec6
+;     laef4
+;     laef5
+;     laf14
+;     laf15
+;     laf16
+;     laf44
+;     laf45
+;     laf64
+;     laf65
+;     laf66
+;     laf94
+;     laf95
+;     lafb4
+;     lafb5
+;     lafb6
+;     lafe4
+;     lafe5
+;     lb004
+;     lb005
+;     lb006
+;     lb034
+;     lb035
+;     lb054
+;     lb055
+;     lb056
+;     lb084
+;     lb0a4
+;     lb0d4
+;     lb0f4
+;     lb124
+;     lb144
+;     lb174
+;     lb194
+;     lb1c4
+;     lb1c5
+;     lb1df
+;     lb1f8
+;     lb201
+;     lb210
+;     lb216
+;     lb222
+;     lb227
 ;     lb299
 ;     lb29a
 ;     lb29b

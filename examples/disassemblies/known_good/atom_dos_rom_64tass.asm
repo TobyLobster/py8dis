@@ -191,6 +191,7 @@ print_disk_and_inline_string
     nop                                                               ; e015: ea          .
 ; $e016 referenced 12 times by $e00d, $e0ab, $e154, $e1aa, $e250, $e25f, $e44f, $e4e8, $e5d3, $e5de, $e65c, $e6e2
 print_inline_string
+    ; Pull l00eb and nomon_flag from the stack
     pla                                                               ; e016: 68          h
     sta nomon_flag                                                    ; e017: 85 ea       ..
     pla                                                               ; e019: 68          h
@@ -730,7 +731,7 @@ ce2a2
 ; $e2ad referenced 1 time by $e2a9
 ce2ad
     jsr OSWRCH                                                        ; e2ad: 20 f4 ff     ..            ; Write character 32
-    ; print message
+    ; Print the 7 characters at l00ae
     ldx #0                                                            ; e2b0: a2 00       ..
 ; $e2b2 referenced 1 time by $e2ba
 loop_ce2b2
@@ -1228,6 +1229,7 @@ star_set
 star_title
     jsr sub_ce041                                                     ; e578: 20 41 e0     A.
     jsr star_dir                                                      ; e57b: 20 31 e2     1.
+    ; Call sub_ce5bd 13 times, with X from $0c down to 0 and A = $20
     ldx #$0c                                                          ; e57e: a2 0c       ..
     lda #$20 ; ' '                                                    ; e580: a9 20       .
 ; $e582 referenced 1 time by $e586
@@ -1357,6 +1359,7 @@ sub_ce61a
     jsr sub_ce18c                                                     ; e622: 20 8c e1     ..
 ; $e625 referenced 1 time by $e620
 ce625
+    ; Push l00a0 and l00a1 onto the stack
     lda l00a0                                                         ; e625: a5 a0       ..
     pha                                                               ; e627: 48          H
     lda l00a1                                                         ; e628: a5 a1       ..
@@ -1432,6 +1435,7 @@ loop_ce68c
     dex                                                               ; e692: ca          .
     bne loop_ce68c                                                    ; e693: d0 f7       ..
     jsr sub_ce1bb                                                     ; e695: 20 bb e1     ..
+    ; Pull l009c and l009d from the stack
     pla                                                               ; e698: 68          h
     sta l009d                                                         ; e699: 85 9d       ..
     pla                                                               ; e69b: 68          h
@@ -3105,6 +3109,7 @@ loop_ceee4
     sty l00c0                                                         ; ef0d: 84 c0       ..
     sty l00b9                                                         ; ef0f: 84 b9       ..
     sty l00ba                                                         ; ef11: 84 ba       ..
+    ; Call fdc_send_commands 4 times
     ldx #4                                                            ; ef13: a2 04       ..
 ; $ef15 referenced 1 time by $ef19
 loop_cef15

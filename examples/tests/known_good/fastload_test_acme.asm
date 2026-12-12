@@ -66,6 +66,7 @@ sys_entry
     jsr OPEN                                                          ; 0824: 20 c0 ff     ..            ; Open a logical file (set up with SETLFS and SETNAM)
     ldx #$0f                                                          ; 0827: a2 0f       ..             ; X=logical file number
     jsr CHKOUT                                                        ; 0829: 20 c9 ff     I.            ; Open a channel for output
+    ; Call CHROUT 256 times, with A from the 256 bytes at c083b
     ldy #0                                                            ; 082c: a0 00       ..
 ; $082e referenced 1 time by $0835
 loop_c082e

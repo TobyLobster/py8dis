@@ -226,6 +226,8 @@ TESTS = [
     ("acorn_vdu",                ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "VDU sequences written with OSWRCH, decoded by acorn.py"),
     ("acorn_fixes",              ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "acorn.bbc()'s comments: VDU 31 with the column from X and the row from A after X changes, and a table of character row offsets as words"),
     ("combine_loops",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that combine bytes of memory (EOR, ORA, AND), or add them up, commented with what they do"),
+    ("address_tables",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "tables of addresses loaded into a pointer used elsewhere, with the index known or not, marked as addresses"),
+    ("count_loops",              ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that call subroutines or shift a number a number of times, pushes and pulls of memory, and a loop forever"),
     ("followed_copies",          ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that copy or fill memory in shapes the snippets don't match, followed and commented once the snippets are done"),
     ("sprite_loops",             ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that draw sprites on the BBC Micro's screen (down a row at a time, in a block, along, shifted, last byte first) commented with what they do"),
     ("random_numbers",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "random number generators (linear feedback shift registers), found by running them and commented"),

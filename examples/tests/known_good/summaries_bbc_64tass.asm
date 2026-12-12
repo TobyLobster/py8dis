@@ -132,6 +132,7 @@ c2056
 
 ; $2059 referenced 1 time by $2043
 print_inline
+    ; Pull l0081 and l0080 from the stack
     pla                                                               ; 2059: 68          h   A:-- X:-- Y:-- ------
     sta l0080                                                         ; 205a: 85 80       ..  A:-- X:-- Y:-- ------
     pla                                                               ; 205c: 68          h   A:-- X:-- Y:-- ------
@@ -152,6 +153,7 @@ c2067
 
 ; $2071 referenced 1 time by $2069
 c2071
+    ; Push l0081 and l0080 onto the stack
     lda l0081                                                         ; 2071: a5 81       ..  A:-- X:-- Y:00 ------
     pha                                                               ; 2073: 48          H   A:-- X:-- Y:00 ------
     lda l0080                                                         ; 2074: a5 80       ..  A:-- X:-- Y:00 ------
@@ -164,6 +166,7 @@ fatal
     sta l0077                                                         ; 207a: 85 77       .w  A:00 X:-- Y:-- n---Z- [77]:00
 ; $207c referenced 1 time by $207c
 loop_c207c
+    ; Loop forever
     jmp loop_c207c                                                    ; 207c: 4c 7c 20    L|  A:-- X:-- Y:-- ------
 
 pydis_end

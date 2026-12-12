@@ -35,6 +35,7 @@ section pydis, org = &c000, filename = "print_loops_c64_baron"
 
 ; &c015 referenced 1 time by &c003
 .sub_cc015
+    ; Call CHROUT 6 times, with A from the 6 bytes at lc031
     ldy #0                                                            ; c015: a0 00       ..
 ; &c017 referenced 1 time by &c020
 .loop_cc017

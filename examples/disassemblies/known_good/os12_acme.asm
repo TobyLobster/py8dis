@@ -5943,6 +5943,7 @@ cdb0c
     bit system_via_register_b                                         ; db11: 2c 40 fe    ,@.
     bmi cdb27                                                         ; db14: 30 11       0.
     dec l027b                                                         ; db16: ce 7b 02    .{.
+    ; Call osbyte159EntryPoint X times
 ; $db19 referenced 1 time by $db1f
 loop_cdb19
     ldy #$ff                                                          ; db19: a0 ff       ..
@@ -8762,6 +8763,7 @@ vdu7EntryPoint
     tax                                                               ; e878: aa          .
     lda l0264                                                         ; e879: ad 64 02    .d.
     jsr sub_ce4b0                                                     ; e87c: 20 b0 e4     ..
+    ; Push l0266 and l0265 onto the stack
     lda l0266                                                         ; e87f: ad 66 02    .f.
     pha                                                               ; e882: 48          H
     lda l0265                                                         ; e883: ad 65 02    .e.
@@ -8940,6 +8942,7 @@ ce942
     bne ce953                                                         ; e944: d0 0d       ..
     tya                                                               ; e946: 98          .
     beq ce924                                                         ; e947: f0 db       ..
+    ; Delete the character before the cursor, Y times
     lda #$7f                                                          ; e949: a9 7f       ..
 ; $e94b referenced 1 time by $e94f
 loop_ce94b
@@ -9870,6 +9873,7 @@ ced5f
     pla                                                               ; ed62: 68          h
     tay                                                               ; ed63: a8          .
     beq ced6f                                                         ; ed64: f0 09       ..
+    ; Shift l083d (16 bits) right Y places
 ; $ed66 referenced 1 time by $ed6d
 loop_ced66
     lsr l083e                                                         ; ed66: 4e 3e 08    N>.
@@ -11790,6 +11794,7 @@ sub_cf637
 
     lda #$ff                                                          ; f64f: a9 ff       ..
     jsr sub_cf348                                                     ; f651: 20 48 f3     H.
+    ; Pull l00b4 and l00b5 from the stack
     pla                                                               ; f654: 68          h
     sta l00b5                                                         ; f655: 85 b5       ..
     pla                                                               ; f657: 68          h
@@ -12179,6 +12184,7 @@ loop_cf815
     sta l03b2,y                                                       ; f819: 99 b2 03    ...
     jsr sub_cf875                                                     ; f81c: 20 75 f8     u.
     bne loop_cf815                                                    ; f81f: d0 f4       ..
+    ; Call sub_cf875 17 times, with A from the 17 bytes at l03be
     ldx #$0c                                                          ; f821: a2 0c       ..
 ; $f823 referenced 1 time by $f82c
 loop_cf823
@@ -12428,6 +12434,7 @@ cf8eb
     jsr print_a_in_hex                                                ; f90e: 20 7a f9     z.
     bit l00bb                                                         ; f911: 24 bb       $.
     bvc return_56                                                     ; f913: 50 1e       P.
+    ; Call sub_cf991 4 times
     ldx #4                                                            ; f915: a2 04       ..
 ; $f917 referenced 1 time by $f91b
 loop_cf917
@@ -12774,6 +12781,7 @@ sub_cfa4a
     ; 
     ; Used on entry:
     ;     Y: $fa60 beq
+    ; Pull l00b9 and l00b8 from the stack
     pla                                                               ; fa4a: 68          h
     sta l00b8                                                         ; fa4b: 85 b8       ..
     pla                                                               ; fa4d: 68          h

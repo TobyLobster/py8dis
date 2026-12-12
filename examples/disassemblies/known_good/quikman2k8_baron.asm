@@ -497,6 +497,7 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     lda dots,x                                                        ; 126a: b5 4a       .j
     ldy fruitlevel                                                    ; 126c: a4 49       .i
     iny                                                               ; 126e: c8          H
+    ; Shift A right Y places (0 for 256)
 ; &126f referenced 1 time by &1271
 .loop_c126f
     lsr a                                                             ; 126f: 4a          j

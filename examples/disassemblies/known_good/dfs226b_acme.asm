@@ -394,6 +394,7 @@ generate_error2
     ; On Entry:
     ;     A and X are inputs
     sta l00b3                                                         ; 204f: 85 b3       ..  :804f[1]
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; 2051: 68          h   :8051[1]
     sta l00ae                                                         ; 2052: 85 ae       ..  :8052[1]
     pla                                                               ; 2054: 68          h   :8054[1]
@@ -424,6 +425,7 @@ print_inline_l809f_top_bit_clear
     ; On Entry:
     ;     A and Y are inputs
     sta l00b3                                                         ; 2077: 85 b3       ..  :8077[1]
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; 2079: 68          h   :8079[1]
     sta l00ae                                                         ; 207a: 85 ae       ..  :807a[1]
     pla                                                               ; 207c: 68          h   :807c[1]
@@ -2118,6 +2120,7 @@ c8945
 ; $2951 referenced 2 times by $96b4[1], $9729[1]
 sub_c8951
     jsr sub_c83e3                                                     ; 2951: 20 e3 83     .. :8951[1]
+    ; Push l00b0 and l00b1 onto the stack
     lda l00b0                                                         ; 2954: a5 b0       ..  :8954[1]
     pha                                                               ; 2956: 48          H   :8956[1]
     lda l00b1                                                         ; 2957: a5 b1       ..  :8957[1]
@@ -2140,6 +2143,7 @@ c896b
     iny                                                               ; 296d: c8          .   :896d[1]
     cpy #$ee                                                          ; 296e: c0 ee       ..  :896e[1]
     bne loop_c895f                                                    ; 2970: d0 ed       ..  :8970[1]
+    ; Pull l00b0 and l00b1 from the stack
     pla                                                               ; 2972: 68          h   :8972[1]
     sta l00b1                                                         ; 2973: 85 b1       ..  :8973[1]
     pla                                                               ; 2975: 68          h   :8975[1]
@@ -2191,6 +2195,7 @@ sub_c89b7
     jsr sub_ca14a                                                     ; 29b7: 20 4a a1     J. :89b7[1]
     jsr sub_c8b7b                                                     ; 29ba: 20 7b 8b     {. :89ba[1]
     jsr sub_c8380                                                     ; 29bd: 20 80 83     .. :89bd[1]
+    ; Call sub_c89da 12 times, with X from $0b down to 0 and A = 0
     ldx #$0b                                                          ; 29c0: a2 0b       ..  :89c0[1]
     lda #0                                                            ; 29c2: a9 00       ..  :89c2[1]
 ; $29c4 referenced 1 time by $89c8[1]
@@ -2323,6 +2328,7 @@ sub_c8a77
     jsr sub_c830a                                                     ; 2a7f: 20 0a 83     .. :8a7f[1]
 ; $2a82 referenced 1 time by $8a7d[1]
 c8a82
+    ; Push l00c0 and l00c1 onto the stack
     lda l00c0                                                         ; 2a82: a5 c0       ..  :8a82[1]
     pha                                                               ; 2a84: 48          H   :8a84[1]
     lda l00c1                                                         ; 2a85: a5 c1       ..  :8a85[1]
@@ -2343,6 +2349,7 @@ c8a82
     sta l1075                                                         ; 2aa3: 8d 75 10    .u. :8aa3[1]
     lda l1078                                                         ; 2aa6: ad 78 10    .x. :8aa6[1]
     sta l1074                                                         ; 2aa9: 8d 74 10    .t. :8aa9[1]
+    ; Pull l00bc and l00bd from the stack
     pla                                                               ; 2aac: 68          h   :8aac[1]
     sta l00bd                                                         ; 2aad: 85 bd       ..  :8aad[1]
     pla                                                               ; 2aaf: 68          h   :8aaf[1]
@@ -3685,18 +3692,21 @@ l9139
 ; $313f referenced 1 time by $8c61[1]
 l913f
     !byte $0e, $18, $0c, $20, $12, 0                                  ; 313f: 0e 18 0c... ... :913f[1]
-; A table of 2 words, indexed by X (0 or 2), the low bytes read at $92e3, and the high bytes read at $92e8
+; A table of 2 pointers (loaded at $92e3)
 ; $3145 referenced 1 time by $92e3[1]
 l9145
 l9146 = l9145+1
-    !word $916d, $9149                                                ; 3145: 6d 91 49... m.I :9145[1]
+    !word l916d                                                       ; 3145: 6d 91       m.  :9145[1]
 ; $3146 referenced 1 time by $92e8[1]
-    !byte $3c, $0c,   3,   1,   1,   1,   1,   1,   1, $16, $0c,   3  ; 3149: 3c 0c 03... <.. :9149[1]
-    !byte   1, $ff,   1,   1, $18,   4, $4e,   0, $f5, $fe,   0,   0  ; 3155: 01 ff 01... ... :9155[1]
-    !byte   0,   0, $f7, $4e,   0, $f5, $fb, $5a, $5a, $f7, $4e, $4e  ; 3161: 00 00 f7... ... :9161[1]
-    !byte $10,   6,   0,   1,   1,   1,   1,   1,   1, $0b,   6,   0  ; 316d: 10 06 00... ... :916d[1]
-    !byte   1, $ff,   1,   1, $13,   3, $ff,   0,   0, $fe,   0,   0  ; 3179: 01 ff 01... ... :9179[1]
-    !byte   0,   0, $f7, $ff,   0,   0, $fb, $e5, $e5, $f7, $ff, $ff  ; 3185: 00 00 f7... ... :9185[1]
+    !word l9149                                                       ; 3147: 49 91       I.  :9147[1]
+l9149
+    !byte $3c, $0c, 3,   1,   1,   1,   1,   1,   1, $16, $0c, 3, 1   ; 3149: 3c 0c 03... <.. :9149[1]
+    !byte $ff,   1, 1, $18,   4, $4e,   0, $f5, $fe,   0,   0, 0, 0   ; 3156: ff 01 01... ... :9156[1]
+    !byte $f7, $4e, 0, $f5, $fb, $5a, $5a, $f7, $4e, $4e              ; 3163: f7 4e 00... .N. :9163[1]
+l916d
+    !byte $10,   6, 0,   1,   1,   1,   1,   1,   1, $0b, 6, 0, 1     ; 316d: 10 06 00... ... :916d[1]
+    !byte $ff,   1, 1, $13,   3, $ff,   0,   0, $fe,   0, 0, 0, 0     ; 317a: ff 01 01... ... :917a[1]
+    !byte $f7, $ff, 0,   0, $fb, $e5, $e5, $f7, $ff, $ff              ; 3187: f7 ff 00... ... :9187[1]
 ; A table of 15 bytes, indexed by X (0 to 14), read at $91df
 ; $3191 referenced 1 time by $91df[1]
 l9191
@@ -3944,6 +3954,7 @@ c92d6
     ldx #0                                                            ; 32e1: a2 00       ..  :92e1[1]
 ; $32e3 referenced 1 time by $92df[1]
 c92e3
+    ; Set l00b6 to the address at l9145+X
     lda l9145,x                                                       ; 32e3: bd 45 91    .E. :92e3[1]
     sta l00b6                                                         ; 32e6: 85 b6       ..  :92e6[1]
     lda l9146,x                                                       ; 32e8: bd 46 91    .F. :92e8[1]
@@ -6389,6 +6400,7 @@ ca075
     lda l1116,y                                                       ; 4086: b9 16 11    ... :a086[1]
     sta l1112,y                                                       ; 4089: 99 12 11    ... :a089[1]
     jsr sub_ca0b8                                                     ; 408c: 20 b8 a0     .. :a08c[1]
+    ; Push l00b6 to l00b8 onto the stack
     lda l00b6                                                         ; 408f: a5 b6       ..  :a08f[1]
     pha                                                               ; 4091: 48          H   :a091[1]
     lda l00b7                                                         ; 4092: a5 b7       ..  :a092[1]
@@ -6397,6 +6409,7 @@ ca075
     pha                                                               ; 4097: 48          H   :a097[1]
     lda #0                                                            ; 4098: a9 00       ..  :a098[1]
     jsr sub_c9f7c                                                     ; 409a: 20 7c 9f     |. :a09a[1]
+    ; Pull l00b6 to l00b8 from the stack
     pla                                                               ; 409d: 68          h   :a09d[1]
     sta l00b8                                                         ; 409e: 85 b8       ..  :a09e[1]
     pla                                                               ; 40a0: 68          h   :a0a0[1]
@@ -7008,6 +7021,7 @@ ca4fa
     lda l00c3                                                         ; 4512: a5 c3       ..  :a512[1]
     pha                                                               ; 4514: 48          H   :a514[1]
     jsr sub_ca51f                                                     ; 4515: 20 1f a5     .. :a515[1]
+    ; Pull l00c9 and l00c8 from the stack
     pla                                                               ; 4518: 68          h   :a518[1]
     sta l00c8                                                         ; 4519: 85 c8       ..  :a519[1]
     pla                                                               ; 451b: 68          h   :a51b[1]
@@ -7740,6 +7754,7 @@ print_inline_osasci_top_bit_clear
     ; On Entry:
     ;     A is an input
     sta l00b3                                                         ; 499c: 85 b3       ..  :a99c[1]
+    ; Pull l00af and l00ae from the stack
     pla                                                               ; 499e: 68          h   :a99e[1]
     sta l00ae                                                         ; 499f: 85 ae       ..  :a99f[1]
     pla                                                               ; 49a1: 68          h   :a9a1[1]
@@ -8452,6 +8467,7 @@ loop_c0564
     jsr read_tube_r2_data                                             ; 4d47: 20 c5 06     .. :056c[3]
     jsr OSARGS                                                        ; 4d4a: 20 da ff     .. :056f[3]   ; Read or write a file's attributes
     jsr write_tube_r2_data                                            ; 4d4d: 20 95 06     .. :0572[3]
+    ; Call write_tube_r2_data 4 times, with A from the 4 bytes at l0000 (last first)
     ldx #3                                                            ; 4d50: a2 03       ..  :0575[3]
 ; $4d52 referenced 1 time by $057d[3]
 loop_c0577
@@ -8512,6 +8528,7 @@ loop_c05ab
     jsr read_tube_r2_data                                             ; 4d97: 20 c5 06     .. :05bc[3]
     jsr OSFILE                                                        ; 4d9a: 20 dd ff     .. :05bf[3]
     jsr write_tube_r2_data                                            ; 4d9d: 20 95 06     .. :05c2[3]
+    ; Call write_tube_r2_data 16 times, with A from the 16 bytes at l0002 (last first)
     ldx #$10                                                          ; 4da0: a2 10       ..  :05c5[3]
 ; $4da2 referenced 1 time by $05cd[3]
 loop_c05c7
@@ -8533,6 +8550,7 @@ loop_c05d3
     ldy #0                                                            ; 4db9: a0 00       ..  :05de[3]
     jsr OSGBPB                                                        ; 4dbb: 20 d1 ff     .. :05e0[3]   ; Read or write multiple bytes to an open file
     pha                                                               ; 4dbe: 48          H   :05e3[3]
+    ; Call write_tube_r2_data 13 times, with A from the 13 bytes at l0000 (last first)
     ldx #$0c                                                          ; 4dbf: a2 0c       ..  :05e4[3]
 ; $4dc1 referenced 1 time by $05ec[3]
 loop_c05e6
@@ -8957,6 +8975,7 @@ tube_entry_small_a
     ldy #3                                                            ; 4fb8: a0 03       ..  :043f[2]
     lda l0015                                                         ; 4fba: a5 15       ..  :0441[2]
     jsr write_tube_r4_data                                            ; 4fbc: 20 9e 06     .. :0443[2]
+    ; Call write_tube_r4_data 4 times, with A from the 4 bytes at (l0012) (last first)
 ; $4fbf referenced 1 time by $044c[2]
 loop_c0446
     lda (l0012),y                                                     ; 4fbf: b1 12       ..  :0446[2]
@@ -9111,6 +9130,7 @@ general_service_handler
     jsr sub_c965d                                                     ; 51b1: 20 5d 96     ]. :b1b1[1]
     pha                                                               ; 51b4: 48          H   :b1b4[1]
     tax                                                               ; 51b5: aa          .   :b1b5[1]
+    ; Push l00b8 and l00b9 onto the stack
     lda l00b8                                                         ; 51b6: a5 b8       ..  :b1b6[1]
     pha                                                               ; 51b8: 48          H   :b1b8[1]
     lda l00b9                                                         ; 51b9: a5 b9       ..  :b1b9[1]
@@ -9170,6 +9190,7 @@ cb203
     ; pull A,Y from the stack
     pla                                                               ; 5203: 68          h   :b203[1]
     tay                                                               ; 5204: a8          .   :b204[1]
+    ; Pull l00b8 and l00b9 from the stack
     pla                                                               ; 5205: 68          h   :b205[1]
     sta l00b9                                                         ; 5206: 85 b9       ..  :b206[1]
     pla                                                               ; 5208: 68          h   :b208[1]
@@ -9738,6 +9759,7 @@ cb534
     lda #$ff                                                          ; 5550: a9 ff       ..  :b550[1]
     pha                                                               ; 5552: 48          H   :b552[1]
     pha                                                               ; 5553: 48          H   :b553[1]
+    ; Push l00bb and l00ba onto the stack
     lda l00bb                                                         ; 5554: a5 bb       ..  :b554[1]
     pha                                                               ; 5556: 48          H   :b556[1]
     lda l00ba                                                         ; 5557: a5 ba       ..  :b557[1]
@@ -11275,6 +11297,7 @@ cbd1b
     and l00b4                                                         ; 5d1d: 25 b4       %.  :bd1d[1]
     cmp #$ff                                                          ; 5d1f: c9 ff       ..  :bd1f[1]
     beq cbcf9                                                         ; 5d21: f0 d6       ..  :bd21[1]
+    ; Push l00bc and l00bd onto the stack
     lda l00bc                                                         ; 5d23: a5 bc       ..  :bd23[1]
     pha                                                               ; 5d25: 48          H   :bd25[1]
     lda l00bd                                                         ; 5d26: a5 bd       ..  :bd26[1]
@@ -11296,6 +11319,7 @@ loop_cbd2b
 
 ; $5d40 referenced 1 time by $bd3b[1]
 cbd40
+    ; Pull l00b3 and l00b4 from the stack
     pla                                                               ; 5d40: 68          h   :bd40[1]
     sta l00b4                                                         ; 5d41: 85 b4       ..  :bd41[1]
     pla                                                               ; 5d43: 68          h   :bd43[1]
@@ -11371,6 +11395,7 @@ return_63
 
 ; $5dba referenced 1 time by $bd3d[1]
 cbdba
+    ; Pull l00b1 and l00b2 from the stack
     pla                                                               ; 5dba: 68          h   :bdba[1]
     sta l00b2                                                         ; 5dbb: 85 b2       ..  :bdbb[1]
     pla                                                               ; 5dbd: 68          h   :bdbd[1]
@@ -12105,6 +12130,12 @@ pydis_end
 }
 !if (l1101 - 1) != $1100 {
     !error "Assertion failed: l1101 - 1 == $1100"
+}
+!if (l9149) != $9149 {
+    !error "Assertion failed: l9149 == $9149"
+}
+!if (l916d) != $916d {
+    !error "Assertion failed: l916d == $916d"
 }
 !if (l9afa - 27) != $9adf {
     !error "Assertion failed: l9afa - 27 == $9adf"
@@ -14472,6 +14503,8 @@ pydis_end
 ;     l913f
 ;     l9145
 ;     l9146
+;     l9149
+;     l916d
 ;     l9191
 ;     l91a0
 ;     l9aec

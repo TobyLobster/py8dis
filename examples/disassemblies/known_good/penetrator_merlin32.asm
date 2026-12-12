@@ -4180,6 +4180,7 @@ editLoadStage
     jsr gameFindStage                                                 ; 70bb: 20 ab 74    .+.
     lda #$42                                                          ; 70be: a9 42       ).
     sta tempBlock+1                                                   ; 70c0: 85 57       ..
+    ; Call gameWorldMove 67 times
 ; $70c2 referenced 1 time by $70c7
 loop_c70c2
     jsr gameWorldMove                                                 ; 70c2: 20 38 74    ...
@@ -6561,6 +6562,7 @@ c804e
     sta tempBlock+8                                                   ; 8058: 85 5e       ..
     lda #3                                                            ; 805a: a9 03       ).
     sta tempBlock+3                                                   ; 805c: 85 59       ..
+    ; Set l7f9c to the address at lad83+X (low byte) and lad87+X (high byte)
     lda lad83,x                                                       ; 805e: bd 83 ad    =.-
     sta l7f9c                                                         ; 8061: 8d 9c 7f    ...
     lda lad87,x                                                       ; 8064: bd 87 ad    =.-
@@ -6599,6 +6601,7 @@ c8092
     lsr                                                               ; 8096: 4a          .
     lsr                                                               ; 8097: 4a          .
     tax                                                               ; 8098: aa          *
+    ; Set l7f9c to the address at lad39+X (low byte) and lad41+X (high byte)
     lda lad39,x                                                       ; 8099: bd 39 ad    =.-
     sta l7f9c                                                         ; 809c: 8d 9c 7f    ...
     lda lad41,x                                                       ; 809f: bd 41 ad    =.-
@@ -6610,6 +6613,7 @@ c8092
 ; $80ab referenced 1 time by $8080
 c80ab
     ldx tempBlock+6                                                   ; 80ab: a6 5c       &.
+    ; Set l7f9c to the address at lacf9+X (low byte) and lad19+X (high byte)
     lda lacf9,x                                                       ; 80ad: bd f9 ac    =y,
     sta l7f9c                                                         ; 80b0: 8d 9c 7f    ...
     lda lad19,x                                                       ; 80b3: bd 19 ad    =.-
@@ -6679,6 +6683,7 @@ c8106
 
 ; $811a referenced 1 time by $80f4
 c811a
+    ; Set l7f9c to the address at lad55+X (low byte) and lad59+X (high byte)
     lda lad55,x                                                       ; 811a: bd 55 ad    =.-
     sta l7f9c                                                         ; 811d: 8d 9c 7f    ...
     lda lad59,x                                                       ; 8120: bd 59 ad    =.-
@@ -6741,6 +6746,7 @@ c8172
     sta tempBlock+8                                                   ; 8175: 85 5e       ..
     lda #0                                                            ; 8177: a9 00       ).
     sta tempBlock+3                                                   ; 8179: 85 59       ..
+    ; Set l7f9c to the address at lad7b+X (low byte) and lad7d+X (high byte)
     lda lad7b,x                                                       ; 817b: bd 7b ad    =.-
     sta l7f9c                                                         ; 817e: 8d 9c 7f    ...
     lda lad7d,x                                                       ; 8181: bd 7d ad    =.-
@@ -6796,6 +6802,7 @@ c81b4
 c81c6
     lda lad78,x                                                       ; 81c6: bd 78 ad    =.-
     sta tempBlock+3                                                   ; 81c9: 85 59       ..
+    ; Set l7f9c to the address at lad6f+X (low byte) and lad72+X (high byte)
     lda lad6f,x                                                       ; 81cb: bd 6f ad    =.-
     sta l7f9c                                                         ; 81ce: 8d 9c 7f    ...
     lda lad72,x                                                       ; 81d1: bd 72 ad    =.-
@@ -6841,6 +6848,7 @@ c81eb
     ldx #1                                                            ; 8206: a2 01       ".
 ; $8208 referenced 1 time by $8204
 c8208
+    ; Set l7f9c to the address at lad69+X (low byte) and lad6b+X (high byte)
     lda lad69,x                                                       ; 8208: bd 69 ad    =.-
     sta l7f9c                                                         ; 820b: 8d 9c 7f    ...
     lda lad6b,x                                                       ; 820e: bd 6b ad    =.-
@@ -6860,6 +6868,7 @@ c821b
     ldx #1                                                            ; 8229: a2 01       ".
 ; $822b referenced 1 time by $8227
 c822b
+    ; Set l7f9c to the address at lad65+X (low byte) and lad67+X (high byte)
     lda lad65,x                                                       ; 822b: bd 65 ad    =.-
     sta l7f9c                                                         ; 822e: 8d 9c 7f    ...
     lda lad67,x                                                       ; 8231: bd 67 ad    =.-
@@ -7127,6 +7136,7 @@ c8371
 c8397
     sta tempBlock+3                                                   ; 8397: 85 59       ..
     ldx tempBlock+6                                                   ; 8399: a6 5c       &.
+    ; Set l7f9c to the address at lad8b+X (low byte) and lad8f+X (high byte)
     lda lad8b,x                                                       ; 839b: bd 8b ad    =.-
     sta l7f9c                                                         ; 839e: 8d 9c 7f    ...
     lda lad8f,x                                                       ; 83a1: bd 8f ad    =.-
@@ -7137,6 +7147,7 @@ c83a9
     lda #2                                                            ; 83a9: a9 02       ).
     sta tempBlock+8                                                   ; 83ab: 85 5e       ..
     ldx tempBlock+6                                                   ; 83ad: a6 5c       &.
+    ; Set l7f9c to the address at lad83+X (low byte) and lad87+X (high byte)
     lda lad83,x                                                       ; 83af: bd 83 ad    =.-
     sta l7f9c                                                         ; 83b2: 8d 9c 7f    ...
     lda lad87,x                                                       ; 83b5: bd 87 ad    =.-
@@ -8559,26 +8570,98 @@ lacef
 ; $acf4 referenced 1 time by $63fc
 lacf4
     dfb $11, 9, $19, 8, $1a                                           ; acf4: 11 09 19... ...
-; A table of 32 bytes, indexed by X (0 to 31), read at $80ad
+; The low bytes of a table of 32 pointers (loaded at $80ad)
 ; $acf9 referenced 1 time by $80ad
 lacf9
-    dfb   4, $25,   5, $26, $54, $75, $55, $76, $a4, $c5, $a5, $c6    ; acf9: 04 25 05... ...
-    dfb $f4, $15, $f5, $16, $44, $65, $45, $66, $94, $b5, $95, $b6    ; ad05: f4 15 f5... t.u
-    dfb $e4,   5, $e5,   6, $34, $55, $35, $56                        ; ad11: e4 05 e5... d.e
-; A table of 32 bytes, indexed by X (0 to 31), read at $80b3
+    dfb <lae04                                                        ; acf9: 04          .
+    dfb <lae25                                                        ; acfa: 25          .
+    dfb <lae05                                                        ; acfb: 05          .
+    dfb <lae26                                                        ; acfc: 26          .
+    dfb <lae54                                                        ; acfd: 54          .
+    dfb <lae75                                                        ; acfe: 75          .
+    dfb <lae55                                                        ; acff: 55          .
+    dfb <lae76                                                        ; ad00: 76          .
+    dfb <laea4                                                        ; ad01: a4          $
+    dfb <laec5                                                        ; ad02: c5          E
+    dfb <laea5                                                        ; ad03: a5          %
+    dfb <laec6                                                        ; ad04: c6          F
+    dfb <laef4                                                        ; ad05: f4          t
+    dfb <laf15                                                        ; ad06: 15          .
+    dfb <laef5                                                        ; ad07: f5          u
+    dfb <laf16                                                        ; ad08: 16          .
+    dfb <laf44                                                        ; ad09: 44          .
+    dfb <laf65                                                        ; ad0a: 65          .
+    dfb <laf45                                                        ; ad0b: 45          .
+    dfb <laf66                                                        ; ad0c: 66          .
+    dfb <laf94                                                        ; ad0d: 94          .
+    dfb <lafb5                                                        ; ad0e: b5          5
+    dfb <laf95                                                        ; ad0f: 95          .
+    dfb <lafb6                                                        ; ad10: b6          6
+    dfb <lafe4                                                        ; ad11: e4          d
+    dfb <lb005                                                        ; ad12: 05          .
+    dfb <lafe5                                                        ; ad13: e5          e
+    dfb <lb006                                                        ; ad14: 06          .
+    dfb <lb034                                                        ; ad15: 34          .
+    dfb <lb055                                                        ; ad16: 55          .
+    dfb <lb035                                                        ; ad17: 35          .
+    dfb <lb056                                                        ; ad18: 56          .
+; The high bytes of the table of pointers
 ; $ad19 referenced 1 time by $80b3
 lad19
-    dfb $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae, $ae    ; ad19: ae ae ae... ...
-    dfb $ae, $af, $ae, $af, $af, $af, $af, $af, $af, $af, $af, $af    ; ad25: ae af ae... ./.
-    dfb $af, $b0, $af, $b0, $b0, $b0, $b0, $b0                        ; ad31: af b0 af... /0/
-; A table of 8 bytes, indexed by X (0 to 7), read at $8099
+    dfb >lae04                                                        ; ad19: ae          .
+    dfb >lae25                                                        ; ad1a: ae          .
+    dfb >lae05                                                        ; ad1b: ae          .
+    dfb >lae26                                                        ; ad1c: ae          .
+    dfb >lae54                                                        ; ad1d: ae          .
+    dfb >lae75                                                        ; ad1e: ae          .
+    dfb >lae55                                                        ; ad1f: ae          .
+    dfb >lae76                                                        ; ad20: ae          .
+    dfb >laea4                                                        ; ad21: ae          .
+    dfb >laec5                                                        ; ad22: ae          .
+    dfb >laea5                                                        ; ad23: ae          .
+    dfb >laec6                                                        ; ad24: ae          .
+    dfb >laef4                                                        ; ad25: ae          .
+    dfb >laf15                                                        ; ad26: af          /
+    dfb >laef5                                                        ; ad27: ae          .
+    dfb >laf16                                                        ; ad28: af          /
+    dfb >laf44                                                        ; ad29: af          /
+    dfb >laf65                                                        ; ad2a: af          /
+    dfb >laf45                                                        ; ad2b: af          /
+    dfb >laf66                                                        ; ad2c: af          /
+    dfb >laf94                                                        ; ad2d: af          /
+    dfb >lafb5                                                        ; ad2e: af          /
+    dfb >laf95                                                        ; ad2f: af          /
+    dfb >lafb6                                                        ; ad30: af          /
+    dfb >lafe4                                                        ; ad31: af          /
+    dfb >lb005                                                        ; ad32: b0          0
+    dfb >lafe5                                                        ; ad33: af          /
+    dfb >lb006                                                        ; ad34: b0          0
+    dfb >lb034                                                        ; ad35: b0          0
+    dfb >lb055                                                        ; ad36: b0          0
+    dfb >lb035                                                        ; ad37: b0          0
+    dfb >lb056                                                        ; ad38: b0          0
+; The low bytes of a table of 8 pointers (loaded at $8099)
 ; $ad39 referenced 1 time by $8099
 lad39
-    dfb $24, $74, $c4, $14, $64, $b4, 4, $54                          ; ad39: 24 74 c4... ..D
-; A table of 8 bytes, indexed by X (0 to 7), read at $809f
+    dfb <lae24                                                        ; ad39: 24          .
+    dfb <lae74                                                        ; ad3a: 74          .
+    dfb <laec4                                                        ; ad3b: c4          D
+    dfb <laf14                                                        ; ad3c: 14          .
+    dfb <laf64                                                        ; ad3d: 64          .
+    dfb <lafb4                                                        ; ad3e: b4          4
+    dfb <lb004                                                        ; ad3f: 04          .
+    dfb <lb054                                                        ; ad40: 54          .
+; The high bytes of the table of pointers
 ; $ad41 referenced 1 time by $809f
 lad41
-    dfb $ae, $ae, $ae, $af, $af, $af, $b0, $b0                        ; ad41: ae ae ae... ...
+    dfb >lae24                                                        ; ad41: ae          .
+    dfb >lae74                                                        ; ad42: ae          .
+    dfb >laec4                                                        ; ad43: ae          .
+    dfb >laf14                                                        ; ad44: af          /
+    dfb >laf64                                                        ; ad45: af          /
+    dfb >lafb4                                                        ; ad46: af          /
+    dfb >lb004                                                        ; ad47: b0          0
+    dfb >lb054                                                        ; ad48: b0          0
 ; A table of 4 bytes, indexed by X (0 to 3), read at $80bd
 ; $ad49 referenced 1 time by $80bd
 lad49
@@ -8591,14 +8674,20 @@ lad4d
 ; $ad51 referenced 1 time by $80c7
 lad51
     dfb 1, 1, 0, 0                                                    ; ad51: 01 01 00... ...
-; A table of 4 bytes, indexed by X (0 to 3), read at $811a
+; The low bytes of a table of 4 pointers (loaded at $811a)
 ; $ad55 referenced 1 time by $811a
 lad55
-    dfb $b0, $da, $bf, $e9                                            ; ad55: b0 da bf... 0Z?
-; A table of 4 bytes, indexed by X (0 to 3), read at $8120
+    dfb <ladb0                                                        ; ad55: b0          0
+    dfb <ladda                                                        ; ad56: da          Z
+    dfb <ladbf                                                        ; ad57: bf          ?
+    dfb <lade9                                                        ; ad58: e9          i
+; The high bytes of the table of pointers
 ; $ad59 referenced 1 time by $8120
 lad59
-    dfb $ad, $ad, $ad, $ad                                            ; ad59: ad ad ad... ---
+    dfb >ladb0                                                        ; ad59: ad          -
+    dfb >ladda                                                        ; ad5a: ad          -
+    dfb >ladbf                                                        ; ad5b: ad          -
+    dfb >lade9                                                        ; ad5c: ad          -
 ; A table of 4 bytes, indexed by X (0 to 3), read at $8108
 ; $ad5d referenced 1 time by $8108
 lad5d
@@ -8611,50 +8700,60 @@ lad5f
 ; $ad61 referenced 1 time by $812a
 lad61
     dfb 1, 1, 2, 2                                                    ; ad61: 01 01 02... ...
-; A table of 2 bytes, indexed by X (0 or 1), read at $822b
+; The low bytes of a table of 2 pointers (loaded at $822b)
 ; $ad65 referenced 1 time by $822b
 lad65
-    dfb $10, $22                                                      ; ad65: 10 22       ..
-; A table of 2 bytes, indexed by X (0 or 1), read at $8231
+    dfb <lb210                                                        ; ad65: 10          .
+    dfb <lb222                                                        ; ad66: 22          .
+; The high bytes of the table of pointers
 ; $ad67 referenced 1 time by $8231
 lad67
-    dfb $b2, $b2                                                      ; ad67: b2 b2       22
-; A table of 2 bytes, indexed by X (0 or 1), read at $8208
+    dfb >lb210                                                        ; ad67: b2          2
+    dfb >lb222                                                        ; ad68: b2          2
+; The low bytes of a table of 2 pointers (loaded at $8208)
 ; $ad69 referenced 1 time by $8208
 lad69
-    dfb $16, $27                                                      ; ad69: 16 27       ..
-; A table of 2 bytes, indexed by X (0 or 1), read at $820e
+    dfb <lb216                                                        ; ad69: 16          .
+    dfb <lb227                                                        ; ad6a: 27          .
+; The high bytes of the table of pointers
 ; $ad6b referenced 1 time by $820e
 lad6b
-    dfb $b2, $b2                                                      ; ad6b: b2 b2       22
+    dfb >lb216                                                        ; ad6b: b2          2
+    dfb >lb227                                                        ; ad6c: b2          2
 ; A table of 2 bytes, indexed by X (0 or 1), read at $8214 and $8237
 ; $ad6d referenced 2 times by $8214, $8237
 lad6d
     dfb 6, 5                                                          ; ad6d: 06 05       ..
-; A table of 4 bytes, indexed by X (0 to 3), read at $81cb
+; The low bytes of a table of 3 pointers (loaded at $81cb; as many as point into the program)
 ; $ad6f referenced 1 time by $81cb
 lad6f
-    dfb $c4, $df, $c5                                                 ; ad6f: c4 df c5    D_E
-; A table of 4 bytes, indexed by X (0 to 3), read at $81d1
+    dfb <lb1c4                                                        ; ad6f: c4          D
+    dfb <lb1df                                                        ; ad70: df          _
+    dfb <lb1c5                                                        ; ad71: c5          E
+; The high bytes of the table of pointers
 ; $ad72 referenced 1 time by $81d1
 lad72
-    dfb $b1, $b1, $b1                                                 ; ad72: b1 b1 b1    111
+    dfb >lb1c4                                                        ; ad72: b1          1
+    dfb >lb1df                                                        ; ad73: b1          1
+    dfb >lb1c5                                                        ; ad74: b1          1
 ; A table of 4 bytes, indexed by X (0 to 3), read at $81d7
 ; $ad75 referenced 1 time by $81d7
 lad75
     dfb 3, 2, 1                                                       ; ad75: 03 02 01    ...
-; A table of 4 bytes, indexed by X (0 to 3), read at $81c6
 ; $ad78 referenced 1 time by $81c6
 lad78
-    dfb 1, 0, 0                                                       ; ad78: 01 00 00    ...
-; A table of 2 bytes, indexed by X (0 or 1), read at $817b
+    dfb 1                                                             ; ad78: 01          .
+    dfb 0, 0                                                          ; ad79: 00 00       ..
+; The low bytes of a table of 2 pointers (loaded at $817b)
 ; $ad7b referenced 1 time by $817b
 lad7b
-    dfb $f8, 1                                                        ; ad7b: f8 01       x.
-; A table of 2 bytes, indexed by X (0 or 1), read at $8181
+    dfb <lb1f8                                                        ; ad7b: f8          x
+    dfb <lb201                                                        ; ad7c: 01          .
+; The high bytes of the table of pointers
 ; $ad7d referenced 1 time by $8181
 lad7d
-    dfb $b1, $b2                                                      ; ad7d: b1 b2       12
+    dfb >lb1f8                                                        ; ad7d: b1          1
+    dfb >lb201                                                        ; ad7e: b2          2
 ; A table of 2 bytes, indexed by X (0 or 1), read at $8160
 ; $ad7f referenced 1 time by $8160
 lad7f
@@ -8667,22 +8766,34 @@ lad80
 ; $ad81 referenced 1 time by $8172
 lad81
     dfb 1, 2                                                          ; ad81: 01 02       ..
-; A table of 4 bytes, indexed by X (0 to 3), read at $805e and $83af
+; The low bytes of a table of 4 pointers (loaded at $805e)
 ; $ad83 referenced 2 times by $805e, $83af
 lad83
-    dfb $84, $d4, $24, $74                                            ; ad83: 84 d4 24... .T.
-; A table of 4 bytes, indexed by X (0 to 3), read at $8064 and $83b5
+    dfb <lb084                                                        ; ad83: 84          .
+    dfb <lb0d4                                                        ; ad84: d4          T
+    dfb <lb124                                                        ; ad85: 24          .
+    dfb <lb174                                                        ; ad86: 74          .
+; The high bytes of the table of pointers
 ; $ad87 referenced 2 times by $8064, $83b5
 lad87
-    dfb $b0, $b0, $b1, $b1                                            ; ad87: b0 b0 b1... 001
-; A table of 4 bytes, indexed by X (0 to 3), read at $839b
+    dfb >lb084                                                        ; ad87: b0          0
+    dfb >lb0d4                                                        ; ad88: b0          0
+    dfb >lb124                                                        ; ad89: b1          1
+    dfb >lb174                                                        ; ad8a: b1          1
+; The low bytes of a table of 4 pointers (loaded at $839b)
 ; $ad8b referenced 1 time by $839b
 lad8b
-    dfb $a4, $f4, $44, $94                                            ; ad8b: a4 f4 44... $t.
-; A table of 4 bytes, indexed by X (0 to 3), read at $83a1
+    dfb <lb0a4                                                        ; ad8b: a4          $
+    dfb <lb0f4                                                        ; ad8c: f4          t
+    dfb <lb144                                                        ; ad8d: 44          .
+    dfb <lb194                                                        ; ad8e: 94          .
+; The high bytes of the table of pointers
 ; $ad8f referenced 1 time by $83a1
 lad8f
-    dfb $b0, $b0, $b1, $b1                                            ; ad8f: b0 b0 b1... 001
+    dfb >lb0a4                                                        ; ad8f: b0          0
+    dfb >lb0f4                                                        ; ad90: b0          0
+    dfb >lb144                                                        ; ad91: b1          1
+    dfb >lb194                                                        ; ad92: b1          1
     dfb 0, 0                                                          ; ad93: 00 00       ..
 ; $ad95 referenced 2 times by $6fac, $7f0b
 lad95
@@ -8697,110 +8808,202 @@ lad9f
     dfb 1, 2, 4, 8, $10, $20, $40, $80, 3, $0c, $60, $8e, $f0         ; ad9f: 01 02 04... ... ; bitmask
 ; $adac referenced 1 time by $6021
 ladac
-    dfb   4,   8,   6,   4, $41, $41, $41, $63, $63, $7f, $3e, $22    ; adac: 04 08 06... ...
-    dfb $3e, $1c, $1c,   8,   8,   8, $10,   8, $10,   8, $10,   8    ; adb8: 3e 1c 1c... ...
-    dfb $30, $0c, $30, $0c, $70, $0f, $60,   7, $20,   4, $60,   7    ; adc4: 30 0c 30... ...
-    dfb $40,   3, $40,   3,   0,   1,   0,   1,   0,   1, $55, $5d    ; add0: 40 03 40... ...
-    dfb $49, $6b, $63, $7f, $3e, $22, $3e, $1c, $1c,   8,   8,   8    ; addc: 49 6b 63... ...
-    dfb $50, $0a, $50, $0b, $10,   9, $30, $0d, $30, $0c, $70, $0f    ; ade8: 50 0a 50... ...
-    dfb $60,   7, $20,   4, $60,   7, $40,   3, $40,   3,   0,   1    ; adf4: 60 07 20... ...
-    dfb   0,   1,   0,   1, $7c, $1f, $7c, $1f, $70,   7, $70,   7    ; ae00: 00 01 00... ...
-    dfb $20,   2, $70,   7, $7c, $1f, $7e, $3f, $7f, $7f, $7f, $7f    ; ae0c: 20 02 70... ...
-    dfb $7f, $7f, $7e, $3f, $7c, $1f, $70,   7, $40,   1, $40,   1    ; ae18: 7f 7f 7e... ...
-    dfb $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0    ; ae24: 40 7f 03... ...
-    dfb   0, $24,   0,   0, $7e,   0, $40, $7f,   3, $60, $7f,   7    ; ae30: 00 24 00... ...
-    dfb $70, $7f, $0f, $70, $7f, $0f, $70, $7f, $0f, $60, $7f,   7    ; ae3c: 70 7f 0f... ...
-    dfb $40, $7f,   3,   0, $7e,   0,   0, $18,   0,   0, $18,   0    ; ae48: 40 7f 03... ...
-    dfb $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $78,   3    ; ae54: 7c 1f 7c... ...
-    dfb $7c,   1, $7c,   3, $7c,   7, $78, $0f, $70, $0f, $60, $0f    ; ae60: 7c 01 7c... ...
-    dfb $70, $0f, $58,   7,   8,   2,   0,   0, $40, $7f,   3, $40    ; ae6c: 70 0f 58... ...
-    dfb $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0    ; ae78: 7f 03 00... ...
-    dfb $3f,   0, $40, $1f,   0, $40, $3f,   0, $40, $7f,   0,   0    ; ae84: 3f 00 40... ...
-    dfb $7f,   1,   0, $7e,   1,   0, $7c,   1,   0, $7e,   1,   0    ; ae90: 7f 01 00... ...
-    dfb $7b,   0,   0, $21,   0,   0,   0,   0, $7c, $1f, $7c, $1f    ; ae9c: 7b 00 00... ...
-    dfb $70,   7, $70,   7, $20,   2, $70,   3, $78,   1, $7c,   3    ; aea8: 70 07 70... ...
-    dfb $60,   7, $40,   7, $40,   7, $60,   7, $30,   7, $18,   3    ; aeb4: 60 07 40... ...
-    dfb   0,   1,   0,   0, $40, $7f,   3, $40, $7f,   3,   0, $7e    ; aec0: 00 01 00... ...
-    dfb   0,   0, $7e,   0,   0, $24,   0,   0, $3e,   0,   0, $1f    ; aecc: 00 00 7e... ...
-    dfb   0, $40, $3f,   0,   0, $7c,   0,   0, $78,   0,   0, $78    ; aed8: 00 40 3f... ...
-    dfb   0,   0, $7c,   0,   0, $76,   0,   0, $33,   0,   0, $10    ; aee4: 00 00 7c... ...
-    dfb   0,   0,   0,   0, $7c, $1f, $7c, $1f, $70,   7, $70,   7    ; aef0: 00 00 00... ...
-    dfb $20,   2, $78,   3, $7c,   1, $44,   3,   4,   7, $64, $0e    ; aefc: 20 02 78... ...
-    dfb $68, $0c, $10,   8, $30,   8, $48,   4,   8,   3,   0,   0    ; af08: 68 0c 10... ...
-    dfb $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0    ; af14: 40 7f 03... ...
-    dfb   0, $24,   0,   0, $3f,   0, $40, $1f,   0, $40, $38,   0    ; af20: 00 24 00... ...
-    dfb $40, $70,   0, $40, $6c,   1,   0, $4d,   1,   0,   2,   1    ; af2c: 40 70 00... ...
-    dfb   0,   6,   1,   0, $49,   0,   0, $31,   0,   0,   0,   0    ; af38: 00 06 01... ...
-    dfb $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7    ; af44: 7c 1f 7c... ...
-    dfb $0c, $18,   2, $20,   1, $40, $41, $41, $41, $41, $42, $21    ; af50: 0c 18 02... ...
-    dfb $4c, $19, $70,   7, $40,   1, $40,   1, $40, $7f,   3, $40    ; af5c: 4c 19 70... ...
-    dfb $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0    ; af68: 7f 03 00... ...
-    dfb $7e,   0, $40,   1,   3, $20,   0,   4, $10,   0,   8, $10    ; af74: 7e 00 40... ...
-    dfb $18,   8, $10, $18,   8, $20, $18,   4, $40, $19,   3,   0    ; af80: 18 08 10... ...
-    dfb $7e,   0,   0, $18,   0,   0, $18,   0, $7c, $1f, $7c, $1f    ; af8c: 7e 00 00... ...
-    dfb $70,   7, $70,   7, $20,   2, $60, $0f, $40, $1f, $60, $11    ; af98: 70 07 70... ...
-    dfb $70, $10, $38, $13, $18, $0b,   8,   4,   8,   6, $10,   9    ; afa4: 70 10 38... ...
-    dfb $60,   8,   0,   0, $40, $7f,   3, $40, $7f,   3,   0, $7e    ; afb0: 60 08 00... ...
-    dfb   0,   0, $7e,   0,   0, $24,   0,   0, $7c,   1,   0, $78    ; afbc: 00 00 7e... ...
-    dfb   3,   0, $1c,   2,   0, $0e,   2,   0, $37,   2,   0, $33    ; afc8: 03 00 1c... ...
-    dfb   1,   0, $41,   0,   0, $61,   0,   0, $12,   1,   0, $0c    ; afd4: 01 00 41... ...
-    dfb   1,   0,   0,   0, $7c, $1f, $7c, $1f, $70,   7, $70,   7    ; afe0: 01 00 00... ...
-    dfb $20,   2, $60,   7, $40, $0f, $60, $1f, $70,   3, $70,   1    ; afec: 20 02 60... ...
-    dfb $70,   1, $70,   3, $70,   6, $60, $0c, $40,   0,   0,   0    ; aff8: 70 01 70... ...
-    dfb $40, $7f,   3, $40, $7f,   3,   0, $7e,   0,   0, $7e,   0    ; b004: 40 7f 03... ...
-    dfb   0, $24,   0,   0, $7c,   0,   0, $78,   1,   0, $7c,   3    ; b010: 00 24 00... ...
-    dfb   0, $3e,   0,   0, $1e,   0,   0, $1e,   0,   0, $3e,   0    ; b01c: 00 3e 00... ...
-    dfb   0, $6e,   0,   0, $4c,   1,   0,   8,   0,   0,   0,   0    ; b028: 00 6e 00... ...
-    dfb $7c, $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $60, $0f    ; b034: 7c 1f 7c... ...
-    dfb $40, $1f, $60, $1f, $70, $1f, $78, $0f, $78,   7, $78,   3    ; b040: 40 1f 60... ...
-    dfb $78,   7, $70, $0d, $20,   8,   0,   0, $40, $7f,   3, $40    ; b04c: 78 07 70... ...
-    dfb $7f,   3,   0, $7e,   0,   0, $7e,   0,   0, $24,   0,   0    ; b058: 7f 03 00... ...
-    dfb $7c,   1,   0, $78,   3,   0, $7c,   3,   0, $7e,   3,   0    ; b064: 7c 01 00... ...
-    dfb $7f,   1,   0, $7f,   0,   0, $3f,   0,   0, $7f,   0,   0    ; b070: 7f 01 00... ...
-    dfb $5e,   1,   0,   4,   1,   0,   0,   0,   4,   0, $0c,   0    ; b07c: 5e 01 00... ...
-    dfb   0, $41,   0,   0,   0, $10, $49,   1, $60,   7, $60, $0f    ; b088: 00 41 00... ...
-    dfb $60, $2f, $60,   3,   8,   2,   0, $10, $30,   0, $31,   0    ; b094: 60 2f 60... ...
-    dfb   1, $62,   0,   0, $20,   0,   0, $60,   0,   0,   0,   8    ; b0a0: 01 62 00... ...
-    dfb   4,   0,   0,   0,   0,   0,   1, $48, $0c,   0,   0, $3e    ; b0ac: 04 00 00... ...
-    dfb   0,   0, $7e,   0,   0, $7e,   2,   0, $1e,   0, $40, $10    ; b0b8: 00 00 7e... ...
-    dfb   0,   0,   0,   1,   0,   3,   0,   8,   3,   0,   8, $10    ; b0c4: 00 00 00... ...
-    dfb   6,   0,   0,   0,   6,   0,   4, $42,   0,   0,   0, $20    ; b0d0: 06 00 00... ...
-    dfb $44,   1, $10, $0d, $50, $17, $60, $0a, $60, $0c, $68, $41    ; b0dc: 44 01 10... ...
-    dfb $18,   2,   0,   8,   0, $20, $30,   0, $14, $40,   0,   4    ; b0e8: 18 02 00... ...
-    dfb $30,   0,   0, $20, $10,   4,   0,   0,   0,   0,   0,   2    ; b0f4: 30 00 00... ...
-    dfb $20, $0c,   0,   0, $69,   0,   0, $3d,   1,   0, $56,   0    ; b100: 20 0c 00... ...
-    dfb   0, $66,   0, $40, $0e,   4, $40, $11,   0,   0, $40,   0    ; b10c: 00 66 00... ...
-    dfb   0,   0,   2,   0,   3,   0, $20,   1,   4,   0, $20,   0    ; b118: 00 00 02... ...
-    dfb   2,   4,   0,   0, $20, $40,   1, $21,   4,   9, $10,   0    ; b124: 02 04 00... ...
-    dfb $10, $14, $24, $20, $20,   8, $12,   0,   8,   2, $0a, $21    ; b130: 10 14 24... ...
-    dfb   0,   0, $10, $40,   4,   0,   9, $40, $10, $20,   0,   0    ; b13c: 00 00 10... ...
-    dfb   0,   0,   0,   2,   4,   8,   8,   2, $20, $48,   0,   0    ; b148: 00 00 00... ...
-    dfb   1,   0,   0, $21,   1, $20,   2,   2,   0, $42,   0, $10    ; b154: 01 00 00... ...
-    dfb   1,   0, $40, $10,   0, $50,   8,   2,   0,   0,   0,   0    ; b160: 01 00 40... ...
-    dfb   1,   4, $20,   0,   0, $48,   0,   4,   0,   0,   2, $10    ; b16c: 01 04 20... ...
-    dfb $20,   4,   1,   1,   0, $40,   4,   0,   8, $10, $41,   0    ; b178: 20 04 01... ...
-    dfb   0, $20,   1,   1, $10,   0,   0,   8,   2,   2,   4,   0    ; b184: 00 20 01... ...
-    dfb   0, $10,   1,   0,   0,   0,   0, $10,   0,   1,   0, $22    ; b190: 00 10 01... ...
-    dfb   0,   8,   8,   0,   0,   0,   4, $20,   0,   0, $40,   0    ; b19c: 00 08 08... ...
-    dfb   1,   8,   4,   0,   0,   0,   2,   8,   8,   0,   0,   1    ; b1a8: 01 08 04... ...
-    dfb   0,   0, $40,   0, $10, $10,   0, $20,   0,   0,   0,   0    ; b1b4: 00 00 40... ...
-    dfb   1,   8,   0,   0, $78,   0, $4c,   1, $7c,   1, $7e,   3    ; b1c0: 01 08 00... ...
-    dfb $37,   7, $33,   6, $33,   6, $7b,   6, $7f,   7, $7e,   3    ; b1cc: 37 07 33... ...
-    dfb $7f,   7, $7b,   6,   1,   4,   0, $0f, $40, $19, $40, $1f    ; b1d8: 7f 07 7b... ...
-    dfb $60, $3f, $70, $76, $30, $66, $30, $66, $30, $6f, $70, $7f    ; b1e4: 60 3f 70... ...
-    dfb $60, $3f, $70, $7f, $30, $6f, $10, $40, $3f, $12, $0c, $12    ; b1f0: 60 3f 70... ...
-    dfb $2d, $2d, $12, $0c, $70,   7, $20,   2, $40,   1, $20,   2    ; b1fc: 2d 2d 12... ...
-    dfb $50,   5, $50,   5, $20,   2, $40,   1,   4,   4, $0e, $1f    ; b208: 50 05 50... ...
-    dfb $15, $11, $40,   0, $40,   0, $60,   1, $70,   3, $50,   2    ; b214: 15 11 40... ...
-    dfb $10,   2,   7, $0c, $3e, $0c,   7, $70,   0, $40,   1, $60    ; b220: 10 02 07... ...
-    dfb   7, $40,   1, $70,   0, $7c, $7f,   3, $78,   3,   0, $70    ; b22c: 07 40 01... ...
-    dfb $1f,   0, $60, $7f, $0f, $60, $7f, $7f, $60, $63,   7, $60    ; b238: 1f 00 60... ...
-    dfb $31,   0, $70, $1f,   0, $78,   3,   0, $7c,   0,   0, $1e    ; b244: 31 00 70... ...
-    dfb   0,   0, $7f,   7,   0, $40, $7f, $3f,   0,   0, $3f,   0    ; b250: 00 00 7f... ...
-    dfb   0,   0, $7e,   7,   0,   0, $7c, $7f,   1,   0, $7c, $7f    ; b25c: 00 00 7e... ...
-    dfb $0f,   0, $3c, $78,   0,   0, $1c, $0c,   0,   0, $7e,   7    ; b268: 0f 00 3c... ...
-    dfb   0,   0, $3f,   0,   0, $40, $0f,   0,   0, $60,   3,   0    ; b274: 00 00 3f... ...
-    dfb   0, $70, $7f,   0,   0                                       ; b280: 00 70 7f... ...
+    dfb 4, 8, 6, 4                                                    ; adac: 04 08 06... ...
+ladb0
+    dfb $41, $41, $41, $63, $63, $7f, $3e, $22, $3e, $1c, $1c, 8, 8   ; adb0: 41 41 41... ...
+    dfb   8, $10                                                      ; adbd: 08 10       ..
+ladbf
+    dfb 8, $10, 8, $10, 8, $30, $0c, $30, $0c, $70, $0f, $60, 7, $20  ; adbf: 08 10 08... ...
+    dfb 4, $60, 7, $40, 3, $40,   3,   0,   1,   0,   1,   0, 1       ; adcd: 04 60 07... ...
+ladda
+    dfb $55, $5d, $49, $6b, $63, $7f, $3e, $22, $3e, $1c, $1c, 8, 8   ; adda: 55 5d 49... ...
+    dfb   8, $50                                                      ; ade7: 08 50       ..
+lade9
+    dfb $0a, $50, $0b, $10,   9, $30, $0d, $30, $0c, $70, $0f, $60, 7 ; ade9: 0a 50 0b... ...
+    dfb $20,   4, $60,   7, $40,   3, $40,   3,   0,   1,   0,   1, 0 ; adf6: 20 04 60... ...
+    dfb   1                                                           ; ae03: 01          .
+lae04
+    dfb $7c                                                           ; ae04: 7c          .
+lae05
+    dfb $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7, $7c    ; ae05: 1f 7c 1f... ...
+    dfb $1f, $7e, $3f, $7f, $7f, $7f, $7f, $7f, $7f, $7e, $3f, $7c    ; ae11: 1f 7e 3f... ...
+    dfb $1f, $70,   7, $40,   1, $40,   1                             ; ae1d: 1f 70 07... ...
+lae24
+    dfb $40                                                           ; ae24: 40          .
+lae25
+    dfb $7f                                                           ; ae25: 7f          .
+lae26
+    dfb   3, $40, $7f,   3,   0, $7e,   0,   0, $7e, 0,   0, $24      ; ae26: 03 40 7f... ...
+    dfb   0,   0, $7e,   0, $40, $7f,   3, $60, $7f, 7, $70, $7f      ; ae32: 00 00 7e... ...
+    dfb $0f, $70, $7f, $0f, $70, $7f, $0f, $60, $7f, 7, $40, $7f      ; ae3e: 0f 70 7f... ...
+    dfb   3,   0, $7e,   0,   0, $18,   0,   0, $18, 0                ; ae4a: 03 00 7e... ...
+lae54
+    dfb $7c                                                           ; ae54: 7c          .
+lae55
+    dfb $1f, $7c, $1f, $70, 7, $70,   7, $20,   2, $78,   3, $7c      ; ae55: 1f 7c 1f... ...
+    dfb   1, $7c,   3, $7c, 7, $78, $0f, $70, $0f, $60, $0f, $70      ; ae61: 01 7c 03... ...
+    dfb $0f, $58,   7,   8, 2,   0,   0                               ; ae6d: 0f 58 07... ...
+lae74
+    dfb $40                                                           ; ae74: 40          .
+lae75
+    dfb $7f                                                           ; ae75: 7f          .
+lae76
+    dfb 3, $40, $7f, 3,   0, $7e, 0,   0, $7e, 0, 0, $24, 0, 0, $3f   ; ae76: 03 40 7f... ...
+    dfb 0, $40, $1f, 0, $40, $3f, 0, $40, $7f, 0, 0, $7f, 1, 0, $7e   ; ae85: 00 40 1f... ...
+    dfb 1,   0, $7c, 1,   0, $7e, 1,   0, $7b, 0, 0, $21, 0, 0,   0   ; ae94: 01 00 7c... ...
+    dfb 0                                                             ; aea3: 00          .
+laea4
+    dfb $7c                                                           ; aea4: 7c          .
+laea5
+    dfb $1f, $7c, $1f, $70, 7, $70, 7, $20, 2, $70, 3, $78, 1, $7c    ; aea5: 1f 7c 1f... ...
+    dfb   3, $60,   7, $40, 7, $40, 7, $60, 7, $30, 7, $18, 3,   0    ; aeb3: 03 60 07... ...
+    dfb   1,   0,   0                                                 ; aec1: 01 00 00    ...
+laec4
+    dfb $40                                                           ; aec4: 40          .
+laec5
+    dfb $7f                                                           ; aec5: 7f          .
+laec6
+    dfb 3, $40, $7f, 3,   0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $3e     ; aec6: 03 40 7f... ...
+    dfb 0,   0, $1f, 0, $40, $3f, 0, 0, $7c, 0, 0, $78, 0, 0, $78     ; aed5: 00 00 1f... ...
+    dfb 0,   0, $7c, 0,   0, $76, 0, 0, $33, 0, 0, $10, 0, 0,   0     ; aee4: 00 00 7c... ...
+    dfb 0                                                             ; aef3: 00          .
+laef4
+    dfb $7c                                                           ; aef4: 7c          .
+laef5
+    dfb $1f, $7c, $1f, $70, 7, $70,   7, $20,   2, $78, 3, $7c        ; aef5: 1f 7c 1f... ...
+    dfb   1, $44,   3,   4, 7, $64, $0e, $68, $0c, $10, 8, $30        ; af01: 01 44 03... ...
+    dfb   8, $48,   4,   8, 3,   0,   0                               ; af0d: 08 48 04... ...
+laf14
+    dfb $40                                                           ; af14: 40          .
+laf15
+    dfb $7f                                                           ; af15: 7f          .
+laf16
+    dfb 3, $40, $7f, 3,   0, $7e, 0,   0, $7e, 0,   0, $24, 0, 0, $3f ; af16: 03 40 7f... ...
+    dfb 0, $40, $1f, 0, $40, $38, 0, $40, $70, 0, $40, $6c, 1, 0, $4d ; af25: 00 40 1f... ...
+    dfb 1,   0,   2, 1,   0,   6, 1,   0, $49, 0,   0, $31, 0, 0,   0 ; af34: 01 00 02... ...
+    dfb 0                                                             ; af43: 00          .
+laf44
+    dfb $7c                                                           ; af44: 7c          .
+laf45
+    dfb $1f, $7c, $1f, $70,   7, $70,   7, $20,   2, $70,   7, $0c    ; af45: 1f 7c 1f... ...
+    dfb $18,   2, $20,   1, $40, $41, $41, $41, $41, $42, $21, $4c    ; af51: 18 02 20... ...
+    dfb $19, $70,   7, $40,   1, $40,   1                             ; af5d: 19 70 07... ...
+laf64
+    dfb $40                                                           ; af64: 40          .
+laf65
+    dfb $7f                                                           ; af65: 7f          .
+laf66
+    dfb   3, $40, $7f,   3, 0, $7e,   0, 0, $7e,   0, 0, $24,   0     ; af66: 03 40 7f... ...
+    dfb   0, $7e,   0, $40, 1,   3, $20, 0,   4, $10, 0,   8, $10     ; af73: 00 7e 00... ...
+    dfb $18,   8, $10, $18, 8, $20, $18, 4, $40, $19, 3,   0, $7e     ; af80: 18 08 10... ...
+    dfb   0,   0, $18,   0, 0, $18,   0                               ; af8d: 00 00 18... ...
+laf94
+    dfb $7c                                                           ; af94: 7c          .
+laf95
+    dfb $1f, $7c, $1f, $70,   7, $70,   7, $20, 2, $60, $0f, $40, $1f ; af95: 1f 7c 1f... ...
+    dfb $60, $11, $70, $10, $38, $13, $18, $0b, 8,   4,   8,   6, $10 ; afa2: 60 11 70... ...
+    dfb   9, $60,   8,   0,   0                                       ; afaf: 09 60 08... ...
+lafb4
+    dfb $40                                                           ; afb4: 40          .
+lafb5
+    dfb $7f                                                           ; afb5: 7f          .
+lafb6
+    dfb 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c       ; afb6: 03 40 7f... ...
+    dfb 1,   0, $78, 3, 0, $1c, 2, 0, $0e, 2, 0, $37, 2, 0, $33       ; afc5: 01 00 78... ...
+    dfb 1,   0, $41, 0, 0, $61, 0, 0, $12, 1, 0, $0c, 1, 0,   0       ; afd4: 01 00 41... ...
+    dfb 0                                                             ; afe3: 00          .
+lafe4
+    dfb $7c                                                           ; afe4: 7c          .
+lafe5
+    dfb $1f, $7c, $1f, $70, 7, $70, 7, $20, 2, $60, 7, $40, $0f, $60  ; afe5: 1f 7c 1f... ...
+    dfb $1f, $70,   3, $70, 1, $70, 1, $70, 3, $70, 6, $60, $0c, $40  ; aff3: 1f 70 03... ...
+    dfb   0,   0,   0                                                 ; b001: 00 00 00    ...
+lb004
+    dfb $40                                                           ; b004: 40          .
+lb005
+    dfb $7f                                                           ; b005: 7f          .
+lb006
+    dfb 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c       ; b006: 03 40 7f... ...
+    dfb 0,   0, $78, 1, 0, $7c, 3, 0, $3e, 0, 0, $1e, 0, 0, $1e       ; b015: 00 00 78... ...
+    dfb 0,   0, $3e, 0, 0, $6e, 0, 0, $4c, 1, 0,   8, 0, 0,   0       ; b024: 00 00 3e... ...
+    dfb 0                                                             ; b033: 00          .
+lb034
+    dfb $7c                                                           ; b034: 7c          .
+lb035
+    dfb $1f, $7c, $1f, $70,   7, $70,   7, $20, 2, $60, $0f, $40      ; b035: 1f 7c 1f... ...
+    dfb $1f, $60, $1f, $70, $1f, $78, $0f, $78, 7, $78,   3, $78      ; b041: 1f 60 1f... ...
+    dfb   7, $70, $0d, $20,   8,   0,   0                             ; b04d: 07 70 0d... ...
+lb054
+    dfb $40                                                           ; b054: 40          .
+lb055
+    dfb $7f                                                           ; b055: 7f          .
+lb056
+    dfb 3, $40, $7f, 3, 0, $7e, 0, 0, $7e, 0, 0, $24, 0, 0, $7c       ; b056: 03 40 7f... ...
+    dfb 1,   0, $78, 3, 0, $7c, 3, 0, $7e, 3, 0, $7f, 1, 0, $7f       ; b065: 01 00 78... ...
+    dfb 0,   0, $3f, 0, 0, $7f, 0, 0, $5e, 1, 0,   4, 1, 0,   0       ; b074: 00 00 3f... ...
+    dfb 0                                                             ; b083: 00          .
+lb084
+    dfb   4,   0, $0c,   0,   0, $41, 0, 0, 0, $10, $49, 1, $60, 7    ; b084: 04 00 0c... ...
+    dfb $60, $0f, $60, $2f, $60,   3, 8, 2, 0, $10, $30, 0, $31, 0    ; b092: 60 0f 60... ...
+    dfb   1, $62,   0,   0                                            ; b0a0: 01 62 00... ...
+lb0a4
+    dfb $20,   0, 0, $60,   0, 0, 0,   8, 4, 0,   0, 0, 0,   0, 1     ; b0a4: 20 00 00... ...
+    dfb $48, $0c, 0,   0, $3e, 0, 0, $7e, 0, 0, $7e, 2, 0, $1e, 0     ; b0b3: 48 0c 00... ...
+    dfb $40, $10, 0,   0,   0, 1, 0,   3, 0, 8,   3, 0, 8, $10, 6     ; b0c2: 40 10 00... ...
+    dfb   0,   0, 0                                                   ; b0d1: 00 00 00    ...
+lb0d4
+    dfb   6,   0,   4, $42,   0,   0,   0, $20, $44, 1, $10, $0d, $50 ; b0d4: 06 00 04... ...
+    dfb $17, $60, $0a, $60, $0c, $68, $41, $18,   2, 0,   8,   0, $20 ; b0e1: 17 60 0a... ...
+    dfb $30,   0, $14, $40,   0,   4                                  ; b0ee: 30 00 14... ...
+lb0f4
+    dfb $30,   0, 0, $20, $10, 4, 0,   0, 0, 0,   0, 2, $20, $0c, 0   ; b0f4: 30 00 00... ...
+    dfb   0, $69, 0,   0, $3d, 1, 0, $56, 0, 0, $66, 0, $40, $0e, 4   ; b103: 00 69 00... ...
+    dfb $40, $11, 0,   0, $40, 0, 0,   0, 2, 0,   3, 0, $20,   1, 4   ; b112: 40 11 00... ...
+    dfb   0, $20, 0                                                   ; b121: 00 20 00    ...
+lb124
+    dfb   2,   4,   0,   0, $20, $40, 1, $21, 4,   9, $10, 0, $10     ; b124: 02 04 00... ...
+    dfb $14, $24, $20, $20,   8, $12, 0,   8, 2, $0a, $21, 0,   0     ; b131: 14 24 20... ...
+    dfb $10, $40,   4,   0,   9, $40                                  ; b13e: 10 40 04... ...
+lb144
+    dfb $10, $20, 0,   0,   0, 0,   0, 2, 4, 8,   8, 2, $20, $48, 0   ; b144: 10 20 00... ...
+    dfb   0,   1, 0,   0, $21, 1, $20, 2, 2, 0, $42, 0, $10,   1, 0   ; b153: 00 01 00... ...
+    dfb $40, $10, 0, $50,   8, 2,   0, 0, 0, 0,   1, 4, $20,   0, 0   ; b162: 40 10 00... ...
+    dfb $48,   0, 4                                                   ; b171: 48 00 04    ...
+lb174
+    dfb 0,   0, 2, $10, $20, 4, 1, 1, 0, $40, 4, 0, 8, $10, $41, 0    ; b174: 00 00 02... ...
+    dfb 0, $20, 1,   1, $10, 0, 0, 8, 2,   2, 4, 0, 0, $10,   1, 0    ; b184: 00 20 01... ...
+lb194
+    dfb 0, 0,   0, $10,   0,   1, 0, $22, 0, 8, 8, 0, 0, 0, 4, $20    ; b194: 00 00 00... ...
+    dfb 0, 0, $40,   0,   1,   8, 4,   0, 0, 0, 2, 8, 8, 0, 0,   1    ; b1a4: 00 00 40... ...
+    dfb 0, 0, $40,   0, $10, $10, 0, $20, 0, 0, 0, 0, 1, 8, 0,   0    ; b1b4: 00 00 40... ...
+lb1c4
+    dfb $78                                                           ; b1c4: 78          .
+lb1c5
+    dfb 0, $4c, 1, $7c, 1, $7e, 3, $37, 7, $33, 6, $33, 6, $7b        ; b1c5: 00 4c 01... ...
+    dfb 6, $7f, 7, $7e, 3, $7f, 7, $7b, 6,   1, 4,   0                ; b1d3: 06 7f 07... ...
+lb1df
+    dfb $0f, $40, $19, $40, $1f, $60, $3f, $70, $76, $30, $66, $30    ; b1df: 0f 40 19... ...
+    dfb $66, $30, $6f, $70, $7f, $60, $3f, $70, $7f, $30, $6f, $10    ; b1eb: 66 30 6f... ...
+    dfb $40                                                           ; b1f7: 40          .
+lb1f8
+    dfb $3f, $12, $0c, $12, $2d, $2d, $12, $0c, $70                   ; b1f8: 3f 12 0c... ...
+lb201
+    dfb 7, $20, 2, $40, 1, $20, 2, $50, 5, $50, 5, $20, 2, $40, 1     ; b201: 07 20 02... ...
+lb210
+    dfb 4, 4, $0e, $1f, $15, $11                                      ; b210: 04 04 0e... ...
+lb216
+    dfb $40, 0, $40, 0, $60, 1, $70, 3, $50, 2, $10, 2                ; b216: 40 00 40... ...
+lb222
+    dfb 7, $0c, $3e, $0c, 7                                           ; b222: 07 0c 3e... ...
+lb227
+    dfb $70,   0, $40,   1, $60,   7, $40,   1, $70,   0, $7c, $7f    ; b227: 70 00 40... ...
+    dfb   3, $78,   3,   0, $70, $1f,   0, $60, $7f, $0f, $60, $7f    ; b233: 03 78 03... ...
+    dfb $7f, $60, $63,   7, $60, $31,   0, $70, $1f,   0, $78,   3    ; b23f: 7f 60 63... ...
+    dfb   0, $7c,   0,   0, $1e,   0,   0, $7f,   7,   0, $40, $7f    ; b24b: 00 7c 00... ...
+    dfb $3f,   0,   0, $3f,   0,   0,   0, $7e,   7,   0,   0, $7c    ; b257: 3f 00 00... ...
+    dfb $7f,   1,   0, $7c, $7f, $0f,   0, $3c, $78,   0,   0, $1c    ; b263: 7f 01 00... ...
+    dfb $0c,   0,   0, $7e,   7,   0,   0, $3f,   0,   0, $40, $0f    ; b26f: 0c 00 00... ...
+    dfb   0,   0, $60,   3,   0,   0, $70, $7f,   0,   0              ; b27b: 00 00 60... ...
 create_params
     dfb 7                                                             ; b285: 07          .   ; Parameter count
     da pathname                                                       ; b286: 80 02       ..  ; Pathname
@@ -9020,7 +9223,129 @@ lb822
     dfb 0, 0, 0, 0                                                    ; b91e: 00 00 00... ...
 pydis_end
 
+    err ladb0 & $ff - $b0
+    err ladbf & $ff - $bf
+    err ladda & $ff - $da
+    err lade9 & $ff - $e9
+    err lae04 & $ff - $04
+    err lae05 & $ff - $05
+    err lae24 & $ff - $24
+    err lae25 & $ff - $25
+    err lae26 & $ff - $26
+    err lae54 & $ff - $54
+    err lae55 & $ff - $55
+    err lae74 & $ff - $74
+    err lae75 & $ff - $75
+    err lae76 & $ff - $76
+    err laea4 & $ff - $a4
+    err laea5 & $ff - $a5
+    err laec4 & $ff - $c4
+    err laec5 & $ff - $c5
+    err laec6 & $ff - $c6
+    err laef4 & $ff - $f4
+    err laef5 & $ff - $f5
+    err laf14 & $ff - $14
+    err laf15 & $ff - $15
+    err laf16 & $ff - $16
+    err laf44 & $ff - $44
+    err laf45 & $ff - $45
+    err laf64 & $ff - $64
+    err laf65 & $ff - $65
+    err laf66 & $ff - $66
+    err laf94 & $ff - $94
+    err laf95 & $ff - $95
+    err lafb4 & $ff - $b4
+    err lafb5 & $ff - $b5
+    err lafb6 & $ff - $b6
+    err lafe4 & $ff - $e4
+    err lafe5 & $ff - $e5
+    err lb004 & $ff - $04
+    err lb005 & $ff - $05
+    err lb006 & $ff - $06
+    err lb034 & $ff - $34
+    err lb035 & $ff - $35
+    err lb054 & $ff - $54
+    err lb055 & $ff - $55
+    err lb056 & $ff - $56
+    err lb084 & $ff - $84
+    err lb0a4 & $ff - $a4
+    err lb0d4 & $ff - $d4
+    err lb0f4 & $ff - $f4
+    err lb124 & $ff - $24
+    err lb144 & $ff - $44
+    err lb174 & $ff - $74
+    err lb194 & $ff - $94
+    err lb1c4 & $ff - $c4
+    err lb1c5 & $ff - $c5
+    err lb1df & $ff - $df
+    err lb1f8 & $ff - $f8
+    err lb201 & $ff - $01
+    err lb210 & $ff - $10
+    err lb216 & $ff - $16
+    err lb222 & $ff - $22
+    err lb227 & $ff - $27
     err lb30c & $ff - $0c
+    err ladb0 & $ffff / $0100 - $ad
+    err ladbf & $ffff / $0100 - $ad
+    err ladda & $ffff / $0100 - $ad
+    err lade9 & $ffff / $0100 - $ad
+    err lae04 & $ffff / $0100 - $ae
+    err lae05 & $ffff / $0100 - $ae
+    err lae24 & $ffff / $0100 - $ae
+    err lae25 & $ffff / $0100 - $ae
+    err lae26 & $ffff / $0100 - $ae
+    err lae54 & $ffff / $0100 - $ae
+    err lae55 & $ffff / $0100 - $ae
+    err lae74 & $ffff / $0100 - $ae
+    err lae75 & $ffff / $0100 - $ae
+    err lae76 & $ffff / $0100 - $ae
+    err laea4 & $ffff / $0100 - $ae
+    err laea5 & $ffff / $0100 - $ae
+    err laec4 & $ffff / $0100 - $ae
+    err laec5 & $ffff / $0100 - $ae
+    err laec6 & $ffff / $0100 - $ae
+    err laef4 & $ffff / $0100 - $ae
+    err laef5 & $ffff / $0100 - $ae
+    err laf14 & $ffff / $0100 - $af
+    err laf15 & $ffff / $0100 - $af
+    err laf16 & $ffff / $0100 - $af
+    err laf44 & $ffff / $0100 - $af
+    err laf45 & $ffff / $0100 - $af
+    err laf64 & $ffff / $0100 - $af
+    err laf65 & $ffff / $0100 - $af
+    err laf66 & $ffff / $0100 - $af
+    err laf94 & $ffff / $0100 - $af
+    err laf95 & $ffff / $0100 - $af
+    err lafb4 & $ffff / $0100 - $af
+    err lafb5 & $ffff / $0100 - $af
+    err lafb6 & $ffff / $0100 - $af
+    err lafe4 & $ffff / $0100 - $af
+    err lafe5 & $ffff / $0100 - $af
+    err lb004 & $ffff / $0100 - $b0
+    err lb005 & $ffff / $0100 - $b0
+    err lb006 & $ffff / $0100 - $b0
+    err lb034 & $ffff / $0100 - $b0
+    err lb035 & $ffff / $0100 - $b0
+    err lb054 & $ffff / $0100 - $b0
+    err lb055 & $ffff / $0100 - $b0
+    err lb056 & $ffff / $0100 - $b0
+    err lb084 & $ffff / $0100 - $b0
+    err lb0a4 & $ffff / $0100 - $b0
+    err lb0d4 & $ffff / $0100 - $b0
+    err lb0f4 & $ffff / $0100 - $b0
+    err lb124 & $ffff / $0100 - $b1
+    err lb144 & $ffff / $0100 - $b1
+    err lb174 & $ffff / $0100 - $b1
+    err lb194 & $ffff / $0100 - $b1
+    err lb1c4 & $ffff / $0100 - $b1
+    err lb1c5 & $ffff / $0100 - $b1
+    err lb1df & $ffff / $0100 - $b1
+    err lb1f8 & $ffff / $0100 - $b1
+    err lb201 & $ffff / $0100 - $b2
+    err lb210 & $ffff / $0100 - $b2
+    err lb216 & $ffff / $0100 - $b2
+    err lb222 & $ffff / $0100 - $b2
+    err lb227 & $ffff / $0100 - $b2
     err lb30c & $ffff / $0100 - $b3
     err close_params - $b2a7
     err create_params - $b285
@@ -11086,6 +11411,67 @@ pydis_end
 ;     lad97
 ;     lad9f
 ;     ladac
+;     ladb0
+;     ladbf
+;     ladda
+;     lade9
+;     lae04
+;     lae05
+;     lae24
+;     lae25
+;     lae26
+;     lae54
+;     lae55
+;     lae74
+;     lae75
+;     lae76
+;     laea4
+;     laea5
+;     laec4
+;     laec5
+;     laec6
+;     laef4
+;     laef5
+;     laf14
+;     laf15
+;     laf16
+;     laf44
+;     laf45
+;     laf64
+;     laf65
+;     laf66
+;     laf94
+;     laf95
+;     lafb4
+;     lafb5
+;     lafb6
+;     lafe4
+;     lafe5
+;     lb004
+;     lb005
+;     lb006
+;     lb034
+;     lb035
+;     lb054
+;     lb055
+;     lb056
+;     lb084
+;     lb0a4
+;     lb0d4
+;     lb0f4
+;     lb124
+;     lb144
+;     lb174
+;     lb194
+;     lb1c4
+;     lb1c5
+;     lb1df
+;     lb1f8
+;     lb201
+;     lb210
+;     lb216
+;     lb222
+;     lb227
 ;     lb299
 ;     lb29a
 ;     lb29b

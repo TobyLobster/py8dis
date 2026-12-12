@@ -422,6 +422,7 @@ cia2_control_b          = &dd0f
     sta screen_line_links,y                                           ; e548: 99 d9 00    .Y. ; A=&80
     dey                                                               ; e54b: 88          .
     bpl loop_ce548                                                    ; e54c: 10 fa       ..
+    ; Call sub_ce9ff 25 times, with X from &18 down to 0
     ldx #&18                                                          ; e54e: a2 18       ..
 ; &e550 referenced 1 time by &e554
 .loop_ce550
@@ -558,6 +559,7 @@ cia2_control_b          = &dd0f
     jsr sub_cfb76                                                     ; e5f9: 20 76 fb     ..
     ldx #&49 ; 'i'                                                    ; e5fc: a2 49       .i
     jsr sub_ce971                                                     ; e5fe: 20 71 e9     ..
+    ; Print the 16 characters at (tape_buffer_ptr)+5
     ldy #5                                                            ; e601: a0 05       ..
 ; &e603 referenced 1 time by &e60b
 .loop_ce603
@@ -1083,6 +1085,7 @@ cia2_control_b          = &dd0f
     lda shift_key_flags                                               ; e8ea: ad 8d 02    ...
     and #4                                                            ; e8ed: 29 04       ).
     beq ce8fb                                                         ; e8ef: f0 0a       ..
+    ; Call sub_cf972 9 times
     ldy #9                                                            ; e8f1: a0 09       ..
 ; &e8f3 referenced 1 time by &e8f9
 .loop_ce8f3
@@ -4129,6 +4132,7 @@ cia2_control_b          = &dd0f
     tax                                                               ; f9e0: aa          .
     pla                                                               ; f9e1: 68          .
     tay                                                               ; f9e2: a8          .
+    ; Push io_address_ptr, io_end_ptr, io_address_ptr+1 and io_end_ptr+1 onto the stack
     lda io_address_ptr                                                ; f9e3: a5 ac       ..
     pha                                                               ; f9e5: 48          h
     lda io_end_ptr                                                    ; f9e6: a5 ae       ..
@@ -5068,6 +5072,7 @@ lfc8a = cfc89+1
     tax                                                               ; fe35: aa          .
     pla                                                               ; fe36: 68          .
     tay                                                               ; fe37: a8          .
+    ; Pull io_address_ptr, io_end_ptr, io_address_ptr+1 and io_end_ptr+1 from the stack
     pla                                                               ; fe38: 68          .
     sta io_end_ptr+1                                                  ; fe39: 85 af       ..
     pla                                                               ; fe3b: 68          .

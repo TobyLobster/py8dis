@@ -1,0 +1,850 @@
+"""
+Small counted loops, pushes of memory, and loops forever (6502)
+
+Four common shapes of code that say little on their own:
+
+    ; Call draw_row 8 times, with X from 8 down to 1
+        ldx #8
+    loop
+        jsr draw_row
+        dex
+        bne loop
+
+    ; Shift l0070 (16 bits) left Y places (0 for 256)
+    loop
+        asl l0070
+        rol l0071
+        dey
+        bne loop
+
+    ; Push l0070 to l0074 onto the stack
+        lda l0070
+        pha
+        lda l0071
+        pha
+        ...
+
+    ; Loop forever
+    c309c
+        jmp c309c
+
+CountLoops6502, which cpu6502.Cpu6502 inherits, comments them once
+the code analyses have commented what they can, before the snippets'
+comments (comment_count_loops(), called by Cpu6502.post_trace_with_regex(),
+which a machine's snippet for loops that print leaves alone, see
+Prints6502.print_loops_commented):
+
+- A loop (see Prints6502._loops_calling(): the code comes into it only at
+  its first instruction) that calls one or more subroutines and does nothing
+  else but load registers and save them on the stack (and get them back),
+  then counts: DEX, DEY, INX, INY, or DEC or INC of a byte of memory (zero
+  page or absolute), perhaps then CPX or CPY with an immediate value, then a
+  branch back to its start. The counter must still be what it was when it
+  gets to the count: a register the subroutines leave alone (see
+  Cpu6502.subroutine_summaries(), and for those outside the binary, what
+  their subroutine() declares they preserve), or that the loop saves on the
+  stack round them ('txa : pha : jsr sub : pla : tax'); or a byte of memory
+  they don't write. How many times it goes round is worked out from what's
+  known of the counter coming in ('Call sub 8 times', '3 to 5 times'), or
+  for a counter that isn't known, said by it, if it's one of a few forms
+  ('X times (0 for 256)', 'X+1 times', '10-X times', 'N times, N being
+  count (0 for 256)'). If a subroutine reads the register that counts, the
+  values it's called with are said too ('with X from 8 down to 1', 'with X
+  counting down to 0').
+- The same, but the body shifts a number: an ASL or LSR, then ROLs or RORs
+  the same way (each on A or a byte of memory, zero page or absolute, not
+  indexed), so the carry runs from each byte to the next: 'Shift A right 4
+  places', 'Shift l0070 (16 bits) left X places (0 for 256)'. The number is
+  named as arith6502 names them (e.g. 'ptr' for 'ptr' and 'ptr+1', or
+  'l0071:A').
+- Runs of at least MIN_PUSHES bytes of memory pushed ('lda m : pha', zero
+  page or absolute, not indexed) or pulled ('pla : sta m'), with no label
+  inside: 'Push l0070 to l0074 onto the stack', 'Pull l0070 to l0074 from
+  the stack' (each named in the order they were pushed, as the snippets
+  name registers: 'pull A,X,Y from the stack'), or a list if they aren't
+  one after another; a number's bytes by its name, e.g. 'Pull print_addr
+  from the stack' for print_addr_high and print_addr_low (see
+  _PushedNames).
+- JMP to itself: 'Loop forever'.
+
+The loops' comments go where comment_loop() puts them, before the loads just
+before them that set up registers they read (see
+CombineLoops6502._comment_place()); the others' on a line before the first
+instruction. A loop that something else has commented (e.g. a print loop's
+'Print 10 spaces', see prints6502.py) isn't.
+"""
+
+import arith6502
+import classification
+import prints6502
+import config
+import disassembly
+import labelmanager
+import re
+import memorymanager
+import movemanager
+import session
+import utils
+from align import Align
+from binaryaddrtype import BinaryAddrType
+from combineloops6502 import _mode
+from memorymanager import BinaryAddr, RuntimeAddr
+
+# The longest loop (in bytes) that's looked at
+MAX_COUNT_LOOP = 48
+
+# The fewest bytes of memory pushed or pulled one after another that are
+# commented
+MIN_PUSHES = 2
+
+# The most values a counter coming in can have for the counts to be said
+MAX_COUNTER_VALUES = 8
+
+# The instructions a loop that calls subroutines may have besides them and
+# its count: loads, transfers, pushes and pulls, and flag changes
+_CALL_LOOP_OTHERS = {"lda", "ldx", "ldy", "tax", "tay", "txa", "tya", "pha", "pla", "php", "plp",
+                     "phx", "plx", "phy", "ply", "clc", "sec", "cld", "sed", "cli", "sei", "clv", "nop"}
+
+# The branches a count can end with, and when each is taken, given the
+# result (a byte) and the carry
+_TAKEN = {
+    "bne": lambda result, carry: result != 0,
+    "beq": lambda result, carry: result == 0,
+    "bpl": lambda result, carry: result < 0x80,
+    "bmi": lambda result, carry: result >= 0x80,
+    "bcc": lambda result, carry: not carry,
+    "bcs": lambda result, carry: carry,
+}
+
+# The shifts that start a number's shift, and those that carry it on, for
+# each way
+_SHIFTS = {"asl": ("left", "rol"), "lsr": ("right", "ror")}
+
+
+class CountLoops6502:
+    """Comments for small counted loops, pushes of memory and loops forever
+    (see the module's docs)."""
+
+    def comment_count_loops(self):
+        """Comment loops that call subroutines or shift a number a number of
+        times, runs of pushes and pulls of memory, and JMPs to themselves
+        (see the module's docs)."""
+        loops = sorted(set(self._loops_calling(None, MAX_COUNT_LOOP, needs_call=False)))
+
+        def commented(start, end):
+            # (Whether something has commented the loop, or at the loads
+            # just before it, which its comment may start with)
+            first = start
+            for _ in range(3):
+                before = self._instruction_before(first)
+                if before is None or before[1].mnemonic.lower() not in ("lda", "ldx", "ldy"):
+                    break
+                first = before[0]
+            return any(disassembly.is_loop_commented(BinaryAddr(b)) for b in range(first, end + 1))
+
+        for start, end in loops:
+            instructions = self._instructions(start, end)
+            if instructions is None or any(self.cpu_states[b] is None for b, _ in instructions):
+                continue
+            # (Nor one inside a loop that's commented, e.g. 'Wait for 30
+            # vertical syncs' for one that waits 10 three times)
+            if commented(start, end) or any(s <= start and end <= e and commented(s, e) for s, e in loops):
+                continue
+            self._set_up_reads = set()
+            text = self._count_loop_text(start, instructions)
+            if text is not None:
+                # (So that a machine's snippet doesn't say it prints too,
+                # e.g. acornhelpers.py's 'print message')
+                self.print_loops_commented.add(start)
+                runs_on = self._state_coming_in(start) is not None
+                where, runs_on = self._comment_place(start, instructions, runs_on, self._set_up_reads)
+                disassembly.comment_loop(where, text, runs_on)
+        self._comment_pushes()
+        self._comment_forever()
+
+    # ********************************************************************************************
+    # Loops that count
+
+    def _count_loop_text(self, start, instructions):
+        """The comment for a loop that calls subroutines, or shifts a
+        number, and counts (see the module's docs), or None."""
+        tail = self._count(instructions)
+        if tail is None:
+            return None
+        counter, n = tail
+        body = instructions[:-n]
+        if not body:
+            return None
+        if any(c.mnemonic.lower() == "jsr" for _, c in body):
+            return self._call_loop_text(start, instructions, body, counter, n)
+        return self._shift_loop_text(start, instructions, body, counter, n)
+
+    def _count(self, instructions):
+        """If the loop ends by counting (see the module's docs), (what
+        counts: 'x', 'y', or a _Byte of memory, the number of instructions
+        that count, with the branch back), else None."""
+        if len(instructions) < 2:
+            return None
+        branch = instructions[-1][1].mnemonic.lower()
+        if branch not in _TAKEN:
+            return None
+        n = 2
+        compare = None
+        b, c = instructions[-2]
+        mnemonic = c.mnemonic.lower()
+        if mnemonic in ("cpx", "cpy") and _mode(c) == "imm" and len(instructions) >= 3:
+            compare = mnemonic
+            n = 3
+            b, c = instructions[-3]
+            mnemonic = c.mnemonic.lower()
+        if mnemonic in ("dex", "inx", "dey", "iny"):
+            counter = mnemonic[2]
+            if compare is not None and compare[2] != counter:
+                return None
+            return counter, n
+        if mnemonic in ("dec", "inc") and compare is None and c.operand_length in (1, 2) and _mode(c) == "plain":
+            byte = self._byte(b, c)
+            if byte is None:
+                return None
+            return byte, n
+        return None
+
+    def _counts(self, instructions, n):
+        """How many times the loop goes round for each value of its counter
+        coming in (0 to 255), as a list (None for a value it never stops
+        for), from its last n instructions (see _count()). (Remembered, by
+        where they are.)"""
+        cache = self.__dict__.setdefault("_count_cache", {})
+        key = (instructions[-n][0], n)
+        if key not in cache:
+            cache[key] = self._work_out_counts(instructions, n)
+        return cache[key]
+
+    def _work_out_counts(self, instructions, n):
+        """As _counts(), worked out."""
+        tail = instructions[-n:]
+        update = tail[0][1].mnemonic.lower()
+        step = 1 if update in ("inx", "iny", "inc") else -1
+        compare = None
+        if n == 3:
+            compare = session.current().memory.binary[tail[1][0] + 1]
+        branch = _TAKEN[tail[-1][1].mnemonic.lower()]
+        result = []
+        for value in range(256):
+            count = 0
+            while True:
+                count += 1
+                value = (value + step) & 0xff
+                if compare is None:
+                    taken = branch(value, None)
+                else:
+                    taken = branch((value - compare) & 0xff, value >= compare)
+                if not taken:
+                    result.append(count)
+                    break
+                if count > 256:
+                    result.append(None)
+                    break
+        return result
+
+    def _counter_values(self, start, counter):
+        """The values the counter could have coming into the loop at start,
+        as a list, or None if that isn't known (or there are more than
+        MAX_COUNTER_VALUES)."""
+        if counter in ("x", "y"):
+            state = self._state_coming_in(start)
+            if state is None:
+                return None
+            reg_state = state[counter]
+            if reg_state.value is not None:
+                return [reg_state.value]
+            values = self._register_values(reg_state)
+            return values if values is not None and len(values) <= MAX_COUNTER_VALUES else None
+        values = self._stored_values(start, counter.value)
+        return values if values is not None and len(values) <= MAX_COUNTER_VALUES else None
+
+    def _times(self, start, instructions, counter, n, per_pass=1, unit="times"):
+        """How many times the loop goes round, as a comment says it (e.g.
+        '8 times', 'X times (0 for 256)', 'N+1 times, N being count'), or
+        None. With 'per_pass', each time counts that many (e.g. two calls
+        of a subroutine each time round). 'unit' is what's counted: 'times'
+        or 'places'."""
+        counts = self._counts(instructions, n)
+        values = self._counter_values(start, counter)
+        if values is not None:
+            known = sorted({counts[value] for value in values})
+            if None in known:
+                return None
+            known = [count * per_pass for count in known]
+            if len(known) == 1:
+                return _times_text(known[0], unit)
+            # (Of a register, as many as it holds, or one more: 'X places (1
+            # to 7)')
+            if counter in ("x", "y") and per_pass == 1:
+                for more, plus in ((0, ""), (1, "+1")):
+                    if all(counts[value] == value + more for value in values):
+                        return "{0}{1} {2} ({3} to {4})".format(counter.upper(), plus, unit, known[0], known[-1])
+            if len(known) == 2:
+                return "{0} or {1} {2}".format(known[0], known[1], unit)
+            return "{0} to {1} {2}".format(known[0], known[-1], unit)
+        if per_pass != 1:
+            return None
+        name = counter.upper() if counter in ("x", "y") else "N"
+        being = "" if counter in ("x", "y") else utils.LazyString(", N being %s", counter.text())
+        # ('(0 for 256)' only if it could be 0, e.g. not after 'ldx count :
+        # beq skip')
+        zero = True
+        if counter in ("x", "y"):
+            state = self._state_coming_in(start)
+            zero = state is None or bool(state[counter].possible & 1)
+        if counts[0] == 256 and all(counts[v] == v for v in range(1, 256)):
+            return utils.LazyString("%s %s%s%s", name, unit, being, " (0 for 256)" if zero else "")
+        if all(counts[v] == v + 1 for v in range(0x80)):
+            return utils.LazyString("%s+1 %s%s", name, unit, being)
+        if counts[0] == 256 and all(counts[v] == 256 - v for v in range(1, 256)):
+            return utils.LazyString("256-%s %s%s", name, unit, being)
+        if n == 3:
+            compare = session.current().memory.binary[instructions[-2][0] + 1]
+            if compare > 1 and all(counts[v] == compare - v for v in range(compare)):
+                return utils.LazyString("%s-%s %s%s", compare, name, unit, being)
+            if compare < 0xff and all(counts[v] == v - compare for v in range(compare + 1, 256)):
+                return utils.LazyString("%s-%s %s%s", name, compare, unit, being)
+        return None
+
+    def _values_text(self, start, instructions, counter, n, register):
+        """What the counter (a register) holds each time round, as a comment
+        says it for 'register', which holds it: 'X from 8 down to 1', or if
+        it isn't known coming in, 'X counting down to 1'; or None."""
+        counts = self._counts(instructions, n)
+        update = instructions[-n][1].mnemonic.lower()
+        step = 1 if update in ("inx", "iny") else -1
+        way = "up" if step == 1 else "down"
+        values = self._counter_values(start, counter)
+        if values is not None and len(values) == 1 and counts[values[0]] is not None:
+            first = values[0]
+            last = (first + step * (counts[first] - 1)) & 0xff
+            if counts[first] == 1:
+                return "{0} = {1}".format(register.upper(), _number(first))
+            return "{0} from {1} {2} to {3}".format(register.upper(), _number(first), way, _number(last))
+        # (Where it ends is the same for every value it could start with
+        # that it goes round more than once for, when it doesn't wrap)
+        lasts = set()
+        for first in range(256):
+            count = counts[first]
+            if count is None:
+                return None
+            if count > 1 and (first + step * (count - 1)) == ((first + step * (count - 1)) & 0xff):
+                lasts.add(first + step * (count - 1))
+        if len(lasts) != 1:
+            return None
+        return "{0} counting {1} to {2}".format(register.upper(), way, _number(lasts.pop()))
+
+    # ********************************************************************************************
+    # Loops that call subroutines
+
+    def _call_loop_text(self, start, instructions, body, counter, n):
+        """The comment for a loop that calls subroutines, if it does nothing
+        else, and the counter is still as it was when it gets to the count
+        (see the module's docs), else None."""
+        if any(c.mnemonic.lower() not in _CALL_LOOP_OTHERS and c.mnemonic.lower() != "jsr" for _, c in body):
+            return None
+        # (A known coming in, if the body leaves it as it was, e.g. 'lda #0
+        # : ldy #9 : loop jsr oswrch : dey : bne loop')
+        state = self._state_coming_in(start)
+        a = None
+        if state is not None and state["a"].value is not None:
+            a = ("imm", state["a"].value, None)
+        followed = self._follow_body(body, counter, a)
+        if followed is not None and a is not None and followed[4] != a:
+            followed = self._follow_body(body, counter, None)
+        if followed is None:
+            return None
+        kept, reads, arguments, a_read, _ = followed
+        if not kept:
+            return None
+        # (A from before the loop, that a subroutine reads, is set up for
+        # it: the comment can go before 'lda #' too, see _comment_place())
+        if a is not None and followed[4] == a and any(r and argument == a for r, argument in zip(a_read, arguments)):
+            self._set_up_reads = {"a"}
+        memory_binary = session.current().memory.binary
+        jsrs = [b for b, c in body if c.mnemonic.lower() == "jsr"]
+        calls = [classification.get_address16(BinaryAddr(b + 1)) for b in jsrs]
+        targets = [memory_binary[b + 1] | (memory_binary[b + 2] << 8) for b in jsrs]
+        start_values = self._counter_values(start, counter)
+        start_value = start_values[0] if start_values is not None and len(start_values) == 1 else None
+        table = None
+        if len(jsrs) == 1 and arguments[0] is not None and arguments[0][0] == "table" and start_value is not None:
+            table = self._table_text(instructions, n, start_value, arguments[0])
+
+        # (A routine that prints the character in A, with A the same each
+        # time ('Print Y+1 spaces'), or from a table ('Print the 12
+        # characters at l10f3')
+        printing = self.print_routines.get(targets[0]) if len(jsrs) == 1 else None
+        if printing is not None and printing[0] == [None] and arguments[0] is not None:
+            if arguments[0][0] == "imm":
+                described = prints6502.describe_printed(self.print_routines, [arguments[0][1]], [targets[0]], [])
+                if described is not None and "\n" not in described:
+                    if described in ('Print " "', "Print ' '"):
+                        spaces = self._times(start, instructions, counter, n, unit="spaces")
+                        if spaces is not None:
+                            return utils.LazyString("Print %s", spaces)
+                    else:
+                        times = self._times(start, instructions, counter, n)
+                        if times is not None:
+                            return utils.LazyString("%s, %s", described, times)
+            elif table is not None and not table[3]:
+                # (Not a table in the binary: prints6502.py says what a loop
+                # prints from one, if it can, e.g. not bytes sent to a disk
+                # drive)
+                count, at, last_first, _ = table
+                return utils.LazyString("Print the %s characters at %s%s", count, at, ", last first" if last_first else "")
+
+        if len(set(targets)) == 1:
+            times = self._times(start, instructions, counter, n, per_pass=len(targets))
+            if times is None and len(targets) > 1:
+                times = self._times(start, instructions, counter, n)
+                if times is None:
+                    return None
+                text = utils.LazyString("Call %s %s, %s", calls[0], _times_text(len(targets)), times)
+            elif times is None:
+                return None
+            else:
+                text = utils.LazyString("Call %s %s", calls[0], times)
+        else:
+            times = self._times(start, instructions, counter, n)
+            if times is None:
+                return None
+            text = utils.LazyString("Call %s, %s", _then(calls), times)
+        withs = []
+        for register in sorted(reads, key="axy".index):
+            values = self._values_text(start, instructions, counter, n, register)
+            if values is not None:
+                withs.append(values)
+        if table is not None:
+            count, at, last_first, _ = table
+            withs.append(utils.LazyString("A from the %s bytes at %s%s", count, at, " (last first)" if last_first else ""))
+        elif (len(jsrs) == 1 and arguments[0] is not None and arguments[0][0] == "imm"
+              and (a_read[0] or (a_read[0] is None and arguments[0][2] is not None))):
+            # (If the subroutine reads A; or if that isn't known, if the
+            # loop loads it for the call, e.g. 'lda #'*' : jsr osbput')
+            _, value, load = arguments[0]
+            withs.append(utils.LazyString("A = %s", _number(value) if load is None else classification.get_constant8(BinaryAddr(load + 1))))
+        if withs:
+            text = utils.LazyString("%s, with %s", text, _and(withs))
+        return text
+
+    def _table_text(self, instructions, n, start_value, argument):
+        """For a loop that loads A from a table indexed by its counter (a
+        register, starting at start_value) each time round, (the number of
+        bytes, the first (lowest) as a comment names it, whether they're
+        read last first, whether they're all in the binary); or None if they
+        aren't one after another."""
+        _, base, binary_addr, pointer = argument
+        counts = self._counts(instructions, n)
+        count = counts[start_value]
+        if count is None or count < 2:
+            return None
+        update = instructions[-n][1].mnemonic.lower()
+        step = 1 if update in ("inx", "iny") else -1
+        indexes = [(start_value + step * i) & 0xff for i in range(count)]
+        if any(b - a != step for a, b in zip(indexes, indexes[1:])):
+            return None
+        lowest = min(indexes)
+        loaded = False
+        if pointer:
+            at = utils.LazyString("(%s)%s", classification.get_address8(BinaryAddr(binary_addr + 1)), "+{0}".format(lowest) if lowest else "")
+        else:
+            at = disassembly.get_label(RuntimeAddr((base + lowest) & 0xffff), BinaryAddr(binary_addr),
+                                       binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            loaded = True
+            for index in indexes:
+                table_binary, _ = movemanager.r2b(RuntimeAddr((base + index) & 0xffff))
+                if table_binary is None or not memorymanager.is_data_loaded_at_binary_addr(table_binary):
+                    loaded = False
+                    break
+        return count, at, step == -1, loaded
+
+    def _follow_body(self, body, counter, a):
+        """Follows the body of a loop that calls subroutines (stepping over
+        the JSRs, see _call_effects()), for whether the counter ('x', 'y'
+        or a _Byte of memory) still holds what it did at its start by its
+        end, the registers a subroutine is called with holding the
+        counter that it reads (e.g. X, or A after 'txa'), and what A holds
+        at each JSR, and whether
+        the subroutine reads it, as (kept, reads, [what A holds], [whether
+        it reads A: True, False or None if that isn't known], what A holds
+        at the end), where what A holds (from 'a' at the start) is ('imm', value, the binary address of the 'lda #'
+        or None), or ('table', the table's address, the binary address of
+        the load, whether it's through a pointer (its address the
+        pointer's)), for a load indexed by the register that counts
+        (holding it), or None for anything else; or None if what a
+        subroutine does isn't known."""
+        register = counter if counter in ("x", "y") else None
+        holding = {register} if register is not None else set()
+        memory_kept = True
+        stack = []
+        reads = set()
+        arguments = []
+        a_read = []
+        memory_binary = session.current().memory.binary
+        for b, c in body:
+            mnemonic = c.mnemonic.lower()
+            if mnemonic == "jsr":
+                arguments.append(a)
+                effects = self._call_effects(b, 0, frozenset())
+                if effects is None:
+                    return None
+                read, written, touches_stack, _, zp_written = effects
+                if read is not None:
+                    reads |= {r for r in holding if r in read}
+                # (Whether it reads A: True, False, or None if that isn't
+                # known; a routine that prints the character in A does)
+                target = memory_binary[b + 1] | (memory_binary[b + 2] << 8)
+                if self.print_routines.get(target, ((),))[0] == [None]:
+                    a_read.append(True)
+                else:
+                    a_read.append(None if read is None else "a" in read)
+                holding -= set(written)
+                if "a" in written:
+                    a = None
+                if touches_stack:
+                    stack = [(False, None)] * len(stack)
+                if register is None and not self._keeps_memory(b, counter, zp_written):
+                    memory_kept = False
+            elif mnemonic in ("tax", "tay", "txa", "tya"):
+                source, dest = mnemonic[1], mnemonic[2]
+                if source in holding:
+                    holding.add(dest)
+                else:
+                    holding.discard(dest)
+                if dest == "a":
+                    a = None
+            elif mnemonic in ("pha", "phx", "phy"):
+                pushed = "a" if mnemonic == "pha" else mnemonic[2]
+                stack.append((pushed in holding, a if pushed == "a" else None))
+            elif mnemonic == "php":
+                stack.append((False, None))
+            elif mnemonic in ("pla", "plx", "ply"):
+                if not stack:
+                    return None
+                dest = "a" if mnemonic == "pla" else mnemonic[2]
+                held, value = stack.pop()
+                if held:
+                    holding.add(dest)
+                else:
+                    holding.discard(dest)
+                if dest == "a":
+                    a = value
+            elif mnemonic == "plp":
+                if not stack:
+                    return None
+                stack.pop()
+            elif mnemonic in ("lda", "ldx", "ldy"):
+                holding.discard(mnemonic[2])
+                if mnemonic == "lda":
+                    mode = _mode(c)
+                    a = None
+                    if mode == "imm":
+                        a = ("imm", memory_binary[b + 1], b)
+                    elif mode in ("x", "y") and mode in holding and not self.is_operand_modified(b, c.operand_length):
+                        base = memory_binary[b + 1] | ((memory_binary[b + 2] << 8) if c.operand_length == 2 else 0)
+                        a = ("table", base, b, False)
+                    elif mode == "indy" and "y" in holding and not self.is_operand_modified(b, 1):
+                        a = ("table", memory_binary[b + 1], b, True)
+        if stack:
+            return None
+        if register is not None:
+            return register in holding, reads, arguments, a_read, a
+        return memory_kept, set(), arguments, a_read, a
+
+    def _keeps_memory(self, jsr, counter, zp_written):
+        """Whether the subroutine the JSR at binary address 'jsr' calls
+        leaves the byte of memory (a _Byte) alone: one in zero page if it
+        isn't in what it may write there (see _call_effects()); an absolute
+        one if no instruction in it (or the subroutines it calls, in the
+        binary) may write it (see _may_write()), or if it's outside the
+        binary and its subroutine() declares what it preserves."""
+        address = counter.value
+        if address < 0x100:
+            return zp_written is not None and address not in zp_written
+        callee = self.jsr_callees.get(jsr)
+        if callee is None or callee not in self.subroutine_exits:
+            target = classification.get_classification(jsr).target(jsr)
+            return self.declared_exits().get(target) is not None
+        return not self._may_write(callee, address, set())
+
+    def _may_write(self, entry, address, visiting):
+        """Whether the subroutine at binary address 'entry' (one whose
+        summary is known), or one it calls or jumps into, may write the
+        byte at 'address' (a runtime address, not in zero page): a store or
+        read-modify-write instruction to it, or indexed from up to 255 bytes
+        below it, or through a pointer, or a call to a subroutine whose code
+        isn't known that doesn't declare what it preserves."""
+        if entry in visiting:
+            return False
+        visiting.add(entry)
+        summary, _ = self.subroutine_exits[entry]
+        for b in summary.body:
+            c = classification.get_classification(b)
+            mnemonic = c.mnemonic.lower()
+            if mnemonic in ("sta", "stx", "sty", "stz", "inc", "dec", "asl", "lsr", "rol", "ror", "trb", "tsb") and c.operand_length in (1, 2):
+                mode = _mode(c)
+                operand = session.current().memory.binary[b + 1] | ((session.current().memory.binary[b + 2] << 8) if c.operand_length == 2 else 0)
+                if mode == "plain" and operand == address:
+                    return True
+                if mode in ("x", "y") and operand <= address <= operand + 0xff:
+                    return True
+                if mode in ("indx", "indy", "zpind"):
+                    return True
+        for jsr, callee in summary.calls:
+            if callee is None or callee not in self.subroutine_exits:
+                target = classification.get_classification(jsr).target(jsr)
+                if self.declared_exits().get(target) is None:
+                    return True
+            elif self._may_write(callee, address, visiting):
+                return True
+        for tail in summary.tail_calls:
+            if tail in self.subroutine_exits and self._may_write(tail, address, visiting):
+                return True
+        return False
+
+    # ********************************************************************************************
+    # Loops that shift a number
+
+    def _shift_loop_text(self, start, instructions, body, counter, n):
+        """The comment for a loop that shifts a number a number of times
+        (see the module's docs), or None."""
+        first = body[0][1].mnemonic.lower()
+        if first not in _SHIFTS:
+            return None
+        way, carry_on = _SHIFTS[first]
+        number = []
+        for i, (b, c) in enumerate(body):
+            mnemonic = c.mnemonic.lower()
+            if mnemonic != (first if i == 0 else carry_on):
+                return None
+            if c.operand_length == 0:
+                byte = arith6502._Byte("reg", "a", None)
+            elif _mode(c) == "plain":
+                byte = self._byte(b, c)
+                if byte is None:
+                    return None
+            else:
+                return None
+            if any(byte.kind == other.kind and byte.value == other.value for other in number):
+                return None
+            if counter not in ("x", "y") and byte.kind == "mem" and byte.value == counter.value:
+                return None
+            number.append(byte)
+        if way == "right":
+            # (Low byte first: the first shifted is the high byte)
+            number.reverse()
+        places = self._times(start, instructions, counter, n, unit="places")
+        if places is None:
+            return None
+        if len(number) == 1:
+            return utils.LazyString("Shift %s %s %s", number[0].text(), way, places)
+        names, suffix = arith6502._names([number], number)
+        return utils.LazyString("Shift %s %s %s %s", names[0], suffix, way, places)
+
+    # ********************************************************************************************
+    # Pushes and pulls of memory, and loops forever
+
+    def _comment_pushes(self):
+        """Comment runs of bytes of memory pushed or pulled (see the
+        module's docs)."""
+        for binary_addr, run, verb in self._push_runs():
+            text = utils.LazyString("%s %s %s the stack", verb, _PushedNames(run), "onto" if verb == "Push" else "from")
+            disassembly.comment_binary(BinaryAddr(binary_addr), text, word_wrap=True, indent=1,
+                                       align=Align.AFTER_LABEL, auto_generated=True)
+
+    def _push_runs(self):
+        """The runs of bytes of memory pushed ('lda m : pha') or pulled
+        ('pla : sta m'), with no label inside them, of at least MIN_PUSHES,
+        as [(the binary address of the first instruction, the bytes
+        (_Byte), in the order they're pushed, 'Push' or 'Pull')]."""
+        classifications = session.current().classifications.classifications
+        result = []
+        for range_start, range_end in memorymanager.loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if not isinstance(c, self.Opcode):
+                    binary_addr += 1
+                    continue
+                if self.cpu_states[binary_addr] is not None:
+                    for verb in ("Push", "Pull"):
+                        run, after = self._push_run(binary_addr, verb, range_end)
+                        if len(run) >= MIN_PUSHES:
+                            result.append((binary_addr, run if verb == "Push" else list(reversed(run)), verb))
+                            binary_addr = after
+                            break
+                    else:
+                        binary_addr += c.length()
+                    continue
+                binary_addr += c.length()
+        return result
+
+    def _push_run(self, start, verb, end):
+        """The bytes of memory pushed (verb 'Push') or pulled ('Pull') one
+        after another from start, up to end (the end of the loaded range),
+        as ([_Byte], the binary address after them)."""
+        run = []
+        binary_addr = start
+        while True:
+            if binary_addr != start and self._entered(binary_addr):
+                break
+            pair = []
+            b = binary_addr
+            for _ in range(2):
+                if b >= end:
+                    break
+                c = classification.get_classification(b)
+                if not isinstance(c, self.Opcode) or self.cpu_states[b] is None:
+                    break
+                pair.append((b, c))
+                b += c.length()
+            if len(pair) != 2 or self._entered(pair[1][0]):
+                break
+            (b1, c1), (b2, c2) = pair
+            if verb == "Push":
+                memory, other = (b1, c1), c2
+                if c1.mnemonic.lower() != "lda" or other.mnemonic.lower() != "pha":
+                    break
+            else:
+                memory, other = (b2, c2), c1
+                if c2.mnemonic.lower() != "sta" or other.mnemonic.lower() != "pla":
+                    break
+            if memory[1].operand_length not in (1, 2) or _mode(memory[1]) != "plain":
+                break
+            byte = self._byte(*memory)
+            if byte is None or byte.kind != "mem":
+                break
+            run.append(byte)
+            binary_addr = b
+        return run, binary_addr
+
+    def _entered(self, binary_addr):
+        """Whether other code comes to binary_addr (a label with references
+        to it, or an entry point)."""
+        if binary_addr in self.explicit_entry_points:
+            return True
+        label = session.current().labels.labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
+        return bool(getattr(label, "references", None))
+
+    def _comment_forever(self):
+        """Comment each JMP to itself: 'Loop forever'."""
+        classifications = session.current().classifications.classifications
+        for range_start, range_end in memorymanager.loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if not isinstance(c, self.Opcode):
+                    binary_addr += 1
+                    continue
+                if (self.cpu_states[binary_addr] is not None and c.mnemonic.lower() == "jmp" and _mode(c) == "plain"
+                        and c.operand_length == 2 and not self.is_operand_modified(binary_addr, 2)):
+                    memory_binary = session.current().memory.binary
+                    target = memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8)
+                    if target == movemanager.b2r(BinaryAddr(binary_addr)):
+                        disassembly.comment_binary(BinaryAddr(binary_addr), "Loop forever", indent=1,
+                                                   align=Align.AFTER_LABEL, auto_generated=True)
+                binary_addr += c.length()
+
+
+class _PushedNames(utils.LazyString):
+    """The bytes of memory pushed or pulled (see
+    CountLoops6502._comment_pushes()), as a comment names them, worked out
+    when it's output (once labels are named): those one after another that
+    are a number's bytes by their names (e.g. 'print_addr_high' and
+    'print_addr_low', in either order) as the number ('print_addr', see
+    arith6502._common_name()); three or more one after another in memory,
+    either way, as 'save0 to save2'; and the rest by their names, e.g.
+    'save0 to save2, lo and other'."""
+
+    def __init__(self, run):
+        self.texts = [byte.text() for byte in run]
+        # (The texts are the arguments, so that output.label_refs() finds
+        # the labels in them)
+        super().__init__("%s" * len(self.texts), *self.texts)
+        self.run = run
+
+    def __str__(self):
+        if self.resolved is None:
+            texts = [str(text) for text in self.texts]
+            run = self.run
+            parts = []
+            i = 0
+            while i < len(run):
+                joined = None
+                for k in range(min(4, len(run) - i), 1, -1):
+                    joined = self._number(texts, i, k)
+                    if joined is not None:
+                        break
+                if joined is not None:
+                    parts.append(joined)
+                    i += k
+                    continue
+                j = i + 1
+                step = None
+                while j < len(run) and run[j].kind == "mem" and run[j - 1].kind == "mem":
+                    difference = run[j].value - run[j - 1].value
+                    if difference not in (1, -1) or (step is not None and difference != step):
+                        break
+                    step = difference
+                    j += 1
+                if j - i >= 3:
+                    parts.append("{0} to {1}".format(texts[i], texts[j - 1]))
+                    i = j
+                else:
+                    parts.append(texts[i])
+                    i += 1
+            self.resolved = str(_and(parts))
+        return self.resolved
+
+    def _number(self, texts, i, k):
+        """The name of the number whose bytes are the k from the i-th (low
+        byte first, or high byte first), if their names say so (see
+        arith6502._common_name()), but not if it's a label somewhere else
+        than its low byte, or the bytes are only the low bytes of a longer
+        number (the highest named e.g. 'mid1'); otherwise None."""
+        for order in (range(i, i + k), range(i + k - 1, i - 1, -1)):
+            order = list(order)
+            name = arith6502._common_name([texts[n] for n in order])
+            if name is None:
+                continue
+            if re.search(arith6502._MIDDLE_NAME, texts[order[-1]], re.IGNORECASE):
+                # (Not the low bytes of a longer number, e.g. 'stack_low'
+                # and 'stack_mid1')
+                continue
+            label = re.match(arith6502._NAME, name).group(0)
+            at = labelmanager.addr(label)
+            if at is not None and at != self.run[order[0]].value:
+                continue
+            return name
+        return None
+
+
+def _times_text(count, unit="times"):
+    """How a comment says a number of times: 'once', 'twice', '8 times';
+    or of other units: '1 place', '8 places', '1 space'."""
+    if unit == "times":
+        return {1: "once", 2: "twice"}.get(count, "{0} times".format(count))
+    return "1 {0}".format(unit[:-1]) if count == 1 else "{0} {1}".format(count, unit)
+
+
+def _number(value):
+    """A value as a comment shows it: decimal up to 9, otherwise hex."""
+    return str(value) if value < 10 else config.get_assembler().hex2(value)
+
+
+def _and(names):
+    """'a, b and c' for a list of names (lazy strings)."""
+    if len(names) == 1:
+        return names[0]
+    return utils.LazyString(", ".join(["%s"] * (len(names) - 1)) + " and %s", *names)
+
+
+def _then(names):
+    """'a then b then c' for a list of names (lazy strings)."""
+    return utils.LazyString(" then ".join(["%s"] * len(names)), *names)

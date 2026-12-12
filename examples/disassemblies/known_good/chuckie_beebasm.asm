@@ -1366,6 +1366,7 @@ OSBYTE  = &fff4
     lda spritecolour                                                  ; 1916: a5 7f       ..
     ldx columncounter                                                 ; 1918: a6 81       ..
     beq dontrotatecolour                                              ; 191a: f0 04       ..
+    ; Shift A right X places
 .rotatecolourloop
     lsr a                                                             ; 191c: 4a          J
     dex                                                               ; 191d: ca          .
@@ -4022,6 +4023,7 @@ OSBYTE  = &fff4
     bcc hiscoredigitsloop                                             ; 2890: 90 e6       ..
     lda #' '                                                          ; 2892: a9 20       .
     jsr OSWRCH                                                        ; 2894: 20 ee ff     ..            ; Write character 32
+    ; Print the 8 characters at (hiscoreaddr)+8
 .hiscorenameloop
     lda (hiscoreaddr),y                                               ; 2897: b1 76       .v
     jsr OSWRCH                                                        ; 2899: 20 ee ff     ..            ; Write character A

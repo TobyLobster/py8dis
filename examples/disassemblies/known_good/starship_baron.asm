@@ -7036,6 +7036,7 @@ section pydis, org = &1f00, filename = "starship_baron"
     sta previous_score_as_bcd                                         ; 4d95: 8d 07 39    ..9 :3c95[1]
     lda previous_score_as_bcd + 1                                     ; 4d98: ad 08 39    ..9 :3c98[1]
     adc #0                                                            ; 4d9b: 69 00       i.  :3c9b[1]
+    ; Shift A:previous_score_as_bcd (16 bits) right 5 places
     ldy #5                                                            ; 4d9d: a0 05       ..  :3c9d[1]
 .division_loop1
     lsr a                                                             ; 4d9f: 4a          J   :3c9f[1]

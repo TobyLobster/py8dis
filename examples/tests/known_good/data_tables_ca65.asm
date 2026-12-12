@@ -110,6 +110,7 @@ sub_c2057:
     lda l0074                                                         ; 2057: a5 74       .t
     and #3                                                            ; 2059: 29 03       ).
     tax                                                               ; 205b: aa          .
+    ; Set l0090 to the address at l20c2+X (low byte) and l20c6+X (high byte)
     lda l20c2,x                                                       ; 205c: bd c2 20    ..
     sta l0090                                                         ; 205f: 85 90       ..
     lda l20c6,x                                                       ; 2061: bd c6 20    ..
@@ -126,6 +127,7 @@ sub_c206b:
     and #1                                                            ; 206d: 29 01       ).
     asl                                                               ; 206f: 0a          .
     tax                                                               ; 2070: aa          .
+    ; Set l0092 to the address at l20ca+X
     lda l20ca,x                                                       ; 2071: bd ca 20    ..
     sta l0092                                                         ; 2074: 85 92       ..
     lda l20cb,x                                                       ; 2076: bd cb 20    ..

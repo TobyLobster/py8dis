@@ -116,7 +116,7 @@ OSWRCH  = &ffee
 
 ; &2082 referenced 1 time by &200f
 .sub_c2082
-    ; print message
+    ; Call OSWRCH twice, with A from the 2 bytes at l20f8
     ldx #0                                                            ; 2082: a2 00       ..
 ; &2084 referenced 1 time by &208d
 .loop_c2084

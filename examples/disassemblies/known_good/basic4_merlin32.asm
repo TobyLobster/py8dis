@@ -1677,6 +1677,7 @@ loop_c8ac3
     asl                                                               ; 8ad1: 0a          .
     asl                                                               ; 8ad2: 0a          .
     asl                                                               ; 8ad3: 0a          .
+    ; Shift l003e:l003d:A (24 bits) left 5 places
 ; $8ad4 referenced 1 time by $8ada
 loop_c8ad4
     asl                                                               ; 8ad4: 0a          .
@@ -2941,6 +2942,7 @@ c9123
 
 ; $9135 referenced 1 time by $9112
 c9135
+    ; Push l002a to l002c onto the stack
     lda l002a                                                         ; 9135: a5 2a       .*
     pha                                                               ; 9137: 48          H
     lda l002b                                                         ; 9138: a5 2b       .+
@@ -3220,12 +3222,14 @@ c929e
     beq loop_c928b                                                    ; 92a8: f0 e1       ..
     jsr sub_c933d                                                     ; 92aa: 20 3d 93     =.
     bcc c9276                                                         ; 92ad: 90 c7       ..
+    ; Push l0014 and l0015 onto the stack
     lda l0014                                                         ; 92af: a5 14       ..
     pha                                                               ; 92b1: 48          H
     lda l0015                                                         ; 92b2: a5 15       ..
     pha                                                               ; 92b4: 48          H
     dec l001b                                                         ; 92b5: c6 1b       ..
     jsr sub_c9dff                                                     ; 92b7: 20 ff 9d     ..
+    ; Pull l0014 and l0015 from the stack
     pla                                                               ; 92ba: 68          h
     sta l0015                                                         ; 92bb: 85 15       ..
     pla                                                               ; 92bd: 68          h
@@ -4367,6 +4371,7 @@ loop_c98df
     beq c98d7                                                         ; 98fa: f0 db       ..
     cmp #$7c ; '|'                                                    ; 98fc: c9 7c       .|
     bne loop_c98df                                                    ; 98fe: d0 df       ..
+    ; Call OSWRCH 9 times, with A = 0
     lda #0                                                            ; 9900: a9 00       ..
     ldy #9                                                            ; 9902: a0 09       ..
 ; $9904 referenced 1 time by $9908
@@ -4702,6 +4707,7 @@ c9a7b
     sty l001b                                                         ; 9a7d: 84 1b       ..
     jsr cb1de                                                         ; 9a7f: 20 de b1     ..
     jsr c9784                                                         ; 9a82: 20 84 97     ..
+    ; Push l002b and l002a onto the stack
     lda l002b                                                         ; 9a85: a5 2b       .+
     pha                                                               ; 9a87: 48          H
     lda l002a                                                         ; 9a88: a5 2a       .*
@@ -4768,6 +4774,7 @@ sub_c9ac9
     jsr sub_c8149                                                     ; 9acb: 20 49 81     I.
     beq c9ac1                                                         ; 9ace: f0 f1       ..
     stx l001b                                                         ; 9ad0: 86 1b       ..
+    ; Push l002c, l002a and l002b onto the stack
     lda l002c                                                         ; 9ad2: a5 2c       .,
     pha                                                               ; 9ad4: 48          H
     lda l002a                                                         ; 9ad5: a5 2a       .*
@@ -4817,6 +4824,7 @@ c9ae6
     bcs c9ae6                                                         ; 9b25: b0 bf       ..
     jsr cbc66                                                         ; 9b27: 20 66 bc     f.
     jsr sub_c976c                                                     ; 9b2a: 20 6c 97     l.
+    ; Pull l0037 and l0038 from the stack
     pla                                                               ; 9b2d: 68          h
     sta l0038                                                         ; 9b2e: 85 38       .8
     pla                                                               ; 9b30: 68          h
@@ -4837,6 +4845,7 @@ c9ae6
 ; $9b4c referenced 1 time by $9adf
 c9b4c
     jsr sub_c976c                                                     ; 9b4c: 20 6c 97     l.
+    ; Pull l0037 and l0038 from the stack
     pla                                                               ; 9b4f: 68          h
     sta l0038                                                         ; 9b50: 85 38       .8
     pla                                                               ; 9b52: 68          h
@@ -5292,6 +5301,7 @@ sub_c9d36
 ; $9d43 referenced 1 time by $9db8
 c9d43
     sty l002d                                                         ; 9d43: 84 2d       .-
+    ; Pull l002a to l002c from the stack
     pla                                                               ; 9d45: 68          h
     sta l002c                                                         ; 9d46: 85 2c       .,
     pla                                                               ; 9d48: 68          h
@@ -5357,6 +5367,7 @@ sub_c9d82
     ;     and l0036 are inputs
     beq c9dc4                                                         ; 9d82: f0 40       .@
     bmi c9d29                                                         ; 9d84: 30 a3       0.
+    ; Push l002a to l002d onto the stack
     lda l002a                                                         ; 9d86: a5 2a       .*
     pha                                                               ; 9d88: 48          H
     lda l002b                                                         ; 9d89: a5 2b       .+
@@ -6685,12 +6696,14 @@ ca426
     ; On Entry:
     ;     X is an input
     ;     l002f, l0030, l0031, l0032, l0033, l0034 and l0035 are inputs
+    ; Push l0031 and l0032 onto the stack
     lda l0031                                                         ; a426: a5 31       .1
     pha                                                               ; a428: 48          H
     lda l0032                                                         ; a429: a5 32       .2
     pha                                                               ; a42b: 48          H
 ; $a42c referenced 1 time by $a420
 ca42c
+    ; Push l0033 and l0034 onto the stack
     lda l0033                                                         ; a42c: a5 33       .3
     pha                                                               ; a42e: 48          H
     lda l0034                                                         ; a42f: a5 34       .4
@@ -7298,6 +7311,7 @@ ca6ae
     plp                                                               ; a6b7: 28          (
     ror                                                               ; a6b8: 6a          j
     sta l0035                                                         ; a6b9: 85 35       .5
+    ; Pull l0031 to l0033 from the stack
     pla                                                               ; a6bb: 68          h
     sta l0033                                                         ; a6bc: 85 33       .3
     pla                                                               ; a6be: 68          h
@@ -7685,6 +7699,7 @@ ca878
 ca88a
     bcs ca899                                                         ; a88a: b0 0d       ..
     ply                                                               ; a88c: 7a          z
+    ; Shift A:l0034:l0035 (24 bits) left 4 places
     ldy #4                                                            ; a88d: a0 04       ..
 ; $a88f referenced 1 time by $a895
 loop_ca88f
@@ -8237,6 +8252,7 @@ sub_cab5c
     lda #$0d                                                          ; ab65: a9 0d       ..
     sta l05ff,y                                                       ; ab67: 99 ff 05    ...
     jsr cbc91                                                         ; ab6a: 20 91 bc     ..
+    ; Push l0019 to l001b onto the stack
     lda l0019                                                         ; ab6d: a5 19       ..
     pha                                                               ; ab6f: 48          H
     lda l001a                                                         ; ab70: a5 1a       ..
@@ -8260,6 +8276,7 @@ cab82
     jsr cbd21                                                         ; ab8e: 20 21 bd     !.
 ; $ab91 referenced 1 time by $abdf
 cab91
+    ; Pull l0019 to l001b from the stack
     pla                                                               ; ab91: 68          h
     sta l001b                                                         ; ab92: 85 1b       ..
     pla                                                               ; ab94: 68          h
@@ -8282,6 +8299,7 @@ sub_caba5
     ;     l0036 is an input
     ldx l0036                                                         ; aba5: a6 36       .6
     stz l0600,x                                                       ; aba7: 9e 00 06    ...
+    ; Push l0019 to l001b onto the stack
     lda l0019                                                         ; abaa: a5 19       ..
     pha                                                               ; abac: 48          H
     lda l001a                                                         ; abad: a5 1a       ..
@@ -9103,6 +9121,7 @@ cafbe
 
 ; $afc1 referenced 1 time by $afdf
 loop_cafc1
+    ; Pull l000b and l000c from the stack
     pla                                                               ; afc1: 68          h
     sta l000c                                                         ; afc2: 85 0c       ..
     pla                                                               ; afc4: 68          h
@@ -9225,6 +9244,7 @@ loop_cb066
     cpx #$ff                                                          ; b06d: e0 ff       ..
     bne loop_cb066                                                    ; b06f: d0 f5       ..
     txs                                                               ; b071: 9a          .
+    ; Push l0027 and l000a to l000c onto the stack
     lda l0027                                                         ; b072: a5 27       .'
     pha                                                               ; b074: 48          H
     lda l000a                                                         ; b075: a5 0a       ..
@@ -9275,6 +9295,7 @@ cb0b0
     dec l000a                                                         ; b0bc: c6 0a       ..
 ; $b0be referenced 1 time by $b1bc
 cb0be
+    ; Push l001b, l0019 and l001a onto the stack
     lda l001b                                                         ; b0be: a5 1b       ..
     pha                                                               ; b0c0: 48          H
     lda l0019                                                         ; b0c1: a5 19       ..
@@ -9282,6 +9303,7 @@ cb0be
     lda l001a                                                         ; b0c4: a5 1a       ..
     pha                                                               ; b0c6: 48          H
     jsr c90d0                                                         ; b0c7: 20 d0 90     ..
+    ; Pull l001b, l0019 and l001a from the stack
     pla                                                               ; b0ca: 68          h
     sta l001a                                                         ; b0cb: 85 1a       ..
     pla                                                               ; b0cd: 68          h
@@ -9299,6 +9321,7 @@ loop_cb0d8
     bne loop_cb0d8                                                    ; b0e0: d0 f6       ..
 ; $b0e2 referenced 1 time by $b0d4
 cb0e2
+    ; Pull l000a to l000c from the stack
     pla                                                               ; b0e2: 68          h
     sta l000c                                                         ; b0e3: 85 0c       ..
     pla                                                               ; b0e5: 68          h
@@ -9332,6 +9355,7 @@ cb106
 
 ; $b109 referenced 2 times by $b0ba, $b136
 cb109
+    ; Push l001b, l0019 and l001a onto the stack
     lda l001b                                                         ; b109: a5 1b       ..
     pha                                                               ; b10b: 48          H
     lda l0019                                                         ; b10c: a5 19       ..
@@ -9342,6 +9366,7 @@ cb109
     beq cb169                                                         ; b115: f0 52       .R
     lda l001b                                                         ; b117: a5 1b       ..
     sta l000a                                                         ; b119: 85 0a       ..
+    ; Pull l001b, l0019 and l001a from the stack
     pla                                                               ; b11b: 68          h
     sta l001a                                                         ; b11c: 85 1a       ..
     pla                                                               ; b11e: 68          h
@@ -9349,6 +9374,7 @@ cb109
     pla                                                               ; b121: 68          h
     sta l001b                                                         ; b122: 85 1b       ..
     plx                                                               ; b124: fa          .
+    ; Push l002c to l002a onto the stack
     lda l002c                                                         ; b125: a5 2c       .,
     pha                                                               ; b127: 48          H
     lda l002b                                                         ; b128: a5 2b       .+
@@ -9391,6 +9417,7 @@ loop_cb146
 cb169
     ldx #$fb                                                          ; b169: a2 fb       ..
     txs                                                               ; b16b: 9a          .
+    ; Pull l000b and l000c from the stack
     pla                                                               ; b16c: 68          h
     sta l000c                                                         ; b16d: 85 0c       ..
     pla                                                               ; b16f: 68          h
@@ -9404,6 +9431,7 @@ cb169
 ; $b17e referenced 2 times by $b167, $b1b7
 cb17e
     jsr sub_cbd26                                                     ; b17e: 20 26 bd     &.
+    ; Pull l002c to l002a from the stack
     pla                                                               ; b181: 68          h
     sta l002a                                                         ; b182: 85 2a       .*
     pla                                                               ; b184: 68          h
@@ -9676,6 +9704,7 @@ sub_cb302
     ldx #3                                                            ; b305: a2 03       ..
 ; $b307 referenced 1 time by $b313
 loop_cb307
+    ; Push l002a and l002b onto the stack
     lda l002a                                                         ; b307: a5 2a       .*
     pha                                                               ; b309: 48          H
     lda l002b                                                         ; b30a: a5 2b       .+
@@ -9749,6 +9778,7 @@ sub_cb365
     ;     l0034 are inputs
     ply                                                               ; b365: 7a          z
     plx                                                               ; b366: fa          .
+    ; Pull l0037 to l0039 from the stack
     pla                                                               ; b367: 68          h
     sta l0039                                                         ; b368: 85 39       .9
     pla                                                               ; b36a: 68          h
@@ -10698,12 +10728,14 @@ cb909
     cmp #$3b ; ';'                                                    ; b913: c9 3b       .;
     beq cb8fa                                                         ; b915: f0 e3       ..
     dec l000a                                                         ; b917: c6 0a       ..
+    ; Push l004c and l004d onto the stack
     lda l004c                                                         ; b919: a5 4c       .L
     pha                                                               ; b91b: 48          H
     lda l004d                                                         ; b91c: a5 4d       .M
     pha                                                               ; b91e: 48          H
     jsr sub_c997d                                                     ; b91f: 20 7d 99     }.
     beq cb8e2                                                         ; b922: f0 be       ..
+    ; Pull l004c and l004d from the stack
     pla                                                               ; b924: 68          h
     sta l004d                                                         ; b925: 85 4d       .M
     pla                                                               ; b927: 68          h
@@ -11364,6 +11396,7 @@ sub_cbc83
     ;     l002c is an input
     ply                                                               ; bc83: 7a          z
     plx                                                               ; bc84: fa          .
+    ; Push l002a to l002c onto the stack
     lda l002a                                                         ; bc85: a5 2a       .*
     pha                                                               ; bc87: 48          H
     lda l002b                                                         ; bc88: a5 2b       .+
@@ -11965,6 +11998,7 @@ cbf00
 sub_cbf0f
     ; Uses the data after each JSR to it (found by following its code), and returns
     ; after it
+    ; Pull l0038 and l0037 from the stack
     pla                                                               ; bf0f: 68          h
     sta l0037                                                         ; bf10: 85 37       .7
     pla                                                               ; bf12: 68          h

@@ -493,6 +493,7 @@ lf250 = assembler_mode_base_opcodes+63
     dec parsing_ptr_offset                                            ; f2aa: c6 03       ..
     jsr sub_cf38e                                                     ; f2ac: 20 8e f3     ..
     dec parsing_ptr_offset                                            ; f2af: c6 03       ..
+    ; Push l0052, l0053 and l0321 onto the stack
     lda l0052                                                         ; f2b1: a5 52       .R
     pha                                                               ; f2b3: 48          H
     lda l0053                                                         ; f2b4: a5 53       .S
@@ -671,6 +672,7 @@ lf250 = assembler_mode_base_opcodes+63
     asl a                                                             ; f3ae: 0a          .
     asl a                                                             ; f3af: 0a          .
     asl a                                                             ; f3b0: 0a          .
+    ; Shift l0069:l006a:A (24 bits) left 5 places
 ; &f3b1 referenced 1 time by &f3b7
 .loop_cf3b1
     asl a                                                             ; f3b1: 0a          .
@@ -1407,6 +1409,7 @@ lf7cb = bit_masks+2
 ; ***************************************************************************************
 ; &f7d1 referenced 10 times by &f511, &f86c, &f926, &f9fd, &fa7d, &fc4f, &fc58, &fc63, &fc6d, &ff69
 .print_inline_string
+    ; Pull l00e9 and l00e8 from the stack
     pla                                                               ; f7d1: 68          h
     sta l00e8                                                         ; f7d2: 85 e8       ..
     pla                                                               ; f7d4: 68          h
@@ -2039,6 +2042,7 @@ lf9a3 = cf9a2+1
     tya                                                               ; fa97: 98          .
     adc l00cc                                                         ; fa98: 65 cc       e.
     sta l00ce                                                         ; fa9a: 85 ce       ..
+    ; Call OSBPUT 4 times, with A from the 4 bytes at l00cb (last first)
     ldy #4                                                            ; fa9c: a0 04       ..  ; Y=file handle
 ; &fa9e referenced 1 time by &faa5
 .loop_cfa9e
@@ -2153,6 +2157,7 @@ lf9a3 = cf9a2+1
     ldx #7                                                            ; fb3b: a2 07       ..
     jsr sub_cfb7a                                                     ; fb3d: 20 7a fb     z.
     stx l00dc                                                         ; fb40: 86 dc       ..  ; X=0
+    ; Call OSBPUT 4 times
     ldy #4                                                            ; fb42: a0 04       ..  ; Y=file handle
 ; &fb44 referenced 1 time by &fb4a
 .loop_cfb44
@@ -2167,6 +2172,7 @@ lf9a3 = cf9a2+1
     iny                                                               ; fb51: c8          .
     cmp #&0d                                                          ; fb52: c9 0d       ..
     bne loop_cfb4c                                                    ; fb54: d0 f6       ..
+    ; Call OSBPUT 8 times, with A from the 8 bytes at l00cb (last first)
     ldy #8                                                            ; fb56: a0 08       ..  ; Y=file handle
 ; &fb58 referenced 1 time by &fb5f
 .loop_cfb58

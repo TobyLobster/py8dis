@@ -869,6 +869,7 @@ error2 = cd2e3+1
 .cd380
     jsr basic_keyboard_input                                          ; d380: 20 09 cd     ..
     tay                                                               ; d383: a8          .
+    ; Push parsing_ptr and parsing_ptr_offset onto the stack
     lda parsing_ptr_low                                               ; d384: a5 05       ..
     pha                                                               ; d386: 48          H
     lda parsing_ptr_high                                              ; d387: a5 06       ..
@@ -881,6 +882,7 @@ error2 = cd2e3+1
     lda #&40                                                          ; d392: a9 40       .@
     sta parsing_ptr_low                                               ; d394: 85 05       ..
     jsr evaluate_expression_group_4                                   ; d396: 20 fc d0     ..
+    ; Pull parsing_ptr and parsing_ptr_offset from the stack
     pla                                                               ; d399: 68          h
     sta parsing_ptr_offset                                            ; d39a: 85 03       ..
     pla                                                               ; d39c: 68          h
@@ -905,6 +907,7 @@ error2 = cd2e3+1
     jsr pack_float8A_into_float1_setting_floatptr                     ; d3bd: 20 31 d8     1.
     ldx workspace_stack_pointer                                       ; d3c0: a6 04       ..
     jsr basic_pull_y_or_something                                     ; d3c2: 20 41 cf     A.
+    ; Call OSBPUT 5 times, with A from the 5 bytes at float1 (last first)
     ldx #4                                                            ; d3c5: a2 04       ..
 .loop_cd3c7
     lda float1,x                                                      ; d3c7: bd c5 03    ...
@@ -1307,6 +1310,7 @@ error2 = cd2e3+1
     lda power_of_ten_count                                            ; d618: a5 6d       .m
     bmi divide_by_ten_until_power_of_ten_count_becomes_zero           ; d61a: 30 0b       0.
     beq cd62e                                                         ; d61c: f0 10       ..
+    ; Call multiply_float8A_by_ten N times, N being power_of_ten_count (0 for 256)
 .loop_cd61e
     jsr multiply_float8A_by_ten                                       ; d61e: 20 a0 d6     ..
     dec power_of_ten_count                                            ; d621: c6 6d       .m
@@ -1992,6 +1996,7 @@ error2 = cd2e3+1
     cmp #33                                                           ; d950: c9 21       .!
     bcs return_12                                                     ; d952: b0 de       ..
     tax                                                               ; d954: aa          .
+    ; Call halve_float8B_mantissa X times (0 for 256)
 .shift_float8B_mantissa_bits_loop
     jsr halve_float8B_mantissa                                        ; d955: 20 fb d6     ..
     dex                                                               ; d958: ca          .
@@ -2005,6 +2010,7 @@ error2 = cd2e3+1
     cmp #&21                                                          ; d962: c9 21       .!
     bcs copy_float8B_to_float8A                                       ; d964: b0 c3       ..
     tax                                                               ; d966: aa          .
+    ; Call shift_mantissa_down_one_bit X times (0 for 256)
 .shift_float8A_mantissa_bits_loop
     clc                                                               ; d967: 18          .
     jsr shift_mantissa_down_one_bit                                   ; d968: 20 d8 d6     ..
