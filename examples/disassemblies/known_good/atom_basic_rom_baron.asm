@@ -2850,6 +2850,7 @@ lcdf6 = ccdf5+1
     lda #&0d                                                          ; ce1d: a9 0d       ..
     cmp (l0056),y                                                     ; ce1f: d1 56       .V
     beq cce80                                                         ; ce21: f0 5d       .]
+    ; Search the bytes from (l0056)+1 for A
 ; &ce23 referenced 1 time by &ce26
 .loop_cce23
     iny                                                               ; ce23: c8          .

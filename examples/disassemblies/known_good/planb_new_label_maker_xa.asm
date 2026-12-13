@@ -11639,6 +11639,7 @@ add_dying_item
     pha                                                               // 465c: 48          H
     stx cell_x                                                        // 465d: 86 00       ..
     sty cell_y                                                        // 465f: 84 01       ..
+    // Search 64 bytes from dying_items (every 4th byte) for 0
     ldy #0                                                            // 4661: a0 00       ..
 add_dying_item_loop
     lda dying_items,y                                                 // 4663: b9 00 05    ...

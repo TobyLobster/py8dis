@@ -5411,6 +5411,7 @@ ERROR
 
     ; **** Traceback wanted?
     ldx #$ff                                       ; 9ea5: a2 ff       ..
+    ; Search the bytes from CATTAB for ERRNO, up to a byte with bit 7 set
 NEXCAT
     inx                                            ; 9ea7: e8          .
     lda CATTAB,x                                   ; 9ea8: bd 70 82    .p.

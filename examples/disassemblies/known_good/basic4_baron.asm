@@ -9142,6 +9142,7 @@ l8909 = l8826+227
     ldy #1                                                            ; afdb: a0 01       ..
     lda (l000b),y                                                     ; afdd: b1 0b       ..
     bmi loop_cafc1                                                    ; afdf: 30 e0       0.
+    ; Search the bytes from (l000b)+4 for a byte other than &20
     ldy #3                                                            ; afe1: a0 03       ..
 ; &afe3 referenced 1 time by &afe8
 .loop_cafe3
@@ -11145,6 +11146,7 @@ l8909 = l8826+227
     lda #&0d                                                          ; bb50: a9 0d       ..
     cmp (l003b)                                                       ; bb52: d2 3b       .;
     beq return_34                                                     ; bb54: f0 c4       ..
+    ; Search the bytes from (l003b)+1 for A
 ; &bb56 referenced 1 time by &bb59
 .loop_cbb56
     iny                                                               ; bb56: c8          .
@@ -11645,6 +11647,7 @@ l8909 = l8826+227
     phy                                                               ; bd85: 5a          Z
 ; &bd86 referenced 2 times by &bd98, &bd9c
 .cbd86
+    ; Search the bytes from (l0038)+1 for a byte with bit 7 set
     ldy #0                                                            ; bd86: a0 00       ..
 ; &bd88 referenced 1 time by &bd8b
 .loop_cbd88

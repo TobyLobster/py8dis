@@ -1570,6 +1570,7 @@ sub_ca9b5
     ; On Entry:
     ;     basic_text_ptr and basic_text_ptr+1 are inputs
     ldy #$ff                                                          ; a9b5: a0 ff       ..
+    ; Search the bytes from (basic_text_ptr) for 0
 ; $a9b7 referenced 1 time by $a9ba
 loop_ca9b7
     iny                                                               ; a9b7: c8          H
@@ -3824,6 +3825,7 @@ loop_cbbde
     cpx #0                                                            ; bbde: e0 00       ..
     beq return_21                                                     ; bbe0: f0 19       ..
     dex                                                               ; bbe2: ca          J
+    ; Search the bytes from (basic_string_temp_ptr) for 0
     ldy #0                                                            ; bbe3: a0 00       ..
 ; $bbe5 referenced 1 time by $bbea
 loop_cbbe5

@@ -7062,6 +7062,7 @@ division_loop1
     bne end_of_calculation                                            // 4dab: d0 0f       ..  :3cab[1]
     ldy #1                                                            // 4dad: a0 01       ..  :3cad[1]
     lda previous_score_as_bcd                                         // 4daf: ad 07 39    ..9 :3caf[1]
+    // Search 7 bytes from threshold_table for a byte more than A
 check_threshold_loop
     cmp threshold_table - 1,y                                         // 4db2: d9 46 3b    .F; :3cb2[1]
     bcc end_of_calculation                                            // 4db5: 90 05       ..  :3cb5[1]

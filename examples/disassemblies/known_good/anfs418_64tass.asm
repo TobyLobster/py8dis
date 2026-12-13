@@ -2659,6 +2659,7 @@ c8dbc
     jsr sub_caf02                                                     ; 8dbc: 20 02 af     ..
 ; $8dbf referenced 1 time by $8dba
 c8dbf
+    ; Search the bytes from l0f05 for $0d or $3a
     ldy #$ff                                                          ; 8dbf: a0 ff       ..
 ; $8dc1 referenced 1 time by $8dcb
 loop_c8dc1
@@ -6313,6 +6314,7 @@ ca209
     rol a                                                             ; a216: 2a          *              ; Rotate in a clear bit
     bmi ca243                                                         ; a217: 30 2a       0*
     bcs ca25d                                                         ; a219: b0 42       .B
+    ; Search the bytes from l0e30 for $0d
     ldx #$ff                                                          ; a21b: a2 ff       ..
 ; $a21d referenced 1 time by $a223
 loop_ca21d
@@ -8226,6 +8228,7 @@ cad20
     lda #$ff                                                          ; ad20: a9 ff       ..
     sta l00b4                                                         ; ad22: 85 b4       ..
     jsr sub_c916e                                                     ; ad24: 20 6e 91     n.
+    ; Search the bytes from lad5d down for a byte of A or less
     ldx #$1b                                                          ; ad27: a2 1b       ..
 ; $ad29 referenced 1 time by $ad2d
 loop_cad29
@@ -8250,6 +8253,7 @@ lad43 = cad41+2
     .byte 0, $0a, $14, $1d                                            ; ad44: 00 0a 14... ...
     .text "'1;EOXblv"                                                 ; ad48: 27 31 3b... '1;
     .byte $80, $8a, $94, $9d, $a7, $b1, $bb, $c5, $cf, $d8, $e2, $ec  ; ad51: 80 8a 94... ...
+lad5d
     .byte $f6, $ff                                                    ; ad5d: f6 ff       ..
 
 sub_cad5f
@@ -10950,6 +10954,7 @@ cbc6a
     sta l00f3                                                         ; bc6b: 85 f3       ..
     pla                                                               ; bc6d: 68          h
     sta os_text_ptr                                                   ; bc6e: 85 f2       ..
+    ; Search the bytes from (os_text_ptr)+1 for $0d or $20
     ldy #0                                                            ; bc70: a0 00       ..
 ; $bc72 referenced 1 time by $bc7b
 loop_cbc72
@@ -14070,6 +14075,7 @@ pydis_end
 ;     lac8c
 ;     lad0d
 ;     lad43
+;     lad5d
 ;     laefb
 ;     laeff
 ;     lb13f

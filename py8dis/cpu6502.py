@@ -98,6 +98,7 @@ import random6502
 import chains6502
 import combineloops6502
 import countloops6502
+import search6502
 import heapq
 import config
 import disassembly
@@ -1263,7 +1264,7 @@ def branch_operand(mnemonic, binary_addr, target):
         label = operand
     return output.Instruction(mnemonic, label)
 
-class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, combineloops6502.CombineLoops6502, countloops6502.CountLoops6502, random6502.Random6502, chains6502.Chains6502, cpu.Cpu):
+class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502, prints6502.Prints6502, routines6502.Routines6502, waitloops6502.WaitLoops6502, combineloops6502.CombineLoops6502, countloops6502.CountLoops6502, search6502.Search6502, random6502.Random6502, chains6502.Chains6502, cpu.Cpu):
     """Class representing a 6502 CPU (see the module's description).
 
     'opcodes' maps each documented opcode to an instance of one of the
@@ -5063,7 +5064,8 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         and expressions). As before tracing, bytes one match covers aren't
         matched again. Then the same for the effect patterns
         (post_trace_effects()). Then comment the loops that copy or fill
-        that nothing else has (comment_copy_loops()). (Before the snippets,
+        that nothing else has (comment_copy_loops()), and those that search
+        (comment_search_loops()). (Before the snippets,
         the small counted loops, pushes of memory and loops forever, see
         comment_count_loops().)"""
         # First, loops that call subroutines or shift a number a number of
@@ -5122,6 +5124,9 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         # Then the loops that only copy or fill that none of those commented
         # (see combineloops6502.py)
         self.comment_copy_loops()
+
+        # And loops that search that the snippets didn't (see search6502.py)
+        self.comment_search_loops()
 
     def find_entry_points_from_effects(self):
         """Find the matches of the effect patterns (see effectpattern.py),

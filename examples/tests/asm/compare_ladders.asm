@@ -2,7 +2,8 @@
 ; python/compare_ladders.py: chains whose cases are too far for a BEQ
 ; ('cmp #n : bne next : jmp there : next'), mixed with BEQs; ladders, whose
 ; cases' code is inline, each ending with a JMP or RTS ('cmp #n : bne next :
-; (code) : rts : next'); and two that rightly aren't commented: a case whose
+; (code) : rts : next'); chains that only choose a value ('Set A to $15 if X
+; is 1, ...'); and two that rightly aren't commented: a case whose
 ; code runs on into the next compare, and one whose end other code comes
 ; to. Assemble with:
 ;
@@ -22,6 +23,8 @@ start
     jsr ladder
     jsr runs_on
     jsr comes_in
+    jsr value_ladder
+    jsr chosen_values
     rts
 
 long_branches
@@ -109,5 +112,51 @@ thirty_two
 
 thirty_four
     lda #3
+    sta flag
+    rts
+
+value_ladder
+    ; 5. A ladder that only chooses a value: 'Set A to $15 if X is 1, $2a if
+    ; 2 or 3, $3f otherwise, then go to store_it'
+    ldx result
+    cpx #1
+    bne v_not_1
+    lda #$15
+    jmp store_it
+v_not_1
+    cpx #2
+    bne v_not_2
+    lda #$2a
+    jmp store_it
+v_not_2
+    cpx #3
+    bne v_not_3
+    lda #$2a
+    jmp store_it
+v_not_3
+    lda #$3f
+store_it
+    sta result
+    rts
+
+chosen_values
+    ; 6. BEQs to code that only stores a value: 'Set flag to 1 if A is $30,
+    ; 2 if $31 or $32, 0 otherwise, then return'
+    lda result
+    cmp #$30
+    beq set_1
+    cmp #$31
+    beq set_2
+    cmp #$32
+    beq set_2
+    lda #0
+    sta flag
+    rts
+set_1
+    lda #1
+    sta flag
+    rts
+set_2
+    lda #2
     sta flag
     rts

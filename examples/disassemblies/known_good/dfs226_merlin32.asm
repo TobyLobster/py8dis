@@ -2972,6 +2972,7 @@ c8e12
     ;     A is an input
     ;     l00a1, l00a2, l00a4, l00b2, l00ce and l00ff are inputs
     ldy #$ff                                                          ; 8e12: a0 ff       ..
+    ; Search the bytes from l9121 for A
 ; $8e14 referenced 1 time by $8e18
 loop_c8e14
     iny                                                               ; 8e14: c8          .

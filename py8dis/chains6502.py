@@ -275,6 +275,9 @@ class Chains6502:
         register = chain[0][0]
         character = self._chain_character(chain[0][1], register)
         describe = session.current().extras.get("character_text", _character_text)
+        chosen = self._chosen_value_text(chain, memory_binary, character, describe)
+        if chosen is not None:
+            return chosen
         # The values going to each place, in the order they're first tested
         places = []
         seen = set()
@@ -344,6 +347,139 @@ class Chains6502:
             text += ", otherwise go to %s"
             args.append(otherwise)
         return utils.LazyString(text, *args)
+
+    def _chosen_value_text(self, chain, memory_binary, character, describe):
+        """For a chain whose every place to go, for each value and
+        otherwise, is code that only sets a register (or a byte of memory,
+        through one) to a value and goes on to one place, all the same
+        ('lda #&15 : jmp done', or for the last, 'lda #&3f' then done), the
+        comment that says so: 'Set A to &15 if X is 1, &2a if 2, &3f
+        otherwise, then go to done' (or 'then return' for an RTS); else
+        None."""
+        register = chain[0][0]
+        last = chain[-1]
+        places = []
+        seen = set()
+        for _, compare, branch, mnemonic, kind, where, at in chain:
+            value = memory_binary[compare + 1]
+            if value in seen:
+                continue
+            seen.add(value)
+            if kind in ("beq", "jmp"):
+                place, _ = movemanager.r2b(RuntimeAddr(where[1]))
+            elif kind == "case":
+                place = where[1]
+            else:
+                place = branch + 2
+            if place is None:
+                return None
+            places.append(((value, describe(value) if character else _Constant8(compare + 1)), place))
+        if last[4] == "bne":
+            otherwise, _ = movemanager.r2b(classification.get_classification(last[2]).target(BinaryAddr(last[2])))
+        else:
+            otherwise = last[6]
+        if otherwise is None:
+            return None
+        # (Each place's ways of reading it, one of which all must share)
+        readings = [self._value_case(place) for _, place in places] + [self._value_case(otherwise)]
+        if any(not reading for reading in readings):
+            return None
+
+        def key(case):
+            return case[0], None if case[3] is None else case[3][0], case[4]
+
+        shared = [key(case) for case in readings[0] if all(any(key(other) == key(case) for other in others) for others in readings[1:])]
+        if not shared:
+            return None
+        cases = [next(case for case in reading if key(case) == shared[0]) for reading in readings]
+        if len({case[1] for case in cases}) < 2:
+            return None
+        set_register, _, _, store, exit, usage = cases[0]
+        if store is None:
+            name = set_register.upper()
+        else:
+            store_binary, length = store[1]
+            name = classification.get_address8(BinaryAddr(store_binary + 1)) if length == 1 else classification.get_address16(BinaryAddr(store_binary + 1))
+        # (The values in the order they're first set, each with the values
+        # of the register tested that set it)
+        groups = []
+        for (value_text, _), case in zip(places, cases):
+            for group in groups:
+                if group[0] == case[1]:
+                    group[2].append(value_text)
+                    break
+            else:
+                groups.append((case[1], case[2], [value_text]))
+        # (Values that set what it's set to otherwise needn't be said)
+        groups = [group for group in groups if group[0] != cases[-1][1]]
+        if not groups:
+            return None
+        parts = []
+        args = []
+        for k, (_, load, values) in enumerate(groups):
+            values = [text for _, text in sorted(values, key=lambda value: (character and not str(value[1]).startswith("'"), value[0]))]
+            fmt = ", ".join(["%s"] * (len(values) - 1)) + (" or " if len(values) > 1 else "") + "%s"
+            parts.append("%s if " + ("{0} is ".format(register.upper()) if k == 0 else "") + fmt)
+            args.extend([_Constant8(load + 1)] + values)
+        parts.append("%s otherwise")
+        args.append(_Constant8(cases[-1][2] + 1))
+        text = "Set %s to " + ", ".join(parts)
+        args.insert(0, name)
+        if exit[0] == "rts":
+            text += ", then return"
+        else:
+            text += ", then go to %s"
+            args.append(disassembly.get_label(RuntimeAddr(exit[1]), BinaryAddr(usage), binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE))
+        return utils.LazyString(text, *args)
+
+    def _value_case(self, binary_addr):
+        """If the code at binary_addr only sets a register to a value (an
+        immediate load), perhaps stores it (zero page or absolute), and then
+        goes on (a JMP, an RTS, or anything else, which it runs on to): the
+        ways of reading it, each as (the register, the value, the load's
+        binary address, (the address stored at, (the store's binary
+        address, its operand's length)) or None, where it goes on: ('to',
+        runtime address) or ('rts',), a binary address for a label there to
+        be made for); else None. (A store it runs on from may be part of
+        where it goes on to, so that's a second reading.)"""
+        c = classification.get_classification(binary_addr)
+        if not isinstance(c, self.Opcode) or self.cpu_states[binary_addr] is None:
+            return None
+        mnemonic = c.mnemonic.lower()
+        if mnemonic not in ("lda", "ldx", "ldy") or c.addr_mode != self.mode_immediate or self.is_operand_modified(binary_addr, 1):
+            return None
+        register = mnemonic[2]
+        value = session.current().memory.binary[binary_addr + 1]
+        at = binary_addr + 2
+        store = None
+        label = session.current().labels.labels.get(movemanager.b2r(BinaryAddr(at)))
+        if label is not None and label.references:
+            # (Other code comes to what's next, e.g. 'lda #&3f' then 'done:
+            # sta result': that's where it goes on to)
+            return [(register, value, binary_addr, None, ("to", int(movemanager.b2r(BinaryAddr(at)))), at)]
+        c = classification.get_classification(at)
+        if (isinstance(c, self.Opcode) and c.mnemonic.lower() == "st" + register
+                and c.addr_mode in (self.mode_zp, self.mode_addr) and not self.is_operand_modified(at, c.operand_length)):
+            store = (at, c.operand_length)
+            at += c.length()
+            c = classification.get_classification(at)
+        if not isinstance(c, self.Opcode):
+            return None
+        if store is not None:
+            # (What's stored, as its address, and the store, for its name)
+            store_binary, length = store
+            address = memorymanager.get_u16_binary(store_binary + 1) if length == 2 else session.current().memory.binary[store_binary + 1]
+            store = (address, store)
+        if c.mnemonic.lower() == "jmp" and c.addr_mode == self.mode_addr and not self.is_operand_modified(at, 2):
+            return [(register, value, binary_addr, store, ("to", memorymanager.get_u16_binary(at + 1)), at)]
+        if c.mnemonic.lower() == "rts":
+            return [(register, value, binary_addr, store, ("rts",), at)]
+        readings = [(register, value, binary_addr, store, ("to", int(movemanager.b2r(BinaryAddr(at)))), at)]
+        if store is not None:
+            # (Running on, the store may be part of where it goes on to,
+            # e.g. 'lda #&3f' then 'done: sta result')
+            readings.append((register, value, binary_addr, None, ("to", int(movemanager.b2r(BinaryAddr(store[1][0])))), store[1][0]))
+        return readings
 
     def _place_key(self, binary_addr):
         """Which place code that goes on to binary_addr goes to, to say
