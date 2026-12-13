@@ -1,3 +1,6 @@
+; Constants
+cr  = 13
+
 ; Memory locations
 
 ; Zero page (&0000-&00ff)
@@ -12,7 +15,7 @@ found   = &0073
     ; Search 6 bytes from table for key
     ldy #0                                                            ; 2000: a0 00       ..
 .loop_c2002
-    lda table,y                                                       ; 2002: b9 76 20    .v
+    lda table,y                                                       ; 2002: b9 9f 20    ..
     cmp key                                                           ; 2005: c5 72       .r
     beq c200e                                                         ; 2007: f0 05       ..
     iny                                                               ; 2009: c8          .
@@ -22,7 +25,7 @@ found   = &0073
     ; Search 8 bytes from table (last byte first) for key
     ldx #7                                                            ; 200e: a2 07       ..
 .loop_c2010
-    lda table,x                                                       ; 2010: bd 76 20    .v
+    lda table,x                                                       ; 2010: bd 9f 20    ..
     cmp key                                                           ; 2013: c5 72       .r
     beq c201a                                                         ; 2015: f0 03       ..
     dex                                                               ; 2017: ca          .
@@ -40,11 +43,11 @@ found   = &0073
     iny                                                               ; 2026: c8          .
     bne loop_c201c                                                    ; 2027: d0 f3       ..
 .c2029
-    ; Search 7 bytes from l2077 (last byte first) for a byte whose bits &aa are &28
+    ; Search 7 bytes from l20a0 (last byte first) for a byte whose bits &aa are &28
     ldy #0                                                            ; 2029: a0 00       ..
     ldx #7                                                            ; 202b: a2 07       ..
 .loop_c202d
-    lda table,x                                                       ; 202d: bd 76 20    .v
+    lda table,x                                                       ; 202d: bd 9f 20    ..
     and #&aa                                                          ; 2030: 29 aa       ).
     cmp #&28 ; '('                                                    ; 2032: c9 28       .(
     beq c203c                                                         ; 2034: f0 06       ..
@@ -56,7 +59,7 @@ found   = &0073
     ; Search the bytes from text for &41 or &42
     ldx #0                                                            ; 203c: a2 00       ..
 .loop_c203e
-    lda text,x                                                        ; 203e: bd 82 20    ..
+    lda text,x                                                        ; 203e: bd ab 20    ..
     cmp #&41 ; 'A'                                                    ; 2041: c9 41       .A
     beq c204d                                                         ; 2043: f0 08       ..
     cmp #&42 ; 'B'                                                    ; 2045: c9 42       .B
@@ -66,17 +69,17 @@ found   = &0073
 
 .c204d
     lda key                                                           ; 204d: a5 72       .r
-    ; Search the bytes from l207f down for A
+    ; Search the bytes from l20a8 down for A
     ldx #&0a                                                          ; 204f: a2 0a       ..
 .loop_c2051
     dex                                                               ; 2051: ca          .
-    cmp table,x                                                       ; 2052: dd 76 20    .v
+    cmp table,x                                                       ; 2052: dd 9f 20    ..
     bne loop_c2051                                                    ; 2055: d0 fa       ..
     ; Search 4 bytes from table for key
     ldy #0                                                            ; 2057: a0 00       ..
 .loop_c2059
     lda key                                                           ; 2059: a5 72       .r
-    cmp table,y                                                       ; 205b: d9 76 20    .v
+    cmp table,y                                                       ; 205b: d9 9f 20    ..
     beq c2065                                                         ; 205e: f0 05       ..
     iny                                                               ; 2060: c8          .
     cpy #4                                                            ; 2061: c0 04       ..
@@ -84,26 +87,54 @@ found   = &0073
 .c2065
     ldy #0                                                            ; 2065: a0 00       ..
 .loop_c2067
-    lda table,y                                                       ; 2067: b9 76 20    .v
+    lda table,y                                                       ; 2067: b9 9f 20    ..
     sta found                                                         ; 206a: 85 73       .s
     cmp key                                                           ; 206c: c5 72       .r
-    beq return_1                                                      ; 206e: f0 05       ..
+    beq c2075                                                         ; 206e: f0 05       ..
     iny                                                               ; 2070: c8          .
     cpy #4                                                            ; 2071: c0 04       ..
     bne loop_c2067                                                    ; 2073: d0 f2       ..
+.c2075
+    ; Search the bytes from (ptr)+1 for cr
+    ldy #0                                                            ; 2075: a0 00       ..
+    lda #cr                                                           ; 2077: a9 0d       ..
+.loop_c2079
+    iny                                                               ; 2079: c8          .
+    cmp (ptr),y                                                       ; 207a: d1 70       .p
+    bne loop_c2079                                                    ; 207c: d0 fb       ..
+    lda key                                                           ; 207e: a5 72       .r
+    ; Search 9 bytes from table for a byte of A or more
+    ldy #0                                                            ; 2080: a0 00       ..
+.loop_c2082
+    cmp table,y                                                       ; 2082: d9 9f 20    ..
+    bcc c208e                                                         ; 2085: 90 07       ..
+    beq c208e                                                         ; 2087: f0 05       ..
+    iny                                                               ; 2089: c8          .
+    cpy #9                                                            ; 208a: c0 09       ..
+    bcc loop_c2082                                                    ; 208c: 90 f4       ..
+.c208e
+    ; Search 9 bytes from table for a byte of &20 or less
+    ldy #0                                                            ; 208e: a0 00       ..
+.loop_c2090
+    lda table,y                                                       ; 2090: b9 9f 20    ..
+    cmp #&20 ; ' '                                                    ; 2093: c9 20       .
+    bcc return_1                                                      ; 2095: 90 07       ..
+    beq return_1                                                      ; 2097: f0 05       ..
+    iny                                                               ; 2099: c8          .
+    cpy #9                                                            ; 209a: c0 09       ..
+    bne loop_c2090                                                    ; 209c: d0 f2       ..
 .return_1
-    rts                                                               ; 2075: 60          `
+    rts                                                               ; 209e: 60          `
 
-; A table of 8 bytes, indexed by X (0 to 7) and Y (0 to 5), read at &2002, &2010, &205b and &2067
+; A table of 9 bytes, indexed by X (0 to 7) and Y (0 to 8), read at &2002, &2010, &205b and 3 other places
 .table
-l2077 = table+1
-    equb 1, 2, 3, 4, 5, 6, 7, 8                                       ; 2076: 01 02 03... ...
-    equb 9                                                            ; 207e: 09          .
-.l207f
-    equb &0a, &0b, &0c                                                ; 207f: 0a 0b 0c    ...
+l20a0 = table+1
+    equb 1, 2, 3, 4, 5, 6, 7, 8, 9                                    ; 209f: 01 02 03... ...
+.l20a8
+    equb &0a, &0b, &0c                                                ; 20a8: 0a 0b 0c    ...
 .text
-    equs "Hello, World"                                               ; 2082: 48 65 6c... Hel
-    equb 0                                                            ; 208e: 00          .
+    equs "Hello, World"                                               ; 20ab: 48 65 6c... Hel
+    equb 0                                                            ; 20b7: 00          .
 .pydis_end
 
 
@@ -116,8 +147,10 @@ save pydis_start, pydis_end
 ;     c203c
 ;     c204d
 ;     c2065
-;     l2077
-;     l207f
+;     c2075
+;     c208e
+;     l20a0
+;     l20a8
 ;     loop_c2002
 ;     loop_c2010
 ;     loop_c201c
@@ -126,15 +159,18 @@ save pydis_start, pydis_end
 ;     loop_c2051
 ;     loop_c2059
 ;     loop_c2067
+;     loop_c2079
+;     loop_c2082
+;     loop_c2090
 ;     return_1
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 143 bytes
-;     Code                     = 118 bytes (83%)
-;     Data                     = 25 bytes (17%)
+;     Total size (Code + Data) = 184 bytes
+;     Code                     = 159 bytes (86%)
+;     Data                     = 25 bytes (14%)
 ;
-;     Number of instructions   = 61
+;     Number of instructions   = 82
 ;     Number of data bytes     = 13 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 12 bytes

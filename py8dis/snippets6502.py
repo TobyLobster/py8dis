@@ -518,7 +518,9 @@ def comment_search_loop(p, reg):
     dex : bne loop' (counting with X, see _loop_registers()). What's
     searched for is A (or its value, if it's known entering the loop), 0
     (LDA), or the CMP's value; with BNE rather than BEQ, it's a byte other
-    than that. The comment goes before the loop's label.
+    than that. (A's value is written as the 'lda #' that set it writes it,
+    e.g. 'cr' if the control file names it.) The comment goes before the
+    loop's label.
 
     The bytes are worked out from the registers' first values (see
     _loop_range()), or, if the count's isn't known, in terms of it: e.g.
@@ -541,8 +543,10 @@ def comment_search_loop(p, reg):
     elif p.memory_binary[p.get_binary_address('loop')] in OPCODES_LDA:
         target = "0"
     else:
+        # (A's value if it's known, as the 'lda #' that set it writes it)
         a = state['a'].value
-        target = "A" if a is None else number(a)
+        a_operand = state['a'].get_previous_load_imm_operand()
+        target = "A" if a is None else (classification.get_constant8(BinaryAddr(a_operand)) if a_operand is not None else number(a))
     if p.get_memory('found_branch') != OPCODE_BEQ:
         target = "a non-zero byte" if target == "0" else "a byte other than " + target
 

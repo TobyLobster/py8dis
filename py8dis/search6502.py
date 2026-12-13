@@ -162,6 +162,13 @@ class Search6502:
         byte_tests = [test for test in tests if test[0] == "byte"]
         if not byte_tests or len(byte_tests) > 2 or len(tests) != len(byte_tests):
             return None
+        # (A coming in, if a test compares it with each byte, by its value
+        # if that's known, as the 'lda #' that set it writes it)
+        self._a_coming_in = "A"
+        a_state = state["a"]
+        if a_state.value is not None:
+            operand = a_state.get_previous_load_imm_operand()
+            self._a_coming_in = classification.get_constant8(BinaryAddr(operand)) if operand is not None else _number(a_state.value)
         texts = [self._looked_for(test) for test in byte_tests]
         if any(text is None for text in texts):
             return None
@@ -173,8 +180,10 @@ class Search6502:
         elif constant[1] and not constant[0]:
             target, upto = texts[0], self._end_text(byte_tests[1], texts[1])
         elif byte_tests[0][3] and byte_tests[1][3]:
-            # (Two values, each that it looks for)
-            target, upto = utils.LazyString("%s or %s", texts[0], texts[1]), None
+            # (Two values, each that it looks for: or one, and those more or
+            # less than it, e.g. 'bcc found : beq found' after 'cmp table,y'
+            # is 'a byte of A or more', not 'a byte more than A or A')
+            target, upto = self._or_equal(byte_tests) or utils.LazyString("%s or %s", texts[0], texts[1]), None
         else:
             target, upto = texts[1], self._end_text(byte_tests[0], texts[0])
 
@@ -190,10 +199,11 @@ class Search6502:
                 last_first = False
         else:
             where = utils.LazyString("%s %s from %s", len(indexes), "byte" if len(indexes) == 1 else "bytes", at)
+        # (Not for one byte: 'Search 1 byte from table for A')
         extras = []
-        if stride > 1:
+        if stride > 1 and len(indexes) > 1:
             extras.append("every {0} byte".format(_ordinal(stride)))
-        if last_first:
+        if last_first and len(indexes) > 1:
             extras.append("last byte first")
         extras = " ({0})".format(", ".join(extras)) if extras else ""
         text = utils.LazyString("Search %s%s for %s%s", where, extras, target,
@@ -315,7 +325,8 @@ class Search6502:
 
     def _looked_for(self, test):
         """What a test of the byte read takes the loop out on, as a comment
-        says it: '0', '$0d', 'key', 'A', 'a byte other than $20', 'a byte
+        says it: '0', '$0d', 'key', 'A' (or what it holds coming in, if
+        that's known: see _search_text()), 'a byte other than $20', 'a byte
         with bit 7 set', 'a byte with bits $c0 clear', or None."""
         _, condition, _, _, how = test
         if how[0] == "value":
@@ -340,7 +351,7 @@ class Search6502:
         if how[0] == "against":
             a = how[1]
             if a[0] == "in":
-                name = "A"
+                name = self._a_coming_in
             elif a[0] == "imm":
                 name = classification.get_constant8(BinaryAddr(a[1] + 1))
             else:
@@ -349,6 +360,21 @@ class Search6502:
             return {"equal": name, "not equal": utils.LazyString("a byte other than %s", name),
                     "less": utils.LazyString("a byte more than %s", name),
                     "not less": utils.LazyString("a byte of %s or less", name)}.get(condition)
+        return None
+
+    def _or_equal(self, byte_tests):
+        """What two tests of the byte read take the loop out on together, if
+        they're one compare taken two ways, less and equal: 'a byte of A or
+        more' (A compared with each byte), 'a byte of $20 or less' (each
+        byte compared with a value); otherwise None."""
+        how = byte_tests[0][4]
+        if how != byte_tests[1][4] or {test[1] for test in byte_tests} != {"less", "equal"}:
+            return None
+        equal = self._looked_for(byte_tests[0] if byte_tests[0][1] == "equal" else byte_tests[1])
+        if how[0] == "against":
+            return utils.LazyString("a byte of %s or more", equal)
+        if how[0] == "compare" and how[2] is None:
+            return utils.LazyString("a byte of %s or less", equal)
         return None
 
     def _end_text(self, test, text):

@@ -11144,7 +11144,7 @@ l8909 = l8826+227
     lda #&0d                                                          ; bb50: a9 0d       ..
     cmp (l003b)                                                       ; bb52: d2 3b       .;
     beq return_34                                                     ; bb54: f0 c4       ..
-    ; Search the bytes from (l003b)+1 for A
+    ; Search the bytes from (l003b)+1 for &0d
 ; &bb56 referenced 1 time by &bb59
 .loop_cbb56
     iny                                                               ; bb56: c8          .

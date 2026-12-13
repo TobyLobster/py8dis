@@ -255,6 +255,18 @@ loop20
     inx
     bne loop20
 found20
+
+    ; 21. What's looked for is a value A is known to hold, which the
+    ; control file names: 'Search 6 bytes from table2 for space'
+    lda #' '
+    ldx #0
+loop21
+    cmp table2,x
+    beq found21
+    inx
+    cpx #6
+    bne loop21
+found21
     rts
 
 key_table

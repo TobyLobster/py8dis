@@ -1,5 +1,8 @@
     cpu 1
 
+; Constants
+space   = 32
+
 ; Memory locations
 
 ; Zero page (&0000-&00ff)
@@ -43,7 +46,7 @@ lffff   = &ffff
     ; Search 16 bytes from key_table for A
 ; &2004 referenced 1 time by &200c
 .loop_c2004
-    cmp key_table,x                                                   ; 2004: dd 1f 21    ..!
+    cmp key_table,x                                                   ; 2004: dd 2d 21    .-!
     beq c200e                                                         ; 2007: f0 05       ..
     inx                                                               ; 2009: e8          .
     cpx #&10                                                          ; 200a: e0 10       ..
@@ -55,7 +58,7 @@ lffff   = &ffff
     ; Search 6 bytes from table2 for A
 ; &2012 referenced 1 time by &2018
 .loop_c2012
-    cmp table2,x                                                      ; 2012: dd 2f 21    ./!
+    cmp table2,x                                                      ; 2012: dd 3d 21    .=!
     beq c201a                                                         ; 2015: f0 03       ..
     dex                                                               ; 2017: ca          .
     bpl loop_c2012                                                    ; 2018: 10 f8       ..
@@ -103,7 +106,7 @@ lffff   = &ffff
     ; Search from table6+X to table6 + 7 for A
 ; &2049 referenced 1 time by &2051
 .loop_c2049
-    cmp table6,x                                                      ; 2049: dd 35 21    .5!
+    cmp table6,x                                                      ; 2049: dd 43 21    .C!
     beq c2053                                                         ; 204c: f0 05       ..
     inx                                                               ; 204e: e8          .
     cpx #8                                                            ; 204f: e0 08       ..
@@ -114,7 +117,7 @@ lffff   = &ffff
     ; Search X bytes from table7 + 1 for 0
 ; &2055 referenced 1 time by &205b
 .loop_c2055
-    lda table7,x                                                      ; 2055: bd 3d 21    .=!
+    lda table7,x                                                      ; 2055: bd 4b 21    .K!
     beq c205d                                                         ; 2058: f0 03       ..
     dex                                                               ; 205a: ca          .
     bne loop_c2055                                                    ; 205b: d0 f8       ..
@@ -170,7 +173,7 @@ l2088 = loop_c2086+2
     ldx #2                                                            ; 2096: a2 02       ..
 ; &2098 referenced 2 times by &2094, &20a0
 .c2098
-    cmp table2,x                                                      ; 2098: dd 2f 21    ./!
+    cmp table2,x                                                      ; 2098: dd 3d 21    .=!
     beq c20a2                                                         ; 209b: f0 05       ..
     inx                                                               ; 209d: e8          .
     cpx #6                                                            ; 209e: e0 06       ..
@@ -181,8 +184,8 @@ l2088 = loop_c2086+2
     ; Compare 4 bytes from table6 with key_table
 ; &20a4 referenced 1 time by &20af
 .loop_c20a4
-    lda table6,x                                                      ; 20a4: bd 35 21    .5!
-    cmp key_table,x                                                   ; 20a7: dd 1f 21    ..!
+    lda table6,x                                                      ; 20a4: bd 43 21    .C!
+    cmp key_table,x                                                   ; 20a7: dd 2d 21    .-!
     bne c20b1                                                         ; 20aa: d0 05       ..
     inx                                                               ; 20ac: e8          .
     cpx #4                                                            ; 20ad: e0 04       ..
@@ -223,7 +226,7 @@ l2088 = loop_c2086+2
     ; Search 4 bytes from table2 + 2 for A
 ; &20d9 referenced 1 time by &20e0
 .loop_c20d9
-    cmp table2,y                                                      ; 20d9: d9 2f 21    ./!
+    cmp table2,y                                                      ; 20d9: d9 3d 21    .=!
     beq c20e2                                                         ; 20dc: f0 04       ..
     iny                                                               ; 20de: c8          .
     dex                                                               ; 20df: ca          .
@@ -235,7 +238,7 @@ l2088 = loop_c2086+2
     ; Search 3 bytes from table6 + 3 for 0
 ; &20e6 referenced 1 time by &20ed
 .loop_c20e6
-    lda table6,y                                                      ; 20e6: b9 35 21    .5!
+    lda table6,y                                                      ; 20e6: b9 43 21    .C!
     beq c20ef                                                         ; 20e9: f0 04       ..
     dey                                                               ; 20eb: 88          .
     dex                                                               ; 20ec: ca          .
@@ -247,8 +250,8 @@ l2088 = loop_c2086+2
     ; Compare 4 bytes from table6+Y-3 with key_table
 ; &20f3 referenced 1 time by &20fd
 .loop_c20f3
-    lda table6,y                                                      ; 20f3: b9 35 21    .5!
-    cmp key_table,x                                                   ; 20f6: dd 1f 21    ..!
+    lda table6,y                                                      ; 20f3: b9 43 21    .C!
+    cmp key_table,x                                                   ; 20f6: dd 2d 21    .-!
     bne c20ff                                                         ; 20f9: d0 04       ..
     dey                                                               ; 20fb: 88          .
     dex                                                               ; 20fc: ca          .
@@ -260,8 +263,8 @@ l2088 = loop_c2086+2
     ; Compare 4 bytes from table6 + 2 with key_table, in reverse
 ; &2103 referenced 1 time by &210d
 .loop_c2103
-    lda table6,y                                                      ; 2103: b9 35 21    .5!
-    eor key_table,x                                                   ; 2106: 5d 1f 21    ].!
+    lda table6,y                                                      ; 2103: b9 43 21    .C!
+    eor key_table,x                                                   ; 2106: 5d 2d 21    ]-!
     bne c210f                                                         ; 2109: d0 04       ..
     iny                                                               ; 210b: c8          .
     dex                                                               ; 210c: ca          .
@@ -274,42 +277,53 @@ l2088 = loop_c2086+2
 ; &2113 referenced 1 time by &211c
 .loop_c2113
     lda (l0082),y                                                     ; 2113: b1 82       ..
-    cmp table2,x                                                      ; 2115: dd 2f 21    ./!
-    bne return_1                                                      ; 2118: d0 04       ..
+    cmp table2,x                                                      ; 2115: dd 3d 21    .=!
+    bne c211e                                                         ; 2118: d0 04       ..
     iny                                                               ; 211a: c8          .
     inx                                                               ; 211b: e8          .
     bne loop_c2113                                                    ; 211c: d0 f5       ..
 ; &211e referenced 1 time by &2118
+.c211e
+    lda #space                                                        ; 211e: a9 20       .
+    ldx #0                                                            ; 2120: a2 00       ..
+    ; Search 6 bytes from table2 for space
+; &2122 referenced 1 time by &212a
+.loop_c2122
+    cmp table2,x                                                      ; 2122: dd 3d 21    .=!
+    beq return_1                                                      ; 2125: f0 05       ..
+    inx                                                               ; 2127: e8          .
+    cpx #6                                                            ; 2128: e0 06       ..
+    bne loop_c2122                                                    ; 212a: d0 f6       ..
+; &212c referenced 1 time by &2125
 .return_1
-    rts                                                               ; 211e: 60          `
+    rts                                                               ; 212c: 60          `
 
 ; A table of 16 bytes, indexed by X (0 to 15), read at &2004, &20a7, &20f6 and &2106
-; &211f referenced 4 times by &2004, &20a7, &20f6, &2106
+; &212d referenced 4 times by &2004, &20a7, &20f6, &2106
 .key_table
-    equb 1, 2, 3, 4, 5, 6, 7, 8, 9, &0a, &0b, &0c, &0d, &0e, &0f, &10 ; 211f: 01 02 03... ...
-; A table of 6 bytes, indexed by X (0 to 5), read at &2012 and &2098
-; &212f referenced 4 times by &2012, &2098, &20d9, &2115
+    equb 1, 2, 3, 4, 5, 6, 7, 8, 9, &0a, &0b, &0c, &0d, &0e, &0f, &10 ; 212d: 01 02 03... ...
+; A table of 6 bytes, indexed by X (0 to 5), read at &2012, &2098 and &2122
+; &213d referenced 5 times by &2012, &2098, &20d9, &2115, &2122
 .table2
-    equb &20, &21, &22, &23, &24, &25                                 ; 212f: 20 21 22...  !"
+    equb &20, &21, &22, &23, &24, &25                                 ; 213d: 20 21 22...  !"
 ; A table of 4 bytes, indexed by X (0 to 3), read at &20a4
-; &2135 referenced 5 times by &2049, &20a4, &20e6, &20f3, &2103
+; &2143 referenced 5 times by &2049, &20a4, &20e6, &20f3, &2103
 .table6
-    equb &30, &31, &32, &33                                           ; 2135: 30 31 32... 012
-    equs "4567"                                                       ; 2139: 34 35 36... 456
-; &213d referenced 1 time by &2055
+    equb &30, &31, &32, &33                                           ; 2143: 30 31 32... 012
+    equs "4567"                                                       ; 2147: 34 35 36... 456
+; &214b referenced 1 time by &2055
 .table7
-    equb 0                                                            ; 213d: 00          .
-    equs "ABCD"                                                       ; 213e: 41 42 43... ABC
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2142: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2156: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 216a: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 217e: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2192: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21a6: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21ba: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21ce: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21e2: 00 00 00... ...
-    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                                 ; 21f6: 00 00 00... ...
+    equb 0                                                            ; 214b: 00          .
+    equs "ABCD"                                                       ; 214c: 41 42 43... ABC
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2150: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2164: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 2178: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 218c: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21a0: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21b4: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21c8: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0   ; 21dc: 00 00 00... ...
+    equb 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0               ; 21f0: 00 00 00... ...
 ; &2200 referenced 1 time by &201c
 .string3
     equs "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU" ; 2200: 55 55 55... UUU
@@ -348,9 +362,9 @@ l2088 = loop_c2086+2
 save pydis_start, pydis_end
 
 ; Label references by decreasing frequency:
+;     table2:       5
 ;     table6:       5
 ;     key_table:    4
-;     table2:       4
 ;     l0082:        3
 ;     buffer4:      2
 ;     c2098:        2
@@ -371,6 +385,7 @@ save pydis_start, pydis_end
 ;     c20ef:        1
 ;     c20ff:        1
 ;     c210f:        1
+;     c211e:        1
 ;     l0060:        1
 ;     l0061:        1
 ;     l0070:        1
@@ -417,6 +432,7 @@ save pydis_start, pydis_end
 ;     loop_c20f3:   1
 ;     loop_c2103:   1
 ;     loop_c2113:   1
+;     loop_c2122:   1
 ;     return_1:     1
 ;     string3:      1
 ;     table7:       1
@@ -440,6 +456,7 @@ save pydis_start, pydis_end
 ;     c20ef
 ;     c20ff
 ;     c210f
+;     c211e
 ;     l0060
 ;     l0061
 ;     l0070
@@ -489,16 +506,17 @@ save pydis_start, pydis_end
 ;     loop_c20f3
 ;     loop_c2103
 ;     loop_c2113
+;     loop_c2122
 ;     return_1
 
 ; Stats:
 ;
 ;     Total size (Code + Data) = 1088 bytes
-;     Code                     = 287 bytes (26%)
-;     Data                     = 801 bytes (74%)
+;     Code                     = 301 bytes (28%)
+;     Data                     = 787 bytes (72%)
 ;
-;     Number of instructions   = 146
-;     Number of data bytes     = 266 bytes
+;     Number of instructions   = 153
+;     Number of data bytes     = 252 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 535 bytes
 ;     Number of strings        = 5

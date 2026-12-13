@@ -2,8 +2,10 @@
 ; search6502.py comments where the snippets' search loop doesn't: a compare
 ; with a byte of memory, two index registers, a mask, every 3rd byte, a byte
 ; that ends what's searched, two values, a branch back that's the test, and
-; what's looked for loaded each time round. One that stores rightly isn't
-; commented. Assemble with:
+; what's looked for loaded each time round, and what's in A coming in, by
+; the value it's known to hold, and leaving on one compare two ways (less,
+; or equal). One that stores rightly isn't commented.
+; Assemble with:
 ;
 ;   acme -o ../orig/searches.orig searches.asm
 ;
@@ -105,6 +107,38 @@ loop8
     cpy #4
     bne loop8
 found8
+    ; 9. What's looked for is in A coming in, and known: 'Search the bytes
+    ; from (ptr)+1 for cr' (the control file names the constant)
+    ldy #0
+    lda #13
+loop9
+    iny
+    cmp (ptr),y
+    bne loop9
+    ; 10. Out on one compare two ways (BCC and BEQ): 'Search 9 bytes from
+    ; table for a byte of A or more'
+    lda key
+    ldy #0
+loop10
+    cmp table,y
+    bcc found10
+    beq found10
+    iny
+    cpy #9
+    bcc loop10
+found10
+    ; 11. The same, with each byte compared with a value: 'Search 9 bytes
+    ; from table for a byte of $20 or less'
+    ldy #0
+loop11
+    lda table,y
+    cmp #$20
+    bcc found11
+    beq found11
+    iny
+    cpy #9
+    bne loop11
+found11
     rts
 
 table
