@@ -5821,6 +5821,7 @@ c9fe6
     ldx #$3d ; '='                                                    ; 9fe8: a2 3d       .=
     jsr sub_cbe06                                                     ; 9fea: 20 06 be     ..
     jsr sub_cbd26                                                     ; 9fed: 20 26 bd     &.
+    ; Set X:Y to l002a (16 bits) * l003d (16 bits)
     ldy #0                                                            ; 9ff0: a0 00       ..
     ldx #0                                                            ; 9ff2: a2 00       ..
 ; $9ff4 referenced 1 time by $a01b

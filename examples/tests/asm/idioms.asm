@@ -1,6 +1,8 @@
 ; Small idioms (December 2026), for idioms (see its control file): hex
 ; digits, negating A, copying or setting whole pages of memory, and
 ; absolute values and differences, which py8dis comments with what they do.
+; Whole pages are copied through pointers, or through absolute operands
+; whose high bytes the loop changes.
 ; Assemble with: acme -o ../orig/idioms.orig idioms.asm
 
 src = $70                           ; two bytes
@@ -18,7 +20,8 @@ start
     !word not_hex, negate, nine_minus, count_minus, known_carry
     !word conditional, sixteen_bits, copy_pages, clear_pages, set_pages
     !word inner_to_outer, y_not_known, absolute, absolute_less, difference
-    !word difference_less, not_difference
+    !word difference_less, not_difference, down_pages, modified_pages
+    !word modified_up_to, modified_set, modified_fill, modified_from_a
 
 ; 1. Convert A (0 to 15) to a hex digit ('0' to '9', 'A' to 'F')
 hex_digit
@@ -245,4 +248,101 @@ not_difference
     eor #$ff
     ldy #0
 +
+    rts
+
+; 23. Copy X pages, Y going down (0, then 255 down to 1)
+down_pages
+    ldy #0
+-
+    lda (src),y
+    sta (dst),y
+    dey
+    bne -
+    inc src+1
+    inc dst+1
+    dex
+    bne -
+    rts
+
+; 24. Copy 2 pages of memory from $3000 to $0400 (operands the loop changes)
+modified_pages
+    ldy #0
+    ldx #2
+modified_pages_load
+    lda $3000,y
+modified_pages_store
+    sta $0400,y
+    iny
+    bne modified_pages_load
+    inc modified_pages_load + 2
+    inc modified_pages_store + 2
+    dex
+    bne modified_pages_load
+    rts
+
+; 25. Copy 33 pages of memory from $3100 to $5800 (up to $7900), the
+; operands set just before
+modified_up_to
+    lda #$31
+    sta modified_up_to_load + 2
+    lda #$58
+    sta modified_up_to_store + 2
+    ldx #0
+modified_up_to_load
+    lda $3100,x
+modified_up_to_store
+    sta $5800,x
+    inx
+    bne modified_up_to_load
+    inc modified_up_to_load + 2
+    inc modified_up_to_store + 2
+    lda modified_up_to_store + 2
+    cmp #$79
+    bcc modified_up_to_load
+    rts
+
+; 26. Copy 98 pages of memory from $1e00 to $0e00 (until the source's high
+; byte passes $7f)
+modified_set
+    ldx #0
+modified_set_load
+    lda $1e00,x
+modified_set_store
+    sta $0e00,x
+    inx
+    bne modified_set_load
+    inc modified_set_store + 2
+    inc modified_set_load + 2
+    bpl modified_set_load
+    rts
+
+; 27. Clear Y+1 pages of memory at $5800
+modified_fill
+    ldx #0
+    txa
+modified_fill_store
+    sta $5800,x
+    inx
+    bne modified_fill_store
+    inc modified_fill_store + 2
+    dey
+    bpl modified_fill_store
+    rts
+
+; 28. Not commented: the destination's high byte is set from A, which isn't
+; known
+modified_from_a
+    sta modified_from_a_store + 2
+    ldy #0
+    ldx #1
+modified_from_a_load
+    lda $0500,y
+modified_from_a_store
+    sta $ff00,y
+    iny
+    bne modified_from_a_load
+    inc modified_from_a_load + 2
+    inc modified_from_a_store + 2
+    dex
+    bpl modified_from_a_load
     rts

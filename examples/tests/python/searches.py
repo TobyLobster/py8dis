@@ -7,13 +7,13 @@ mask), 'Search the bytes from (ptr)+2 (every 3rd byte) for key, up to a 0',
 from l20a8 down for A' (the branch back is the test), 'Search the bytes
 from (ptr)+1 for cr' (A known coming in, named by the constant), and
 'Search 9 bytes from table for a byte of A or more' (BCC and BEQ after one
-compare; and with a value, 'a byte of $20 or less'). One that stores
+compare; and with memory, 'a byte of key or less'). One that stores
 rightly isn't commented. Disassembled with acorn.bbc()."""
 
 from commands import *
 import acorn
 
-load(0x2000, "orig/searches.orig", "6502", "bd2304d5fbee01901ba71cb8da2cf4d2")
+load(0x2000, "orig/searches.orig", "6502", "1f52100a601670fc824b7f48c0d6bb79")
 acorn.bbc()
 entry(0x2000, "start")
 label(0x0070, "ptr")

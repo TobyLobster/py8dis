@@ -13,7 +13,8 @@ A delay loop's instructions are only:
 - DEX, DEY, INX or INY, or DEC or INC of a byte of memory, each followed at
   once by a branch back (BNE, BEQ, BPL or BMI) that tests it, so that each
   counts a loop (rather than changing a register for something else, as
-  'dey : dex : bpl loop' takes X+1 from Y);
+  'dey : dex : bpl loop' takes X+1 from Y); or a register's count, then
+  CPX or CPY with a value, then the branch ('dex : cpx #0 : bne loop');
 - LDX or LDY, setting an inner loop's count;
 - the branches back, each to an instruction in the loop.
 The code only comes into it by running on into its first instruction from
@@ -37,7 +38,9 @@ of a zero page byte, and for each branch 2 if it isn't taken, 3 if it is, or
 
 It also comments polling loops (see comment_polling_loops()), which wait for
 a byte of memory to change, e.g. 'Wait until bit 6 of status is set' before
-'loop: bit status : bvc loop' (see waits.py).
+'loop: bit status : bvc loop' (see waits.py), or compare two bytes: 'Wait
+until timer is limit or more' ('lda timer : cmp limit : bcc loop'), 'Wait
+until count (16 bits) is 0' ('lda count : ora count+1 : bne loop').
 """
 
 import classification
@@ -59,6 +62,9 @@ from memorymanager import BinaryAddr, RuntimeAddr
 _COUNTS = {"dex": ("x", -1), "dey": ("y", -1), "inx": ("x", 1), "iny": ("y", 1)}
 _MEMORY_COUNTS = {"dec": -1, "inc": 1}
 _LOADS = {"ldx": "x", "ldy": "y"}
+# The compares (immediate) a delay loop can make, and the counts each can
+# come after
+_COMPARES = {"cpx": ("dex", "inx"), "cpy": ("dey", "iny")}
 _BRANCHES = {"bne": ("z", False), "beq": ("z", True), "bpl": ("n", False), "bmi": ("n", True)}
 # The stores that can set a byte that a loop counts, and what they store
 _STORES = {"sta": "a", "stx": "x", "sty": "y"}
@@ -145,14 +151,20 @@ class Delays6502:
                 target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
                 if target is None or target not in inside or target > binary_addr:
                     return False
-                # (It tests what the instruction before it counted)
-                if i == 0 or instructions[i - 1][1].mnemonic.lower() not in set(_COUNTS) | set(_MEMORY_COUNTS):
+                # (It tests what the instruction before it counted, or a
+                # compare of it)
+                if i == 0 or instructions[i - 1][1].mnemonic.lower() not in set(_COUNTS) | set(_MEMORY_COUNTS) | set(_COMPARES):
                     return False
             elif mnemonic in _COUNTS or mnemonic in _MEMORY_COUNTS:
                 if mnemonic in _MEMORY_COUNTS and c.operand_length == 0:
                     # (DEC A or INC A, on the 65C02)
                     return False
-                if i + 1 == len(instructions) or instructions[i + 1][1].mnemonic.lower() not in _BRANCHES:
+                if i + 1 == len(instructions) or instructions[i + 1][1].mnemonic.lower() not in set(_BRANCHES) | set(_COMPARES):
+                    return False
+            elif mnemonic in _COMPARES:
+                # ('cpx #n' just after counting X, before a branch)
+                if (not _immediate(c) or i == 0 or instructions[i - 1][1].mnemonic.lower() not in _COMPARES[mnemonic]
+                        or i + 1 == len(instructions) or instructions[i + 1][1].mnemonic.lower() not in _BRANCHES):
                     return False
             elif mnemonic in _LOADS:
                 # (Immediate, zero page or absolute: not indexed)
@@ -371,7 +383,13 @@ class Delays6502:
                     i += 1
                 continue
             cycles += _cycles(c)
-            if mnemonic in _COUNTS:
+            if mnemonic in _COMPARES:
+                register = mnemonic[2]
+                if values.get(register) is None:
+                    raise _NotKnown()
+                difference = (values[register] - memory_binary[binary_addr + 1]) & 0xff
+                flags = {"z": difference == 0, "n": difference >= 0x80}
+            elif mnemonic in _COUNTS:
                 register, step = _COUNTS[mnemonic]
                 if values.get(register) is None:
                     raise _NotKnown()
@@ -479,6 +497,9 @@ class Delays6502:
                 return None
         body = instructions[:-1]
         branch = instructions[-1][1].mnemonic.lower()
+        two = self._two_byte_poll(body, branch)
+        if two is not None:
+            return two
         memory = None
         for binary_addr, c in body:
             mnemonic = c.mnemonic.lower()
@@ -532,6 +553,51 @@ class Delays6502:
                     return utils.LazyString("Wait until %s changes", name)
             return utils.LazyString("Wait until %s isn't %s", name, register.upper())
         return None
+
+    def _two_byte_poll(self, body, branch):
+        """The comment for a polling loop that compares two bytes of memory,
+        or ORs them ('lda a : cmp b' or 'lda a : ora b', then the branch
+        back), or None if it isn't one: e.g. 'Wait until l4fe4 is l4fe5 or
+        more' ('lda l4fe4 : cmp l4fe5 : bcc loop'), 'Wait until l0070 (16
+        bits) is 0' ('lda l0070 : ora l0071 : bne loop'), or 'Wait until
+        timer and limit differ'. The second can be indexed by X or Y (which
+        the loop doesn't change)."""
+        if len(body) != 2 or body[0][1].mnemonic.lower() != "lda" or body[1][1].mnemonic.lower() not in ("cmp", "ora"):
+            return None
+        (first_addr, first), (second_addr, second) = body
+        if _immediate(first) or _immediate(second) or not self._plain_operand(first) or first.operand_length not in (1, 2):
+            return None
+        template = second.instruction_template.upper()
+        if second.operand_length not in (1, 2) or "(" in template:
+            return None
+        first_name = self._poll_operand(first_addr, first)
+        second_name = self._poll_operand(second_addr, second)
+        if second.mnemonic.lower() == "ora":
+            if branch not in ("beq", "bne") or not self._plain_operand(second):
+                return None
+            low, high = _operand_address(first_addr, first), _operand_address(second_addr, second)
+            if high == low + 1:
+                both = utils.LazyString("%s (16 bits)", first_name)
+                return utils.LazyString("Wait until %s is 0" if branch == "bne" else "Wait until %s isn't 0", both)
+            return utils.LazyString("Wait until %s and %s are 0" if branch == "bne" else "Wait until %s or %s isn't 0",
+                                    first_name, second_name)
+        text = {"bcc": "Wait until %s is %s or more", "bcs": "Wait until %s is less than %s",
+                "beq": "Wait until %s isn't %s", "bne": "Wait until %s is %s"}.get(branch)
+        if text is None:
+            return None
+        return utils.LazyString(text, first_name, second_name)
+
+    def _poll_operand(self, binary_addr, c):
+        """A zero page or absolute operand (perhaps indexed by X or Y) as a
+        comment shows it: by its label, e.g. 'timer' or 'limits,X'."""
+        address = _operand_address(binary_addr, c)
+        name = disassembly.get_label(RuntimeAddr(address), BinaryAddr(binary_addr),
+                                     binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+        template = c.instruction_template.upper()
+        for index in (",X", ",Y"):
+            if template.endswith(index):
+                return utils.LazyString("%s" + index, name)
+        return name
 
     def _poll_once(self, body, branch, starting, value):
         """Whether a polling loop goes round again (True or False) when the

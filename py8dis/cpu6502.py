@@ -5125,8 +5125,10 @@ class Cpu6502(arith6502.Arith6502, delays6502.Delays6502, idioms6502.Idioms6502,
         # (see combineloops6502.py)
         self.comment_copy_loops()
 
-        # And loops that search that the snippets didn't (see search6502.py)
+        # And loops that search that the snippets didn't, and ones that
+        # compare two numbers of several bytes (see search6502.py)
         self.comment_search_loops()
+        self.comment_compare_loops()
 
     def find_entry_points_from_effects(self):
         """Find the matches of the effect patterns (see effectpattern.py),

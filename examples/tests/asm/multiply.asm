@@ -20,7 +20,7 @@ values_high = $2510                 ; and one of high bytes
 start
     !word times_ten, in_memory, times_seven, widening, table_entry
     !word sixteen_bits, decremented, added, power_of_two, not_linear
-    !word digit, split_table
+    !word digit, split_table, long_run
 
 ; 1. Multiply A by 10
 times_ten
@@ -163,4 +163,30 @@ split_table
     tax
     lda hi
     adc values_high,y
+    rts
+
+; 13. A run longer than the follower first looks (16 instructions): 'Set
+; ptr to A * 8 + table+1,Y:table,Y + $3200 (16 bits)' at the first ASL, and
+; 'Set A:n to n * 8 (16 bits)' at the 'lda #0' (not 'n * 4' at the first
+; ASL, where the 16 instructions end part way through the shifts)
+long_run
+    asl
+    asl
+    asl
+    clc
+    ldy u
+    adc table,y
+    sta ptr
+    lda table+1,y
+    adc #$32
+    sta ptr+1
+    lda #0
+    asl n
+    rol
+    asl n
+    rol
+    asl n
+    rol
+    tax
+    lda (ptr),y
     rts

@@ -38,8 +38,8 @@ Prints6502.print_loops_commented):
   its first instruction) that calls one or more subroutines and does nothing
   else but load registers and save them on the stack (and get them back),
   then counts: DEX, DEY, INX, INY, or DEC or INC of a byte of memory (zero
-  page or absolute), perhaps then CPX or CPY with an immediate value, then a
-  branch back to its start. The counter must still be what it was when it
+  page or absolute), perhaps then CPX or CPY with an immediate value (or for
+  memory, 'lda count : cmp #n'), then a branch back to its start. The counter must still be what it was when it
   gets to the count: a register the subroutines leave alone (see
   Cpu6502.subroutine_summaries(), and for those outside the binary, what
   their subroutine() declares they preserve), or that the loop saves on the
@@ -48,9 +48,19 @@ Prints6502.print_loops_commented):
   known of the counter coming in ('Call sub 8 times', '3 to 5 times'), or
   for a counter that isn't known, said by it, if it's one of a few forms
   ('X times (0 for 256)', 'X+1 times', '10-X times', 'N times, N being
-  count (0 for 256)'). If a subroutine reads the register that counts, the
-  values it's called with are said too ('with X from 8 down to 1', 'with X
-  counting down to 0').
+  count (0 for 256)'). If a subroutine reads the register that counts (or
+  the byte, in zero page), the values it's called with are said too ('with
+  X from 8 down to 1', 'with X counting down to 0', 'with count from 1 up to
+  4'), and so is A if it's the same each time, from a table, or stepped by
+  a value each time round ('lda #&9f : loop jsr sound : clc : adc #&20 :
+  dex : bne loop', 'with A = &9f, &bf and &df').
+- The same, but the body adds a value to A ('clc : adc m', or 'sec : sbc
+  m'): 'Add lo to A Y times (0 for 256)'. And a loop that divides A by
+  subtracting, counting how many times it can ('loop: cmp #10 : bcc out :
+  iny : sbc #10 : bcs loop', 'Divide A by 10, adding the quotient to Y and
+  leaving the remainder in A'; or 'loop: sec : sbc d : bcc out : inc q :
+  jmp loop', '..., adding the quotient to q (A is left as the remainder
+  less d)').
 - The same, but the body shifts a number: an ASL or LSR, then ROLs or RORs
   the same way (each on A or a byte of memory, zero page or absolute, not
   indexed), so the carry runs from each byte to the next: 'Shift A right 4
@@ -99,6 +109,11 @@ MIN_PUSHES = 2
 
 # The most values a counter coming in can have for the counts to be said
 MAX_COUNTER_VALUES = 8
+
+# The most values of A, stepped each time round a loop that calls a
+# subroutine, that are listed ('with A = &9f, &bf and &df'); for more, the
+# first and the step
+MAX_STEPPED_VALUES = 4
 
 # The instructions a loop that calls subroutines may have besides them and
 # its count: loads, transfers, pushes and pulls, and flag changes
@@ -152,6 +167,8 @@ class CountLoops6502:
                 continue
             self._set_up_reads = set()
             text = self._count_loop_text(start, instructions)
+            if text is None:
+                text = self._division_loop_text(start, instructions)
             if text is not None:
                 # (So that a machine's snippet doesn't say it prints too,
                 # e.g. acornhelpers.py's 'print message')
@@ -177,6 +194,8 @@ class CountLoops6502:
             return None
         if any(c.mnemonic.lower() == "jsr" for _, c in body):
             return self._call_loop_text(start, instructions, body, counter, n)
+        if [c.mnemonic.lower() for _, c in body] in (["clc", "adc"], ["sec", "sbc"]):
+            return self._add_loop_text(start, instructions, body, counter, n)
         return self._shift_loop_text(start, instructions, body, counter, n)
 
     def _count(self, instructions):
@@ -207,6 +226,15 @@ class CountLoops6502:
             if byte is None:
                 return None
             return byte, n
+        # ('inc count : lda count : cmp #n', then the branch)
+        if (len(instructions) >= 4 and mnemonic == "cmp" and _mode(c) == "imm" and compare is None
+                and instructions[-3][1].mnemonic.lower() == "lda" and _mode(instructions[-3][1]) == "plain"
+                and instructions[-4][1].mnemonic.lower() in ("inc", "dec") and _mode(instructions[-4][1]) == "plain"
+                and _operand_of(*instructions[-3]) == _operand_of(*instructions[-4])):
+            byte = self._byte(*instructions[-4])
+            if byte is None:
+                return None
+            return byte, 4
         return None
 
     def _counts(self, instructions, n):
@@ -226,8 +254,8 @@ class CountLoops6502:
         update = tail[0][1].mnemonic.lower()
         step = 1 if update in ("inx", "iny", "inc") else -1
         compare = None
-        if n == 3:
-            compare = session.current().memory.binary[tail[1][0] + 1]
+        if n in (3, 4):
+            compare = session.current().memory.binary[tail[-2][0] + 1]
         branch = _TAKEN[tail[-1][1].mnemonic.lower()]
         result = []
         for value in range(256):
@@ -303,7 +331,7 @@ class CountLoops6502:
             return utils.LazyString("%s+1 %s%s", name, unit, being)
         if counts[0] == 256 and all(counts[v] == 256 - v for v in range(1, 256)):
             return utils.LazyString("256-%s %s%s", name, unit, being)
-        if n == 3:
+        if n in (3, 4):
             compare = session.current().memory.binary[instructions[-2][0] + 1]
             if compare > 1 and all(counts[v] == compare - v for v in range(compare)):
                 return utils.LazyString("%s-%s %s%s", compare, name, unit, being)
@@ -311,13 +339,21 @@ class CountLoops6502:
                 return utils.LazyString("%s-%s %s%s", name, compare, unit, being)
         return None
 
-    def _values_text(self, start, instructions, counter, n, register):
-        """What the counter (a register) holds each time round, as a comment
-        says it for 'register', which holds it: 'X from 8 down to 1', or if
-        it isn't known coming in, 'X counting down to 1'; or None."""
+    def _values_text(self, start, instructions, counter, n, register, name=None):
+        """What the counter holds each time round, as a comment says it for
+        'register', which holds it (or for a byte of memory, None, and its
+        'name'): 'X from 8 down to 1', or if it isn't known coming in, 'X
+        counting down to 1'; or None."""
         counts = self._counts(instructions, n)
         update = instructions[-n][1].mnemonic.lower()
-        step = 1 if update in ("inx", "iny") else -1
+        step = 1 if update in ("inx", "iny", "inc") else -1
+        if name is not None:
+            values = self._counter_values(start, counter)
+            if values is None or len(values) != 1 or counts[values[0]] is None:
+                return None
+            first = values[0]
+            last = (first + step * (counts[first] - 1)) & 0xff
+            return utils.LazyString("%s from %s %s to %s", name, _number(first), "up" if step == 1 else "down", _number(last))
         way = "up" if step == 1 else "down"
         values = self._counter_values(start, counter)
         if values is not None and len(values) == 1 and counts[values[0]] is not None:
@@ -346,7 +382,8 @@ class CountLoops6502:
         """The comment for a loop that calls subroutines, if it does nothing
         else, and the counter is still as it was when it gets to the count
         (see the module's docs), else None."""
-        if any(c.mnemonic.lower() not in _CALL_LOOP_OTHERS and c.mnemonic.lower() != "jsr" for _, c in body):
+        if any(c.mnemonic.lower() not in _CALL_LOOP_OTHERS and c.mnemonic.lower() != "jsr" and
+               not (c.mnemonic.lower() in ("adc", "sbc") and _mode(c) == "imm") for _, c in body):
             return None
         # (A known coming in, if the body leaves it as it was, e.g. 'lda #0
         # : ldy #9 : loop jsr oswrch : dey : bne loop')
@@ -420,6 +457,13 @@ class CountLoops6502:
             values = self._values_text(start, instructions, counter, n, register)
             if values is not None:
                 withs.append(values)
+        if counter not in ("x", "y") and counter.value < 0x100 and counter.index is None:
+            # (A counter in zero page that a subroutine reads: 'with
+            # count from 1 up to 16')
+            if any(self._reads_byte(b, counter.value) for b in jsrs):
+                values = self._values_text(start, instructions, counter, n, None, counter.text())
+                if values is not None:
+                    withs.append(values)
         if table is not None:
             count, at, last_first, _ = table
             withs.append(utils.LazyString("A from the %s bytes at %s%s", count, at, " (last first)" if last_first else ""))
@@ -429,9 +473,40 @@ class CountLoops6502:
             # loop loads it for the call, e.g. 'lda #'*' : jsr osbput')
             _, value, load = arguments[0]
             withs.append(utils.LazyString("A = %s", _number(value) if load is None else classification.get_constant8(BinaryAddr(load + 1))))
+        elif len(jsrs) == 1 and a is not None and a_read[0] is not False:
+            # (A known coming in, that the loop adds a value to each time
+            # round, e.g. 'lda #&9f : loop jsr sound : clc : adc #&20 :
+            # dex : bne loop')
+            stepped = self._stepped_a(start, instructions, body, counter, n, a[1])
+            if stepped is not None:
+                withs.append(stepped)
         if withs:
             text = utils.LazyString("%s, with %s", text, _and(withs))
         return text
+
+    def _stepped_a(self, start, instructions, body, counter, n, first):
+        """For a loop with one call, with A 'first' coming in, if the loop
+        adds a value to A each time round ('clc : adc #&20' or 'sec : sbc
+        #1', with the call leaving A alone), and calls with it: what A holds
+        at each call, as a comment says it ('A = &9f, &bf and &df', or 'A
+        from &9f up by &20'), else None."""
+        followed = self._follow_body(body, counter, ("start", 0))
+        if followed is None or not followed[0]:
+            return None
+        arguments, end = followed[2], followed[4]
+        if end is None or end[0] != "start" or end[1] == 0 or arguments[0] is None or arguments[0][0] != "start":
+            return None
+        step, offset = end[1], arguments[0][1]
+        values = self._counter_values(start, counter)
+        count = None
+        if values is not None and len(values) == 1:
+            count = self._counts(instructions, n)[values[0]]
+        at = (first + offset) & 0xff
+        if count is not None and count <= MAX_STEPPED_VALUES:
+            listed = [_number((at + step * k) & 0xff) for k in range(count)]
+            return "A = {0}".format(_and(listed))
+        way = "up by {0}".format(_number(step)) if step < 0x80 else "down by {0}".format(_number(0x100 - step))
+        return "A from {0} {1}".format(_number(at), way)
 
     def _table_text(self, instructions, n, start_value, argument):
         """For a loop that loads A from a table indexed by its counter (a
@@ -468,17 +543,18 @@ class CountLoops6502:
         """Follows the body of a loop that calls subroutines (stepping over
         the JSRs, see _call_effects()), for whether the counter ('x', 'y'
         or a _Byte of memory) still holds what it did at its start by its
-        end, the registers a subroutine is called with holding the
-        counter that it reads (e.g. X, or A after 'txa'), and what A holds
-        at each JSR, and whether
-        the subroutine reads it, as (kept, reads, [what A holds], [whether
-        it reads A: True, False or None if that isn't known], what A holds
-        at the end), where what A holds (from 'a' at the start) is ('imm', value, the binary address of the 'lda #'
-        or None), or ('table', the table's address, the binary address of
-        the load, whether it's through a pointer (its address the
-        pointer's)), for a load indexed by the register that counts
-        (holding it), or None for anything else; or None if what a
-        subroutine does isn't known."""
+        end, the registers a subroutine is called with holding the counter
+        that it reads (e.g. X, or A after 'txa'), and what A holds at each
+        JSR, and whether the subroutine reads it, as (kept, reads, [what A
+        holds], [whether it reads A: True, False or None if that isn't
+        known], what A holds at the end), where what A holds (from 'a' at
+        the start) is ('imm', value, the binary address of the 'lda #' or
+        None), or ('table', the table's address, the binary address of the
+        load, whether it's through a pointer (its address the pointer's)),
+        for a load indexed by the register that counts (holding it), or
+        ('start', n) for what A held at the start plus n (with 'a' that,
+        after ADC or SBC of a value with the carry known), or None for
+        anything else; or None if what a subroutine does isn't known."""
         register = counter if counter in ("x", "y") else None
         holding = {register} if register is not None else set()
         memory_kept = True
@@ -486,11 +562,13 @@ class CountLoops6502:
         reads = set()
         arguments = []
         a_read = []
+        carry = None
         memory_binary = session.current().memory.binary
         for b, c in body:
             mnemonic = c.mnemonic.lower()
             if mnemonic == "jsr":
                 arguments.append(a)
+                carry = None
                 effects = self._call_effects(b, 0, frozenset())
                 if effects is None:
                     return None
@@ -539,6 +617,21 @@ class CountLoops6502:
                 if not stack:
                     return None
                 stack.pop()
+                carry = None
+            elif mnemonic in ("clc", "sec"):
+                carry = int(mnemonic == "sec")
+            elif mnemonic in ("adc", "sbc"):
+                # (An immediate value, with the carry known: A as it was at
+                # the start, plus or less a value)
+                if a is not None and a[0] == "start" and carry is not None:
+                    value = memory_binary[b + 1]
+                    if mnemonic == "adc":
+                        a = ("start", (a[1] + value + carry) & 0xff)
+                    else:
+                        a = ("start", (a[1] - value - (1 - carry)) & 0xff)
+                else:
+                    a = None
+                carry = None
             elif mnemonic in ("lda", "ldx", "ldy"):
                 holding.discard(mnemonic[2])
                 if mnemonic == "lda":
@@ -610,6 +703,137 @@ class CountLoops6502:
 
     # ********************************************************************************************
     # Loops that shift a number
+
+    def _reads_byte(self, jsr, address):
+        """Whether the subroutine the JSR at jsr calls reads the byte of zero
+        page at 'address' (False if that isn't known)."""
+        effects = self._call_effects(jsr, 0, frozenset(), zero_page=True)
+        return effects is not None and effects[0] is not None and address in effects[0]
+
+    def _add_loop_text(self, start, instructions, body, counter, n):
+        """The comment for a loop that adds a value to A (or subtracts it) a
+        number of times: 'clc : adc m' or 'sec : sbc m', then the count
+        (see the module's docs), e.g. 'Add l0070 to A Y times (0 for
+        256)', or with A known coming in and the count a number or the
+        register that counts, what A ends up as: 'Set A to l0082 * 5', 'Set
+        A to &fc + 6 * X' (and 'Set A to X as binary-coded decimal' for
+        adding 1 to 0 in decimal mode); or None. What's added mustn't be the
+        counter, or at an index it changes."""
+        b, c = body[1]
+        mode = _mode(c)
+        if mode == "imm":
+            byte = arith6502._Byte("imm", session.current().memory.binary[b + 1], b)
+        elif mode in ("plain", "x", "y") and c.operand_length in (1, 2):
+            byte = self._byte(b, c)
+            if byte is None or byte.index == counter:
+                return None
+            if counter not in ("x", "y") and byte.kind == "mem" and byte.value == counter.value:
+                return None
+        else:
+            return None
+        times = self._times(start, instructions, counter, n)
+        if times is None:
+            return None
+        # (In decimal mode if the D flag's known to be set: e.g. 'sed : lda
+        # #0 : loop clc : adc #1 : dex : bne loop' makes X in decimal. One
+        # that isn't known is taken to be clear, as arith6502.py takes it.)
+        mode = ", in decimal mode" if self.state_before(start)["d"] in (True, 1) else ""
+        adds = c.mnemonic.lower() == "adc"
+        # (With A known coming in, and the count a number or the register
+        # that counts: 'Set A to l0082 * 5', 'Set A to &fc + 6 * X')
+        state = self._state_coming_in(start)
+        first = None if state is None else state["a"].value
+        if first is not None:
+            counts = self._counts(instructions, n)
+            values = self._counter_values(start, counter)
+            count = None
+            if values is not None and len(values) == 1 and counts[values[0]] is not None:
+                count = str(counts[values[0]])
+            elif counter in ("x", "y") and all(counts[v] == v for v in range(1, 256)):
+                count = counter.upper()
+            if count is not None:
+                start_text = "" if first == 0 and adds else "{0} {1} ".format(_number(first), "+" if adds else "-")
+                if byte.kind == "imm" and byte.value == 1:
+                    # ('Set A to X', or in decimal mode, 'Set A to X as
+                    # binary-coded decimal')
+                    if mode and not start_text:
+                        return utils.LazyString("Set A to %s as binary-coded decimal", count)
+                    return utils.LazyString("Set A to %s%s%s", start_text, count, mode)
+                return utils.LazyString("Set A to %s%s * %s%s", start_text, byte.text(), count, mode)
+        if adds:
+            return utils.LazyString("Add %s to A %s%s", byte.text(), times, mode)
+        return utils.LazyString("Subtract %s from A %s%s", byte.text(), times, mode)
+
+    def _division_loop_text(self, start, instructions):
+        """The comment for a loop that divides A by subtracting, counting
+        how many times it can, or None: 'loop: cmp d : bcc out : (count) :
+        sbc d : bcs loop' (or JMP), 'Divide A by d, adding the quotient to
+        Y and leaving the remainder in A'; or 'loop: sec : sbc d : bcc out
+        : (count) : jmp loop' (or BCS), '..., adding the quotient to q (A
+        is left as the remainder less d)'. The count is INX, INY, INC of a
+        byte of memory, or 'ldx q : inx : stx q' (or Y); d is a value or a
+        byte of memory the loop leaves alone."""
+        memory_binary = session.current().memory.binary
+        mnemonics = [c.mnemonic.lower() for _, c in instructions]
+        if mnemonics[-1] not in ("jmp", "bcs") or len(instructions) < 5:
+            return None
+        if mnemonics[0] == "cmp":
+            first, exact = 0, True
+            if mnemonics[-2] != "sbc":
+                return None
+            count = instructions[2:-2]
+            subtract = instructions[-2]
+        elif mnemonics[:2] == ["sec", "sbc"]:
+            first, exact = 1, False
+            count = instructions[3:-1]
+            subtract = instructions[1]
+        else:
+            return None
+        divisor_at, divisor = instructions[first]
+        if mnemonics[first + 1] != "bcc":
+            return None
+        out, _ = movemanager.r2b(instructions[first + 1][1].target(BinaryAddr(instructions[first + 1][0])))
+        if out is None or start <= out <= instructions[-1][0]:
+            return None
+        # (What it subtracts is what it compares with, a value or a byte of
+        # memory, not indexed)
+        def operand(b, c):
+            mode = _mode(c)
+            if mode == "imm":
+                return ("imm", memory_binary[b + 1])
+            if mode == "plain" and c.operand_length in (1, 2):
+                return ("mem", _operand_of(b, c))
+            return None
+        divided_by = operand(divisor_at, divisor)
+        if divided_by is None or (exact and operand(*subtract) != divided_by):
+            return None
+        # The count: of a register, or a byte of memory
+        counts = [c.mnemonic.lower() for _, c in count]
+        if counts in (["inx"], ["iny"]):
+            quotient = counts[0][2].upper()
+        elif counts == ["inc"] and _mode(count[0][1]) == "plain":
+            byte = self._byte(*count[0])
+            if byte is None:
+                return None
+            quotient = byte.text()
+        elif (len(counts) == 3 and counts[0] in ("ldx", "ldy") and counts[1] == "in" + counts[0][2] and
+              counts[2] == "st" + counts[0][2] and _mode(count[0][1]) == "plain" and _mode(count[2][1]) == "plain"
+              and _operand_of(*count[0]) == _operand_of(*count[2])):
+            byte = self._byte(*count[0])
+            if byte is None:
+                return None
+            quotient = byte.text()
+        else:
+            return None
+        if divided_by[0] == "mem":
+            if any(c.mnemonic.lower() in ("inc", "stx", "sty") and _operand_of(b, c) == divided_by[1] for b, c in count):
+                return None
+            by = self._byte(divisor_at, divisor).text()
+        else:
+            by = classification.get_constant8(BinaryAddr(divisor_at + 1))
+        if exact:
+            return utils.LazyString("Divide A by %s, adding the quotient to %s and leaving the remainder in A", by, quotient)
+        return utils.LazyString("Divide A by %s, adding the quotient to %s (A is left as the remainder less %s)", by, quotient, by)
 
     def _shift_loop_text(self, start, instructions, body, counter, n):
         """The comment for a loop that shifts a number a number of times
@@ -823,6 +1047,14 @@ class _PushedNames(utils.LazyString):
                 continue
             return name
         return None
+
+
+def _operand_of(binary_addr, c):
+    """An instruction's operand (an address), from the binary."""
+    memory_binary = session.current().memory.binary
+    if c.operand_length == 1:
+        return memory_binary[binary_addr + 1]
+    return memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8)
 
 
 def _times_text(count, unit="times"):

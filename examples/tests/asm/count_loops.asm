@@ -3,7 +3,9 @@
 ; the register or byte that counts), the counter kept by the subroutines or
 ; saved round them; calls with A the same each time or from a table; loops
 ; that print a character, or from a buffer; a subroutine called with the
-; counter in A; loops that shift a number a
+; counter in A, or with A stepped each time round, or reading the byte that
+; counts; loops that add a value to A, or divide A by subtracting; loops
+; that shift a number a
 ; number of places; runs of bytes of memory pushed and pulled (a number's
 ; bytes by its name); and a loop
 ; forever. Some are rightly not commented: a subroutine that changes the
@@ -288,6 +290,55 @@ loop26
     sta ptr_lo
     pla
     sta ptr_hi
+    ; 22. A stepped each time round: 'Call show 3 times, with A = $9f, $bf
+    ; and $df'
+    ldx #3
+    lda #$9f
+loop_a_step
+    jsr show
+    clc
+    adc #$20
+    dex
+    bne loop_a_step
+    ; 23. A byte of memory that counts, which the subroutine reads: 'Call
+    ; use_count 4 times, with count from 1 up to 4'
+    lda #1
+    sta count
+loop_count_read
+    jsr use_count
+    inc count
+    lda count
+    cmp #5
+    bne loop_count_read
+    ; 24. A value added to A a number of times: 'Add lo to A Y times (0 for
+    ; 256)' (A isn't known coming in: if it were, 'Set A to 5 + lo * Y')
+    lda hi
+    ldy count
+loop_add
+    clc
+    adc lo
+    dey
+    bne loop_add
+    ; 25. A divided by subtracting: 'Divide A by 10, adding the quotient
+    ; to Y and leaving the remainder in A'
+    ldy #0
+loop_divide
+    cmp #10
+    bcc divided
+    iny
+    sbc #10
+    bcs loop_divide
+divided
+    sta lo
+    ; 26. And with the subtraction first: 'Divide A by hi, adding the
+    ; quotient to other (A is left as the remainder less hi)'
+loop_divide2
+    sec
+    sbc hi
+    bcc divided2
+    inc other
+    jmp loop_divide2
+divided2
     rts
 
 draw_row
@@ -312,6 +363,11 @@ clobber_count
 
 show
     sta $3102
+    rts
+
+use_count
+    lda count
+    sta $3103
     rts
 
 table

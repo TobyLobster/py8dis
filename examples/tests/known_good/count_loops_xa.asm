@@ -23,6 +23,7 @@ l3000   = $3000
 l3100   = $3100
 l3101   = $3101
 l3102   = $3102
+l3103   = $3103
 
 // MOS entry points ($ffb3-$fff9)
 OSWRCH  = $ffee
@@ -35,20 +36,20 @@ start
     // Call draw_row 8 times, with X from 8 down to 1
     ldx #8                                                            // 2000: a2 08       ..
 loop_c2002
-    jsr draw_row                                                      // 2002: 20 45 21     E!
+    jsr draw_row                                                      // 2002: 20 82 21     .!
     dex                                                               // 2005: ca          .
     bne loop_c2002                                                    // 2006: d0 fa       ..
     // Call quiet 5 times
     ldy #4                                                            // 2008: a0 04       ..
 loop_c200a
-    jsr quiet                                                         // 200a: 20 4c 21     L!
+    jsr quiet                                                         // 200a: 20 89 21     .!
     dey                                                               // 200d: 88          .
     bpl loop_c200a                                                    // 200e: 10 fa       ..
     lda #$0a                                                          // 2010: a9 0a       ..
     sta count                                                         // 2012: 85 70       .p
     // Call quiet 10 times
 loop_c2014
-    jsr quiet                                                         // 2014: 20 4c 21     L!
+    jsr quiet                                                         // 2014: 20 89 21     .!
     dec count                                                         // 2017: c6 70       .p
     bne loop_c2014                                                    // 2019: d0 f9       ..
     // Call clobber_x 3 times
@@ -56,36 +57,36 @@ loop_c2014
 loop_c201d
     txa                                                               // 201d: 8a          .
     pha                                                               // 201e: 48          H
-    jsr clobber_x                                                     // 201f: 20 52 21     R!
+    jsr clobber_x                                                     // 201f: 20 8f 21     .!
     pla                                                               // 2022: 68          h
     tax                                                               // 2023: aa          .
     dex                                                               // 2024: ca          .
     bne loop_c201d                                                    // 2025: d0 f6       ..
     ldx #3                                                            // 2027: a2 03       ..
 loop_c2029
-    jsr clobber_x                                                     // 2029: 20 52 21     R!
+    jsr clobber_x                                                     // 2029: 20 8f 21     .!
     dex                                                               // 202c: ca          .   // X=$ff
     bne loop_c2029                                                    // 202d: d0 fa       ..  // ALWAYS branch
 
     // Call quiet then draw_row, 4 times, with X from 4 down to 1
     ldx #4                                                            // 202f: a2 04       ..
 loop_c2031
-    jsr quiet                                                         // 2031: 20 4c 21     L!
-    jsr draw_row                                                      // 2034: 20 45 21     E!
+    jsr quiet                                                         // 2031: 20 89 21     .!
+    jsr draw_row                                                      // 2034: 20 82 21     .!
     dex                                                               // 2037: ca          .
     bne loop_c2031                                                    // 2038: d0 f7       ..
     // Call quiet 8 times
     ldy #4                                                            // 203a: a0 04       ..
 loop_c203c
-    jsr quiet                                                         // 203c: 20 4c 21     L!
-    jsr quiet                                                         // 203f: 20 4c 21     L!
+    jsr quiet                                                         // 203c: 20 89 21     .!
+    jsr quiet                                                         // 203f: 20 89 21     .!
     dey                                                               // 2042: 88          .
     bne loop_c203c                                                    // 2043: d0 f7       ..
     // Call show 4 times, with A from the 4 bytes at table (last first)
     ldx #3                                                            // 2045: a2 03       ..
 loop_c2047
-    lda table,x                                                       // 2047: bd 61 21    .a!
-    jsr show                                                          // 204a: 20 5d 21     ]!
+    lda table,x                                                       // 2047: bd a4 21    ..!
+    jsr show                                                          // 204a: 20 9a 21     .!
     dex                                                               // 204d: ca          .
     bpl loop_c2047                                                    // 204e: 10 f7       ..
     // Print the 12 characters at buffer
@@ -101,7 +102,7 @@ loop_c2052
 loop_c205f
     lda #$15                                                          // 205f: a9 15       ..
     ldx #0                                                            // 2061: a2 00       ..
-    jsr show                                                          // 2063: 20 5d 21     ]!
+    jsr show                                                          // 2063: 20 9a 21     .!
     dey                                                               // 2066: 88          .
     bne loop_c205f                                                    // 2067: d0 f6       ..
     ldy #6                                                            // 2069: a0 06       ..
@@ -114,7 +115,7 @@ loop_c206b
     lda #4                                                            // 2075: a9 04       ..
     sta count                                                         // 2077: 85 70       .p
 loop_c2079
-    jsr clobber_count                                                 // 2079: 20 58 21     X!
+    jsr clobber_count                                                 // 2079: 20 95 21     .!
     dec count                                                         // 207c: c6 70       .p
     bne loop_c2079                                                    // 207e: d0 f9       ..  // ALWAYS branch
 
@@ -156,7 +157,7 @@ loop_c209d
     pha                                                               // 20ad: 48          H
     lda other                                                         // 20ae: a5 76       .v
     pha                                                               // 20b0: 48          H
-    jsr quiet                                                         // 20b1: 20 4c 21     L!
+    jsr quiet                                                         // 20b1: 20 89 21     .!
     // Pull save0 to save2, lo and other from the stack
     pla                                                               // 20b4: 68          h
     sta other                                                         // 20b5: 85 76       .v
@@ -180,31 +181,31 @@ sub_c20cc
     ldx count                                                         // 20cc: a6 70       .p
     // Call quiet X times (0 for 256)
 loop_c20ce
-    jsr quiet                                                         // 20ce: 20 4c 21     L!
+    jsr quiet                                                         // 20ce: 20 89 21     .!
     dex                                                               // 20d1: ca          .
     bne loop_c20ce                                                    // 20d2: d0 fa       ..
     ldy count                                                         // 20d4: a4 70       .p
     // Call quiet Y+1 times
 loop_c20d6
-    jsr quiet                                                         // 20d6: 20 4c 21     L!
+    jsr quiet                                                         // 20d6: 20 89 21     .!
     dey                                                               // 20d9: 88          .
     bpl loop_c20d6                                                    // 20da: 10 fa       ..
     ldx count                                                         // 20dc: a6 70       .p
     // Call quiet 10-X times
 loop_c20de
-    jsr quiet                                                         // 20de: 20 4c 21     L!
+    jsr quiet                                                         // 20de: 20 89 21     .!
     inx                                                               // 20e1: e8          .
     cpx #$0a                                                          // 20e2: e0 0a       ..
     bne loop_c20de                                                    // 20e4: d0 f8       ..
     // Call quiet N times, N being count (0 for 256)
 loop_c20e6
-    jsr quiet                                                         // 20e6: 20 4c 21     L!
+    jsr quiet                                                         // 20e6: 20 89 21     .!
     dec count                                                         // 20e9: c6 70       .p
     bne loop_c20e6                                                    // 20eb: d0 f9       ..
     ldx other                                                         // 20ed: a6 76       .v
     // Call draw_row X times (0 for 256), with X counting down to 1
 loop_c20ef
-    jsr draw_row                                                      // 20ef: 20 45 21     E!
+    jsr draw_row                                                      // 20ef: 20 82 21     .!
     dex                                                               // 20f2: ca          .
     bne loop_c20ef                                                    // 20f3: d0 fa       ..
     ldx count                                                         // 20f5: a6 70       .p
@@ -227,7 +228,7 @@ return_1
 
 sub_c2109
     // On Entry:
-    //     count and other are inputs
+    //     count, hi, lo and other are inputs
     ldx count                                                         // 2109: a6 70       .p
     // Print "*", X times (0 for 256)
 loop_c210b
@@ -254,7 +255,7 @@ loop_c2121
 loop_c2129
     tya                                                               // 2129: 98          .
     pha                                                               // 212a: 48          H
-    jsr show                                                          // 212b: 20 5d 21     ]!
+    jsr show                                                          // 212b: 20 9a 21     .!
     pla                                                               // 212e: 68          h
     tay                                                               // 212f: a8          .
     iny                                                               // 2130: c8          .
@@ -265,64 +266,119 @@ loop_c2129
     pha                                                               // 2137: 48          H
     lda ptr_lo                                                        // 2138: a5 77       .w
     pha                                                               // 213a: 48          H
-    jsr quiet                                                         // 213b: 20 4c 21     L!
+    jsr quiet                                                         // 213b: 20 89 21     .!
     // Pull ptr from the stack
     pla                                                               // 213e: 68          h
     sta ptr_lo                                                        // 213f: 85 77       .w
     pla                                                               // 2141: 68          h
     sta ptr_hi                                                        // 2142: 85 78       .x
-    rts                                                               // 2144: 60          `
+    // Call show 3 times, with A = $9f, $bf and $df
+    ldx #3                                                            // 2144: a2 03       ..
+    lda #$9f                                                          // 2146: a9 9f       ..
+loop_c2148
+    jsr show                                                          // 2148: 20 9a 21     .!
+    clc                                                               // 214b: 18          .
+    adc #$20 // ' '                                                   // 214c: 69 20       i
+    dex                                                               // 214e: ca          .
+    bne loop_c2148                                                    // 214f: d0 f7       ..
+    lda #1                                                            // 2151: a9 01       ..
+    sta count                                                         // 2153: 85 70       .p
+    // Call use_count 4 times, with count from 1 up to 4
+loop_c2155
+    jsr use_count                                                     // 2155: 20 9e 21     .!
+    inc count                                                         // 2158: e6 70       .p
+    lda count                                                         // 215a: a5 70       .p
+    cmp #5                                                            // 215c: c9 05       ..
+    bne loop_c2155                                                    // 215e: d0 f5       ..
+    lda hi                                                            // 2160: a5 72       .r
+    ldy count                                                         // 2162: a4 70       .p
+    // Add lo to A Y times (0 for 256)
+loop_c2164
+    clc                                                               // 2164: 18          .
+    adc lo                                                            // 2165: 65 71       eq
+    dey                                                               // 2167: 88          .
+    bne loop_c2164                                                    // 2168: d0 fa       ..
+    // Divide A by $0a, adding the quotient to Y and leaving the remainder in A
+    ldy #0                                                            // 216a: a0 00       ..
+loop_c216c
+    cmp #$0a                                                          // 216c: c9 0a       ..
+    bcc c2175                                                         // 216e: 90 05       ..
+    iny                                                               // 2170: c8          .
+    sbc #$0a                                                          // 2171: e9 0a       ..
+    bcs loop_c216c                                                    // 2173: b0 f7       ..  // ALWAYS branch
+
+c2175
+    sta lo                                                            // 2175: 85 71       .q
+    // Divide A by hi, adding the quotient to other (A is left as the remainder less hi)
+loop_c2177
+    sec                                                               // 2177: 38          8
+    sbc hi                                                            // 2178: e5 72       .r
+    bcc return_2                                                      // 217a: 90 05       ..
+    inc other                                                         // 217c: e6 76       .v
+    jmp loop_c2177                                                    // 217e: 4c 77 21    Lw!
+
+return_2
+    rts                                                               // 2181: 60          `
 
 draw_row
     // On Entry:
     //     X is an input
     // On Exit:
     //     X is preserved
-    lda table,x                                                       // 2145: bd 61 21    .a!
-    sta l3000,x                                                       // 2148: 9d 00 30    ..0
-    rts                                                               // 214b: 60          `
+    lda table,x                                                       // 2182: bd a4 21    ..!
+    sta l3000,x                                                       // 2185: 9d 00 30    ..0
+    rts                                                               // 2188: 60          `
 
 quiet
     // On Exit:
     //     X and Y are preserved
-    lda #0                                                            // 214c: a9 00       ..
-    sta l3100                                                         // 214e: 8d 00 31    ..1
-    rts                                                               // 2151: 60          `
+    lda #0                                                            // 2189: a9 00       ..
+    sta l3100                                                         // 218b: 8d 00 31    ..1
+    rts                                                               // 218e: 60          `
 
 clobber_x
     // On Exit:
     //     X: 0
-    ldx #0                                                            // 2152: a2 00       ..
-    stx l3101                                                         // 2154: 8e 01 31    ..1
-    rts                                                               // 2157: 60          `
+    ldx #0                                                            // 218f: a2 00       ..
+    stx l3101                                                         // 2191: 8e 01 31    ..1
+    rts                                                               // 2194: 60          `
 
 clobber_count
     // On Exit:
     //     count: 0
-    lda #0                                                            // 2158: a9 00       ..
-    sta count                                                         // 215a: 85 70       .p
-    rts                                                               // 215c: 60          `
+    lda #0                                                            // 2195: a9 00       ..
+    sta count                                                         // 2197: 85 70       .p
+    rts                                                               // 2199: 60          `
 
 show
     // On Entry:
     //     A is an input
     // On Exit:
-    //     X and Y are preserved
-    sta l3102                                                         // 215d: 8d 02 31    ..1
-    rts                                                               // 2160: 60          `
+    //     A, X and Y are preserved
+    sta l3102                                                         // 219a: 8d 02 31    ..1
+    rts                                                               // 219d: 60          `
+
+use_count
+    // On Entry:
+    //     count is an input
+    lda count                                                         // 219e: a5 70       .p
+    sta l3103                                                         // 21a0: 8d 03 31    ..1
+    rts                                                               // 21a3: 60          `
 
 // A table of 4 bytes, indexed by X (0 to 3), read at $2047
 table
-    .byt 1, 2, 3, 4                                                   // 2161: 01 02 03... ...
-    .byt 5, 6, 7, 8, 9                                                // 2165: 05 06 07... ...
+    .byt 1, 2, 3, 4                                                   // 21a4: 01 02 03... ...
+    .byt 5, 6, 7, 8, 9                                                // 21a8: 05 06 07... ...
 pydis_end
 
 
 // Automatically generated labels:
+//     c2175
 //     l3000
 //     l3100
 //     l3101
 //     l3102
+//     l3103
 //     loop_c2002
 //     loop_c200a
 //     loop_c2014
@@ -351,17 +407,23 @@ pydis_end
 //     loop_c2115
 //     loop_c2121
 //     loop_c2129
+//     loop_c2148
+//     loop_c2155
+//     loop_c2164
+//     loop_c216c
+//     loop_c2177
 //     return_1
+//     return_2
 //     sub_c20cc
 //     sub_c2109
 
 // Stats:
 //
-//     Total size (Code + Data) = 362 bytes
-//     Code                     = 353 bytes (98%)
+//     Total size (Code + Data) = 429 bytes
+//     Code                     = 420 bytes (98%)
 //     Data                     = 9 bytes (2%)
 //
-//     Number of instructions   = 187
+//     Number of instructions   = 222
 //     Number of data bytes     = 9 bytes
 //     Number of data words     = 0 bytes
 //     Number of string bytes   = 0 bytes

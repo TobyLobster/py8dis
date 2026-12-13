@@ -45,6 +45,12 @@ gets e.g. 'Set CRTC registers 0 to 13 from the table at l3494', and each
 byte of the table says what it sets, e.g. 'Set the characters displayed
 per row to 40 (CRTC register 1)'.
 
+A loop that sets the palette (see _comment_palette_loops()) gets e.g.
+'Set 16 palette entries from the table at l2000', with each byte of the
+table saying what it sets ('Set palette entry 1 to physical colour 1
+(red)'), or, if what it writes doesn't come from a table, what the palette
+ends up as: 'Set palette entries 0 to 15 to physical colour 0 (black)'.
+
 add_bit_names() also says what the bits of the VIAs' interrupt flag
 registers are, for loops that wait for one: 'Wait until bit 1 of
 system_via_ifr is set (vertical sync)' (see waits.add_bit_names()).
@@ -78,6 +84,10 @@ from acornosbyte import ula_control_text
 # _comment_crtc_tables()), and the most times round it's followed
 _MAX_CRTC_LOOP = 40
 _MAX_CRTC_ROUNDS = 32
+
+# The most runs of palette entries a loop that sets them (from no table)
+# is described by (see _palette_summary())
+_MAX_PALETTE_GROUPS = 3
 
 # The hardware's addresses
 CRTC_ADDRESS = 0xfe00
@@ -572,6 +582,7 @@ def comment_hardware():
             comment(run[start], text)
     _comment_hardware_routines(cpu, comment)
     _comment_crtc_tables(cpu)
+    _comment_palette_loops(cpu)
 
 
 def _comment_crtc_tables(cpu):
@@ -691,6 +702,148 @@ def _comment_crtc_tables(cpu):
             text += utils.LazyString(" (" + "; ".join(["%s"] * len(notes)) + ")", *notes)
         disassembly.comment_loop(BinaryAddr(start), text, cpu._state_coming_in(start) is not None)
         done.add(start)
+
+
+def _comment_palette_loops(cpu):
+    """Comment each loop (up to _MAX_CRTC_LOOP bytes) that stores to the
+    video ULA's palette register, followed as CRTC tables are (see
+    _comment_crtc_tables()): if each value it writes is a byte of a table
+    (read last before it), 'Set 16 palette entries from the table at l2000'
+    (with '(as loaded: the program changes them)' if it does), with each
+    byte of the table commented with what it sets (or, for a table that
+    isn't in the program, if each value is stored as it's loaded, without);
+    otherwise, if every value
+    is known, what the palette entries it writes end up as, e.g. 'Set
+    palette entries 0 to 15 to physical colour 0 (black)' (or 'Set palette
+    entries 0 to 7 to ..., and entries 8 to 15 to ...', up to
+    _MAX_PALETTE_GROUPS)."""
+    from prints6502 import _Unknown
+    if not hasattr(cpu, "_written"):
+        cpu._written = cpu._written_addresses()
+    if not hasattr(cpu, "print_routines"):
+        cpu.print_routines = session.current().extras.get("print_routines", {})
+    memory_binary = session.current().memory.binary
+    moves = session.current().moves.move_id_for_binary_addr
+    done = set()
+    for start, end in sorted(cpu._loops_calling(None, _MAX_CRTC_LOOP, called=True, needs_call=False), key=lambda loop: loop[0] - loop[1]):
+        instructions = cpu._instructions(start, end)
+        stores = {_operand(b, c) for b, c in instructions if c.mnemonic.lower() in ("sta", "stx", "sty") and _plain(c)}
+        if ULA_PALETTE not in stores or start in done or disassembly.is_loop_commented(BinaryAddr(start)):
+            continue
+        region = {b for b, _ in instructions}
+        state = cpu._state_coming_in(start)
+        if state is None or cpu._called(start, region):
+            continue
+        recent = []
+        writes = []
+        changed = set()
+        named = {_operand(b, c) for b, c in instructions if _plain(c)}
+
+        # (A table not in the program, e.g. in RAM, is taken only if each
+        # value is stored as it's loaded: 'lda table,x : sta palette')
+        as_loaded = any(c.mnemonic.lower() == "lda" and c.operand_length == 2 and
+                        c.instruction_template.upper().endswith((",X", ",Y")) and
+                        k + 1 < len(instructions) and instructions[k + 1][1].mnemonic.lower() == "sta" and
+                        _plain(instructions[k + 1][1]) and _operand(*instructions[k + 1]) == ULA_PALETTE
+                        for k, (b, c) in enumerate(instructions))
+
+        def read_hook(address, memory):
+            if address not in memory and address not in named:
+                binary_addr, _ = movemanager.r2b(RuntimeAddr(address))
+                if binary_addr is not None and memorymanager.is_data_loaded_at_binary_addr(binary_addr):
+                    recent.append((address, memory_binary[binary_addr]))
+                    if address in cpu._written:
+                        changed.add(address)
+                        return memory_binary[binary_addr]
+                else:
+                    recent.append((address, None))
+            return None
+
+        def store_hook(address, value):
+            if address == ULA_PALETTE:
+                if value is None:
+                    source = recent[-1][0] if as_loaded and recent and recent[-1][1] is None else None
+                else:
+                    source = recent[-1][0] if recent and recent[-1][1] == value else None
+                writes.append((value, source))
+
+        known, memory = cpu._registers(state), cpu._stored_before(start)
+        cpu.follow_read_hook, cpu.follow_store_hook = read_hook, store_hook
+        previous = None
+        try:
+            for _ in range(_MAX_CRTC_ROUNDS):
+                cpu.follow_exit = None
+                cpu._follow(start, known, memory, region, None, again=True)
+                if cpu.follow_exit != "again" or cpu.follow_state == previous:
+                    break
+                previous = cpu.follow_state
+                known, memory = cpu.follow_state
+        except _Unknown:
+            continue
+        finally:
+            cpu.follow_read_hook = cpu.follow_store_hook = None
+        if len(writes) < 2:
+            continue
+        sources = [source for _, source in writes]
+        text = None
+        if all(value is None for value, _ in writes):
+            # (From a table that isn't in the program: each byte once)
+            if any(source is None for source in sources) or len(set(sources)) != len(sources) or max(sources) - min(sources) >= 256:
+                continue
+            table = disassembly.get_label(RuntimeAddr(min(sources)), BinaryAddr(start),
+                                          binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            text = utils.LazyString("Set %s from the table at %s",
+                                    utils.count_with_units(len(writes), "palette entry", "palette entries"), table)
+        elif any(value is None for value, _ in writes):
+            continue
+        elif all(source is not None for source in sources):
+            # (From a table: each byte once, and none part of an instruction)
+            if len(set(sources)) != len(sources) or max(sources) - min(sources) >= 256:
+                continue
+            if any(classification.in_code(movemanager.r2b(RuntimeAddr(source))[0]) for source in sources):
+                continue
+            for value, source in writes:
+                binary_addr, _ = movemanager.r2b(RuntimeAddr(source))
+                classification.separate_byte(binary_addr)
+                disassembly.comment_binary(BinaryLocation(BinaryAddr(binary_addr), moves[binary_addr]),
+                                           palette_text(value), align=Align.INLINE, auto_generated=True)
+            table = disassembly.get_label(RuntimeAddr(min(sources)), BinaryAddr(start),
+                                          binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+            text = utils.LazyString("Set %s from the table at %s",
+                                    utils.count_with_units(len(writes), "palette entry", "palette entries"), table)
+            if changed & set(sources) and cpu._stores_into(min(sources), max(sources)):
+                text += utils.LazyString(" (as loaded: the program changes them)")
+        elif all(source is None for source in sources):
+            text = _palette_summary([value for value, _ in writes])
+        if text is None:
+            continue
+        disassembly.comment_loop(BinaryAddr(start), text, cpu._state_coming_in(start) is not None)
+        done.add(start)
+
+
+def _palette_summary(values):
+    """What writing each of values to the palette register leaves the
+    entries it writes as, e.g. 'Set palette entries 0 to 15 to physical
+    colour 0 (black)', or None if that takes more than
+    _MAX_PALETTE_GROUPS runs of entries."""
+    final = {}
+    for value in values:
+        final[value >> 4] = (value & 15) ^ 7
+    groups = []
+    for entry in sorted(final):
+        if groups and groups[-1][1] == entry - 1 and groups[-1][2] == final[entry]:
+            groups[-1][1] = entry
+        else:
+            groups.append([entry, entry, final[entry]])
+    if len(groups) > _MAX_PALETTE_GROUPS:
+        return None
+    parts = []
+    for first, last, colour in groups:
+        entries = "entry {0}".format(first) if first == last else "entries {0} to {1}".format(first, last)
+        parts.append("{0} to physical colour {1} ({2})".format(entries, colour, colour_name(colour)))
+    if len(parts) == 1:
+        return "Set palette " + parts[0]
+    return "Set palette " + ", ".join(parts[:-1]) + ", and " + parts[-1]
 
 
 def _operand(binary_addr, c):

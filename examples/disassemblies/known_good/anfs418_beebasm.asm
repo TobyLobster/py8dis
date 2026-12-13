@@ -6861,6 +6861,7 @@ la3f2 = la3f0+2
     tax                                                               ; a596: aa          .
     beq ca5a2                                                         ; a597: f0 09       ..
     sed                                                               ; a599: f8          .
+    ; Set A to X as binary-coded decimal
     lda #0                                                            ; a59a: a9 00       ..
 ; &a59c referenced 1 time by &a5a0
 .loop_ca59c

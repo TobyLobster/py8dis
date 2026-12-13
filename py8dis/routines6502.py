@@ -77,6 +77,16 @@ from memorymanager import BinaryAddr, RuntimeAddr
 # have, the most instructions a run can take, the most bytes of memory it
 # can read (that are tried), and how deep its calls can go
 MAX_ROUTINE_INSTRUCTIONS = 80
+
+# The longest loop (in bytes) inside a bigger subroutine that's tried as a
+# run of code that multiplies or divides (see
+# Routines6502._comment_arithmetic_loops()), and the most instructions
+# before it that set it up
+MAX_ARITHMETIC_LOOP = 48
+MAX_ARITHMETIC_SET_UP = 6
+# ... and how many times more what one finds is tested, each with another
+# seed
+ARITHMETIC_SEEDS = 2
 # (A routine that only compares, without shifts and additions, or a loop
 # that stores through a pointer, is tried if it's at most this)
 MAX_COMPARE_INSTRUCTIONS = 40
@@ -212,6 +222,7 @@ class Routines6502:
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                            align=Align.AFTER_LABEL, auto_generated=True)
                 recognise.add_label_name(entry, text)
+        self._comment_arithmetic_loops(recognised)
         titled = recognise.titled_subroutines()
         for jsr, callee in sorted(self.jsr_callees.items()):
             # (Not a call commented with what it prints, see prints6502.py,
@@ -225,6 +236,109 @@ class Routines6502:
                 text = recognised[callee].renamed(lambda number: self._routine_call_name(jsr, number), lambda key: None)
                 disassembly.comment_binary(BinaryAddr(jsr), recognised[callee] if text is None else text, word_wrap=True,
                                            indent=1, align=Align.AFTER_LABEL, auto_generated=True)
+
+    def _comment_arithmetic_loops(self, recognised):
+        """Comment each loop inside a bigger subroutine (one not recognised
+        as a whole, 'recognised') that shifts and adds or subtracts (e.g.
+        multiplying, or dividing, a bit at a time), if it's recognised as
+        a run of code from the instructions that set it up (immediate
+        loads, and stores of them) to where it runs on out (see
+        _recognise_routine(), with 'stop'): e.g. 'Divide l0070 (16 bits)
+        by 10, giving the quotient in l0070 and the remainder in A'. Only
+        what it all does (not a partial description). The set-up's start is
+        tried first at the immediate loads just before the loop."""
+        labels = session.current().labels.labels
+        for start, end in sorted(set(self._loops_calling(None, MAX_ARITHMETIC_LOOP, needs_call=False))):
+            if any(entry in recognised for entry in self._routines_containing(start)):
+                continue
+            instructions = self._instructions(start, end)
+            if instructions is None or any(self.cpu_states[b] is None for b, _ in instructions):
+                continue
+            mnemonics = {c.mnemonic.lower() for _, c in instructions}
+            if not (mnemonics & set(_SHIFTS) and mnemonics & {"adc", "sbc"}) or mnemonics & {"jsr", "brk", "rti", "rts"}:
+                continue
+            if any(c.mnemonic.lower() in ("sta", "stx", "sty", "stz") and c.instruction_template.upper().endswith((",X", ",Y", ")"))
+                   for _, c in instructions):
+                continue
+            if any(disassembly.is_loop_commented(BinaryAddr(b)) for b, _ in instructions):
+                continue
+            # (Where it runs on out: after the branch back, or for a JMP
+            # back, where a branch out goes; and all ways out go there)
+            exits = set()
+            for b, c in instructions[:-1]:
+                if c.mnemonic.lower() in ("bcc", "bcs", "beq", "bne", "bmi", "bpl", "bvc", "bvs", "bra", "jmp"):
+                    target, _ = movemanager.r2b(c.target(BinaryAddr(b)))
+                    if target is None:
+                        exits.add(None)
+                    elif not start <= target <= end:
+                        exits.add(target)
+            if instructions[-1][1].mnemonic.lower() != "jmp":
+                exits.add(end + instructions[-1][1].length())
+            if len(exits) != 1 or None in exits:
+                continue
+            stop = exits.pop()
+            # (Where it might start: the loop, and back over its set-up)
+            starts = [start]
+            at = start
+            for _ in range(MAX_ARITHMETIC_SET_UP):
+                before = self._before(at)
+                if before is None:
+                    break
+                c = classification.get_classification(before)
+                mnemonic = c.mnemonic.lower()
+                template = c.instruction_template.upper()
+                if not ((mnemonic in ("lda", "ldx", "ldy") and "#" in template) or
+                        (mnemonic in ("sta", "stx", "sty", "stz") and c.operand_length in (1, 2) and "," not in template
+                         and "(" not in template)):
+                    break
+                label = labels.get(movemanager.b2r(BinaryAddr(at)))
+                if label is not None and any(not (before <= reference.binary_addr <= end) for reference in label.references):
+                    break
+                at = before
+                starts.append(at)
+            self._routine_compares = False
+            self._routine_signs = bool(mnemonics & {"bmi", "bpl", "bvc", "bvs"})
+            # (First from the immediate loads just before it, e.g. 'lda #0 :
+            # ldx #8', so that what they set isn't taken as given; then
+            # without some of them, then with the stores before them too)
+            loads = 0
+            while loads + 1 < len(starts) and classification.get_classification(starts[loads + 1]).mnemonic.lower() in ("lda", "ldx", "ldy"):
+                loads += 1
+            for first in starts[loads::-1] + starts[loads + 1:]:
+                text = self._confirmed_arithmetic(first, stop)
+                if text is not None:
+                    if first == start:
+                        disassembly.comment_loop(BinaryAddr(start), text, True, word_wrap=True)
+                    else:
+                        disassembly.comment_binary(BinaryAddr(first), text, word_wrap=True, indent=1,
+                                                   align=Align.AFTER_LABEL, auto_generated=True)
+                    break
+
+    def _confirmed_arithmetic(self, first, stop):
+        """What the run of code from first to stop works out, as
+        _recognise_routine() finds it, if that's only arithmetic (no blocks,
+        digits, strings or flags), and all of it, keeping only what's found
+        again with each of ARITHMETIC_SEEDS other seeds (a by-product that's
+        only right for most numbers can get through one set of runs); or
+        None."""
+        text = self._recognise_routine(first, stop)
+        if (text is None or text.partial or text.limited or text.blocks_found or text.digits_found or text.reads_found
+                or text.strings_found or text.flags_found or not text.found):
+            return None
+
+        def keys(recognised):
+            return {(name, tuple(a.places for a in args), out.places) for name, args, out in recognised.found}
+
+        confirmed = keys(text)
+        for k in range(ARITHMETIC_SEEDS):
+            again = self._recognise_routine(first, stop, seed=first ^ (0x5eed + k))
+            confirmed &= keys(again) if again is not None else set()
+            if not confirmed:
+                return None
+        if confirmed == keys(text):
+            return text
+        found = [f for f in text.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in confirmed]
+        return recognise.Recognised(found, [], text.pointer_names, [], text.sign_flag)
 
     def _routine_call_name(self, jsr, number):
         """How the comment for the JSR at jsr (a binary address) to a
@@ -384,7 +498,7 @@ class Routines6502:
     # ********************************************************************************************
     # Testing a routine
 
-    def _recognise_routine(self, entry):
+    def _recognise_routine(self, entry, stop=None, seed=None):
         """The comment for the subroutine at entry, if it's recognised (see
         recognise.test()), else None. A few runs first find what it reads;
         if it reads through a pointer in zero page (with '(zp),y' or
@@ -393,7 +507,7 @@ class Routines6502:
         are numbers too (see _routine_pointer_numbers()), and blocks to copy
         or fill (see recognise.find_blocks())."""
         info = _new_info({})
-        run = lambda values, rng: self._run_routine(entry, values, rng, info)
+        run = lambda values, rng: self._run_routine(entry, values, rng, info, stop)
         # (The first runs small, so that e.g. a count of bytes to copy isn't
         # so big that they all take too long)
         probed = _probe(entry, run, ("A", "X", "Y"), info, self._routine_compares, self._routine_signs)
@@ -453,7 +567,7 @@ class Routines6502:
         # (What the flags say only for a routine that compares, not one that
         # works something out, whose flags are by the way)
         compares = self._routine_compares
-        return recognise.test(entry, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows),
+        return recognise.test(entry if seed is None else seed, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows),
                               lambda: compares and not info["indexed"], signs=self._routine_signs,
                               partial_fn=lambda: info["moving_writes"])
 

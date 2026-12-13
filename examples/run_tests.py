@@ -234,6 +234,8 @@ TESTS = [
     ("sprite_loops",             ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that draw sprites on the BBC Micro's screen (down a row at a time, in a block, along, shifted, last byte first) commented with what they do"),
     ("random_numbers",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "random number generators (linear feedback shift registers), found by running them and commented"),
     ("keys_and_crtc",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "BBC Micro loops that wait for a key, test keys from a table, or set CRTC registers from a table, commented"),
+    ("palette_loops",            ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "BBC Micro loops that set the palette, from a table or not, commented"),
+    ("waits_and_compares",       ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "Polls of two bytes, delays with CPX or CPY, and compares of numbers of several bytes, commented"),
     ("compare_chains",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "chains of compares (CMP, CPX or CPY then BEQ), commented with where each value goes"),
     ("sound_keys",               ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "writes to the sound chip and reads of the keyboard through the System VIA, in routines and in straight-line code"),
     ("key_loops",                ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that wait for a key (OSRDCH, OSBYTE &81), commented with what they wait for"),

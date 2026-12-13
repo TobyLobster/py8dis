@@ -121,11 +121,11 @@ loop_c2082
     cpy #9                                                            ; 208a: c0 09       ..
     bcc loop_c2082                                                    ; 208c: 90 f4       ..
 c208e
-    ; Search 9 bytes from table for a byte of $20 or less
+    ; Search 9 bytes from table for a byte of key or less
     ldy #0                                                            ; 208e: a0 00       ..
 loop_c2090
     lda table,y                                                       ; 2090: b9 9f 20    ..
-    cmp #$20 ; ' '                                                    ; 2093: c9 20       .
+    cmp key                                                           ; 2093: c5 72       .r
     bcc return_1                                                      ; 2095: 90 07       ..
     beq return_1                                                      ; 2097: f0 05       ..
     iny                                                               ; 2099: c8          .

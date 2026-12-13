@@ -10308,6 +10308,7 @@ section pydis, org = &1210, filename = "planb_new_label_maker_baron"
 .print_keys
     lda #0                                                            ; 3eeb: a9 00       ..
     sta print_addr_low                                                ; 3eed: 85 2f       ./
+    ; Call plot_sprite_xy_set 4 times
 .print_keys_loop
     ldx #&0d                                                          ; 3eef: a2 0d       ..
     tay                                                               ; 3ef1: a8          .

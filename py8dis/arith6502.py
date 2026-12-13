@@ -415,36 +415,90 @@ class Arith6502:
         addresses of the instructions in 'multiplied', so that
         comment_arithmetic() (which comes after) doesn't comment an addition
         in the run too."""
-        classifications = session.current().classifications.classifications
         self.multiplied = set()
         for range_start, range_end in memorymanager.loaded_ranges():
-            binary_addr = range_start
-            while binary_addr < range_end:
-                c = classifications[binary_addr]
-                if not isinstance(c, self.Opcode):
-                    binary_addr += 1
+            self._comment_multiplications(range_start, range_end)
+
+    def _comment_multiplications(self, range_start, range_end):
+        """comment_multiplication() for the runs between range_start and
+        range_end. A comment that goes later than where its run starts (see
+        _latest_start()) leaves the code before it to look at again, for
+        runs that end there."""
+        classifications = session.current().classifications.classifications
+        binary_addr = range_start
+        while binary_addr < range_end:
+            c = classifications[binary_addr]
+            if not isinstance(c, self.Opcode):
+                binary_addr += 1
+                continue
+            if self.cpu_states[binary_addr] is not None and self._shifts_ahead(binary_addr, range_end):
+                limit = _MAX_MULTIPLY_RUN
+                match = self._multiplication(binary_addr, range_end, limit)
+                if match is not None and match[5]:
+                    # (Cut short: what it says may be part way through,
+                    # e.g. two shifts of three. Follow it further, to the
+                    # last result in the same place, and if that's cut
+                    # short too, say nothing.)
+                    limit = _MAX_LONG_MULTIPLY_RUN
+                    match = self._multiplication(binary_addr, range_end, limit, match[2][2])
+                    if match is not None and match[5]:
+                        match = None
+                if match is not None:
+                    start, match = self._latest_start(binary_addr, match, range_end, limit)
+                    if start > binary_addr:
+                        self._comment_multiplications(binary_addr, start)
+                    end, text = match[:2]
+                    disassembly.comment_binary(BinaryAddr(start), text, word_wrap=True, indent=1,
+                                               align=Align.AFTER_LABEL, auto_generated=True)
+                    self.multiplied.update(range(start, end))
+                    binary_addr = end
                     continue
-                if self.cpu_states[binary_addr] is not None and self._shifts_ahead(binary_addr, range_end):
-                    match = self._multiplication(binary_addr, range_end)
-                    if match is not None:
-                        # (Starting later, if the instructions before don't
-                        # change what it says, e.g. an unrelated INY)
-                        start = binary_addr
-                        while True:
-                            later = start + classification.get_classification(start).length()
-                            match_later = self._multiplication(later, range_end) if later < match[0] else None
-                            if match_later is None or match_later[0] != match[0] or match_later[2] != match[2]:
-                                break
-                            if match[3] & match_later[4]:
-                                break           # (It sets something the rest reads)
-                            start, match = later, match_later
-                        end, text = match[:2]
-                        disassembly.comment_binary(BinaryAddr(start), text, word_wrap=True, indent=1,
-                                                   align=Align.AFTER_LABEL, auto_generated=True)
-                        self.multiplied.update(range(start, end))
-                        binary_addr = end
-                        continue
-                binary_addr += c.length()
+            binary_addr += c.length()
+
+    def _latest_start(self, start, match, range_end, limit):
+        """Where a comment on a run that multiplies (match, from
+        _multiplication(start, ...)) goes: at the latest instruction from
+        which the run ends at the same place with the same result, if the
+        instructions before it don't set anything the run from there reads
+        (e.g. leaving out an unrelated INY, or 'sta l0070 : lda l0c20,y' before
+        'lda #0 : asl l0072 : rol a ...'). Returns (start, its match)."""
+        best = (start, match)
+        written = set()
+        binary_addr = start
+        while True:
+            written |= self._places_written(binary_addr)
+            binary_addr += classification.get_classification(binary_addr).length()
+            if binary_addr >= match[0]:
+                break
+            later = self._multiplication(binary_addr, range_end, limit, match[2][2])
+            if later is None or later[0] != match[0] or later[2] != match[2]:
+                continue
+            reads = {place if isinstance(place, str) else place[1:3] for place in later[4]}
+            if written & reads:
+                continue        # (Something before sets what it reads)
+            best = (binary_addr, later)
+        return best
+
+    def _places_written(self, binary_addr):
+        """The places an instruction writes, as _latest_start() compares
+        them: 'a', 'x', 'y', or (address, index) for memory (its operand,
+        as _byte() sees it). Anything it can't place counts as writing A, X
+        and Y."""
+        c = classification.get_classification(binary_addr)
+        mnemonic = c.mnemonic.lower()
+        if mnemonic in _WRITES_REGISTER:
+            return {_WRITES_REGISTER[mnemonic]}
+        if mnemonic in ("asl", "rol", "lsr", "ror") and c.operand_length == 0:
+            return {"a"}
+        if mnemonic in ("sta", "stx", "sty", "stz", "inc", "dec", "asl", "rol", "lsr", "ror"):
+            byte = self._byte(binary_addr, c)
+            if byte is not None and byte.kind == "mem":
+                return {(byte.value, byte.index)}
+            return {"a", "x", "y"}
+        if mnemonic in ("clc", "sec", "cld", "sed", "cli", "sei", "clv", "nop", "cmp", "cpx", "cpy", "bit",
+                        "pha", "php", "bcc"):
+            return set()
+        return {"a", "x", "y"}
 
     def _shifts_ahead(self, start, end):
         """Whether two or more ASLs and ROLs come in the next few
@@ -464,7 +518,7 @@ class Arith6502:
             binary_addr += c.length()
         return False
 
-    def _multiplication(self, start, end):
+    def _multiplication(self, start, end, limit=None, places=None):
         """Follow the code from start, one instruction after another, with
         what's in A, X, Y and memory as linear forms (see linear.Lin) of what
         it reads before writing (its inputs): LDA, LDX, LDY, STA, STX, STY
@@ -474,8 +528,8 @@ class Arith6502:
         by a constant (INX etc., or ADC or SBC of an immediate value, with
         the carry known) becomes an input of its own (see adjusted()), so
         that it's e.g. '(X - 1) * 32'. It stops at anything else, at an
-        instruction that other code comes into, or after _MAX_MULTIPLY_RUN
-        instructions.
+        instruction that other code comes into, or after 'limit'
+        (_MAX_MULTIPLY_RUN) instructions.
 
         Numbers are whole numbers, as the code means them: the carry an
         addition or shift leaves is 0, unless ROL takes it into another byte
@@ -484,8 +538,11 @@ class Arith6502:
         another byte loaded). Returns (the binary address after the longest
         run that multiplies by a constant, its comment, and what it does,
         the place its first instruction sets, and those it reads from before
-        it, to compare with a run that starts later), or None (see
-        linear.multiply_text())."""
+        it, to compare with a run that starts later, and whether the run was
+        cut short by the limit less than _MAX_MULTIPLY_RUN instructions
+        after the result), or None (see linear.multiply_text()). With
+        'places' (a result's, from its signature), the longest run whose
+        result is there."""
         labels = session.current().labels.labels
         locs = {}           # what's in each place: 'a', 'x', 'y', or ('m', address, index, version)
         inputs = {}         # each input's key: how a comment shows it
@@ -599,8 +656,11 @@ class Arith6502:
 
         binary_addr = start
         shifted = False
+        capped = False
+        visited = []        # (Each instruction followed)
         try:
-            for count in range(_MAX_MULTIPLY_RUN):
+            for count in range(limit or _MAX_MULTIPLY_RUN):
+                visited.append(binary_addr)
                 if binary_addr >= end:
                     break
                 c = classification.get_classification(binary_addr)
@@ -764,6 +824,8 @@ class Arith6502:
                     descriptor = locs[result]
                     snapshot = dict(descriptor[1].locs) if descriptor[0] == "w" else None
                     candidates.append((after, result, descriptor, snapshot))
+            else:
+                capped = True       # (It might go on)
         except Stop:
             pass
 
@@ -797,6 +859,10 @@ class Arith6502:
             return loc.upper() if isinstance(loc, str) else texts[loc]
 
         for after, result, descriptor, snapshot in reversed(candidates):
+            if places is not None:
+                if (descriptor[0] == "b" and places != (result,) or
+                        descriptor[0] == "w" and places != (snapshot[0], snapshot[1])):
+                    continue
             if descriptor[0] == "b":
                 output = (place_text(result), (key(result),))
                 text = linear.multiply_text(descriptor[1], False, output, inputs, pair_name)
@@ -810,10 +876,13 @@ class Arith6502:
                 continue
             if text is not None:
                 form = descriptor[1] if descriptor[0] == "b" else descriptor[1].lin
-                places = (result,) if descriptor[0] == "b" else (snapshot[0], snapshot[1])
-                signature = (tuple(sorted(form.terms.items(), key=repr)), form.const, places)
+                result_places = (result,) if descriptor[0] == "b" else (snapshot[0], snapshot[1])
+                signature = (tuple(sorted(form.terms.items(), key=repr)), form.const, result_places)
                 reads = linear.places_read(form) | read_constants
-                return after, text, signature, first_writes, reads
+                # (A run cut short counts only if its result is well before
+                # where it was cut)
+                cut = capped and sum(1 for b in visited if b >= after) < _MAX_MULTIPLY_RUN
+                return after, text, signature, first_writes, reads, cut
         return None
 
 
@@ -832,6 +901,15 @@ class _Wide:
 _MULTIPLY_MNEMONICS = {"lda", "ldx", "ldy", "sta", "stx", "sty", "tax", "tay", "txa", "tya", "inx", "iny", "dex", "dey",
                        "clc", "sec", "asl", "rol", "adc", "sbc", "bcc", "inc"}
 _MAX_MULTIPLY_RUN = 16
+# ... and for a run cut short at that, to see where it ends
+_MAX_LONG_MULTIPLY_RUN = 48
+
+# The registers instructions write, for Arith6502._places_written()
+_WRITES_REGISTER = {
+    "lda": "a", "ldx": "x", "ldy": "y", "tax": "x", "tay": "y", "txa": "a", "tya": "a", "tsx": "x",
+    "inx": "x", "iny": "y", "dex": "x", "dey": "y", "adc": "a", "sbc": "a", "and": "a", "ora": "a",
+    "eor": "a", "pla": "a",
+}
 # The mnemonics that can come before the first ASL or ROL
 _BEFORE_SHIFTS = {"lda", "ldx", "ldy", "sta", "stx", "sty", "tax", "tay", "txa", "tya", "clc", "sec", "asl", "rol",
                   "inx", "iny", "dex", "dey", "adc", "sbc"}

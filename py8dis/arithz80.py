@@ -351,14 +351,23 @@ class ArithZ80:
                     binary_addr += 1
                     continue
                 if self._doublings_ahead(binary_addr, range_end):
-                    match = self._multiplication(binary_addr, range_end)
+                    limit = _MAX_MULTIPLY_RUN
+                    match = self._multiplication(binary_addr, range_end, limit)
+                    if match is not None and match[5]:
+                        # (Cut short: what it says may be part way through.
+                        # Follow it further, to the last result in the same
+                        # place, and if that's cut short too, say nothing.)
+                        limit = _MAX_LONG_MULTIPLY_RUN
+                        match = self._multiplication(binary_addr, range_end, limit, match[2][2])
+                        if match is not None and match[5]:
+                            match = None
                     if match is not None:
                         # (Starting later, if the instructions before don't
                         # change what it says)
                         start = binary_addr
                         while True:
                             later = start + classification.get_classification(start).length()
-                            match_later = self._multiplication(later, range_end) if later < match[0] else None
+                            match_later = self._multiplication(later, range_end, limit, match[2][2]) if later < match[0] else None
                             if match_later is None or match_later[0] != match[0] or match_later[2] != match[2]:
                                 break
                             if match[3] & match_later[4]:
@@ -390,7 +399,7 @@ class ArithZ80:
             binary_addr += c.length()
         return False
 
-    def _multiplication(self, start, end):
+    def _multiplication(self, start, end, limit=None, place=None):
         """Follow the code from start, one instruction after another, with
         what's in the registers as linear forms (see linear.Lin) of what's
         in them before (its inputs): LD between registers, or of an
@@ -399,12 +408,15 @@ class ArithZ80:
         set the flags) and PUSH. Before the first doubling, an input changed by a
         constant becomes an input of its own (see linear.adjusted()). It
         stops at anything else, at an instruction that other code comes
-        into, or after _MAX_MULTIPLY_RUN instructions. Numbers are whole
-        numbers, as the code means them (nothing overflows). Returns (the
-        binary address after the longest run that multiplies by a constant,
-        its comment, and what it does, the registers its first instruction
-        sets, and those it reads from before it, to compare with a run that
-        starts later), or None (see linear.multiply_text())."""
+        into, or after 'limit' (_MAX_MULTIPLY_RUN) instructions. Numbers
+        are whole numbers, as the code means them (nothing overflows).
+        Returns (the binary address after the longest run that multiplies by
+        a constant, its comment, and what it does, the registers its first
+        instruction sets, and those it reads from before it, to compare with
+        a run that starts later, and whether the run was cut short by the
+        limit), or None (see linear.multiply_text()). With 'place' (a
+        result's register or pair, from its signature), the longest run
+        whose result is there."""
         import cpuz80
         labels = session.current().labels.labels
         state = self.state_before(start)
@@ -476,8 +488,9 @@ class ArithZ80:
         doubled = False
         first_writes = frozenset()
         binary_addr = start
+        capped = False
         try:
-            for count in range(_MAX_MULTIPLY_RUN):
+            for count in range(limit or _MAX_MULTIPLY_RUN):
                 instruction = self._instruction(binary_addr, end)
                 if instruction is None:
                     break
@@ -553,6 +566,8 @@ class ArithZ80:
                         descriptor = get(result)
                         if descriptor[0] == "b":
                             candidates.append((after, result, descriptor[1], False))
+            else:
+                capped = True       # (It might go on)
         except Stop:
             pass
 
@@ -564,6 +579,8 @@ class ArithZ80:
             return None
 
         for after, result, form, wide in reversed(candidates):
+            if place is not None and result != place:
+                continue
             if wide:
                 high, low = _PAIR_REGISTERS[result]
                 output = (result.upper(), (("reg", low), ("reg", high)))
@@ -572,7 +589,7 @@ class ArithZ80:
             text = linear.multiply_text(form, wide, output, inputs, pair_name, bits=False)
             if text is not None:
                 signature = (tuple(sorted(form.terms.items(), key=repr)), form.const, result)
-                return after, text, signature, first_writes, linear.places_read(form) | read_constants
+                return after, text, signature, first_writes, linear.places_read(form) | read_constants, capped
         return None
 
 
@@ -590,6 +607,8 @@ class _Wide:
 # instructions it follows
 _MULTIPLY_MNEMONICS = {"ld", "add", "sub", "inc", "dec", "ex", "sla", "and", "or", "push"}
 _MAX_MULTIPLY_RUN = 16
+# ... and for a run cut short at that, to see where it ends
+_MAX_LONG_MULTIPLY_RUN = 48
 
 
 # ************************************************************************************************

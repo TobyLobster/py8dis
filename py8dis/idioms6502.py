@@ -48,7 +48,15 @@ on a line before the first instruction:
   being count (0 for 256)'); the inner BNE can go
   to the outer one instead. Setting is 'lda #n' in the loop, or A known
   coming in: 'Set X pages of memory at the address in dest to $20', or
-  'Clear ...' for 0.
+  'Clear ...' for 0. Y can go down instead (DEY: 0, then 255 down to 1).
+
+  Or through absolute operands indexed by X or Y, whose high bytes the
+  loop increments a page at a time ('lda src,x : sta dest,x : inx : bne
+  loop : inc loop+2 : inc loop+5'), with the operands as the program has
+  them (or as the code just before stores them, the same): 'Copy 2 pages
+  of memory from l5819 to l0400'. The loop ends on a count ('dey : bne',
+  or 'dey : bpl', which is Y+1 pages), when a high byte passes $7f (BPL),
+  or when one reaches a page ('lda loop+5 : cmp #$79 : bcc loop').
 
 - absolute values and differences: a BPL or BCS that skips negating A. 'bpl
   skip : eor #$ff : clc : adc #1 : skip:' after something that sets the N
@@ -72,7 +80,7 @@ import movemanager
 import session
 import utils
 from align import Align
-from memorymanager import BinaryAddr
+from memorymanager import BinaryAddr, RuntimeAddr
 
 # The flag each conditional branch tests, and its value when the branch is
 # taken
@@ -107,7 +115,10 @@ class Idioms6502:
                     elif mnemonic == "eor" and self._idiom_immediate(binary_addr, c) == 0xff:
                         match = self._negation(binary_addr)
                     elif mnemonic == "bne":
-                        match = self._page_loop(binary_addr, c)
+                        match = self._page_loop(binary_addr, c) or self._modified_page_loop(binary_addr, c, mnemonic)
+                        loop = True
+                    elif mnemonic in ("bpl", "bcc") and self._modified_page_loop(binary_addr, c, mnemonic) is not None:
+                        match = self._modified_page_loop(binary_addr, c, mnemonic)
                         loop = True
                     elif mnemonic in ("bpl", "bcs"):
                         match = self._absolute(binary_addr, c, mnemonic)
@@ -424,7 +435,8 @@ class Idioms6502:
             return None
         mnemonics = [mnemonic for _, _, mnemonic in instructions]
         templates = [i.instruction_template.upper() for _, i, _ in instructions]
-        # [lda (src),y | lda #n] sta (dest),y : iny : bne : inc ... : dex|dec m : bne
+        # [lda (src),y | lda #n] sta (dest),y : iny|dey : bne : inc ... : dex|dec m : bne
+        # (DEY from 0 does the page too: 0, then 255 down to 1)
         i = 0
         source = None
         value = None
@@ -436,7 +448,7 @@ class Idioms6502:
             else:
                 return None
             i = 1
-        if len(instructions) < i + 6 or templates[i] != "STA (ZP),Y" or mnemonics[i + 1] != "iny" or mnemonics[i + 2] != "bne":
+        if len(instructions) < i + 6 or templates[i] != "STA (ZP),Y" or mnemonics[i + 1] not in ("iny", "dey") or mnemonics[i + 2] != "bne":
             return None
         dest = memory_binary[instructions[i][0] + 1]
         inner = self._idiom_target(instructions[i + 2][0], instructions[i + 2][1])
@@ -497,6 +509,153 @@ class Idioms6502:
             # (e.g. 'Copy N pages ..., N being count (0 for 256)', as
             # delays6502 says it)
             text = utils.LazyString("%s, N being %s (0 for 256)", text, count_name)
+        return start, binary_addr + 2, text
+
+    def _modified_page_loop(self, binary_addr, c, mnemonic):
+        """If the BNE, BPL or BCC at binary_addr ends a loop that copies or
+        sets whole pages of memory through absolute operands indexed by X or
+        Y, whose high bytes the loop changes a page at a time (see the
+        module's docs): (the loop's first binary address, the binary address
+        after the branch, the comment), else None."""
+        memory_binary = session.current().memory.binary
+        start = self._idiom_target(binary_addr, c)
+        if start is None or start >= binary_addr or binary_addr - start > 24:
+            return None
+        instructions = []
+        at = start
+        while at <= binary_addr:
+            instruction = self._idiom_instruction(at)
+            if instruction is None:
+                return None
+            instructions.append((at, instruction[0], instruction[1]))
+            at += instruction[0].length()
+        if at != binary_addr + 2:
+            return None
+        mnemonics = [m for _, _, m in instructions]
+        templates = [i.instruction_template.upper() for _, i, _ in instructions]
+        # [lda src,i | lda #n] sta dest,i : in? | de? : bne : inc ...+2 (each) : the end
+        i = 0
+        source = None
+        value = None
+        if mnemonics[0] == "lda":
+            if templates[0] in ("LDA ADDR,X", "LDA ADDR,Y"):
+                source = start
+            elif "#" in templates[0]:
+                value = memory_binary[start + 1]
+            else:
+                return None
+            i = 1
+        if len(instructions) < i + 5 or templates[i] not in ("STA ADDR,X", "STA ADDR,Y"):
+            return None
+        store = instructions[i][0]
+        index = templates[i][-1].lower()
+        if source is not None and templates[0][-1].lower() != index:
+            return None
+        if mnemonics[i + 1] not in ("in" + index, "de" + index) or mnemonics[i + 2] != "bne":
+            return None
+        if self._idiom_target(instructions[i + 2][0], instructions[i + 2][1]) != start:
+            return None
+        operands = [store] if source is None else [source, store]
+        highs = {movemanager.b2r(BinaryAddr(operand + 2)) for operand in operands}
+        increments = []
+        j = i + 3
+        while j < len(instructions) and templates[j] == "INC ADDR":
+            increments.append(memorymanager.get_u16_binary(instructions[j][0] + 1))
+            j += 1
+        if sorted(increments) != sorted(highs):
+            return None
+        rest = instructions[j:]
+        inside = {b for b, _, _ in instructions}
+        # The operands as the loop starts: as the program has them, and
+        # changed by nothing else but code just before that stores the same
+        labels = session.current().labels.labels
+        stored = self._stored_before(start)
+        for operand in operands:
+            for b in (operand + 1, operand + 2):
+                runtime_addr = movemanager.b2r(BinaryAddr(b))
+                if runtime_addr in stored:
+                    if stored[runtime_addr] != memory_binary[b]:
+                        return None
+                    continue
+                label = labels.get(runtime_addr)
+                if label is not None and any(reference.binary_addr not in inside for reference in label.references):
+                    return None
+
+        def initial(runtime_addr):
+            return memory_binary[movemanager.r2b(RuntimeAddr(runtime_addr))[0]]
+
+        # The end: a count (X, Y or a byte of memory), a high byte that
+        # goes past $7f (BPL), or one compared with the page to stop at
+        count_name = None
+        other = "y" if index == "x" else "x"
+        if len(rest) == 2 and mnemonic in ("bne", "bpl") and (rest[0][2] == "de" + other or
+                                                              rest[0][1].instruction_template.upper() in ("DEC ZP", "DEC ADDR")):
+            plus = "" if mnemonic == "bne" else "+1"
+            if rest[0][2] == "de" + other:
+                counter = None
+                state = self._idiom_coming_in(start)
+                if state is not None:
+                    counter = state[other].value
+                if counter is None:
+                    pages = None
+                    count_text = "%s%s pages" % (other.upper(), plus)
+                elif mnemonic == "bne":
+                    pages = counter or 256
+                elif counter < 0x80:
+                    pages = counter + 1
+                else:
+                    return None
+            else:
+                count_name = self._idiom_operand(rest[0][0], rest[0][1])
+                if count_name is None:
+                    return None
+                pages = None
+                count_text = "N%s pages" % plus
+        elif len(rest) == 1 and mnemonic == "bpl":
+            high = initial(increments[-1])
+            if high >= 0x80:
+                return None
+            pages = 0x80 - high
+        elif (len(rest) == 3 and mnemonic in ("bcc", "bne") and templates[j] == "LDA ADDR" and
+              memorymanager.get_u16_binary(rest[0][0] + 1) in highs and rest[1][2] == "cmp" and
+              self._idiom_immediate(rest[1][0], rest[1][1]) is not None):
+            high = initial(memorymanager.get_u16_binary(rest[0][0] + 1))
+            stop = self._idiom_immediate(rest[1][0], rest[1][1])
+            if mnemonic == "bcc":
+                if stop <= high:
+                    return None
+                pages = stop - high
+            else:
+                pages = (stop - high) & 0xff or 256
+        else:
+            return None
+        if pages is not None:
+            count_text = utils.count_with_units(pages, "page", "pages")
+        # Nothing else comes in, and the index is 0 coming in
+        for b in inside:
+            if b in self.explicit_entry_points:
+                return None
+            label = labels.get(movemanager.b2r(BinaryAddr(b)))
+            if label is not None and b != start and any(reference.binary_addr not in inside for reference in label.references):
+                return None
+        state = self._idiom_coming_in(start)
+        if state is None or state[index].value != 0:
+            return None
+        if source is None and value is None:
+            value = state["a"].value
+            if value is None:
+                return None
+        dest_text = classification.get_address16(store + 1)
+        if source is not None:
+            text = utils.LazyString("Copy %s of memory from %s to %s", count_text,
+                                    classification.get_address16(source + 1), dest_text)
+        elif value == 0:
+            text = utils.LazyString("Clear %s of memory at %s", count_text, dest_text)
+        else:
+            text = utils.LazyString("Set %s of memory at %s to %s", count_text, dest_text, idiomhelpers.number(value))
+        if count_name is not None:
+            text = utils.LazyString("%s, N being %s (0 for 256)", text, count_name) if mnemonic == "bne" else \
+                utils.LazyString("%s, N being %s", text, count_name)
         return start, binary_addr + 2, text
 
     def _idiom_coming_in(self, start):

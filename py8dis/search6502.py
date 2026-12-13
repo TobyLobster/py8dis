@@ -49,6 +49,13 @@ called at the end of Cpu6502.post_trace_with_regex()):
   that's always the same (0, &0d, a byte with bit 7 set...), the second is
   the end of the bytes: 'for key, up to a 0'; two for values: 'for &41 or
   &42'.
+
+It also comments loops that compare two numbers of several bytes, a byte
+of each at a time ('lda score,x : cmp hiscore,x : bcc smaller : bne
+larger : dex : bpl loop'), with the indexes known coming in
+(comment_compare_loops()): 'Compare the 3-byte numbers at score and
+hiscore (high byte last): go to smaller if score is smaller, larger if
+it's larger'.
 """
 
 import classification
@@ -83,6 +90,8 @@ _OPPOSITE = {
 
 # The index steps
 _STEPS = {"inx": ("x", 1), "iny": ("y", 1), "dex": ("x", -1), "dey": ("y", -1)}
+# The longest numbers comment_compare_loops() takes
+MAX_COMPARE_BYTES = 16
 
 
 class Search6502:
@@ -109,6 +118,129 @@ class Search6502:
             if text is not None:
                 where, runs_on = self._comment_place(start, instructions, True)
                 disassembly.comment_loop(where, text, runs_on)
+
+    def comment_compare_loops(self):
+        """Comment each loop that compares two numbers of several bytes, a
+        byte of each at a time, that nothing has commented: 'lda a,x : cmp
+        b,y : bcc smaller : bne larger', then stepping each index (the same
+        way), perhaps 'cpx #n', and a branch back (BNE or BPL), with the
+        indexes known coming in. E.g. 'Compare the 3-byte numbers at score
+        and hiscore (high byte last): go to c1d2f if score is smaller,
+        c1d33 if it's larger', or '(high byte first)' when the indexes go
+        up. The numbers are named by their lowest addresses (or as '(ptr)+n'
+        for '(ptr),y')."""
+        for start, end in sorted(set(self._loops_calling(None, MAX_SEARCH_LOOP, needs_call=False))):
+            instructions = self._instructions(start, end)
+            if instructions is None or any(self.cpu_states[b] is None for b, _ in instructions):
+                continue
+            if any(disassembly.is_loop_commented(BinaryAddr(b)) for b in range(start, end + 1)):
+                continue
+            text = self._compare_text(start, end, instructions)
+            if text is not None:
+                where, runs_on = self._comment_place(start, instructions, True)
+                disassembly.comment_loop(where, text, runs_on, word_wrap=True)
+
+    def _compare_text(self, start, end, instructions):
+        """The comment for a loop that compares two numbers of several bytes
+        (see comment_compare_loops()), or None."""
+        memory_binary = session.current().memory.binary
+        mnemonics = [c.mnemonic.lower() for _, c in instructions]
+        if len(instructions) < 6 or mnemonics[:4] != ["lda", "cmp", "bcc", "bne"]:
+            return None
+        operands = []
+        for binary_addr, c in instructions[:2]:
+            template = c.instruction_template.upper()
+            if template.endswith((",X", ",Y")) and "(" not in template and c.operand_length in (1, 2):
+                if self.is_operand_modified(binary_addr, c.operand_length):
+                    return None
+                base = memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8 if c.operand_length == 2 else 0)
+                operands.append(("abs", base, template[-1].lower(), binary_addr, c.operand_length))
+            elif template.endswith("),Y") and c.operand_length == 1:
+                operands.append(("ptr", memory_binary[binary_addr + 1], "y", binary_addr, 1))
+            else:
+                return None
+        inside = {b for b, _ in instructions}
+        exits = []
+        for binary_addr, c in instructions[2:4]:
+            target, _ = movemanager.r2b(c.target(BinaryAddr(binary_addr)))
+            if target is None or target in inside or start <= target <= end:
+                return None
+            exits.append((binary_addr, target))
+        # The steps, the same way for each register, perhaps a compare, and
+        # the branch back
+        rest = instructions[4:]
+        steps = {}
+        k = 0
+        while k < len(rest) and mnemonics[4 + k] in _STEPS:
+            register, step = _STEPS[mnemonics[4 + k]]
+            if register in steps:
+                return None
+            steps[register] = step
+            k += 1
+        registers = {operand[2] for operand in operands}
+        if set(steps) != registers or len(set(steps.values())) != 1:
+            return None
+        compare = None
+        if k < len(rest) and mnemonics[4 + k] in ("cpx", "cpy"):
+            b, c = rest[k]
+            if "#" not in c.instruction_template or mnemonics[4 + k][2] not in steps:
+                return None
+            compare = (mnemonics[4 + k][2], memory_binary[b + 1])
+            k += 1
+        if k != len(rest) - 1 or mnemonics[-1] not in ("bne", "bpl") or (compare is not None and mnemonics[-1] != "bne"):
+            return None
+        # How many bytes: from the indexes coming in
+        state = self._state_coming_in(start)
+        if state is None:
+            return None
+        values = {register: state[register].value for register in steps}
+        if any(value is None for value in values.values()):
+            return None
+        counting = compare[0] if compare is not None else rest[k - 1][1].mnemonic.lower()[2]
+        step = steps[counting]
+        seen = {register: [] for register in steps}
+        current = dict(values)
+        for _ in range(MAX_COMPARE_BYTES + 1):
+            for register in steps:
+                seen[register].append(current[register])
+                current[register] = (current[register] + step) & 0xff
+            value = current[counting]
+            if compare is not None:
+                again = value != compare[1]
+            elif mnemonics[-1] == "bpl":
+                again = value < 0x80
+            else:
+                again = value != 0
+            if not again:
+                break
+        else:
+            return None
+        count = len(seen[counting])
+        if count < 2:
+            return None
+        if any(max(indexes) - min(indexes) != count - 1 for indexes in seen.values()):
+            return None         # (An index that wraps)
+        names = []
+        for kind, base, register, binary_addr, length in operands:
+            lowest = min(seen[register])
+            if kind == "abs":
+                runtime_addr = base + lowest
+                if length == 1 and runtime_addr > 0xff:
+                    return None
+                names.append(disassembly.get_label(RuntimeAddr(runtime_addr), BinaryAddr(binary_addr),
+                                                   binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE))
+            else:
+                pointer = classification.get_address8(binary_addr + 1)
+                names.append(utils.LazyString("(%s)+%d", pointer, lowest) if lowest else utils.LazyString("(%s)", pointer))
+        order = "high byte last" if step < 0 else "high byte first"
+        smaller, larger = [disassembly.get_label(movemanager.b2r(BinaryAddr(target)), BinaryAddr(b),
+                                                 binary_addr_type=BinaryAddrType.BINARY_ADDR_IS_AT_LABEL_USAGE)
+                           for b, target in exits]
+        if exits[0][1] == exits[1][1]:
+            return utils.LazyString("Compare the %d-byte numbers at %s and %s (%s): go to %s if they differ",
+                                    count, names[0], names[1], order, smaller)
+        return utils.LazyString("Compare the %d-byte numbers at %s and %s (%s): go to %s if %s is smaller, %s if it's larger",
+                                count, names[0], names[1], order, smaller, names[0], larger)
 
     def _search_text(self, start, end, instructions):
         """The comment for a loop that searches (see the module's docs), or
@@ -183,7 +315,11 @@ class Search6502:
             # (Two values, each that it looks for: or one, and those more or
             # less than it, e.g. 'bcc found : beq found' after 'cmp table,y'
             # is 'a byte of A or more', not 'a byte more than A or A')
-            target, upto = self._or_equal(byte_tests) or utils.LazyString("%s or %s", texts[0], texts[1]), None
+            # (Not 'or_equal or ...': that would ask the LazyString its
+            # length, naming labels before the trace is done)
+            or_equal = self._or_equal(byte_tests)
+            target = or_equal if or_equal is not None else utils.LazyString("%s or %s", texts[0], texts[1])
+            upto = None
         else:
             target, upto = texts[1], self._end_text(byte_tests[0], texts[0])
 

@@ -43,6 +43,12 @@ comment says which bytes, how wide, and what it leaves in A, if that's one
 of them; and the routine is named next_random (if nothing else names it).
 See comment_random_routines(), which Routines6502.comment_routines() calls
 for each subroutine before trying to recognise it otherwise.
+
+A call of one that leaves a byte of its state in A, then 'and #n' (n one
+less than a power of two), is 'Set A to a random number from 0 to 7', and
+tests after it that go back to the call narrow that: 'Set A to a random
+number from 0 to 23' for 'loop: jsr next_random : and #&1f : cmp #&18 :
+bcs loop' (see _comment_random_ranges()).
 """
 
 import random
@@ -70,6 +76,10 @@ MIN_RANDOM_BYTES = 2
 MAX_RANDOM_LOOP = 64
 MAX_SET_UP = 4
 MAX_RUN = 12
+
+# The most tests after 'and #n' that narrow a random number (see
+# Random6502._comment_random_ranges())
+MAX_RANDOM_TESTS = 4
 
 # How many times each test is made
 _PROBE_RUNS = 4
@@ -146,23 +156,114 @@ class Random6502:
         found = {}
         calls = {}
         done = set()
+        returns_a = set()
         for entry in sorted(callees):
             rotated = self._random_candidate(entry)
             if rotated is None:
                 continue
             seen = self._random_seen
+            self._random_left_in_a = None
             text = self._random_text(entry, None, rotated)
             if text is not None:
                 found[entry] = text
                 calls[entry] = self._random_calls
                 done |= seen
+                if self._random_left_in_a is not None:
+                    returns_a.add(entry)
         for entry, text in found.items():
             disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
                                        align=Align.AFTER_LABEL, auto_generated=True)
         for entry in sorted(found, key=lambda e: (bool(calls[e] & set(found)), e)):
             recognise.add_routine_name(entry, "next_random")
         self._random_snippets(done)
+        self._comment_random_ranges(returns_a)
         return set(found)
+
+    def _comment_random_ranges(self, returns_a):
+        """Comment each call to a random number generator that leaves a
+        byte of its state in A ('returns_a', their binary addresses) that's
+        followed by 'and #n' (n one less than a power of two): 'Set A to a
+        random number from 0 to 7'. Tests after it that go back to the call
+        for values it doesn't want ('beq', 'cmp #n : bcs', 'cmp #n : bcc' or
+        'cmp #n : beq', to the JSR) narrow it, if what's left is a run of
+        numbers: 'Set A to a random number from 0 to 23' for 'loop: jsr
+        next_random : and #&1f : cmp #&18 : bcs loop'."""
+        if not returns_a:
+            return
+        classifications = session.current().classifications.classifications
+        memory_binary = session.current().memory.binary
+        labels = session.current().labels.labels
+        targets = {movemanager.b2r(BinaryAddr(entry)) for entry in returns_a}
+        for range_start, range_end in memorymanager.loaded_ranges():
+            binary_addr = range_start
+            while binary_addr < range_end:
+                c = classifications[binary_addr]
+                if not isinstance(c, self.Opcode):
+                    binary_addr += 1
+                    continue
+                if (c.mnemonic.lower() == "jsr" and self.cpu_states[binary_addr] is not None
+                        and (memory_binary[binary_addr + 1] | (memory_binary[binary_addr + 2] << 8)) in targets):
+                    text = self._random_range_text(binary_addr, c, labels)
+                    if text is not None:
+                        disassembly.comment_binary(BinaryAddr(binary_addr), text, word_wrap=True, indent=1,
+                                                   align=Align.AFTER_LABEL, auto_generated=True)
+                binary_addr += c.length()
+
+    def _random_range_text(self, jsr, c, labels):
+        """The comment for the call to a random number generator at 'jsr'
+        and what follows it (see _comment_random_ranges()), or None."""
+        memory_binary = session.current().memory.binary
+        jsr_runtime = movemanager.b2r(BinaryAddr(jsr))
+        instructions = []
+        binary_addr = jsr + c.length()
+        for _ in range(1 + 2 * MAX_RANDOM_TESTS):
+            following = classification.get_classification(binary_addr)
+            if not isinstance(following, self.Opcode) or self.cpu_states[binary_addr] is None:
+                break
+            # (Nothing else comes in part way)
+            label = labels.get(movemanager.b2r(BinaryAddr(binary_addr)))
+            if label is not None and label.references:
+                break
+            instructions.append((binary_addr, following.mnemonic.lower(), following))
+            binary_addr += following.length()
+        if not instructions or instructions[0][1] != "and" or "#" not in instructions[0][2].instruction_template:
+            return None
+        mask = memory_binary[instructions[0][0] + 1]
+        if mask & (mask + 1) or mask == 0:
+            return None
+        wanted = set(range(mask + 1))
+        i = 1
+        compared = None
+        while i < len(instructions):
+            binary_addr, mnemonic, instruction = instructions[i]
+            if mnemonic == "cmp" and "#" in instruction.instruction_template:
+                compared = memory_binary[binary_addr + 1]
+                i += 1
+                continue
+            if mnemonic not in ("beq", "bne", "bcc", "bcs"):
+                break
+            target = instruction.target(BinaryAddr(binary_addr))
+            if target != jsr_runtime:
+                break
+            if mnemonic == "beq":
+                value = 0 if compared is None else compared
+                wanted = {v for v in wanted if v != value}
+            elif compared is None:
+                break
+            elif mnemonic == "bcs":
+                wanted = {v for v in wanted if v < compared}
+            elif mnemonic == "bcc":
+                wanted = {v for v in wanted if v >= compared}
+            else:
+                break
+            i += 1
+        if not wanted or max(wanted) - min(wanted) + 1 != len(wanted):
+            return None
+        low, high = min(wanted), max(wanted)
+        if low == high:
+            return None
+        # (In decimal: it's how many there are that matters)
+        return "Set A to a random number from {0} to {1}".format(low, high)
 
     def _random_snippets(self, done):
         """Comment each run of code (not a subroutine of its own, nor in one
@@ -351,6 +452,7 @@ class Random6502:
             if all(r["A"] == f[k] for _, f, r in results):
                 left_in_a = address
                 break
+        self._random_left_in_a = left_in_a
 
         names = info["names"]
         text = utils.LazyString("Step the random number generator in %s", self._random_range(state, names, entry))

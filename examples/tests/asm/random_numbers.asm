@@ -7,8 +7,10 @@
 ; 24-bit register with its feedback from an AND and an ADC, eight steps a
 ; call; a 32-bit one that exclusive-ORs its taps in (from memory, and as
 ; immediates); BBC BASIC's RND (32 steps, and 1); and two runs of code that
-; aren't subroutines of their own. Not commented: a plain shift, and a
-; generator that adds as well. Assemble with:
+; aren't subroutines of their own; and calls of one that leaves a byte in
+; A, masked to a range ('Set A to a random number from 0 to 7'). Not
+; commented: a plain shift, and a generator that adds as well. Assemble
+; with:
 ;
 ;   acme -o ../orig/random_numbers.orig random_numbers.asm
 ;
@@ -51,6 +53,25 @@ start
 
     ; A loop inside a bigger routine
     jsr in_routine
+
+    ; Random numbers from a generator that leaves a byte of its state in A,
+    ; masked: 'Set A to a random number from 0 to 7'
+    jsr step8
+    and #7
+    sta counter
+    ; and narrowed by tests that go back to the call: 'Set A to a random
+    ; number from 1 to 9'
+retry
+    jsr step8
+    and #$0f
+    beq retry
+    cmp #10
+    bcs retry
+    sta counter
+    ; Not commented: a mask that isn't a run of low bits
+    jsr step8
+    and #$81
+    sta counter
     rts
 
 nothing

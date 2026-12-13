@@ -127,12 +127,13 @@ loop10
     cpy #9
     bcc loop10
 found10
-    ; 11. The same, with each byte compared with a value: 'Search 9 bytes
-    ; from table for a byte of $20 or less'
+    ; 11. The same, with each byte compared with a byte of memory: 'Search
+    ; 9 bytes from table for a byte of key or less' (a label in the comment,
+    ; named once the trace is done)
     ldy #0
 loop11
     lda table,y
-    cmp #$20
+    cmp key
     bcc found11
     beq found11
     iny

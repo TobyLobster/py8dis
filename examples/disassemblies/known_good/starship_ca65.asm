@@ -387,6 +387,7 @@ multiply_torpedo_position_by_starship_rotation_cosine:
     ;     temp0 is an input
     lda starship_rotation_cosine                                      ; 20be: ad 04 0f    ... :0fbe[1]
     sta temp8                                                         ; 20c1: 85 75       .u  :0fc1[1]
+    ; Set A to temp8 * the byte at temp0+Y / 256, rounded down
     lda #0                                                            ; 20c3: a9 00       ..  :0fc3[1]
     ldx #8                                                            ; 20c5: a2 08       ..  :0fc5[1]
 loop_over_bits_of_multiplier:
@@ -528,6 +529,9 @@ multiply_enemy_position_by_starship_rotation_sine_magnitude:
     sta temp10                                                        ; 218e: 85 77       .w  :108e[1]
     lda enemy_ships_x_screens,x                                       ; 2190: bd 83 04    ... :1090[1]
     sta segment_angle                                                 ; 2193: 85 78       .x  :1093[1]
+    ; Set output_pixels (16 bits) to segment_length * temp9 (24 bits) / 256, rounded
+    ; down
+    ; Set A:output_fraction to segment_length * temp9 (24 bits) / 65536, rounded down
     lda #0                                                            ; 2195: a9 00       ..  :1095[1]
     ldy #$18                                                          ; 2197: a0 18       ..  :1097[1]
 loop_over_bits_of_input1:
@@ -560,6 +564,7 @@ multiply_enemy_position_by_starship_rotation_cosine:
     sta temp9                                                         ; 21b7: 85 76       .v  :10b7[1]
     lda enemy_ships_x_screens,x                                       ; 21b9: bd 83 04    ... :10b9[1]
     sta temp10                                                        ; 21bc: 85 77       .w  :10bc[1]
+    ; Set A:temp8 to segment_angle * temp9 (16 bits) / 256, rounded down
     lda #0                                                            ; 21be: a9 00       ..  :10be[1]
     ldy #$10                                                          ; 21c0: a0 10       ..  :10c0[1]
 loop_over_bits_of_input2:

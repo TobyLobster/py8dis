@@ -15,6 +15,7 @@ u       = &0077
 
 ; Other
 table       = &2400
+l2401       = &2401
 values_low  = &2500
 values_high = &2510
 
@@ -22,190 +23,217 @@ values_high = &2510
 
 .pydis_start
 .start
-    equw sub_c2018, sub_c2020, sub_c2029, sub_c2033, sub_c2041        ; 2000: 18 20 20... .
-    equw sub_c2056, sub_c206c, sub_c2079, sub_c2085, sub_c208a        ; 200a: 56 20 6c... V l
-    equw sub_c2090, sub_c209a                                         ; 2014: 90 20 9a... . .
+    equw sub_c201a, sub_c2022, sub_c202b, sub_c2035, sub_c2043        ; 2000: 1a 20 22... . "
+    equw sub_c2058, sub_c206e, sub_c207b, sub_c2087, sub_c208c        ; 200a: 58 20 6e... X n
+    equw sub_c2092, sub_c209c, sub_c20b6                              ; 2014: 92 20 9c... . .
 
-.sub_c2018
+.sub_c201a
     ; Multiply A by 10
-    sta t                                                             ; 2018: 85 72       .r
-    asl a                                                             ; 201a: 0a          .
-    asl a                                                             ; 201b: 0a          .
-    adc t                                                             ; 201c: 65 72       er
-    asl a                                                             ; 201e: 0a          .
-    rts                                                               ; 201f: 60          `
+    sta t                                                             ; 201a: 85 72       .r
+    asl a                                                             ; 201c: 0a          .
+    asl a                                                             ; 201d: 0a          .
+    adc t                                                             ; 201e: 65 72       er
+    asl a                                                             ; 2020: 0a          .
+    rts                                                               ; 2021: 60          `
 
-.sub_c2020
+.sub_c2022
     ; Multiply m by 5
-    lda m                                                             ; 2020: a5 73       .s
-    asl a                                                             ; 2022: 0a          .
-    asl a                                                             ; 2023: 0a          .
-    adc m                                                             ; 2024: 65 73       es
-    sta m                                                             ; 2026: 85 73       .s
-    rts                                                               ; 2028: 60          `
+    lda m                                                             ; 2022: a5 73       .s
+    asl a                                                             ; 2024: 0a          .
+    asl a                                                             ; 2025: 0a          .
+    adc m                                                             ; 2026: 65 73       es
+    sta m                                                             ; 2028: 85 73       .s
+    rts                                                               ; 202a: 60          `
 
-.sub_c2029
+.sub_c202b
     ; Set A to Y * 7
-    sty t                                                             ; 2029: 84 72       .r
-    tya                                                               ; 202b: 98          .
-    asl a                                                             ; 202c: 0a          .
-    asl a                                                             ; 202d: 0a          .
+    sty t                                                             ; 202b: 84 72       .r
+    tya                                                               ; 202d: 98          .
     asl a                                                             ; 202e: 0a          .
-    sec                                                               ; 202f: 38          8
-    sbc t                                                             ; 2030: e5 72       .r
-    rts                                                               ; 2032: 60          `
+    asl a                                                             ; 202f: 0a          .
+    asl a                                                             ; 2030: 0a          .
+    sec                                                               ; 2031: 38          8
+    sbc t                                                             ; 2032: e5 72       .r
+    rts                                                               ; 2034: 60          `
 
-.sub_c2033
+.sub_c2035
     ; Set hi:A to A * 8 (16 bits)
-    ldy #0                                                            ; 2033: a0 00       ..
-    sty hi                                                            ; 2035: 84 76       .v
-    asl a                                                             ; 2037: 0a          .
-    rol hi                                                            ; 2038: 26 76       &v
-    asl a                                                             ; 203a: 0a          .
-    rol hi                                                            ; 203b: 26 76       &v
-    asl a                                                             ; 203d: 0a          .
-    rol hi                                                            ; 203e: 26 76       &v
-    rts                                                               ; 2040: 60          `
+    ldy #0                                                            ; 2035: a0 00       ..
+    sty hi                                                            ; 2037: 84 76       .v
+    asl a                                                             ; 2039: 0a          .
+    rol hi                                                            ; 203a: 26 76       &v
+    asl a                                                             ; 203c: 0a          .
+    rol hi                                                            ; 203d: 26 76       &v
+    asl a                                                             ; 203f: 0a          .
+    rol hi                                                            ; 2040: 26 76       &v
+    rts                                                               ; 2042: 60          `
 
-.sub_c2041
+.sub_c2043
     ; Set ptr to A * 4 + table (16 bits)
-    ldy #0                                                            ; 2041: a0 00       ..
-    sty l0071                                                         ; 2043: 84 71       .q
-    asl a                                                             ; 2045: 0a          .
-    rol l0071                                                         ; 2046: 26 71       &q
-    asl a                                                             ; 2048: 0a          .
-    rol l0071                                                         ; 2049: 26 71       &q
-    adc #<table                                                       ; 204b: 69 00       i.
-    sta ptr                                                           ; 204d: 85 70       .p
-    lda l0071                                                         ; 204f: a5 71       .q
-    adc #>table                                                       ; 2051: 69 24       i$
-    sta l0071                                                         ; 2053: 85 71       .q
-    rts                                                               ; 2055: 60          `
+    ldy #0                                                            ; 2043: a0 00       ..
+    sty l0071                                                         ; 2045: 84 71       .q
+    asl a                                                             ; 2047: 0a          .
+    rol l0071                                                         ; 2048: 26 71       &q
+    asl a                                                             ; 204a: 0a          .
+    rol l0071                                                         ; 204b: 26 71       &q
+    adc #<table                                                       ; 204d: 69 00       i.
+    sta ptr                                                           ; 204f: 85 70       .p
+    lda l0071                                                         ; 2051: a5 71       .q
+    adc #>table                                                       ; 2053: 69 24       i$
+    sta l0071                                                         ; 2055: 85 71       .q
+    rts                                                               ; 2057: 60          `
 
-.sub_c2056
+.sub_c2058
     ; Multiply n by 5 (16 bits)
-    ldx l0075                                                         ; 2056: a6 75       .u
-    lda n                                                             ; 2058: a5 74       .t
-    asl n                                                             ; 205a: 06 74       .t
-    rol l0075                                                         ; 205c: 26 75       &u
-    asl n                                                             ; 205e: 06 74       .t
-    rol l0075                                                         ; 2060: 26 75       &u
-    adc n                                                             ; 2062: 65 74       et
-    sta n                                                             ; 2064: 85 74       .t
-    txa                                                               ; 2066: 8a          .
-    adc l0075                                                         ; 2067: 65 75       eu
-    sta l0075                                                         ; 2069: 85 75       .u
-    rts                                                               ; 206b: 60          `
+    ldx l0075                                                         ; 2058: a6 75       .u
+    lda n                                                             ; 205a: a5 74       .t
+    asl n                                                             ; 205c: 06 74       .t
+    rol l0075                                                         ; 205e: 26 75       &u
+    asl n                                                             ; 2060: 06 74       .t
+    rol l0075                                                         ; 2062: 26 75       &u
+    adc n                                                             ; 2064: 65 74       et
+    sta n                                                             ; 2066: 85 74       .t
+    txa                                                               ; 2068: 8a          .
+    adc l0075                                                         ; 2069: 65 75       eu
+    sta l0075                                                         ; 206b: 85 75       .u
+    rts                                                               ; 206d: 60          `
 
-.sub_c206c
+.sub_c206e
     ; Set hi:A to (X - 1) * 4 (16 bits)
-    lda #0                                                            ; 206c: a9 00       ..
-    sta hi                                                            ; 206e: 85 76       .v
-    dex                                                               ; 2070: ca          .
-    txa                                                               ; 2071: 8a          .
-    asl a                                                             ; 2072: 0a          .
-    rol hi                                                            ; 2073: 26 76       &v
-    asl a                                                             ; 2075: 0a          .
-    rol hi                                                            ; 2076: 26 76       &v
-    rts                                                               ; 2078: 60          `
+    lda #0                                                            ; 206e: a9 00       ..
+    sta hi                                                            ; 2070: 85 76       .v
+    dex                                                               ; 2072: ca          .
+    txa                                                               ; 2073: 8a          .
+    asl a                                                             ; 2074: 0a          .
+    rol hi                                                            ; 2075: 26 76       &v
+    asl a                                                             ; 2077: 0a          .
+    rol hi                                                            ; 2078: 26 76       &v
+    rts                                                               ; 207a: 60          `
 
-.sub_c2079
+.sub_c207b
     ; Add m * 10 to A
-    sta u                                                             ; 2079: 85 77       .w
-    lda m                                                             ; 207b: a5 73       .s
-    asl a                                                             ; 207d: 0a          .
-    asl a                                                             ; 207e: 0a          .
-    adc m                                                             ; 207f: 65 73       es
-    asl a                                                             ; 2081: 0a          .
-    adc u                                                             ; 2082: 65 77       ew
-    rts                                                               ; 2084: 60          `
+    sta u                                                             ; 207b: 85 77       .w
+    lda m                                                             ; 207d: a5 73       .s
+    asl a                                                             ; 207f: 0a          .
+    asl a                                                             ; 2080: 0a          .
+    adc m                                                             ; 2081: 65 73       es
+    asl a                                                             ; 2083: 0a          .
+    adc u                                                             ; 2084: 65 77       ew
+    rts                                                               ; 2086: 60          `
 
-.sub_c2085
-    asl a                                                             ; 2085: 0a          .
-    asl a                                                             ; 2086: 0a          .
+.sub_c2087
     asl a                                                             ; 2087: 0a          .
     asl a                                                             ; 2088: 0a          .
-    rts                                                               ; 2089: 60          `
-
-.sub_c208a
+    asl a                                                             ; 2089: 0a          .
     asl a                                                             ; 208a: 0a          .
-    and #&f0                                                          ; 208b: 29 f0       ).
-    asl a                                                             ; 208d: 0a          .
-    asl a                                                             ; 208e: 0a          .
-    rts                                                               ; 208f: 60          `
+    rts                                                               ; 208b: 60          `
 
-.sub_c2090
+.sub_c208c
+    asl a                                                             ; 208c: 0a          .
+    and #&f0                                                          ; 208d: 29 f0       ).
+    asl a                                                             ; 208f: 0a          .
+    asl a                                                             ; 2090: 0a          .
+    rts                                                               ; 2091: 60          `
+
+.sub_c2092
     ; Set A to A * 10 + digit_zero
-    sta t                                                             ; 2090: 85 72       .r
-    asl a                                                             ; 2092: 0a          .
-    asl a                                                             ; 2093: 0a          .
-    adc t                                                             ; 2094: 65 72       er
-    asl a                                                             ; 2096: 0a          .
-    adc #digit_zero                                                   ; 2097: 69 30       i0
-    rts                                                               ; 2099: 60          `
+    sta t                                                             ; 2092: 85 72       .r
+    asl a                                                             ; 2094: 0a          .
+    asl a                                                             ; 2095: 0a          .
+    adc t                                                             ; 2096: 65 72       er
+    asl a                                                             ; 2098: 0a          .
+    adc #digit_zero                                                   ; 2099: 69 30       i0
+    rts                                                               ; 209b: 60          `
 
-.sub_c209a
+.sub_c209c
     ; Set A:X to A * 8 + values,Y (16 bits)
-    ldy #0                                                            ; 209a: a0 00       ..
-    sty hi                                                            ; 209c: 84 76       .v
-    asl a                                                             ; 209e: 0a          .
-    rol hi                                                            ; 209f: 26 76       &v
-    asl a                                                             ; 20a1: 0a          .
-    rol hi                                                            ; 20a2: 26 76       &v
-    asl a                                                             ; 20a4: 0a          .
-    rol hi                                                            ; 20a5: 26 76       &v
-    ldy u                                                             ; 20a7: a4 77       .w
-    clc                                                               ; 20a9: 18          .   ; Redundant instruction?
-    adc values_low,y                                                  ; 20aa: 79 00 25    y.%
-    tax                                                               ; 20ad: aa          .
-    lda hi                                                            ; 20ae: a5 76       .v
-    adc values_high,y                                                 ; 20b0: 79 10 25    y.%
-    rts                                                               ; 20b3: 60          `
+    ldy #0                                                            ; 209c: a0 00       ..
+    sty hi                                                            ; 209e: 84 76       .v
+    asl a                                                             ; 20a0: 0a          .
+    rol hi                                                            ; 20a1: 26 76       &v
+    asl a                                                             ; 20a3: 0a          .
+    rol hi                                                            ; 20a4: 26 76       &v
+    asl a                                                             ; 20a6: 0a          .
+    rol hi                                                            ; 20a7: 26 76       &v
+    ldy u                                                             ; 20a9: a4 77       .w
+    clc                                                               ; 20ab: 18          .   ; Redundant instruction?
+    adc values_low,y                                                  ; 20ac: 79 00 25    y.%
+    tax                                                               ; 20af: aa          .
+    lda hi                                                            ; 20b0: a5 76       .v
+    adc values_high,y                                                 ; 20b2: 79 10 25    y.%
+    rts                                                               ; 20b5: 60          `
+
+.sub_c20b6
+    ; Set ptr to A * 8 + table,Y + &3200 (16 bits)
+    asl a                                                             ; 20b6: 0a          .
+    asl a                                                             ; 20b7: 0a          .
+    asl a                                                             ; 20b8: 0a          .
+    clc                                                               ; 20b9: 18          .
+    ldy u                                                             ; 20ba: a4 77       .w
+    adc table,y                                                       ; 20bc: 79 00 24    y.$
+    sta ptr                                                           ; 20bf: 85 70       .p
+    lda l2401,y                                                       ; 20c1: b9 01 24    ..$
+    adc #&32 ; '2'                                                    ; 20c4: 69 32       i2
+    sta l0071                                                         ; 20c6: 85 71       .q
+    ; Set A:n to n * 8 (16 bits)
+    lda #0                                                            ; 20c8: a9 00       ..
+    asl n                                                             ; 20ca: 06 74       .t
+    rol a                                                             ; 20cc: 2a          *
+    asl n                                                             ; 20cd: 06 74       .t
+    rol a                                                             ; 20cf: 2a          *
+    asl n                                                             ; 20d0: 06 74       .t
+    rol a                                                             ; 20d2: 2a          *
+    tax                                                               ; 20d3: aa          .
+    lda (ptr),y                                                       ; 20d4: b1 70       .p
+    rts                                                               ; 20d6: 60          `
 
 .pydis_end
 
     assert &00 == <table
     assert &24 == >table
-    assert &2018 == sub_c2018
-    assert &2020 == sub_c2020
-    assert &2029 == sub_c2029
-    assert &2033 == sub_c2033
-    assert &2041 == sub_c2041
-    assert &2056 == sub_c2056
-    assert &206c == sub_c206c
-    assert &2079 == sub_c2079
-    assert &2085 == sub_c2085
-    assert &208a == sub_c208a
-    assert &2090 == sub_c2090
-    assert &209a == sub_c209a
+    assert &201a == sub_c201a
+    assert &2022 == sub_c2022
+    assert &202b == sub_c202b
+    assert &2035 == sub_c2035
+    assert &2043 == sub_c2043
+    assert &2058 == sub_c2058
+    assert &206e == sub_c206e
+    assert &207b == sub_c207b
+    assert &2087 == sub_c2087
+    assert &208c == sub_c208c
+    assert &2092 == sub_c2092
+    assert &209c == sub_c209c
+    assert &20b6 == sub_c20b6
 
 save pydis_start, pydis_end
 
 ; Automatically generated labels:
 ;     l0071
 ;     l0075
-;     sub_c2018
-;     sub_c2020
-;     sub_c2029
-;     sub_c2033
-;     sub_c2041
-;     sub_c2056
-;     sub_c206c
-;     sub_c2079
-;     sub_c2085
-;     sub_c208a
-;     sub_c2090
-;     sub_c209a
+;     l2401
+;     sub_c201a
+;     sub_c2022
+;     sub_c202b
+;     sub_c2035
+;     sub_c2043
+;     sub_c2058
+;     sub_c206e
+;     sub_c207b
+;     sub_c2087
+;     sub_c208c
+;     sub_c2092
+;     sub_c209c
+;     sub_c20b6
 
 ; Stats:
 ;
-;     Total size (Code + Data) = 180 bytes
-;     Code                     = 156 bytes (87%)
-;     Data                     = 24 bytes (13%)
+;     Total size (Code + Data) = 215 bytes
+;     Code                     = 189 bytes (88%)
+;     Data                     = 26 bytes (12%)
 ;
-;     Number of instructions   = 102
+;     Number of instructions   = 122
 ;     Number of data bytes     = 0 bytes
-;     Number of data words     = 24 bytes
+;     Number of data words     = 26 bytes
 ;     Number of string bytes   = 0 bytes
 ;     Number of strings        = 0
 

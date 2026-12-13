@@ -1678,6 +1678,8 @@ section pydis, org = &0fff, filename = "quikman2k8_baron"
     sta spritey                                                       ; 190e: 8d a3 02    ...
 ; &1911 referenced 3 times by &18ee, &18f4, &18fb
 .c1911
+    ; Compare the 6-byte numbers at l1a06 and l1a0f (high byte first): go to c192f if
+    ; l1a06 is smaller, c1922 if it's larger
     ldx #0                                                            ; 1911: a2 00       ..
 ; &1913 referenced 1 time by &1920
 .loop_c1913
