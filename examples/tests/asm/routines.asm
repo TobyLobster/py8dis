@@ -2,8 +2,9 @@
 ; its control file): multiplying, dividing, a square root and binary-coded
 ; decimal, numbers and blocks of memory through pointers, comparisons,
 ; signed calculations, writing a number in decimal or hex, reading one,
-; strings, and a division only right for some divisors, which py8dis
-; comments with what they work out.
+; strings, a division only right for some divisors, and dividing by a
+; number the routine has itself (10), which py8dis comments with what they
+; work out.
 ; Assemble with: acme -o ../orig/routines.orig routines.asm
 
 num1 = $70
@@ -71,6 +72,8 @@ start
     jsr copy_string
     jsr compare_strings
     jsr woz_divide
+    jsr mod_10
+    jsr print_number
     rts
 
 ; 1. Set product (16 bits) to num1 * num2
@@ -588,4 +591,36 @@ woz_divide
 +
     dey
     bne -
+    rts
+
+; 31. Set A to A mod 10, by subtracting: a number the routine has itself,
+; so it's named mod_10 (a_mod_10)
+mod_10
+    sec
+-
+    sbc #10
+    bcs -
+    adc #10
+    rts
+
+; 32. Inside a bigger routine (which prints too), a loop that divides
+; number (16 bits) by 10, a bit at a time: 'Divide number (16 bits) by 10,
+; giving the quotient in number (16 bits) and the remainder in A', at the
+; 'ldx #16'
+print_number
+    ldx #16
+    lda #0
+-
+    asl number
+    rol number+1
+    rol
+    cmp #10
+    bcc +
+    sbc #10
+    inc number
++
+    dex
+    bne -
+    ora #'0'
+    jsr oswrch
     rts

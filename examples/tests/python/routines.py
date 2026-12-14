@@ -33,7 +33,10 @@ if they're the same, the carry set if the first isn't less'; and Woz's
 division, 'Divide long (32 bits) by dvs (16 bits), giving the quotient in
 long (16 bits) and the remainder in l0097 (16 bits), for dvs up to $7fff',
 as it's wrong for bigger divisors (so its call isn't commented), named
-divide_long_by_dvs.
+divide_long_by_dvs. One that divides by a number it has itself: 'Set A
+to A mod 10', named a_mod_10; and a loop inside a bigger routine that does:
+'Divide number (16 bits) by 10, giving the quotient in number (16 bits)
+and the remainder in A'.
 Each JSR
 to a routine that's recognised says what it does, with the values the registers are known to have there (as the
 'lda #' and the like that set them show them): 'Set $10 bytes at the
@@ -50,7 +53,7 @@ write_hex_digit."""
 
 from commands import *
 
-load(0x2000, "orig/routines.orig", "6502", "dc0600bab544a7adcab21786bbb85ed8")
+load(0x2000, "orig/routines.orig", "6502", "b4e1c681bdbd8a63b6171b72ee87c433")
 label(0x70, "num1")
 label(0x71, "num2")
 label(0x72, "product_lo")

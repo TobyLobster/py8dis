@@ -7419,7 +7419,8 @@ sub_ca788
     lda (l00b0),y                                                     ; 479c: b1 b0       ..  :a79c[1]
     clc                                                               ; 479e: 18          .   :a79e[1]
     adc #7                                                            ; 479f: 69 07       i.  :a79f[1]
-    jsr sub_ca7c5                                                     ; 47a1: 20 c5 a7     .. :a7a1[1]
+    ; Set A to A mod 10
+    jsr a_mod_10                                                      ; 47a1: 20 c5 a7     .. :a7a1[1]
 ; $47a4 referenced 1 time by $a798[1]
 ca7a4
     tax                                                               ; 47a4: aa          .   :a7a4[1]
@@ -7439,22 +7440,25 @@ loop_ca7a7
     sta (l00b0),y                                                     ; 47b8: 91 b0       ..  :a7b8[1]
     iny                                                               ; 47ba: c8          .   :a7ba[1]
     inx                                                               ; 47bb: e8          .   :a7bb[1]
-    jsr sub_ca7c4                                                     ; 47bc: 20 c4 a7     .. :a7bc[1]
+    ; Set A to X mod 10
+    jsr x_mod_10                                                      ; 47bc: 20 c4 a7     .. :a7bc[1]
     dec l00b2                                                         ; 47bf: c6 b2       ..  :a7bf[1]
     bne loop_ca7a7                                                    ; 47c1: d0 e4       ..  :a7c1[1]
     rts                                                               ; 47c3: 60          `   :a7c3[1]
 
 ; $47c4 referenced 1 time by $a7bc[1]
-sub_ca7c4
+x_mod_10
     ; On Entry:
     ;     X is an input
     ; On Exit:
     ;     Y is preserved
+    ; Set A to X mod 10
     txa                                                               ; 47c4: 8a          .   :a7c4[1]
 ; $47c5 referenced 1 time by $a7a1[1]
-sub_ca7c5
+a_mod_10
     ; On Entry:
     ;     A is an input
+    ; Set A to A mod 10
     sec                                                               ; 47c5: 38          8   :a7c5[1]
 ; $47c6 referenced 1 time by $a7c8[1]
 loop_ca7c6
@@ -12881,6 +12885,7 @@ pydis_end
 ;     sub_cbf82:                                          2
 ;     tube_banner_loop:                                   2
 ;     tube_status_register_4_and_cpu_control:             2
+;     a_mod_10:                                           1
 ;     brkv:                                               1
 ;     c0032:                                              1
 ;     c0041:                                              1
@@ -13700,8 +13705,6 @@ pydis_end
 ;     sub_ca76c:                                          1
 ;     sub_ca779:                                          1
 ;     sub_ca788:                                          1
-;     sub_ca7c4:                                          1
-;     sub_ca7c5:                                          1
 ;     sub_ca7ce:                                          1
 ;     sub_ca8be:                                          1
 ;     sub_ca8e2:                                          1
@@ -13734,6 +13737,7 @@ pydis_end
 ;     tube_host_osword_0_loop:                            1
 ;     tube_host_osword_0_no_escape:                       1
 ;     tube_host_osword_0_no_escape_loop:                  1
+;     x_mod_10:                                           1
 
 ; Automatically generated labels:
 ;     c0032
@@ -15055,8 +15059,6 @@ pydis_end
 ;     sub_ca76c
 ;     sub_ca779
 ;     sub_ca788
-;     sub_ca7c4
-;     sub_ca7c5
 ;     sub_ca7ce
 ;     sub_ca7f3
 ;     sub_ca7f6

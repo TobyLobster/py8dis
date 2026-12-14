@@ -100,6 +100,10 @@ MORE_RUNS = 24
 CHOSEN_RUNS = 48
 MAX_GROUPS = 8
 
+# How many more tests, each with another seed, confirm the numbers a
+# routine works out (see confirmed())
+CONFIRM_SEEDS = 2
+
 # How many times each answer of a flag's test must come up (see
 # find_flags()), and for how many numbers (or pairs of them), and with how
 # many runs each, test() makes them the same, or nearly, or one of them 0
@@ -524,6 +528,19 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
         covered = {place for finding in found for place in finding[2].places}
         rest = {place for number in outputs for place in number.places if not isinstance(place, str)} - covered
         partial = partial or any(_changes(first + more, place) for place in rest)
+    # (Not dividing by 10 or the like for a routine that writes digits or
+    # reads them, or works with strings: that's how it does it, e.g. 'Set E
+    # to A mod 10' for the last digit of one that prints A in decimal; nor
+    # for one that prints, or changes other memory, e.g. Countdown's, which
+    # writes Y:X's digits at l0701 and leaves Y:X mod 100 in l0070, or Dead
+    # or Alive's, which draws them on the screen)
+    if any(_divided_by(finding[0]) is not None for finding in found):
+        _, outputs, _ = numbers_fn()
+        covered = {place for finding in found for place in finding[2].places}
+        rest = {place for number in outputs for place in number.places if not isinstance(place, str)} - covered
+        if (digits_found or reads_found or strings_found or any(left.get("printed") for _, left in first + more)
+                or any(_changes(first + more, place) for place in rest)):
+            found = [finding for finding in found if _divided_by(finding[0]) is None]
     # (What the flags say only if the routine doesn't work something out,
     # whose flags are by the way)
     if found or digits_found or reads_found or strings_found:
@@ -734,6 +751,93 @@ def _changes(results, place):
     isn't always the same."""
     values = {left.get(place, given.get(place)) for given, left in results}
     return len(values) > 1 and any(left.get(place, given.get(place)) != given.get(place) for given, left in results)
+
+
+def verify(seed, run_fn, places, numbers_fn, found, highs=(), pointers=False, signs=True):
+    """Which of the numbers worked out that test() found ('found') hold in
+    more runs, with another seed: runs as test()'s first and more runs, and
+    for each test and the numbers it takes, its chosen runs (see
+    _chosen()), as find() (strictly) takes them; far fewer runs than test()
+    makes, with no looking for what else it could be. Returns a set of
+    (test, its arguments' places, the result's places)."""
+    rng = random.Random(seed)
+    first_kinds, run_kinds = (POINTER_FIRST_KINDS, POINTER_RUN_KINDS) if pointers else (FIRST_KINDS, RUN_KINDS)
+    if signs:
+        first_kinds += SIGNED_KINDS
+        run_kinds += SIGNED_KINDS
+    # (As test()'s first runs, mostly small numbers, which a slow routine
+    # finishes, e.g. one that divides by subtracting; then its more runs:
+    # those that take too long left out, however many, as test() has
+    # already said the routine's quick enough)
+    more = []
+    for kinds, count in ((first_kinds, len(first_kinds)), (run_kinds, MORE_RUNS)):
+        for k in range(count):
+            values = _values(places, rng, kinds[k % len(kinds)], highs)
+            left = run_fn(values, rng)
+            if left is None:
+                return set()
+            if left is not TOO_LONG:
+                more.append((values, left))
+    inputs, _, _ = numbers_fn()
+    known = set(places)
+    places = list(places) + sorted({place for number in inputs for place in number.places if place not in known}, key=str)
+    groups = {}
+    for name, args, out in found:
+        groups.setdefault((name, tuple(a.places for a in args)), set()).add(out.places)
+    kept = set()
+    for (name, arg_places), out_places in sorted(groups.items(), key=str):
+        bits = 8 * max(len(places_) for places_ in out_places)
+        chosen = []
+        for k in range(CHOSEN_RUNS):
+            values = _values(places, rng, RUN_KINDS[k % len(RUN_KINDS)], highs)
+            for arg, number in zip(arg_places, _chosen(name, [8 * len(a) for a in arg_places], bits, rng)):
+                for i, place in enumerate(arg):
+                    values[place] = (number >> (8 * i)) & 0xff
+            left = run_fn(values, rng)
+            if left is None:
+                return set()
+            if left is not TOO_LONG:
+                chosen.append((values, left))
+        all_inputs, outputs, _ = numbers_fn()
+        keys = {(name, arg_places, out) for out in out_places}
+        inputs = [number for number in all_inputs if number.places in arg_places]
+        outputs = [number for number in outputs if number.places in out_places]
+        for finding in find(more + chosen, inputs, outputs, candidates=keys, signs=signs):
+            kept.add((finding[0], tuple(a.places for a in finding[1]), finding[2].places))
+    return kept
+
+
+def confirmed(recognised, again, seeds=None):
+    """recognised (from test()), with only the numbers worked out ('found')
+    that each of 'seeds' (CONFIRM_SEEDS) more sets of runs, each with
+    another seed (again(k, found): which of 'found' hold, as verify() gives
+    them, for k = 0, 1, ...), find too: a by-product of what a routine
+    works out that's right for most numbers but not all can get through one
+    set of runs (e.g. Starship's 'Set temp8 to segment_angle * temp8 (24
+    bits) / 65536', wrong for 6% of them). The rest of what's found
+    (blocks, digits, numbers read from text, strings and flags) comes from
+    runs made for it, and is kept. Returns None if nothing's left."""
+    if recognised is None or not recognised.found:
+        return recognised
+
+    def keys(r):
+        return {(name, tuple(a.places for a in args), out.places) for name, args, out in r.found}
+
+    kept = keys(recognised)
+    for k in range(CONFIRM_SEEDS if seeds is None else seeds):
+        found = [f for f in recognised.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in kept]
+        kept &= again(k, found) or set()
+        if not kept:
+            break
+    if kept == keys(recognised):
+        return recognised
+    found = [f for f in recognised.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in kept]
+    if not (found or recognised.blocks_found or recognised.digits_found or recognised.reads_found
+            or recognised.strings_found or recognised.flags_found):
+        return None
+    return Recognised(found, recognised.blocks_found, recognised.pointer_names, recognised.flags_found,
+                      recognised.sign_flag, recognised.partial, recognised.digits_found, recognised.buffer_names,
+                      recognised.reads_found, recognised.strings_found)
 
 
 class Recognised(utils.LazyString):
@@ -983,6 +1087,26 @@ _TESTS = [
     ("negative", 1, lambda a: -a, False, True),
     ("absolute", 1, abs, False, True),
 ]
+
+# Numbers a routine may divide by that it doesn't take but has itself (e.g.
+# the 10 of a routine that divides by 10 to print in decimal): tests of the
+# quotient and remainder for each, 'quotient_10' and 'remainder_10' (see
+# _divided_by()). (Not powers of 2, which are shifts.)
+DIVISORS = (3, 5, 6, 7, 9, 10, 12, 24, 25, 40, 60, 100, 1000, 10000)
+for _divisor in DIVISORS:
+    _TESTS.append(("quotient_%d" % _divisor, 1, lambda a, k=_divisor: a // k, False, False))
+    _TESTS.append(("remainder_%d" % _divisor, 1, lambda a, k=_divisor: a % k, False, False))
+    _LABEL_NAMES["quotient_%d" % _divisor] = ("divide_{a}_by_%d" % _divisor, "divide_by_%d" % _divisor)
+    _LABEL_NAMES["remainder_%d" % _divisor] = ("{a}_mod_%d" % _divisor, "modulo_%d" % _divisor)
+
+
+def _divided_by(name):
+    """For a test of dividing by a number a routine has itself (see
+    DIVISORS), ('quotient' or 'remainder', the number), else None."""
+    base, _, divisor = name.partition("_")
+    if base in ("quotient", "remainder") and divisor.isdigit():
+        return base, int(divisor)
+    return None
 
 
 # How many runs find() looks at first, for each test and the numbers it
@@ -2221,6 +2345,14 @@ def _sensible(name, args, out):
     (e.g. not a byte for the product of two 16-bit numbers, which would
     tell only when it's less than 256)."""
     widest = max(a.bits for a in args)
+    divided = _divided_by(name)
+    if divided is not None:
+        # (A quotient as wide as the dividend less the divisor's bits, e.g.
+        # 16 bits for 16 bits divided by 10; and the dividend wider than the
+        # divisor)
+        if args[0].bits < divided[1].bit_length():
+            return False
+        return out.bits >= args[0].bits - (divided[1].bit_length() - 1) if divided[0] == "quotient" else True
     if name.startswith("signed_"):
         name = name[len("signed_"):]
     name = _LIMITED.get(name, name)
@@ -2315,6 +2447,25 @@ def _lines(found):
         if key(name, args, out) in done:
             continue
         done.add(key(name, args, out))
+        divided = _divided_by(name)
+        if divided is not None:
+            # (By a number the routine has itself: 'Divide l0070 (16 bits)
+            # by 10, giving the quotient in l0070 and the remainder in A')
+            base, divisor = divided
+            other = "%s_%d" % ("remainder" if base == "quotient" else "quotient", divisor)
+            others = by_args.get((other, tuple(a.places for a in args)), [])
+            if others:
+                q, r = (out, others[0]) if base == "quotient" else (others[0], out)
+                done.add(key(other, args, others[0]))
+                lines.append(_Line("Divide %s by %s, giving the quotient in %s and the remainder in %s",
+                                   args[0].name, str(divisor), q.name, r.name))
+            elif base == "quotient" and out.places == args[0].places:
+                lines.append(_Line("Divide %s by %s, rounded down", args[0].name, str(divisor)))
+            elif base == "quotient":
+                lines.append(_Line("Set %s to %s / %s, rounded down", out.name, args[0].name, str(divisor)))
+            else:
+                lines.append(_Line("Set %s to %s mod %s", out.name, args[0].name, str(divisor)))
+            continue
         if name in ("quotient", "remainder", "quotient_limited", "remainder_limited"):
             limited = name in _LIMITED
             base = _LIMITED.get(name, name)

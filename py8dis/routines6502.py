@@ -84,9 +84,6 @@ MAX_ROUTINE_INSTRUCTIONS = 80
 # before it that set it up
 MAX_ARITHMETIC_LOOP = 48
 MAX_ARITHMETIC_SET_UP = 6
-# ... and how many times more what one finds is tested, each with another
-# seed
-ARITHMETIC_SEEDS = 2
 # (A routine that only compares, without shifts and additions, or a loop
 # that stores through a pointer, is tried if it's at most this)
 MAX_COMPARE_INSTRUCTIONS = 40
@@ -217,6 +214,7 @@ class Routines6502:
             if entry in randoms or not self._routine_candidate(entry):
                 continue
             text = self._recognise_routine(entry)
+            text = recognise.confirmed(text, lambda k, found: self._recognise_routine(entry, seed=entry ^ (0x5eed + k), verify=found))
             if text is not None:
                 recognised[entry] = text
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
@@ -318,27 +316,12 @@ class Routines6502:
         """What the run of code from first to stop works out, as
         _recognise_routine() finds it, if that's only arithmetic (no blocks,
         digits, strings or flags), and all of it, keeping only what's found
-        again with each of ARITHMETIC_SEEDS other seeds (a by-product that's
-        only right for most numbers can get through one set of runs); or
-        None."""
+        again with other seeds (see recognise.confirmed()); or None."""
         text = self._recognise_routine(first, stop)
         if (text is None or text.partial or text.limited or text.blocks_found or text.digits_found or text.reads_found
                 or text.strings_found or text.flags_found or not text.found):
             return None
-
-        def keys(recognised):
-            return {(name, tuple(a.places for a in args), out.places) for name, args, out in recognised.found}
-
-        confirmed = keys(text)
-        for k in range(ARITHMETIC_SEEDS):
-            again = self._recognise_routine(first, stop, seed=first ^ (0x5eed + k))
-            confirmed &= keys(again) if again is not None else set()
-            if not confirmed:
-                return None
-        if confirmed == keys(text):
-            return text
-        found = [f for f in text.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in confirmed]
-        return recognise.Recognised(found, [], text.pointer_names, [], text.sign_flag)
+        return recognise.confirmed(text, lambda k, found: self._recognise_routine(first, stop, seed=first ^ (0x5eed + k), verify=found))
 
     def _routine_call_name(self, jsr, number):
         """How the comment for the JSR at jsr (a binary address) to a
@@ -498,9 +481,11 @@ class Routines6502:
     # ********************************************************************************************
     # Testing a routine
 
-    def _recognise_routine(self, entry, stop=None, seed=None):
-        """The comment for the subroutine at entry, if it's recognised (see
-        recognise.test()), else None. A few runs first find what it reads;
+    def _recognise_routine(self, entry, stop=None, seed=None, verify=None):
+        """The comment for the subroutine at entry (or the run of code from
+        entry to stop), if it's recognised (see recognise.test(), with the
+        seed 'seed', or entry), else None; or with 'verify' (what a test
+        found), which of it holds in more runs (see recognise.verify()). A few runs first find what it reads;
         if it reads through a pointer in zero page (with '(zp),y' or
         '(zp)') that it's given, the rest of the runs have the pointer at a
         scratch area of its own (see _routine_windows()), and the bytes there
@@ -567,6 +552,9 @@ class Routines6502:
         # (What the flags say only for a routine that compares, not one that
         # works something out, whose flags are by the way)
         compares = self._routine_compares
+        if verify is not None:
+            return recognise.verify(seed, run, ["A", "X", "Y"] + memory_inputs, numbers, verify, highs, bool(windows),
+                                    self._routine_signs)
         return recognise.test(entry if seed is None else seed, run, ["A", "X", "Y"] + memory_inputs, numbers, highs, bool(windows),
                               lambda: compares and not info["indexed"], signs=self._routine_signs,
                               partial_fn=lambda: info["moving_writes"])

@@ -7420,7 +7420,8 @@ sub_ca788:
     lda (l00b0),y                                                     ; a79c: b1 b0       ..
     clc                                                               ; a79e: 18          .
     adc #7                                                            ; a79f: 69 07       i.
-    jsr sub_ca7c5                                                     ; a7a1: 20 c5 a7     ..
+    ; Set A to A mod 10
+    jsr a_mod_10                                                      ; a7a1: 20 c5 a7     ..
 ; $a7a4 referenced 1 time by $a798
 ca7a4:
     tax                                                               ; a7a4: aa          .
@@ -7440,22 +7441,25 @@ loop_ca7a7:
     sta (l00b0),y                                                     ; a7b8: 91 b0       ..
     iny                                                               ; a7ba: c8          .
     inx                                                               ; a7bb: e8          .
-    jsr sub_ca7c4                                                     ; a7bc: 20 c4 a7     ..
+    ; Set A to X mod 10
+    jsr x_mod_10                                                      ; a7bc: 20 c4 a7     ..
     dec l00b2                                                         ; a7bf: c6 b2       ..
     bne loop_ca7a7                                                    ; a7c1: d0 e4       ..
     rts                                                               ; a7c3: 60          `
 
 ; $a7c4 referenced 1 time by $a7bc
-sub_ca7c4:
+x_mod_10:
     ; On Entry:
     ;     X is an input
     ; On Exit:
     ;     Y is preserved
+    ; Set A to X mod 10
     txa                                                               ; a7c4: 8a          .
 ; $a7c5 referenced 1 time by $a7a1
-sub_ca7c5:
+a_mod_10:
     ; On Entry:
     ;     A is an input
+    ; Set A to A mod 10
     sec                                                               ; a7c5: 38          8
 ; $a7c6 referenced 1 time by $a7c8
 loop_ca7c6:
@@ -12560,6 +12564,7 @@ pydis_end:
 ;     sub_cbf82:                                          2
 ;     tube_banner_loop:                                   2
 ;     tube_status_register_4_and_cpu_control:             2
+;     a_mod_10:                                           1
 ;     brkv:                                               1
 ;     c0032:                                              1
 ;     c0041:                                              1
@@ -13381,8 +13386,6 @@ pydis_end:
 ;     sub_ca76c:                                          1
 ;     sub_ca779:                                          1
 ;     sub_ca788:                                          1
-;     sub_ca7c4:                                          1
-;     sub_ca7c5:                                          1
 ;     sub_ca7ce:                                          1
 ;     sub_ca8be:                                          1
 ;     sub_ca8e2:                                          1
@@ -13415,6 +13418,7 @@ pydis_end:
 ;     tube_host_osword_0_loop:                            1
 ;     tube_host_osword_0_no_escape:                       1
 ;     tube_host_osword_0_no_escape_loop:                  1
+;     x_mod_10:                                           1
 
 ; Automatically generated labels:
 ;     c0032
@@ -14737,8 +14741,6 @@ pydis_end:
 ;     sub_ca76c
 ;     sub_ca779
 ;     sub_ca788
-;     sub_ca7c4
-;     sub_ca7c5
 ;     sub_ca7ce
 ;     sub_ca7f3
 ;     sub_ca7f6

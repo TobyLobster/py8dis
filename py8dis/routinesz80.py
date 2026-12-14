@@ -229,6 +229,7 @@ class RoutinesZ80:
             if not self._routine_candidate(entry):
                 continue
             text = self._recognise_routine(entry)
+            text = recognise.confirmed(text, lambda k, found: self._recognise_routine(entry, seed=entry ^ (0x5eed + k), verify=found))
             if text is not None:
                 recognised[entry] = text
                 disassembly.comment_binary(BinaryAddr(entry), text, word_wrap=True, indent=1,
@@ -460,9 +461,11 @@ class RoutinesZ80:
     # ********************************************************************************************
     # Testing a routine
 
-    def _recognise_routine(self, entry):
+    def _recognise_routine(self, entry, seed=None, verify=None):
         """The comment for the subroutine at entry, if it's recognised (see
-        recognise.test()), else None. A few runs first find what it reads;
+        recognise.test(), with the seed 'seed', or entry), else None (or with
+        'verify', what a test found, which of it holds in more runs, see
+        recognise.verify()). A few runs first find what it reads;
         if it reads or writes through a register pair (or IX or IY) it's
         given, the rest of the runs have the pair at a scratch area of its
         own (see _routine_windows()), and the bytes there are numbers too
@@ -513,7 +516,10 @@ class RoutinesZ80:
         # (What the flags say only for a routine that compares, not one that
         # works something out, whose flags are by the way)
         compares = self._routine_compares
-        return recognise.test(entry, run, list(_PLACES) + memory_inputs, numbers, highs, bool(windows), lambda: compares and not info["pointer_uses"], "the sign flag",
+        if verify is not None:
+            return recognise.verify(seed, run, list(_PLACES) + memory_inputs, numbers, verify, highs, bool(windows),
+                                    self._routine_signs)
+        return recognise.test(entry if seed is None else seed, run, list(_PLACES) + memory_inputs, numbers, highs, bool(windows), lambda: compares and not info["pointer_uses"], "the sign flag",
                               self._routine_signs)
 
     def _routine_windows(self, pointers, info):
