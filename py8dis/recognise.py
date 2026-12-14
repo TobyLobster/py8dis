@@ -314,6 +314,12 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
     blocks_possible = blocks is not None and find_blocks(first, blocks, strict=False)
     digits_possible = blocks is not None and find_digits(first, inputs, blocks, strict=False)
     flags_possible = find_flags(first, inputs, strict=False, signs=signs) if flags_fn is None or flags_fn() else []
+    # (For a routine that compares, numbers that could be the same, by the
+    # zero flag, though no run has had them the same: random numbers of
+    # more than a byte seldom are, e.g. for a routine that compares two
+    # 16-bit numbers a byte at a time, whose carry says nothing)
+    if not flags_possible and flags_fn is not None and flags_fn():
+        flags_possible = find_flags(first, inputs, strict=False, signs=signs, unseen=True)
     # (Runs with text for a routine that reads through a pointer, which may
     # read a number from it, as random bytes are seldom a number's digits)
     text_runs = []
@@ -353,39 +359,10 @@ def test(seed, run_fn, places, numbers_fn, highs=(), pointers=False, flags_fn=No
             places_ = [place for number in group for place in number]
             return (any(isinstance(place, str) for place in places_), -len(places_), sorted(map(str, group)))
         groups = sorted({frozenset(a.places for a in args) for _, args in flags_possible}, key=order)
-        equal = []
         groups = groups[:MAX_FLAG_GROUPS]
-        for group in groups:
-            arg_places = sorted(group, key=str)
-            bits = 8 * len(arg_places[0])
-            for k in range(FLAG_RUNS):
-                # (A different kind of run for each sort of number each time
-                # round, one of them "ends")
-                values = _values(places, rng, FLAG_KINDS[k % len(FLAG_KINDS)], highs)
-                base, other = rng.getrandbits(bits), rng.getrandbits(bits)
-                # (Each byte 0 or $ff, e.g. $ffff00ff)
-                ends = sum(rng.choice((0, 0xff)) << (8 * i) for i in range(bits // 8))
-                byte = 8 * rng.randrange(bits // 8)
-                if len(arg_places) == 1:
-                    chosen = [(0, 1, ends, 0, 1 << byte, base, ends, base)[k % 8]]
-                else:
-                    mask = (1 << bits) - 1
-                    # (Or the same but for one byte)
-                    one_byte = (base & ~(0xff << byte)) | (other & (0xff << byte))
-                    zero = (0, other) if k // 8 % 2 else (other, 0)
-                    # (Or the same but for the top bit, which a signed
-                    # comparison and an unsigned one see differently)
-                    near = (base, one_byte) if k // 8 % 2 else (base, base ^ (1 << (bits - 1)))
-                    chosen = ((base, other), (base, base), (base, (base + 1) & mask), (base, base), (base, (base - 1) & mask),
-                              zero, near, (ends, ends))[k % 8]
-                for arg, number in zip(arg_places, chosen):
-                    for i, place in enumerate(arg):
-                        values[place] = (number >> (8 * i)) & 0xff
-                left = run_fn(values, rng)
-                if left is None:
-                    return None
-                if left is not TOO_LONG:
-                    equal.append((values, left))
+        equal = _flag_runs(groups, run_fn, places, rng, highs)
+        if equal is None:
+            return None
         inputs, _, _ = numbers_fn()
         if flags_fn is None or flags_fn():
             flags_found = find_flags(first + more + equal, inputs, only=set(groups))
@@ -759,7 +736,12 @@ def verify(seed, run_fn, places, numbers_fn, found, highs=(), pointers=False, si
     for each test and the numbers it takes, its chosen runs (see
     _chosen()), as find() (strictly) takes them; far fewer runs than test()
     makes, with no looking for what else it could be. Returns a set of
-    (test, its arguments' places, the result's places)."""
+    (test, its arguments' places, the result's places). The same for what
+    the flags say (see find_flags()), as (test, the numbers it takes, None)
+    in 'found', with runs for them (see _flag_runs()); a set of (test, its
+    arguments' places, None) for those."""
+    flags = [(name, args) for name, args, out in found if out is None]
+    found = [finding for finding in found if finding[2] is not None]
     rng = random.Random(seed)
     first_kinds, run_kinds = (POINTER_FIRST_KINDS, POINTER_RUN_KINDS) if pointers else (FIRST_KINDS, RUN_KINDS)
     if signs:
@@ -804,6 +786,16 @@ def verify(seed, run_fn, places, numbers_fn, found, highs=(), pointers=False, si
         outputs = [number for number in outputs if number.places in out_places]
         for finding in find(more + chosen, inputs, outputs, candidates=keys, signs=signs):
             kept.add((finding[0], tuple(a.places for a in finding[1]), finding[2].places))
+    if flags:
+        groups = sorted({frozenset(a.places for a in args) for _, args in flags}, key=lambda group: sorted(map(str, group)))
+        equal = _flag_runs(groups, run_fn, places, rng, highs)
+        if equal is None:
+            return kept
+        inputs, _, _ = numbers_fn()
+        wanted = {(name, tuple(a.places for a in args)) for name, args in flags}
+        for name, args in find_flags(more + equal, inputs, only=set(groups), signs=signs):
+            if (name, tuple(a.places for a in args)) in wanted:
+                kept.add((name, tuple(a.places for a in args), None))
     return kept
 
 
@@ -814,28 +806,37 @@ def confirmed(recognised, again, seeds=None):
     them, for k = 0, 1, ...), find too: a by-product of what a routine
     works out that's right for most numbers but not all can get through one
     set of runs (e.g. Starship's 'Set temp8 to segment_angle * temp8 (24
-    bits) / 65536', wrong for 6% of them). The rest of what's found
-    (blocks, digits, numbers read from text, strings and flags) comes from
-    runs made for it, and is kept. Returns None if nothing's left."""
-    if recognised is None or not recognised.found:
+    bits) / 65536', wrong for 6% of them). The same for what the flags say
+    (passed to again() as (test, the numbers it takes, None)): e.g. 'the
+    zero flag set if l0070 (16 bits) is 0' for a routine that works out
+    l0070 * 52 + l0071 * 13 and leaves Z for that, which only some runs
+    find isn't so. The rest of what's found (blocks, digits, numbers read
+    from text and strings) comes from runs made for it, and is kept.
+    Returns None if nothing's left."""
+    if recognised is None or not (recognised.found or recognised.flags_found):
         return recognised
 
-    def keys(r):
-        return {(name, tuple(a.places for a in args), out.places) for name, args, out in r.found}
+    def key(finding):
+        name, args, out = finding
+        return name, tuple(a.places for a in args), None if out is None else out.places
 
-    kept = keys(recognised)
+    def findings(r):
+        return list(r.found) + [(name, args, None) for name, args in r.flags_found]
+
+    everything = findings(recognised)
+    kept = {key(finding) for finding in everything}
     for k in range(CONFIRM_SEEDS if seeds is None else seeds):
-        found = [f for f in recognised.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in kept]
-        kept &= again(k, found) or set()
+        kept &= again(k, [finding for finding in everything if key(finding) in kept]) or set()
         if not kept:
             break
-    if kept == keys(recognised):
+    if kept == {key(finding) for finding in everything}:
         return recognised
-    found = [f for f in recognised.found if (f[0], tuple(a.places for a in f[1]), f[2].places) in kept]
+    found = [f for f in recognised.found if key(f) in kept]
+    flags_found = [(name, args) for name, args in recognised.flags_found if key((name, args, None)) in kept]
     if not (found or recognised.blocks_found or recognised.digits_found or recognised.reads_found
-            or recognised.strings_found or recognised.flags_found):
+            or recognised.strings_found or flags_found):
         return None
-    return Recognised(found, recognised.blocks_found, recognised.pointer_names, recognised.flags_found,
+    return Recognised(found, recognised.blocks_found, recognised.pointer_names, flags_found,
                       recognised.sign_flag, recognised.partial, recognised.digits_found, recognised.buffer_names,
                       recognised.reads_found, recognised.strings_found)
 
@@ -1327,7 +1328,11 @@ def find(results, inputs, outputs, strict=True, candidates=None, signs=True):
                     # it's no different from the unsigned one)
                     if name in _UNSIGNED and negative < (MIN_NEGATIVE if strict else 1):
                         continue
-                    if strict and told >= MIN_RUNS and len(seen) >= MIN_RESULTS and different >= MIN_DIFFERENT and all(
+                    # (A remainder by a small number has fewer results: e.g.
+                    # 0 to 4 for 'mod 5')
+                    divided = _divided_by(name)
+                    results_needed = min(MIN_RESULTS, divided[1]) if divided and divided[0] == "remainder" else MIN_RESULTS
+                    if strict and told >= MIN_RUNS and len(seen) >= results_needed and different >= MIN_DIFFERENT and all(
                             len(values) > 1 for values in top_seen):
                         found.append((name, args, out))
                     elif not strict and ((different >= 2 and told >= 3) or (different >= 1 and told >= 6)
@@ -1365,6 +1370,56 @@ def _negates_more(results, number, inputs):
     return False
 
 
+def _flag_runs(groups, run_fn, places, rng, highs):
+    """Runs (see runs()) for what the flags say about each of 'groups'
+    (each a frozenset of the places of the numbers a flag's test takes, see
+    find_flags()): FLAG_RUNS each, with the numbers it takes the same, or
+    one more or less, or the same but for a byte or the top bit, or one of
+    them 0; or a number 0, 1, $80, $100 or the like, every byte the same (as a
+    routine that compares a number's two bytes leaves the zero flag as if
+    it's testing for 0 whenever they're both 0), or each byte 0 or $ff;
+    which random ones seldom are. None if the routine can't be run."""
+    results = []
+    for group in groups:
+        arg_places = sorted(group, key=str)
+        bits = 8 * len(arg_places[0])
+        for k in range(FLAG_RUNS):
+            # (A different kind of run for each sort of number each time
+            # round, one of them "ends")
+            values = _values(places, rng, FLAG_KINDS[k % len(FLAG_KINDS)], highs)
+            base, other = rng.getrandbits(bits), rng.getrandbits(bits)
+            # (Each byte 0 or $ff, e.g. $ffff00ff)
+            ends = sum(rng.choice((0, 0xff)) << (8 * i) for i in range(bits // 8))
+            byte = 8 * rng.randrange(bits // 8)
+            if len(arg_places) == 1:
+                same = ((base & 0xff) or 1) * sum(1 << (8 * i) for i in range(bits // 8))
+                # (Or one bit, sometimes the top bit of the low byte, or
+                # another byte's: which a routine that works out a multiple
+                # of the number and leaves the zero flag for that loses,
+                # e.g. 52 * $80, as a byte)
+                bit = (1 << byte, 0x80, 0x80 << byte)[k // 8 % 3]
+                chosen = [(0, 1, ends, 0, bit, base, ends, same)[k % 8]]
+            else:
+                mask = (1 << bits) - 1
+                # (Or the same but for one byte)
+                one_byte = (base & ~(0xff << byte)) | (other & (0xff << byte))
+                zero = (0, other) if k // 8 % 2 else (other, 0)
+                # (Or the same but for the top bit, which a signed
+                # comparison and an unsigned one see differently)
+                near = (base, one_byte) if k // 8 % 2 else (base, base ^ (1 << (bits - 1)))
+                chosen = ((base, other), (base, base), (base, (base + 1) & mask), (base, base), (base, (base - 1) & mask),
+                          zero, near, (ends, ends))[k % 8]
+            for arg, number in zip(arg_places, chosen):
+                for i, place in enumerate(arg):
+                    values[place] = (number >> (8 * i)) & 0xff
+            left = run_fn(values, rng)
+            if left is None:
+                return None
+            if left is not TOO_LONG:
+                results.append((values, left))
+    return results
+
+
 # The tests of flags a routine leaves: (name, how many numbers it takes,
 # the flag (see the CPU's module: "c" the carry, "z" the zero flag), the
 # function)
@@ -1384,7 +1439,7 @@ _FLAG_TESTS = [
 _ORDERED = {"less", "not_less", "signed_less", "signed_not_less", "signed_less_n"}
 
 
-def find_flags(results, inputs, strict=True, only=None, signs=True):
+def find_flags(results, inputs, strict=True, only=None, signs=True, unseen=False):
     """What the flags a routine leaves say about the numbers it's given (see
     _FLAG_TESTS), from its runs, as [(the test's name, the numbers it
     takes)]: e.g. the carry set if one number is less than another (of the
@@ -1399,7 +1454,10 @@ def find_flags(results, inputs, strict=True, only=None, signs=True):
     tested: a set of frozensets of the places of the numbers a test takes;
     and signed comparisons only if 'signs'. Of tests that hold for numbers
     one inside another, only the widest is kept (but for test()'s first
-    look, all of them, so that each gets runs of its own)."""
+    look, all of them, so that each gets runs of its own). With 'unseen'
+    (and not 'strict'), only numbers the zero flag could say are the same,
+    though they never were: the zero flag clear in at least six runs that
+    tell, and never set."""
     count = len(results)
     flags = {flag: [left.get(("flag", flag)) for _, left in results] for flag in ("c", "z", "n")}
     read = set()
@@ -1410,7 +1468,7 @@ def find_flags(results, inputs, strict=True, only=None, signs=True):
     values = {n: [n.value(given) for given, _ in results] for n in numbers}
     found = []
     for name, arity, flag, function in _FLAG_TESTS:
-        if name.startswith("signed") and not signs:
+        if (name.startswith("signed") and not signs) or (unseen and name != "equal"):
             continue
         got = flags[flag]
         if all(g is None for g in got):
@@ -1441,7 +1499,7 @@ def find_flags(results, inputs, strict=True, only=None, signs=True):
             else:
                 if (strict and told >= MIN_RUNS and min(trues, told - trues) >= MIN_FLAG_ANSWERS
                         and (not ordered or apart >= MIN_FLAG_ANSWERS)) or (
-                        not strict and told >= 6 and 0 < trues < told):
+                        not strict and told >= 6 and (trues == 0 if unseen else 0 < trues < told)):
                     found.append((name, args))
     # (The widest of numbers one inside another)
     def inside(args, other_args):
@@ -2379,6 +2437,13 @@ def _sensible(name, args, out):
     return True
 
 
+def _REGISTER_ORDER(register):
+    """The order registers are named in, when a result is in several: A,
+    X, Y on the 6502; A, then the others in the Z80's order."""
+    order = "AXYBCDEHL"
+    return (order.index(register) if register in order else len(order), register)
+
+
 def _best(found):
     """The findings worth saying (see find()): for each test and numbers it
     takes, one number that holds the result (the widest; of those, bytes
@@ -2429,7 +2494,22 @@ def _best(found):
         key = (name, frozenset(a.places for a in args))
         if key not in best or (-out.bits, kind(out)) < (-best[key][2].bits, kind(best[key][2])):
             best[key] = finding
-    return [finding for finding in kept if best[(finding[0], frozenset(a.places for a in finding[1]))] is finding]
+    # (A result left in more than one register, e.g. 'tax' at the end, is
+    # said to be in each: 'the remainder in A and X')
+    result = []
+    for finding in kept:
+        name, args, out = finding
+        key = (name, frozenset(a.places for a in args))
+        if best[key] is not finding:
+            continue
+        if len(out.places) == 1 and isinstance(out.places[0], str):
+            registers = sorted({other.places[0] for other_name, other_args, other in kept
+                                if (other_name, frozenset(a.places for a in other_args)) == key
+                                and len(other.places) == 1 and isinstance(other.places[0], str)}, key=_REGISTER_ORDER)
+            if len(registers) > 1:
+                finding = (name, args, Number(out.places, " and ".join([", ".join(registers[:-1]), registers[-1]])))
+        result.append(finding)
+    return result
 
 
 def _lines(found):

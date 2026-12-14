@@ -74,6 +74,10 @@ start
     jsr woz_divide
     jsr mod_10
     jsr print_number
+    jsr divide_x_by_5
+    jsr same_16
+    jsr bytes_same
+    jsr sum_zero
     rts
 
 ; 1. Set product (16 bits) to num1 * num2
@@ -624,3 +628,67 @@ print_number
     ora #'0'
     jsr oswrch
     rts
+
+; 33. A divide that leaves the remainder where the number was, in X, as
+; well as in A: 'Divide X by 5, giving the quotient in Y and the remainder
+; in A and X' (Waffle's)
+divide_x_by_5
+    txa
+    ldy #0
+divide_loop
+    cmp #5
+    bcc divide_done
+    iny
+    sec
+    sbc #5
+    jmp divide_loop
+divide_done
+    tax
+    rts
+
+; 34. Two 16-bit numbers compared a byte at a time, high bytes only if the
+; low bytes are the same, so the carry says nothing: 'Set the zero flag if
+; a (16 bits) and b (16 bits) are the same' (whichever seed: random numbers
+; are seldom the same, so it's tried when nothing else is found)
+same_16
+    lda b_lo
+    cmp a_lo
+    bne same_16_done
+    lda b_hi
+    cmp a_hi
+same_16_done
+    rts
+
+; 35. The two bytes of a number compared with each other: the zero flag
+; set whenever it's 0, but also for $0101, $ffff and the like, so no
+; comment
+bytes_same
+    ldx n_lo
+    txa
+    cmp n_hi
+    rts
+
+; 36. The zero flag for n_lo * 52 + n_hi * 13, as a byte: set when n (16
+; bits) is 0, but also for $0080, so no comment
+sum_zero
+    lda #0
+    ldy n_lo
+sum_zero_lo
+    cpy #0
+    beq sum_zero_hi
+    dey
+    clc
+    adc #52
+    jmp sum_zero_lo
+sum_zero_hi
+    ldy n_hi
+sum_zero_loop
+    cpy #0
+    bne sum_zero_add
+    tay
+    rts
+sum_zero_add
+    dey
+    clc
+    adc #13
+    jmp sum_zero_loop

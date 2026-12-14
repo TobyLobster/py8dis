@@ -1361,6 +1361,7 @@ getvar:
     ; On Entry:
     ;     C, DE, HL and IY are inputs
     ld a,(iy+0)                                                       ; 0a69: fd 7e 00    .~.
+    ; If A is $24 go to getv4, if $21 go to getv5, if $3f go to getv6
     cp $24                                                            ; 0a6c: fe 24       .$
     jr z,getv4                                                        ; 0a6e: 28 62       (b
     cp $21                                                            ; 0a70: fe 21       .!
@@ -1753,6 +1754,7 @@ range:
     ; On Exit:
     ;     HL and IY are preserved
     ld a,(iy+0)                                                       ; 0c50: fd 7e 00    .~.
+    ; If A is $24, $25 or $28 return, otherwise go to range1
     cp $24                                                            ; 0c53: fe 24       .$
     ret z                                                             ; 0c55: c8          .
     cp $25                                                            ; 0c56: fe 25       .%
@@ -2167,6 +2169,8 @@ rem:
 
 ; $0e99 referenced 1 time by $0e28
 let0:
+    ; If A is $c5 go to rem, if $64 go to ext_exec, if $77 go to fnend, if $95 go to
+    ; asm
     cp $c5                                                            ; 0e99: fe c5       ..
     jr z,rem                                                          ; 0e9b: 28 ee       (.
     cp $64                                                            ; 0e9d: fe 64       .d
@@ -2490,6 +2494,7 @@ printc:
     jr z,print4                                                       ; 105d: 28 38       (8
     res 0,b                                                           ; 105f: cb 80       ..
     inc iy                                                            ; 1061: fd 23       .#
+    ; If A is $7e go to print6, if $3b go to print8, if $2c go to print9
     cp $7e                                                            ; 1063: fe 7e       .~
     jr z,print6                                                       ; 1065: 28 cd       (.
     cp $3b                                                            ; 1067: fe 3b       .;
@@ -3811,6 +3816,7 @@ delim:
     ; On Exit:
     ;     BC, DE, HL, IX, IY and carry' are preserved
     ld a,(iy+0)                                                       ; 17d8: fd 7e 00    .~.
+    ; If A is $20, $29 or $2c return, otherwise go to term
     cp $20                                                            ; 17db: fe 20       .
     ret z                                                             ; 17dd: c8          .
     cp $2c                                                            ; 17de: fe 2c       .,
@@ -3873,6 +3879,7 @@ equals:
 format:
     ; On Entry:
     ;     A and BC are inputs
+    ; If A is $8a go to dotab, if $89 go to dospc, if $27 go on, otherwise return
     cp $8a                                                            ; 180d: fe 8a       ..
     jr z,dotab                                                        ; 180f: 28 0c       (.
     cp $89                                                            ; 1811: fe 89       ..
@@ -3940,6 +3947,7 @@ fill_exec:
     ret z                                                             ; 1855: c8          .
     push bc                                                           ; 1856: c5          .
     ld b,a                                                            ; 1857: 47          G
+    ; Call outchr B times, with A = $20
 ; $1858 referenced 1 time by $185d
 fill1:
     ld a,$20                                                          ; 1858: 3e 20       >
@@ -4114,6 +4122,7 @@ assem:
     ;     IY is an input
     call skip                                                         ; 18f3: cd 69 1c    .i.
     inc iy                                                            ; 18f6: fd 23       .#
+    ; If A is $3a go to assem, if $0d or $5d return
     cp $3a                                                            ; 18f8: fe 3a       .:
     jr z,assem                                                        ; 18fa: 28 f7       (.
     cp $5d                                                            ; 18fc: fe 5d       .]
@@ -5179,6 +5188,7 @@ expr4:
     call expr5                                                        ; 1f82: cd 9f 1f    ...
 ; $1f85 referenced 1 time by $1f9d
 expr4a:
+    ; If A is $2a, $2f, $81 or $83 go to expr4b, otherwise return
     cp $2a                                                            ; 1f85: fe 2a       .*
     jr z,expr4b                                                       ; 1f87: 28 0b       (.
     cp $2f                                                            ; 1f89: fe 2f       ./
@@ -5340,6 +5350,8 @@ item:
     call check                                                        ; 203a: cd e9 16    ...
     call nxt                                                          ; 203d: cd a2 25    ..%
     inc iy                                                            ; 2040: fd 23       .#
+    ; If A is $26 go to hex_eval, if $2d go to minus, if $2b go to itemn, if $28 go to
+    ; item1, if $22 go to cons
     cp $26                                                            ; 2042: fe 26       .&
     jr z,hex_eval                                                     ; 2044: 28 aa       (.
     cp $2d                                                            ; 2046: fe 2d       .-
@@ -9103,6 +9115,7 @@ signq:
     ;     BC is preserved
     ld a,(ix+0)                                                       ; 31ae: dd 7e 00    .~.
     inc ix                                                            ; 31b1: dd 23       .#
+    ; If A is $20 go to signq, if $2b or $2d return
     cp $20                                                            ; 31b3: fe 20       .
     jr z,signq                                                        ; 31b5: 28 f7       (.
     cp $2b                                                            ; 31b7: fe 2b       .+
@@ -10164,6 +10177,7 @@ device:
 ; $36fa referenced 2 times by $3727, $3737
 copyf:
     ld a,(hl)                                                         ; 36fa: 7e          ~
+    ; If A is $0d, $20, $22, $2e or $3d go to copyf1
     cp $2e                                                            ; 36fb: fe 2e       ..
     jr z,copyf1                                                       ; 36fd: 28 22       ("
     cp $20                                                            ; 36ff: fe 20       .
@@ -10262,6 +10276,7 @@ oscli:
     ; On Entry:
     ;     HL is an input
     call skipsp                                                       ; 3771: cd 3e 37    .>7
+    ; If A is $0d or $7c return, if $2e go to dot
     cp $0d                                                            ; 3774: fe 0d       ..
     ret z                                                             ; 3776: c8          .
     cp $7c                                                            ; 3777: fe 7c       .|
@@ -10485,6 +10500,7 @@ dir3:
 dir2:
     push bc                                                           ; 38b7: c5          .
     ld b,5                                                            ; 38b8: 06 05       ..
+    ; Call oswrch 5 times, with A = $20
 ; $38ba referenced 1 time by $38bf
 pad:
     ld a,$20                                                          ; 38ba: 3e 20       >

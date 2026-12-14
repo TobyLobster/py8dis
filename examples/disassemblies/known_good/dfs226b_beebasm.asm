@@ -7474,7 +7474,7 @@ l9afb = l9afa+1
     lda (l00b0),y                                                     ; 479c: b1 b0       ..  :a79c[1]
     clc                                                               ; 479e: 18          .   :a79e[1]
     adc #7                                                            ; 479f: 69 07       i.  :a79f[1]
-    ; Set A to A mod 10
+    ; Set A and X to A mod 10
     jsr a_mod_10                                                      ; 47a1: 20 c5 a7     .. :a7a1[1]
 ; &47a4 referenced 1 time by &a798[1]
 .ca7a4
@@ -7495,7 +7495,7 @@ l9afb = l9afa+1
     sta (l00b0),y                                                     ; 47b8: 91 b0       ..  :a7b8[1]
     iny                                                               ; 47ba: c8          .   :a7ba[1]
     inx                                                               ; 47bb: e8          .   :a7bb[1]
-    ; Set A to X mod 10
+    ; Set A and X to X mod 10
     jsr x_mod_10                                                      ; 47bc: 20 c4 a7     .. :a7bc[1]
     dec l00b2                                                         ; 47bf: c6 b2       ..  :a7bf[1]
     bne loop_ca7a7                                                    ; 47c1: d0 e4       ..  :a7c1[1]
@@ -7507,13 +7507,13 @@ l9afb = l9afa+1
     ;     X is an input
     ; On Exit:
     ;     Y is preserved
-    ; Set A to X mod 10
+    ; Set A and X to X mod 10
     txa                                                               ; 47c4: 8a          .   :a7c4[1]
 ; &47c5 referenced 1 time by &a7a1[1]
 .a_mod_10
     ; On Entry:
     ;     A is an input
-    ; Set A to A mod 10
+    ; Set A and X to A mod 10
     sec                                                               ; 47c5: 38          8   :a7c5[1]
 ; &47c6 referenced 1 time by &a7c8[1]
 .loop_ca7c6

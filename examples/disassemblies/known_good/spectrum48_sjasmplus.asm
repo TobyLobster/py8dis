@@ -1147,8 +1147,11 @@ sa_name:
 ; $0652 referenced 2 times by $0614, $0646
 sa_data:
     rst $18                                                           ; 0652: df          .   11 cycles    ; Get the current BASIC character
+    ; If A is $e4 go to c0657, if $aa go to c06a4, if $af go to c06c7, if $ca go to
+    ; sa_line_1
     cp $e4                                                            ; 0653: fe e4       ..  7 cycles
     jr nz,sa_scr_str                                                  ; 0655: 20 49        I  7/12 cycles
+c0657:
     ld a,(t_addr)                                                     ; 0657: 3a 74 5c    :t\ 13 cycles
     cp 3                                                              ; 065a: fe 03       ..  7 cycles
     jp z,report_c                                                     ; 065c: ca 8a 1c    ... 10 cycles
@@ -1201,6 +1204,7 @@ sa_data_1:
 sa_scr_str:
     cp $aa                                                            ; 06a0: fe aa       ..  7 cycles
     jr nz,sa_code                                                     ; 06a2: 20 1f        .  7/12 cycles
+c06a4:
     ld a,(t_addr)                                                     ; 06a4: 3a 74 5c    :t\ 13 cycles
     cp 3                                                              ; 06a7: fe 03       ..  7 cycles
     jp z,report_c                                                     ; 06a9: ca 8a 1c    ... 10 cycles
@@ -1217,6 +1221,7 @@ sa_scr_str:
 sa_code:
     cp $af                                                            ; 06c3: fe af       ..  7 cycles
     jr nz,sa_line                                                     ; 06c5: 20 4f        O  7/12 cycles
+c06c7:
     ld a,(t_addr)                                                     ; 06c7: 3a 74 5c    :t\ 13 cycles
     cp 3                                                              ; 06ca: fe 03       ..  7 cycles
     jp z,report_c                                                     ; 06cc: ca 8a 1c    ... 10 cycles
@@ -2693,6 +2698,7 @@ copy_buff:
     di                                                                ; 0ecd: f3          .   4 cycles
     ld hl,$5b00                                                       ; 0ece: 21 00 5b    !.[ 10 cycles
     ld b,8                                                            ; 0ed1: 06 08       ..  7 cycles
+    ; Call copy_line 8 times
 ; $0ed3 referenced 1 time by $0ed8
 copy_3:
     push bc                                                           ; 0ed3: c5          .   11 cycles
@@ -3941,6 +3947,7 @@ open:
     inc hl                                                            ; 1747: 23          #   6 cycles
     ld a,(hl)                                                         ; 1748: 7e          ~   7 cycles
     ex de,hl                                                          ; 1749: eb          .   4 cycles
+    ; If A is $4b, $50 or $53 go to open_1, otherwise go to report_ob
     cp $4b                                                            ; 174a: fe 4b       .K  7 cycles
     jr z,open_1                                                       ; 174c: 28 08       (.  7/12 cycles
     cp $53                                                            ; 174e: fe 53       .S  7 cycles
@@ -4335,10 +4342,13 @@ out_char:
     cp $21                                                            ; 193c: fe 21       .!  7 cycles
     jr c,out_ch_3                                                     ; 193e: 38 2c       8,  7/12 cycles
     res 2,(iy+flags - err_nr)                                         ; 1940: fd cb 01... ... 23 cycles
+    ; If A is $cb go to out_ch_3, if $3a go to c194c, if $22 go on, otherwise go to
+    ; out_ch_2
     cp $cb                                                            ; 1944: fe cb       ..  7 cycles
     jr z,out_ch_3                                                     ; 1946: 28 24       ($  7/12 cycles
     cp $3a                                                            ; 1948: fe 3a       .:  7 cycles
     jr nz,out_ch_1                                                    ; 194a: 20 0e        .  7/12 cycles
+c194c:
     bit 5,(iy+flagx - err_nr)                                         ; 194c: fd cb 37... ..7 20 cycles
     jr nz,out_ch_2                                                    ; 1950: 20 16        .  7/12 cycles
     bit 2,(iy+flags2 - err_nr)                                        ; 1952: fd cb 30... ..0 20 cycles
@@ -5874,10 +5884,12 @@ pr_st_end:
 ; $204e referenced 4 times by $1fe5, $1fed, $20c1, $21b2
 pr_posn_1:
     rst $18                                                           ; 204e: df          .   11 cycles    ; Get the current BASIC character
+    ; If A is $3b go to pr_posn_3, if $2c go to c2057, if $27 go on, otherwise return
     cp $3b                                                            ; 204f: fe 3b       .;  7 cycles
     jr z,pr_posn_3                                                    ; 2051: 28 14       (.  7/12 cycles
     cp $2c                                                            ; 2053: fe 2c       .,  7 cycles
     jr nz,pr_posn_2                                                   ; 2055: 20 0a        .  7/12 cycles
+c2057:
     call syntax_z                                                     ; 2057: cd 30 25    .0% 17 cycles
     jr z,pr_posn_3                                                    ; 205a: 28 0b       (.  7/12 cycles
     ld a,6                                                            ; 205c: 3e 06       >.  7 cycles
@@ -13192,6 +13204,11 @@ pydis_end:
 
 ; Automatically generated labels:
 ;     c0425
+;     c0657
+;     c06a4
+;     c06c7
+;     c194c
+;     c2057
 ;     l3e08
 ;     l5cb6
 ;     sub_c0eac

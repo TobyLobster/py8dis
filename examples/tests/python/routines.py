@@ -36,7 +36,14 @@ as it's wrong for bigger divisors (so its call isn't commented), named
 divide_long_by_dvs. One that divides by a number it has itself: 'Set A
 to A mod 10', named a_mod_10; and a loop inside a bigger routine that does:
 'Divide number (16 bits) by 10, giving the quotient in number (16 bits)
-and the remainder in A'.
+and the remainder in A'. One that leaves the remainder where the number
+was, as well as in A: 'Divide X by 5, giving the quotient in Y and the
+remainder in A and X'. Two 16-bit numbers compared a byte at a time, whose
+carry says nothing: 'Set the zero flag if a (16 bits) and b (16 bits) are
+the same', though random numbers are seldom the same; and no comment for
+a routine that compares a number's two bytes with each other, or leaves
+the zero flag for n_lo * 52 + n_hi * 13, which would otherwise look as if
+they test whether n is 0 (but not for $0101, or $0080).
 Each JSR
 to a routine that's recognised says what it does, with the values the registers are known to have there (as the
 'lda #' and the like that set them show them): 'Set $10 bytes at the
@@ -53,7 +60,7 @@ write_hex_digit."""
 
 from commands import *
 
-load(0x2000, "orig/routines.orig", "6502", "b4e1c681bdbd8a63b6171b72ee87c433")
+load(0x2000, "orig/routines.orig", "6502", "8e2024a91791fc5aec3e2afccb045fd5")
 label(0x70, "num1")
 label(0x71, "num2")
 label(0x72, "product_lo")

@@ -40,7 +40,7 @@ print_a_in_decimal:
 sub_c802f:
     ; On Entry:
     ;     A and BC are inputs
-    ; Set A to A mod C
+    ; Set A and E to A mod C
     ld d,$2f                                                          ; 802f: 16 2f       ./
 loop_c8031:
     inc d                                                             ; 8031: 14          .

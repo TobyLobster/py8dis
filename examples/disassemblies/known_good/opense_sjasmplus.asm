@@ -1154,8 +1154,11 @@ l064b:
 ; $0652 referenced 2 times by $0614, $0646
 l0652:
     rst $18                                                           ; 0652: df          .
+    ; If A is $e4 go to c0657, if $aa go to c06a4, if $af go to c06c7, if $ca go to
+    ; l0723
     cp $e4                                                            ; 0653: fe e4       ..
     jr nz,l06a0                                                       ; 0655: 20 49        I
+c0657:
     ld a,(t_addr)                                                     ; 0657: 3a 74 5c    :t\
     cp 3                                                              ; 065a: fe 03       ..
     jp z,report_c                                                     ; 065c: ca 8a 1c    ...
@@ -1208,6 +1211,7 @@ l0692:
 l06a0:
     cp $aa                                                            ; 06a0: fe aa       ..
     jr nz,l06c3                                                       ; 06a2: 20 1f        .
+c06a4:
     ld a,(t_addr)                                                     ; 06a4: 3a 74 5c    :t\
     cp 3                                                              ; 06a7: fe 03       ..
     jp z,report_c                                                     ; 06a9: ca 8a 1c    ...
@@ -1224,6 +1228,7 @@ l06a0:
 l06c3:
     cp $af                                                            ; 06c3: fe af       ..
     jr nz,l0716                                                       ; 06c5: 20 4f        O
+c06c7:
     ld a,(t_addr)                                                     ; 06c7: 3a 74 5c    :t\
     cp 3                                                              ; 06ca: fe 03       ..
     jp z,report_c                                                     ; 06cc: ca 8a 1c    ...
@@ -2759,10 +2764,12 @@ l0eac:
     ; On Entry:
     ;     HL: $2596
     ;     A and C are inputs
+    ; If A is $5c go to l0ebb, if $7e go to c0eb4, if $26 go on, otherwise go to l16dc
     cp $5c                                                            ; 0eac: fe 5c       .\
     jr z,l0ebb                                                        ; 0eae: 28 0b       (.
     cp $7e                                                            ; 0eb0: fe 7e       .~
     jr nz,l0ede                                                       ; 0eb2: 20 2a        *
+c0eb4:
     pop af                                                            ; 0eb4: f1          .
     ld bc,$107c                                                       ; 0eb5: 01 7c 10    .|.
     jp s_push_po                                                      ; 0eb8: c3 0d 27    ..'
@@ -2981,6 +2988,7 @@ down_key:
     call l0af6                                                        ; 0ff2: cd f6 0a    ...
     ld hl,$5c49                                                       ; 0ff5: 21 49 5c    !I\
     ex de,hl                                                          ; 0ff8: eb          .
+    ; Call right_key 32 times
 ; $0ff9 referenced 1 time by $0ffc
 l0ff9:
     call right_key                                                    ; 0ff9: cd 0b 10    ...
@@ -3083,6 +3091,7 @@ up_key:
     call l0af6                                                        ; 104f: cd f6 0a    ...
     ld hl,(e_ppc)                                                     ; 1052: 2a 49 5c    *I\
     ex de,hl                                                          ; 1055: eb          .
+    ; Call left_key 32 times
 ; $1056 referenced 1 time by $105b
 l1056:
     push bc                                                           ; 1056: c5          .
@@ -4072,6 +4081,7 @@ l1736:
     inc hl                                                            ; 1747: 23          #
     ld a,(hl)                                                         ; 1748: 7e          ~
     ex de,hl                                                          ; 1749: eb          .
+    ; If A is $4b, $52 or $53 go to l1756, otherwise go to invstrm2
     cp $4b                                                            ; 174a: fe 4b       .K
     jr z,l1756                                                        ; 174c: 28 08       (.
     cp $53                                                            ; 174e: fe 53       .S
@@ -4489,6 +4499,7 @@ digit_inc:
 
 l1937:
     rst $18                                                           ; 1937: df          .
+    ; If A is $ec go to l1946, if $e8 go to l1959, if $e2 go to l1967
     cp $ec                                                            ; 1938: fe ec       ..
     jr z,l1946                                                        ; 193a: 28 0a       (.
     cp $e8                                                            ; 193c: fe e8       ..
@@ -6043,10 +6054,12 @@ l2048:
 ; $204e referenced 4 times by $1fe5, $1fed, $20c1, $21b2
 prsepr:
     rst $18                                                           ; 204e: df          .
+    ; If A is $3b go to prserp3, if $2c go to c2057, if $27 go on, otherwise return
     cp $3b                                                            ; 204f: fe 3b       .;
     jr z,prserp3                                                      ; 2051: 28 14       (.
     cp $2c                                                            ; 2053: fe 2c       .,
     jr nz,l2061                                                       ; 2055: 20 0a        .
+c2057:
     call syntax_z                                                     ; 2057: cd 30 25    .0%
     jr z,prserp3                                                      ; 205a: 28 0b       (.
     ld a,6                                                            ; 205c: 3e 06       >.
@@ -14301,7 +14314,12 @@ pydis_end:
 ;     zeros_4_5:     1
 
 ; Automatically generated labels:
+;     c0657
+;     c06a4
+;     c06c7
 ;     c0cf7
+;     c0eb4
+;     c2057
 ;     l3e08
 ;     l5cb6
 

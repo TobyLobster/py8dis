@@ -63,6 +63,8 @@ import cpu
 import cpuz80state
 import inlinez80
 import arithz80
+import chainsz80
+import countloopsz80
 import idiomsz80
 import routinesz80
 import loopsz80
@@ -441,7 +443,7 @@ def opcode_specs():
     return result
 
 
-class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, arithz80.ArithZ80, idiomsz80.IdiomsZ80, printsz80.PrintsZ80, routinesz80.RoutinesZ80, cpu.Cpu):
+class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, arithz80.ArithZ80, idiomsz80.IdiomsZ80, printsz80.PrintsZ80, routinesz80.RoutinesZ80, chainsz80.ChainsZ80, countloopsz80.CountLoopsZ80, cpu.Cpu):
     """The Z80 CPU (see the module docstring).
 
     Its opcode tables, each of Opcode objects by opcode byte, are:
@@ -520,6 +522,12 @@ class CpuZ80(analysisz80.Z80Analysis, tablesz80.Z80Tables, loopsz80.Z80Loops, ar
         self.code_analysis_fns.append(self.comment_idioms)
         # Loops (and calls to routines) that print (see printsz80.py)
         self.code_analysis_fns.append(self.comment_print_loops)
+        # 'If A is 1, 3 or 5 go to x, otherwise go to y' for chains of
+        # compares (see chainsz80.py)
+        self.code_analysis_fns.append(self.comment_compare_chains)
+        # 'Call copy_line 8 times' for DJNZ loops that only call subroutines
+        # (see countloopsz80.py), after the loops that print
+        self.code_analysis_fns.append(self.comment_count_loops)
         # Subroutines recognised by running them, e.g. 'Set HL to HL * DE' (see
         # routinesz80.py), after those, so as not to comment a call that
         # prints twice
