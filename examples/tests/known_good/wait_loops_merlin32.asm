@@ -130,6 +130,7 @@ loop_c2088
     bne loop_c2088                                                    ; 209c: d0 ea       ..
     lda #0                                                            ; 209e: a9 00       ..
     sta count                                                         ; 20a0: 85 70       .p
+    ; Call OSBYTE limit times (0 for 256), with A = osbyte_vsync
 ; $20a2 referenced 1 time by $20ad
 loop_c20a2
     lda #osbyte_vsync                                                 ; 20a2: a9 13       ..

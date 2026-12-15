@@ -4,8 +4,10 @@ waitloops6502.py comments each with how many, e.g. 'Wait for 25 vertical
 syncs (about 0.5 seconds)', or for a count that isn't known coming in, 'Wait
 for A vertical syncs (0 for 256)' or 'Wait for N vertical syncs, N being
 count2 (0 for 256)'. Of two loops one inside the other, the outer is
-commented. A count in X that OSBYTE doesn't keep, a loop that also reads a
-key, and a count up to a limit that isn't known, aren't commented."""
+commented. A count in X that OSBYTE doesn't keep, and a loop that also
+reads a key, aren't commented. A count up to a limit that isn't known is
+said as a call (countloops6502.py): 'Call OSBYTE limit times (0 for 256),
+with A = osbyte_vsync'."""
 
 from commands import *
 import acorn

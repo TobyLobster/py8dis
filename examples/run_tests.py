@@ -231,6 +231,7 @@ TESTS = [
     ("compare_ladders",          ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "chains of compares with long branches ('bne next : jmp there'), and ladders, with each case's code inline"),
     ("searches",                 ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that search, in the shapes the snippets' search loop doesn't take"),
     ("count_loops",              ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that call subroutines or shift a number a number of times, pushes and pulls of memory, and a loop forever"),
+    ("call_loops",               ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that call subroutines a number of times, entered at their count, counting by 2, up to a limit in memory, or with the count first"),
     ("followed_copies",          ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that copy or fill memory in shapes the snippets don't match, followed and commented once the snippets are done"),
     ("sprite_loops",             ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "loops that draw sprites on the BBC Micro's screen (down a row at a time, in a block, along, shifted, last byte first) commented with what they do"),
     ("random_numbers",           ["acme", "beebasm", "baron", "xa", "64tass", "ca65", "merlin32"], "random number generators (linear feedback shift registers), found by running them and commented"),

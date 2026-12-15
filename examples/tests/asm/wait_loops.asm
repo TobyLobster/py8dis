@@ -6,8 +6,9 @@
 ; to a limit; with two waits each time round; through a subroutine that
 ; waits; one loop inside another; and in a subroutine that's called with the
 ; count in A, or whose count is in memory. Some aren't commented: X counted
-; without saving it, a loop that also reads a key, and a count up to a
-; limit that isn't known. Assemble with:
+; without saving it, and a loop that also reads a key. A count up to a limit
+; that isn't known is said as countloops6502.py says it ('Call OSBYTE limit
+; times (0 for 256), with A = osbyte_vsync'). Assemble with:
 ;
 ;   acme -o ../orig/wait_loops.orig wait_loops.asm
 ;
@@ -130,7 +131,8 @@ loop9
     dec count
     bne loop9
 
-    ; Not commented: up to a limit that isn't known
+    ; Up to a limit that isn't known: not as a wait, but as a call ('Call
+    ; OSBYTE limit times (0 for 256), with A = osbyte_vsync')
     lda #0
     sta count
 loop10

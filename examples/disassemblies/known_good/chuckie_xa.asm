@@ -4580,6 +4580,7 @@ resetplayerscores2
     sta level                                                         // 2c2c: 85 50       .P
     lda #4                                                            // 2c2e: a9 04       ..
     sta playernum                                                     // 2c30: 85 5d       .]
+    // Call initplayerleveldata 4 times, with playernum from 3 down to 0
 resetperplayerloop
     dec playernum                                                     // 2c32: c6 5d       .]
     jsr initplayerleveldata                                           // 2c34: 20 08 2e     ..
